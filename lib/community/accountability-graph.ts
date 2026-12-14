@@ -140,6 +140,8 @@ function sourceIdFor(cardId: string, index: number) {
 
 export function buildAccountabilityGraph(input: BuildAccountabilityGraphInput): AccountabilityGraph {
   const generatedAt = input.generatedAt ?? new Date().toISOString();
+  const cardsByCommunity = new Map<string, VotingCardRecord[]>();
+  const communitiesByJurisdiction = new Map<string, ReturnType<typeof communityForJurisdiction>>();
   const nodes = new Map<string, AccountabilityGraphNode>();
   const edges = new Map<string, AccountabilityGraphEdge>();
   const meetingsById = new Map(input.meetings.map((meeting) => [meeting.id, meeting]));
@@ -155,7 +157,12 @@ export function buildAccountabilityGraph(input: BuildAccountabilityGraphInput): 
   }
 
   for (const card of input.votingCards) {
-    const community = communityForJurisdiction(card.jurisdiction);
+    if (!communitiesByJurisdiction.has(card.jurisdiction)) communitiesByJurisdiction.set(card.jurisdiction, communityForJurisdiction(card.jurisdiction));
+    const community = communitiesByJurisdiction.get(card.jurisdiction);
+    if (community) {
+      if (!cardsByCommunity.has(community.id)) cardsByCommunity.set(community.id, []);
+      cardsByCommunity.get(community.id)!.push(card);
+    }
     const communityId = `community:${community?.id ?? "nevada"}`;
     const meeting = meetingsById.get(card.meetingId);
     const meetingId = `meeting:${card.meetingId}`;
@@ -288,7 +295,7 @@ export function buildAccountabilityGraph(input: BuildAccountabilityGraphInput): 
 
   const communitySummaries: AccountabilityGraph["communitySummaries"] = {};
   for (const community of seededCommunities) {
-    const communityCards = input.votingCards.filter((card) => communityForJurisdiction(card.jurisdiction)?.id === community.id);
+    const communityCards = cardsByCommunity.get(community.id) ?? [];
     const cardIds = new Set(communityCards.map((card) => card.id));
     const communityProjects = input.projects.filter((project) => project.relatedVotes.some((voteId) => cardIds.has(voteId)));
     const officialNames = new Set<string>();
@@ -297,7 +304,7 @@ export function buildAccountabilityGraph(input: BuildAccountabilityGraphInput): 
     }
     const spendingApproved = communityCards.reduce((sum, card) => {
       const amount = card.financialImpact.estimatedAmount ?? 0;
-      return sum + (Number.isFinite(amount) && ["approved", "unknown"].includes(card.voteOutcome) ? amount : 0);
+      return sum + (Number.isFinite(amount) && card.voteOutcome === "approved" ? amount : 0);
     }, 0);
     const votesParsed = communityCards.reduce((sum, card) => sum + card.voteCount.totalKnown, 0);
     const lastActivityAt =
