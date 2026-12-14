@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { buildAccountabilityGraph } from "@/lib/community/accountability-graph";
+import { writeAccountabilityGraph } from "@/lib/dataops/accountability-graph-file";
 import type { PublicMeetingRecord } from "@/lib/public-meetings/types";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
@@ -15,7 +16,8 @@ type Artifact<T> = {
 function readJson<T>(fileName: string, fallback: T): T {
   try {
     return JSON.parse(readFileSync(path.join(GENERATED_DIR, fileName), "utf8")) as T;
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return fallback;
   }
 }
@@ -32,6 +34,6 @@ const graph = buildAccountabilityGraph({
 });
 
 mkdirSync(GENERATED_DIR, { recursive: true });
-writeFileSync(OUTPUT_PATH, `${JSON.stringify(graph, null, 2)}\n`);
-writeFileSync(path.join(GENERATED_DIR, "accountability-graph-runtime.json"), `${JSON.stringify({ generatedAt: graph.generatedAt, sourceArtifacts: graph.sourceArtifacts, totals: graph.totals, communitySummaries: graph.communitySummaries })}\n`);
+const summary = writeAccountabilityGraph(OUTPUT_PATH, graph);
+writeFileSync(path.join(GENERATED_DIR, "accountability-graph-runtime.json"), `${JSON.stringify(summary)}\n`);
 console.log(`Generated accountability graph with ${graph.totals.nodes} nodes and ${graph.totals.edges} edges at ${OUTPUT_PATH}`);
