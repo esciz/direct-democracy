@@ -1,12 +1,10 @@
+import { fetchSosDocument } from "../lib/nv-sos/retrieval";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
   ensureNvSosDirs,
-  isAccessDeniedBlocked,
-  isIncapsulaBlocked,
-  isNevadaSosNotFoundPage,
   NV_SOS_PATHS,
   readJsonFile,
   readNvSosSources,
@@ -48,34 +46,10 @@ async function readCookieHeader() {
   return { header: null, usedCookieFile: false };
 }
 
-function classifyContent(contentType: string | null, body: Buffer, httpStatus: number | null): NvSosFetchLogEntry["status"] {
-  if (httpStatus === 404) return "not_found";
-  const bodyStart = body.subarray(0, Math.min(body.length, 4096)).toString("utf8");
-  if (isIncapsulaBlocked(bodyStart)) return "blocked_incapsula";
-  if (isAccessDeniedBlocked(bodyStart)) return "blocked_access_denied";
-  if (isNevadaSosNotFoundPage(bodyStart)) return "not_found";
-  if (httpStatus !== null && (httpStatus < 200 || httpStatus >= 300)) return "error";
-  if (contentType?.toLowerCase().includes("application/pdf") || body.subarray(0, 5).toString("utf8") === "%PDF-") return "success_pdf";
-  if (contentType?.toLowerCase().includes("text/html") || /<html|<!doctype html/i.test(bodyStart)) return "success_html";
-  return "error";
-}
-
 async function fetchSource(source: Awaited<ReturnType<typeof readNvSosSources>>[number], cookieHeader: string | null, usedCookieFile: boolean): Promise<NvSosFetchLogEntry> {
   const fetchedAt = new Date().toISOString();
   try {
-    const response = await fetch(source.source_url, {
-      redirect: "follow",
-      headers: {
-        "User-Agent": "DirectDemocracySourceIngestion/0.1 (+https://directdemocracy.local; public-record-cache)",
-        Accept: "text/html,application/pdf,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-      },
-    });
-    const arrayBuffer = await response.arrayBuffer();
-    const body = Buffer.from(arrayBuffer);
-    const contentType = response.headers.get("content-type");
-    const status = classifyContent(contentType, body, response.status);
+    const { body, contentType, response, status } = await fetchSosDocument(source.source_url, cookieHeader);
     const digest = sha256(body);
     const stem = `${safeFileStem(source.id)}-${digest.slice(0, 12)}`;
     const cachedPath =
@@ -110,7 +84,7 @@ async function fetchSource(source: Awaited<ReturnType<typeof readNvSosSources>>[
             : [],
       used_cookie_file: usedCookieFile,
       error:
-        status === "error"
+        status === "error_http"
           ? `HTTP ${response.status} with unsupported or unexpected response content-type: ${contentType ?? "unknown"}`
           : status === "blocked_access_denied"
             ? "Access denied by edge protection; response was not cached as successful source HTML."
@@ -122,7 +96,7 @@ async function fetchSource(source: Awaited<ReturnType<typeof readNvSosSources>>[
       source_type: source.source_type,
       source_url: source.source_url,
       fetched_at: fetchedAt,
-      status: "error",
+      status: "error_fetch",
       http_status: null,
       content_type: null,
       sha256: null,
@@ -149,7 +123,7 @@ async function main() {
   }
 
   await writeFile(NV_SOS_PATHS.fetchLog, `${JSON.stringify(nextEntries, null, 2)}\n`, "utf8");
-  const blocked = nextEntries.filter((entry) => entry.status.startsWith("blocked_")).length;
+  const blocked = nextEntries.filter((entry) => entry.status.startsWith("blocked_") || entry.status === "forbidden").length;
   const success = nextEntries.filter((entry) => entry.status === "success_html" || entry.status === "success_pdf").length;
   console.log(`Nevada SoS fetch complete: ${success} successful, ${blocked} blocked, ${nextEntries.length} attempted.`);
   if (!usedCookieFile && !existsSync(NV_SOS_PATHS.cookieFile) && !existsSync(NV_SOS_PATHS.storageStateFile)) {

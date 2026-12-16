@@ -6,6 +6,8 @@ import { PUBLIC_MEETING_PATHS, absolutePublicMeetingPath, summarizeText } from "
 import { getPublicMeetingVotingCards } from "@/lib/public-meetings/voting-cards";
 import { getPublicMeetingItems } from "@/lib/public-meetings/public-record-eligibility";
 import { reportingEvidencePolicy } from "@/lib/public-meetings/reporting-policy";
+import { carsonListingMatches, carsonNoticeReader, jointMinutesReader, fiscalPageReader, type FiscalReference, type MinutesListing } from "./carson-listings";
+import { verifiedItemDocuments, type ViewerCacheEntry } from "@/lib/public-meetings/verified-viewer";
 import type {
   MeetingVotingCardRecord,
   OfficialMeetingActionRecord,
@@ -100,8 +102,11 @@ export async function writePublicMeetingRuntimeArtifacts(input?: {
   // full extracted document or private worker paths. Review candidates stay in
   // the full admin dataset until their context meets the existing public threshold.
   const meetingIds = new Set(meetings.map((meeting) => meeting.id));
-  const runtimeItems: PublicMeetingItemRecord[] = getPublicMeetingItems(items)
-    .filter((item) => meetingIds.has(item.meeting_id))
+  const publicItems = getPublicMeetingItems(items).filter((item) => meetingIds.has(item.meeting_id));
+  const cache = await readJsonFile<{ records: ViewerCacheEntry[] }>("data/generated/public-meeting-document-cache-index.json", { records: [] })
+    .catch(() => ({ records: [] }));
+  const supporting = verifiedItemDocuments(publicItems, meetings, Array.isArray(cache.records) ? cache.records : []);
+  const runtimeItems: PublicMeetingItemRecord[] = publicItems
     .map((item) => ({
       reporting_policy: reportingEvidencePolicy(item),
       id: item.id, meeting_id: item.meeting_id, item_number: item.item_number,
@@ -119,10 +124,21 @@ export async function writePublicMeetingRuntimeArtifacts(input?: {
       source_text: summarizeText(item.source_text, 1200), source_url: item.source_url,
       source_method: item.source_method, parser_status: item.parser_status,
       source_document_type: item.source_document_type,
+      supporting_documents: supporting.get(item.id),
       roll_call_status: item.roll_call_status, source_document_hash: item.source_document_hash,
       cached_text_path: null, confidence_score: item.confidence_score,
     }));
 
+  const pending = await readJsonFile<{ pendingReview: { sourceUrl: string }[] }>(
+    "data/generated/public-meeting-document-association-review-candidates.json", { pendingReview: [] });
+  const audit = await readJsonFile<{ listings?: MinutesListing[] }>("data/generated/carson-meeting-coverage-audit.json", {}).catch(() => ({ listings: [] }));
+  const held = new Set(pending.pendingReview.map(h => h.sourceUrl));
+  const entries = Array.isArray(cache.records) ? cache.records : [];
+  const refs = await readJsonFile<FiscalReference[]>("data/generated/carson-fiscal-pages.json", []).catch(() => []);
+  const fiscalPages = fiscalPageReader(Array.isArray(refs) ? refs : [], entries, held);
+  const pairedMinutes = jointMinutesReader(Array.isArray(audit.listings) ? audit.listings : [], entries, held);
+  const matches = carsonListingMatches(meetings, new Set(publicItems.map(i => i.meeting_id)),
+    carsonNoticeReader(entries, held));
   const runtimeEvents = meetings.map((meeting) => {
     const body = bodyById.get(meeting.public_body_id);
     return {
@@ -136,11 +152,14 @@ export async function writePublicMeetingRuntimeArtifacts(input?: {
       meeting_status: meeting.meeting_status,
       meeting_category: meeting.meeting_category,
       meeting_alias_ids: meeting.meeting_alias_ids,
+      listing_match: matches.get(meeting.id),
       source_identity_evidence: meeting.source_identity_evidence,
       meeting_time_known: meeting.meeting_time_known,
       location: meeting.location,
       agenda_url: meeting.agenda_url,
       minutes_url: meeting.minutes_url,
+      minutes_documents: pairedMinutes(meeting),
+      fiscal_pages: fiscalPages(meeting),
       packet_url: meeting.packet_url,
       video_url: meeting.video_url,
       transcript_url: meeting.transcript_url,

@@ -110,6 +110,7 @@ type AttendanceArtifactRecord = {
 };
 
 type ActionResultRecord = {
+  needsReview?: boolean;
   meetingItemId: string;
   motionText?: string | null;
   mover?: string | null;
@@ -644,7 +645,7 @@ function generateVotes() {
   const bodyById = new Map(bodies.map((body) => [body.id, body]));
   const rosterByBodyId = buildRosterIndex(bodies);
   const attendanceRecords = attendanceArtifact.records ?? [];
-  const actionResultByItemId = new Map((actionResults.records ?? []).map((record) => [record.meetingItemId, record]));
+  const actionResultByItemId = new Map((actionResults.records ?? []).filter(record => !record.needsReview).map((record) => [record.meetingItemId, record]));
   const votes: GeneratedVoteRecord[] = [];
   const aggregateOnlyOutcomes: AggregateEvidence[] = [];
   const ambiguousVoteActions: Array<{ meeting_item_id: string; meeting_id: string; title: string; source_url: string | null; reason: string; sourceSnippet: string; evidenceType: EvidenceType }> = [];
@@ -658,7 +659,7 @@ function generateVotes() {
   for (const item of items) {
     const exclusion = routineReportingExclusion(item);
     if (exclusion) { excludedRoutineActions.push({ meeting_item_id: item.id, title: item.title, reason: exclusion }); continue; }
-    if (cachedTopicNeedsEvidenceReview(item)) { skippedDueToInsufficientEvidence += 1; continue; }
+    if (cachedTopicNeedsEvidenceReview(item) || item.source_method === "manual_fixture" || item.parser_status === "needs_review") { skippedDueToInsufficientEvidence += 1; continue; }
     const meeting = meetingById.get(item.meeting_id);
     const body = meeting ? bodyById.get(meeting.public_body_id) ?? null : null;
     const roster = body ? rosterByBodyId.get(body.id) : undefined;

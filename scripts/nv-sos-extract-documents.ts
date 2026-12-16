@@ -1,111 +1,88 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { atomicFinancialWrite } from "../lib/financials/source-cache";
+import { extractPdfTextIsolated } from "../lib/public-meetings/pdf-native-text";
+import { filingKind } from "../lib/nv-sos/filing";
+import { classifySosResponse } from "../lib/nv-sos/retrieval";
 import {
   ensureNvSosDirs,
   inferReportType,
   listFilesRecursive,
   NV_SOS_PATHS,
   readJsonFile,
-  readNvSosSources,
-  safeFileStem,
   sha256,
   stripHtml,
-  writeJsonFile,
-  type NvSosExpandedSource,
   type NvSosExtractedDocument,
   type NvSosFetchLogEntry,
 } from "../lib/nv-sos/pipeline";
 
 const execFileAsync = promisify(execFile);
+const maxBytes = 50 * 1024 * 1024;
+const workerPath = fileURLToPath(new URL("./workers/public-meeting-pdf-text.mjs", import.meta.url));
 
-async function extractPdfText(buffer: Buffer) {
-  try {
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: buffer });
-    const result = await parser.getText();
-    await parser.destroy();
-    return result.text.trim();
-  } catch (error) {
-    console.warn(`[nv-sos] pdf embedded text extraction failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    return "";
-  }
-}
-
-async function commandAvailable(command: string) {
-  try {
-    await execFileAsync("which", [command]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function extractPdfOcr(cachedPath: string) {
-  const hasPdftoppm = await commandAvailable("pdftoppm");
-  const hasTesseract = await commandAvailable("tesseract");
-  if (!hasPdftoppm || !hasTesseract) return "";
-
+async function extractPdfOcr(cachedPath: string, pages: number | null | undefined) {
+  // Do not promote a scan based on just the first three pages of a filing.
+  if (!pages || pages > 12) return "";
   const tempDir = await mkdtemp(path.join(tmpdir(), "nv-sos-ocr-"));
   try {
+    const signal = AbortSignal.timeout(120_000);
     const imagePrefix = path.join(tempDir, "page");
-    await execFileAsync("pdftoppm", ["-f", "1", "-l", "3", "-png", cachedPath, imagePrefix], { timeout: 120000 });
-    const images = (await readdir(tempDir)).filter((fileName) => fileName.endsWith(".png")).sort();
+    await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pages), "-scale-to", "2200", "-png", cachedPath, imagePrefix], { signal });
+    const images = (await readdir(tempDir)).filter(file => file.endsWith(".png")).sort();
+    if (images.length !== pages) return "";
     const chunks: string[] = [];
     for (const image of images) {
-      const outputBase = path.join(tempDir, image.replace(/\.png$/, ""));
-      await execFileAsync("tesseract", [path.join(tempDir, image), outputBase], { timeout: 120000 });
-      chunks.push(await readFile(`${outputBase}.txt`, "utf8"));
+      const { stdout } = await execFileAsync("tesseract", [path.join(tempDir, image), "stdout"], { signal });
+      if (stdout.trim().length < 80) return "";
+      chunks.push(stdout.trim());
     }
-    return chunks.join("\n").trim();
-  } catch (error) {
-    console.warn(`[nv-sos] pdf OCR fallback failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return chunks.join("\f");
+  } catch {
     return "";
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
 }
 
-function titleFromHtmlText(text: string) {
-  return text.split("\n").map((line) => line.trim()).find(Boolean)?.slice(0, 160) ?? null;
-}
+type Input = Pick<NvSosFetchLogEntry, "source_id" | "source_url" | "source_type" | "cached_path" | "sha256" | "status">;
 
-async function extractFromLogEntry(entry: NvSosFetchLogEntry): Promise<NvSosExtractedDocument | null> {
-  if (!entry.cached_path || !entry.sha256) return null;
-  if (entry.status !== "success_html" && entry.status !== "success_pdf") return null;
-
-  const cachedPath = path.join(process.cwd(), entry.cached_path);
+async function extractDocument(entry: Input): Promise<NvSosExtractedDocument> {
+  const contentKind = entry.status === "success_pdf" ? "pdf" : "html";
+  const root = contentKind === "pdf" ? NV_SOS_PATHS.pdfDir : NV_SOS_PATHS.htmlDir;
+  if (!entry.cached_path) throw new Error("Missing cache path");
+  const cachedPath = path.resolve(entry.cached_path);
+  if (!cachedPath.startsWith(root + path.sep) || (await stat(cachedPath)).size > maxBytes) throw new Error("Invalid cache location or size");
   const buffer = await readFile(cachedPath);
   const digest = sha256(buffer);
-  const contentKind = entry.status === "success_pdf" ? "pdf" : "html";
+  if (digest !== entry.sha256 || classifySosResponse(null, buffer, 200, entry.source_url) !== entry.status) {
+    throw new Error("Cache bytes disagree with the original download");
+  }
   let text = "";
   let extractionMethod: NvSosExtractedDocument["extraction_method"] = "html_text";
-  let needsOcr = false;
-
+  let kind: NvSosExtractedDocument["filing_kind"] = "unknown";
   if (contentKind === "pdf") {
-    text = await extractPdfText(buffer);
-    extractionMethod = text.length >= 80 ? "pdf_embedded_text" : "pdf_text_pending_ocr";
-    needsOcr = text.length < 80;
-    if (needsOcr) {
-      const ocrText = await extractPdfOcr(cachedPath);
-      if (ocrText.length >= 80) {
-        text = ocrText;
-        extractionMethod = "pdf_ocr_text";
-        needsOcr = false;
-      } else {
-        text = text || "[OCR pending: embedded PDF text was empty or too short, and local OCR tooling was unavailable or did not produce usable text.]";
-      }
+    const native = await extractPdfTextIsolated(cachedPath, { maxBytes, workerPath });
+    if (native.coverage === "complete" && !native.failureReason && native.text.trim().length >= 80) {
+      text = native.text.trim();
+      extractionMethod = "pdf_embedded_text";
+    } else {
+      const ocr = await extractPdfOcr(cachedPath, native.pagesDetected);
+      text = ocr || native.text.trim();
+      extractionMethod = ocr ? "pdf_ocr_text" : "pdf_text_pending_ocr";
     }
   } else {
-    text = stripHtml(buffer.toString("utf8"));
+    const html = buffer.toString("utf8");
+    kind = filingKind(html);
+    text = stripHtml(html);
   }
-
-  const textPath = path.join(NV_SOS_PATHS.textDir, `${digest}.txt`);
-  await writeFile(textPath, `${text}\n`, "utf8");
-
+  const textHash = sha256(text + "\n");
+  const textPath = path.join(NV_SOS_PATHS.textDir, contentKind === "html" ? `${digest}.txt` : `${digest}-${textHash}.txt`);
+  await atomicFinancialWrite(textPath, text + "\n");
   return {
     source_id: entry.source_id,
     source_url: entry.source_url,
@@ -114,100 +91,68 @@ async function extractFromLogEntry(entry: NvSosFetchLogEntry): Promise<NvSosExtr
     sha256: digest,
     cached_path: entry.cached_path,
     text_path: path.relative(process.cwd(), textPath),
+    text_sha256: textHash,
+    filing_kind: kind,
     extracted_at: new Date().toISOString(),
-    title: contentKind === "html" ? titleFromHtmlText(text) : inferReportType(text),
+    title: contentKind === "html" ? text.split("\n")[0]?.trim().slice(0, 160) || null : inferReportType(text),
     text_length: text.length,
     extraction_method: extractionMethod,
-    needs_ocr: needsOcr,
+    needs_ocr: extractionMethod === "pdf_text_pending_ocr",
   };
 }
 
 async function main() {
   await ensureNvSosDirs();
-  const [seedFetchLog, expandedFetchLog, seedSources, expandedSources] = await Promise.all([
+  const [seed, expanded, previous] = await Promise.all([
     readJsonFile<NvSosFetchLogEntry[]>(NV_SOS_PATHS.fetchLog, []),
     readJsonFile<NvSosFetchLogEntry[]>(NV_SOS_PATHS.expandedFetchLog, []),
-    readNvSosSources(),
-    readJsonFile<NvSosExpandedSource[]>(NV_SOS_PATHS.expandedSources, []),
+    readJsonFile<NvSosExtractedDocument[]>(NV_SOS_PATHS.extractedDocuments, []),
   ]);
-  const fetchLog = [...seedFetchLog, ...expandedFetchLog];
-  const latestByDocumentKey = new Map<string, NvSosFetchLogEntry>();
-
-  for (const entry of fetchLog) {
-    if (entry.cached_path && (entry.status === "success_html" || entry.status === "success_pdf")) {
-      latestByDocumentKey.set(`${entry.source_id}:${entry.source_url.toLowerCase()}`, entry);
+  // Cache filenames are truncated and can collide. Recover a previous response
+  // only from its exact URL, source ID and recorded content hash.
+  const queue = new Map<string, Input>();
+  const key = (entry: Input | NvSosExtractedDocument) => JSON.stringify([entry.source_id, entry.source_url]);
+  for (const document of previous) {
+    queue.set(key(document), { ...document, status: document.content_kind === "pdf" ? "success_pdf" : "success_html" });
+  }
+  for (const entry of [...seed, ...expanded].sort((a, b) => a.fetched_at.localeCompare(b.fetched_at))) {
+    if (entry.status === "success_pdf" || entry.status === "success_html") queue.set(key(entry), entry);
+  }
+  if (!queue.size && !seed.length && !expanded.length) {
+    for (const dir of [NV_SOS_PATHS.pdfDir, NV_SOS_PATHS.htmlDir]) {
+      const pdf = dir === NV_SOS_PATHS.pdfDir;
+      for (const file of await listFilesRecursive(dir)) {
+        if (!(pdf ? /\.pdf$/i : /\.html?$/i).test(file) || (await stat(file)).size > maxBytes) continue;
+        const relative = path.relative(process.cwd(), file);
+        queue.set(relative, {
+          source_id: `manual-cache-${path.basename(file)}`, source_type: pdf ? "show_document" : "campaign_finance_report",
+          source_url: `local-cache:${relative}`, cached_path: relative,
+          sha256: sha256(await readFile(file)), status: pdf ? "success_pdf" : "success_html",
+        });
+      }
     }
   }
-
-  const coveredSourceIds = new Set([...latestByDocumentKey.values()].map((entry) => entry.source_id));
-  const notFoundSourceIds = new Set(fetchLog.filter((entry) => entry.status === "not_found").map((entry) => entry.source_id));
-  const sourceHints = [
-    ...seedSources.map((source) => ({ source_id: source.id, source_type: source.source_type, source_url: source.source_url })),
-    ...expandedSources.map((source) => ({ source_id: source.source_id, source_type: source.source_type, source_url: source.source_url })),
-  ];
-  const cachedHtmlFiles = await listFilesRecursive(NV_SOS_PATHS.htmlDir);
-  for (const source of sourceHints) {
-    if (coveredSourceIds.has(source.source_id)) continue;
-    if (notFoundSourceIds.has(source.source_id)) continue;
-    const sourceStem = safeFileStem(source.source_id);
-    const fallbackCandidates = [];
-    for (const filePath of cachedHtmlFiles.filter((candidatePath) => path.basename(candidatePath).startsWith(sourceStem))) {
-      const buffer = await readFile(filePath);
-      const preview = buffer.subarray(0, Math.min(buffer.length, 4096)).toString("utf8");
-      if (buffer.length <= 1000 || /Request unsuccessful|Incapsula incident ID|Access Denied|_Incapsula_Resource|Page does not exist - Secretary of State, Nevada|The page you have requested (?:can't be found|does not exist)/i.test(preview)) continue;
-      const fileStat = await stat(filePath);
-      fallbackCandidates.push({ filePath, modifiedAt: fileStat.mtimeMs, bytes: buffer.length, digest: sha256(buffer) });
-    }
-    const fallback = fallbackCandidates.sort((left, right) => right.modifiedAt - left.modifiedAt).at(0);
-    if (!fallback) continue;
-    const relative = path.relative(process.cwd(), fallback.filePath);
-    latestByDocumentKey.set(`${source.source_id}:${source.source_url.toLowerCase()}`, {
-      source_id: source.source_id,
-      source_type: source.source_type,
-      source_url: source.source_url,
-      fetched_at: new Date(fallback.modifiedAt).toISOString(),
-      status: "success_html",
-      http_status: null,
-      content_type: "text/html",
-      sha256: fallback.digest,
-      bytes: fallback.bytes,
-      cached_path: relative,
-      required_cookies: [],
-      used_cookie_file: false,
-      error: "Using previous successful cache because current fetch did not return source HTML.",
-    });
-  }
-
-  if (!fetchLog.length && !latestByDocumentKey.size) {
-    const htmlFiles = await listFilesRecursive(NV_SOS_PATHS.htmlDir);
-    const pdfFiles = await listFilesRecursive(NV_SOS_PATHS.pdfDir);
-    for (const filePath of [...htmlFiles, ...pdfFiles]) {
-      const relative = path.relative(process.cwd(), filePath);
-      const isPdf = relative.toLowerCase().endsWith(".pdf");
-      latestByDocumentKey.set(`manual-cache-${relative}`, {
-        source_id: `manual-cache-${path.basename(filePath)}`,
-        source_type: isPdf ? "show_document" : "campaign_finance_report",
-        source_url: `local-cache:${relative}`,
-        fetched_at: new Date().toISOString(),
-        status: isPdf ? "success_pdf" : "success_html",
-        http_status: null,
-        content_type: isPdf ? "application/pdf" : "text/html",
-        sha256: null,
-        bytes: 0,
-        cached_path: relative,
-        required_cookies: [],
-        used_cookie_file: false,
-        error: null,
-      });
+  if (!queue.size) throw new Error("No source evidence available. Previous parsed filings retained.");
+  const results = new Map(previous.map(document => [key(document), document]));
+  let rejected = 0;
+  for (const [id, input] of queue) {
+    try {
+      const document = await extractDocument(input);
+      if (document.needs_ocr && results.get(id)?.needs_ocr === false) throw new Error("New version needs OCR");
+      results.set(id, document);
+    } catch {
+      rejected++;
     }
   }
-
-  const extracted = (await Promise.all([...latestByDocumentKey.values()].map(extractFromLogEntry))).filter(Boolean) as NvSosExtractedDocument[];
-  await writeJsonFile(NV_SOS_PATHS.extractedDocuments, extracted);
-  console.log(`Extracted text from ${extracted.length} Nevada SoS cached document(s).`);
+  const extracted = [...results.values()];
+  if (extracted.length) await atomicFinancialWrite(NV_SOS_PATHS.extractedDocuments, JSON.stringify(extracted) + "\n");
+  console.log(`[nv-sos] ${extracted.length} source records, ${extracted.filter(entry => entry.needs_ocr).length} pending OCR, ${rejected} rejected cache entries.`);
+  if (rejected || !extracted.some(document => !document.needs_ocr && !document.source_url.startsWith("local-cache:"))) {
+    throw new Error("Incomplete or unlinked evidence. Previous parsed filings retained.");
+  }
 }
 
-main().catch((error) => {
+main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-
 import { HomeGuidedActionCard } from "@/components/domain/home-guided-action-card";
+import { MeetingFirstLanding } from "@/components/domain/meeting-first-landing";
 import {
   HomeTakeActionCard,
   type HomeTakeActionIssue,
@@ -198,7 +197,7 @@ export default async function HomePage() {
   const currentSessionUser = await getCurrentSessionUser();
 
   if (!currentSessionUser) {
-    redirect("/auth");
+    return <MeetingFirstLanding />;
   }
 
   const user = await getCurrentUser();

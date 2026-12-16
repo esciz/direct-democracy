@@ -834,11 +834,11 @@ function canonicalNameTokens(value: string | null | undefined) {
     .sort();
 }
 
-function namesMatch(left: string, right: string | null | undefined) {
+export function namesMatch(left: string, right: string | null | undefined) {
   const normalizedLeft = normalizeName(left);
   const normalizedRight = normalizeName(right);
   if (!normalizedLeft || !normalizedRight) return false;
-  if (normalizedLeft === normalizedRight || normalizedLeft.includes(normalizedRight) || normalizedRight.includes(normalizedLeft)) return true;
+  if (normalizedLeft === normalizedRight) return true;
   const leftTokens = canonicalNameTokens(left);
   const rightTokens = canonicalNameTokens(right);
   return leftTokens.length > 1 && leftTokens.length === rightTokens.length && leftTokens.every((token, index) => token === rightTokens[index]);
@@ -853,9 +853,9 @@ function normalizeReportUrl(value: string) {
   try {
     const url = new URL(value);
     url.hash = "";
-    return url.toString().toLowerCase();
+    return url.toString();
   } catch {
-    return value.toLowerCase();
+    return value;
   }
 }
 
@@ -907,6 +907,10 @@ function sortReportsDescending(left: NvSosCampaignFinanceRecord, right: NvSosCam
 function dedupeFinanceReports(records: NvSosCampaignFinanceRecord[]) {
   const byUrl = new Map<string, NvSosCampaignFinanceRecord>();
   for (const record of records) {
+    // Older extracts accidentally stored the first monetary subtotal in the
+    // total field and the same row label in the reporting-period field.
+    if (!isCampaignFinanceReport(record) || /^\s*1[.]\s*Total Monetary/i.test(record.report_period ?? "")) continue;
+    if (record.filing_kind && (record.filing_kind !== "candidate" || !record.candidate_name || !record.report_period)) continue;
     const key = normalizeReportUrl(record.source_url);
     const existing = byUrl.get(key);
     if (!existing) {
@@ -917,7 +921,25 @@ function dedupeFinanceReports(records: NvSosCampaignFinanceRecord[]) {
     const nextRows = record.itemized_contributors.length + record.itemized_expenses.length;
     if (record.parse_confidence > existing.parse_confidence || nextRows > existingRows) byUrl.set(key, record);
   }
-  return [...byUrl.values()];
+  const byPeriod = new Map<string, NvSosCampaignFinanceRecord[]>();
+  const yearKey = (record: NvSosCampaignFinanceRecord) => JSON.stringify([record.candidate_name, record.office, record.report_year]);
+  for (const record of byUrl.values()) {
+    const key = record.filing_kind === "candidate"
+      ? JSON.stringify([yearKey(record), record.report_period])
+      : record.source_url;
+    const group = byPeriod.get(key) ?? [];
+    group.push(record);
+    byPeriod.set(key, group);
+  }
+  // A single amendment supersedes the original. Conflicting versions without
+  // an unambiguous replacement remain in the review dataset only.
+  const selected = [...byPeriod.values()].flatMap(group => {
+    if (group.length === 1) return group;
+    const amendments = group.filter(record => record.amended);
+    return amendments.length === 1 ? amendments : [];
+  });
+  const annual = new Set(selected.filter(record => record.filing_kind === "candidate" && record.report_name === "Annual CE Filing").map(yearKey));
+  return selected.filter(record => record.filing_kind !== "candidate" || !annual.has(yearKey(record)) || record.report_name === "Annual CE Filing");
 }
 
 function isCampaignFinanceReport(record: NvSosCampaignFinanceRecord) {
@@ -1608,7 +1630,9 @@ function buildRaceComparison(
         isCurrentProfile: namesMatch(candidateName, currentCandidateName),
       };
     })
+    .filter(candidate => candidate.totalContributions != null)
     .sort((left, right) => (right.totalContributions ?? 0) - (left.totalContributions ?? 0));
+  if (candidates.length < 2) return null;
   const totalRaceContributions = candidates.reduce((sum, candidate) => sum + (candidate.totalContributions ?? 0), 0);
   return {
     office,
@@ -1834,7 +1858,7 @@ export function buildCampaignFinanceDashboard(
   const raceComparison = buildRaceComparison(deduped, raceComparisonRecords, candidateName);
   const timeSeries = getFinanceTimeSeries(deduped);
   const sourceReports = sortedDescending.map((record) => ({
-    label: record.report_name ?? "Campaign finance report",
+    label: (record.report_name ?? "Campaign finance report") + (record.amended ? " (amended)" : ""),
     filingDate: null,
     period: record.report_period,
     year: record.report_year,

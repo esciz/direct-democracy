@@ -1325,7 +1325,7 @@
     "videoArchiveUrl": null,
     "scraperType": "html",
     "active": true,
-    "notes": "Official board calendar and dynamically discovered public Drive agenda/minutes folders. Legacy BoardDocs access is unavailable; it is not counted as parsed coverage.",
+    "notes": "Official board calendar and dynamically discovered public Drive agenda/minutes folders. BoardDocs policy records can be checked manually. They do not count as automated meeting coverage.",
     "providerGroup": "school",
     "discoveryUrls": [
       "https://www.carsoncityschools.com/our-district/school-board"

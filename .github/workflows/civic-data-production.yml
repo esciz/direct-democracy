@@ -10,7 +10,18 @@ on:
       - 'lib/public-meetings/**'
       - 'lib/dataops/**'
       - 'lib/financials/**'
+      - 'lib/nv-sos/**'
+      - 'lib/community/accountability-graph.ts'
+      - 'data/seed/public-meeting-sources.json'
+      - 'data/seed/nevada-jurisdiction-coverage.json'
+      - 'data/seed/civic-reporting-exclusions.json'
       - 'scripts/*public-meeting*.ts'
+      - 'scripts/nv-sos-*.ts'
+      - 'scripts/discover-nevada-meeting-sources.ts'
+      - 'scripts/reconcile-reviewed-meeting-document-associations.ts'
+      - 'scripts/generate-accountability-graph.ts'
+      - 'scripts/generate-voting-cards.ts'
+      - 'scripts/apply-reporting-policy.ts'
       - 'scripts/reprocess-cached-meeting-items.ts'
       - 'scripts/civic-artifacts.ts'
       - 'scripts/compact-civic-runtime.ts'
@@ -18,6 +29,8 @@ on:
       - 'scripts/audit-nevada-financial-coverage.ts'
       - 'scripts/run-dataops-pipeline.ts'
       - '.github/workflows/civic-data-production.yml'
+      - '!scripts/test-*.ts'
+      - '!scripts/*-test.ts'
   schedule:
     # Prelaunch cost budget: restore the evidence archive once daily, not four
     # times daily. Manual catch-up remains available without changing cadence.
@@ -63,7 +76,9 @@ jobs:
     name: Collect and validate civic data
     outputs:
       collection_outcome: ${{ steps.collection.outcome }}
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.database_source == '')
+    # Pause automatic archive restores and provider traffic independently of
+    # manual catch-up, which still requires a deliberate main-branch dispatch.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' && inputs.database_source == '' || github.event_name != 'workflow_dispatch' && vars.CIVIC_COLLECTION_PAUSED != 'true')
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 180
@@ -133,6 +148,8 @@ jobs:
         run: npm run dataops:checkpoint
       - name: Apply reporting policy before freezing release bytes
         run: node --import tsx scripts/apply-reporting-policy.ts
+      - name: Check resident briefs against the final public records
+        run: npm run meetings:briefs:audit -- --runtime
       - name: Regenerate current integrity findings
         run: npm run site:launch-audit
       - name: Validate civic release regressions
@@ -167,6 +184,9 @@ jobs:
           path: |
             data/generated/public-site-integrity-audit.json
             data/generated/upcoming-meeting-coverage-audit.json
+            data/generated/public-meeting-document-audit.json
+            data/generated/public-meeting-document-cache-audit.json
+            data/generated/public-meeting-item-processing-report.json
             data/generated/nevada-financial-coverage-audit.json
             data/generated/nevada-political-ad-coverage-audit.json
             data/generated/meetings-pipeline-run.json

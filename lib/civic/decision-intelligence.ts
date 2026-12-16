@@ -91,10 +91,6 @@ function sourceText(input: DecisionIntelligenceInput) {
   );
 }
 
-function extractAmounts(text: string) {
-  return text.match(/\$[\d,]+(?:\.\d+)?(?:\s+(?:million|billion|thousand)|\s*[mbk]\b)?/gi) ?? [];
-}
-
 function amountToNumber(value: string | null | undefined) {
   if (!value) return undefined;
   const match = value.match(/\$?([\d,]+(?:\.\d+)?)(?:\s+(million|billion|thousand)|\s*([mbk])\b)?/i);
@@ -188,7 +184,7 @@ function affectedGroupsFor(text: string, item?: PublicMeetingItemRecord | null, 
   return [...groups].slice(0, 6);
 }
 
-function titleFor(input: DecisionIntelligenceInput, text: string, decisionType: string, financialDescription?: string) {
+function titleFor(input: DecisionIntelligenceInput, text: string) {
   const cardQuestion = cleanSourceJargon(input.votingCard?.public_question || input.votingCard?.question_text || "");
   const polishedCardQuestion = polishCitizenTitle(cardQuestion);
   if (polishedCardQuestion && /\?$/.test(polishedCardQuestion) && !isWeakCitizenText(polishedCardQuestion)) return summarizeCitizenTitle(polishedCardQuestion, 150);
@@ -199,9 +195,7 @@ function titleFor(input: DecisionIntelligenceInput, text: string, decisionType: 
     const bodyName = input.publicBody?.name ?? input.votingCard?.body_name ?? "public body";
     return summarizeCitizenTitle(`Source review needed for ${bodyName} action`, 150);
   }
-  const amount = financialDescription?.match(/\$[\d,]+(?:\.\d+)?(?:\s+(?:million|billion|thousand)|\s*[mbk]\b)?/i)?.[0];
-  const spendPrefix = amount && decisionType === "spending" ? `spend ${amount} on` : decisionType === "spending" ? "approve spending for" : "approve";
-  const title = polishCitizenTitle(`Should ${actor} ${spendPrefix} ${itemAction}?`);
+  const title = polishCitizenTitle(`Should ${actor} consider ${itemAction}?`);
   if (isWeakCitizenText(title)) {
     const bodyName = input.publicBody?.name ?? input.votingCard?.body_name ?? "public body";
     return summarizeCitizenTitle(`Source review needed for ${bodyName} action`, 150);
@@ -260,11 +254,15 @@ export function buildDecisionIntelligence(input: DecisionIntelligenceInput): Dec
       sourceText: item?.source_text ?? text,
       sourceSnippet: item?.source_snippet ?? card?.source_snippets?.[0],
     }) ?? card?.financial_impact_context;
-  const amount = amountToNumber(financialContext?.amount ?? extractAmounts(text)[0]);
+  // Never total rates, credits or an arbitrary figure from a multi-amount item.
+  const amount = !financialContext?.amount || financialContext.needs_review ||
+    /-|\bper (?:\$|year|month|day|unit|hour|fiscal year)|\b(?:savings|annually|monthly|rates?)\b/i.test(financialContext.amount) ||
+    /\bper (?:\$|year|month|day|unit|hour|fiscal year)|\b(?:savings|annually|monthly|rates?)\b/i.test(item?.source_text ?? text)
+    ? undefined : amountToNumber(financialContext.amount);
   const financialImpactDescription = financialContext?.plain_english_summary ?? financialContext?.tax_cost_summary ?? undefined;
   const decisionType = decisionTypeFor(text, item);
   const affectedGroups = affectedGroupsFor(text, item, card);
-  const citizenTitle = titleFor(input, text, decisionType, financialImpactDescription);
+  const citizenTitle = titleFor(input, text);
   const citizenSummary = summaryFor(input, text);
   const whyItMatters = whyItMattersFor(input, text, affectedGroups, financialImpactDescription);
 

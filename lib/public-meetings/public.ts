@@ -1,7 +1,11 @@
 import { routineReportingExclusion } from "@/lib/public-meetings/reporting-policy";
 import "server-only";
+import { publicNamedVotes } from "./public-votes";
+import { describeMeetingItem } from "./meeting-brief";
+import { withListingEvidence } from "@/lib/events/carson-listings";
 import { getEventLifecycleStatus } from "@/lib/events/lifecycle";
 import { prioritizePublicMeetingTopics } from "@/lib/public-meetings/public-record-eligibility";
+import { publicItemDocument } from "@/lib/public-meetings/document-links";
 
 import { existsSync } from "node:fs";
 import { civicJsonPath, readCivicJson } from "@/lib/dataops/packed-runtime";
@@ -35,6 +39,7 @@ export type PublicMeetingAdminDashboard = {
   meetings: PublicMeetingRecord[];
   meetingItems: PublicMeetingItemRecord[];
   voteRecords: VoteRecord[];
+  publicVoteRecords: VoteRecord[];
   officialActions: OfficialMeetingActionRecord[];
   citizenQuestions: CitizenVoteQuestionRecord[];
   ingestionReport: PublicMeetingIngestionReport | null;
@@ -55,6 +60,33 @@ async function readJsonFile<T>(relativePath: string, fallback: T): Promise<T> {
   return readCivicJson<T>(filePath);
 }
 
+// Supporting links are published only by the worker. Local full records retain
+// the admin queue, and borrow links solely from the same item and source version.
+async function readMeetingItems() {
+  const full = existsSync(absolutePublicMeetingPath(PUBLIC_MEETING_PATHS.meetingItems))
+    && installedPublicArtifactPath(PUBLIC_MEETING_PATHS.meetingItems) === PUBLIC_MEETING_PATHS.meetingItems;
+  const [runtime, originals] = await Promise.all([
+    readJsonFile<PublicMeetingItemRecord[]>(PUBLIC_MEETING_PATHS.meetingItemsRuntime, []).catch(error => {
+      if (full) return [];
+      throw error;
+    }),
+    full ? readJsonFile<PublicMeetingItemRecord[]>(PUBLIC_MEETING_PATHS.meetingItems, []) : null,
+  ]);
+  const published = new Map(runtime.filter(item => item.supporting_documents?.length).map(item => [item.id, item]));
+  return (originals ?? runtime).map(item => {
+    const match = published.get(item.id);
+    if (!match && !item.supporting_documents) return item;
+    const original = { ...item };
+    delete original.supporting_documents;
+    if (!match || !item.source_url || item.source_document_type !== "agenda" || item.parser_status !== "source_excerpt"
+      || !item.item_number || !/^[a-f0-9]{64}$/.test(item.source_document_hash ?? "") || item.meeting_id !== match.meeting_id
+      || item.item_number !== match.item_number || item.source_url !== match.source_url
+      || item.source_document_hash !== match.source_document_hash || !Array.isArray(match.supporting_documents)) return original;
+    const links = match.supporting_documents.slice(0, 4).flatMap(link => publicItemDocument(item.source_url!, link?.url) ?? []);
+    return links.length ? { ...original, supporting_documents: links } : original;
+  });
+}
+
 export async function getPublicMeetingAdminDashboard(): Promise<PublicMeetingAdminDashboard> {
   const [
     seedSources,
@@ -72,14 +104,19 @@ export async function getPublicMeetingAdminDashboard(): Promise<PublicMeetingAdm
     readJsonFile<PublicBodyRecord[]>(PUBLIC_MEETING_PATHS.bodies, []),
     readJsonFile<PublicMeetingRecord[]>(PUBLIC_MEETING_PATHS.meetings, []),
     readJsonFile<PublicMeetingRecord[]>(PUBLIC_MEETING_PATHS.eventsRuntime, []),
-    readJsonFile<PublicMeetingItemRecord[]>(existsSync(absolutePublicMeetingPath(PUBLIC_MEETING_PATHS.meetingItems)) ? PUBLIC_MEETING_PATHS.meetingItems : PUBLIC_MEETING_PATHS.meetingItemsRuntime, []),
+    readMeetingItems(),
     readJsonFile<VoteRecord[]>(PUBLIC_MEETING_PATHS.voteRecords, []),
     readJsonFile<OfficialMeetingActionRecord[]>(PUBLIC_MEETING_PATHS.officialActions, []),
     readJsonFile<CitizenVoteQuestionRecord[]>(PUBLIC_MEETING_PATHS.citizenQuestions, []),
     readJsonFile<PublicMeetingIngestionReport | null>(PUBLIC_MEETING_PATHS.ingestionReport, null),
     readJsonFile<PublicMeetingManualProviderReport[]>(PUBLIC_MEETING_PATHS.manualProviderReport, []),
   ]);
-  const meetings = fullMeetings.length ? fullMeetings : runtimeMeetings;
+  const meetings = withListingEvidence(fullMeetings, runtimeMeetings);
+  const publicVoteRecords = publicNamedVotes({
+    meetingItems, voteRecords,
+    officialActions: installedPublicArtifactPath(PUBLIC_MEETING_PATHS.officialActions) && existsSync(absolutePublicMeetingPath(PUBLIC_MEETING_PATHS.officialActions))
+      ? officialActions : await readJsonFile<OfficialMeetingActionRecord[]>(PUBLIC_MEETING_PATHS.officialsRuntime, []),
+  });
   const itemIds = new Set(meetingItems.map((item) => item.id));
   const meetingIds = new Set(meetings.map((meeting) => meeting.id));
 
@@ -89,6 +126,7 @@ export async function getPublicMeetingAdminDashboard(): Promise<PublicMeetingAdm
     meetings,
     meetingItems,
     voteRecords,
+    publicVoteRecords,
     officialActions,
     citizenQuestions,
     ingestionReport,
@@ -140,7 +178,7 @@ export async function getOfficialMeetingRecordSummary(
   const meetingsById = new Map(dashboard.meetings.map((meeting) => [meeting.id, meeting]));
   const bodiesById = new Map(dashboard.publicBodies.map((body) => [body.id, body]));
   const normalizedJurisdiction = normalizeName(jurisdictionName);
-  const matchedVotes = dashboard.voteRecords.filter((vote) => {
+  const matchedVotes = dashboard.publicVoteRecords.filter((vote) => {
     if (!namesMatch(officialName, vote.official_name) || routineReportingExclusion(itemsById.get(vote.meeting_item_id) ?? {})) return false;
     if (!normalizedJurisdiction) return true;
     const item = itemsById.get(vote.meeting_item_id);
@@ -238,11 +276,7 @@ export async function getCommunityMeetingSummary(community: CommunitySummary): P
   for (const item of prioritizePublicMeetingTopics(dashboard.meetingItems)) {
     const meetingId = canonicalMeetingId.get(item.meeting_id) ?? item.meeting_id;
     const topics = topicsByMeetingId.get(meetingId) ?? [];
-    const topic = (item.one_sentence_summary || item.plain_english_explanation || item.title)
-      .replace(/^\s*\d+(?:\.[A-Z0-9]+)*\s*[.)]\s*/i, "")
-      .replace(/\b(?:recommendation|appearance|discussion|possible action|for possible action)\b[:\s-]*/gi, "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const topic = describeMeetingItem(item, item.source_document_type)?.summary ?? item.title;
     if (topic && !topics.includes(topic)) {
       topics.push(topic);
       topicsByMeetingId.set(meetingId, topics.slice(0, 4));
@@ -287,7 +321,7 @@ export async function getCommunityMeetingSummary(community: CommunitySummary): P
     .filter((meeting, index, records) => records.findIndex((entry) => entry.id === meeting.id) === index)
     .sort((left, right) => (Date.parse(left.meeting_date ?? "") || 0) - (Date.parse(right.meeting_date ?? "") || 0))
     .slice(0, 8);
-  const recentDecisions = dashboard.voteRecords
+  const recentDecisions = dashboard.publicVoteRecords
     .map((vote) => {
       const item = itemById.get(vote.meeting_item_id);
       const votingCard = votingCardByItemId.get(vote.meeting_item_id);

@@ -147,7 +147,25 @@ export type PublicBodyRecord = {
   updated_at: string;
 };
 
+export type CarsonListingMatch = {
+  primaryId: string;
+  kind: "school_notice" | "city_calendar" | "recordings";
+  pages: number;
+  hashes: string[];
+  noticeStart?: string;
+  timeNote?: string;
+};
+
+export const financialPageLabels = ["Payment register", "Governmental funds", "General Fund", "Grant Fund", "Water cash flows", "911 Surcharge Fund", "Budget notes", "Construction commitments", "FY2026 spending", "Spending and commitments", "Invoice", "Invoice total", "Order amount", "Price letter"] as const;
+export type MeetingFiscalPage = {
+  id: string; page: number; agendaHash: string;
+  related?: { page: number; label: typeof financialPageLabels[number] }[];
+};
+
 export type PublicMeetingRecord = {
+  listing_match?: CarsonListingMatch;
+  fiscal_pages?: MeetingFiscalPage[];
+  minutes_documents?: { body: string; url: string; approvalConflict: boolean }[];
   id: string;
   meeting_alias_ids?: string[];
   source_identity_evidence?: string[];
@@ -185,6 +203,7 @@ export type PublicMeetingRecord = {
 };
 
 export type PublicMeetingItemRecord = {
+  supporting_documents?: Array<{ label: string; url: string }>;
   reporting_policy?: "retain_for_source_review";
   id: string;
   meeting_id: string;

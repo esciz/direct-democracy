@@ -10,7 +10,7 @@ type PrimaryNavItem = {
 };
 
 type MobileNavItem = PrimaryNavItem & {
-  icon: "home" | "vote" | "explore" | "profile" | "messages";
+  icon: "home" | "vote" | "explore" | "profile" | "meetings";
 };
 
 export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
@@ -23,6 +23,11 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     href: "/voting",
     label: "Vote",
     matches: ["/voting"],
+  },
+  {
+    href: "/events?source=official",
+    label: "Meetings",
+    matches: ["/events"],
   },
   {
     href: "/explore",
@@ -41,7 +46,6 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
       "/cases",
       "/petitions",
       "/schools",
-      "/events",
       "/services",
       "/top-issues",
       "/issues",
@@ -70,6 +74,12 @@ const MOBILE_NAV_ITEMS: MobileNavItem[] = [
     icon: "vote",
   },
   {
+    href: "/events?source=official",
+    label: "Meetings",
+    matches: ["/events"],
+    icon: "meetings",
+  },
+  {
     href: "/explore",
     label: "Explore",
     matches: [
@@ -86,7 +96,6 @@ const MOBILE_NAV_ITEMS: MobileNavItem[] = [
       "/cases",
       "/petitions",
       "/schools",
-      "/events",
       "/services",
       "/top-issues",
       "/issues",
@@ -100,12 +109,6 @@ const MOBILE_NAV_ITEMS: MobileNavItem[] = [
     label: "Profile",
     matches: ["/profile"],
     icon: "profile",
-  },
-  {
-    href: "/messages",
-    label: "Messages",
-    matches: ["/messages"],
-    icon: "messages",
   },
 ];
 
@@ -141,23 +144,11 @@ function MobileNavIcon({ icon }: { icon: MobileNavItem["icon"] }) {
           <path d="m12.5 12.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
-    case "messages":
+    case "meetings":
       return (
         <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <path
-            d="M3.75 5.75h12.5c.69 0 1.25.56 1.25 1.25v6c0 .69-.56 1.25-1.25 1.25H7l-3.25 2V7c0-.69.56-1.25 1.25-1.25Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="m4.5 6.75 4.9 3.68a1.1 1.1 0 0 0 1.2 0l4.9-3.68"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <rect x="3.5" y="4.5" width="13" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M6.5 3v3M13.5 3v3M3.5 8.5h13M7 12h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case "profile":
@@ -174,7 +165,7 @@ export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav className="dd-nav-shell hidden min-w-max flex-nowrap items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1 md:flex">
+    <nav aria-label="Primary navigation" className="dd-nav-shell hidden min-w-max flex-nowrap items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1 md:flex">
       {PRIMARY_NAV_ITEMS.map((link) => {
         const isActive = isNavItemActive(pathname, link.matches);
 
@@ -182,6 +173,7 @@ export function NavLinks() {
           <Link
             key={link.href}
             href={link.href}
+            aria-current={isActive ? "page" : undefined}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${
               isActive
                 ? "dd-nav-link-active bg-[linear-gradient(135deg,rgba(52,211,153,0.92),rgba(34,211,238,0.82))] text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.75)]"
@@ -200,7 +192,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="dd-mobile-nav mobile-bottom-nav fixed inset-x-3 z-30 rounded-[1.4rem] border border-white/10 bg-[rgba(5,11,22,0.92)] p-1 shadow-[0_24px_50px_-26px_rgba(2,8,23,0.95)] backdrop-blur md:hidden">
+    <nav aria-label="Mobile navigation" className="dd-mobile-nav mobile-bottom-nav fixed inset-x-3 z-30 rounded-[1.4rem] border border-white/10 bg-[rgba(5,11,22,0.92)] p-1 shadow-[0_24px_50px_-26px_rgba(2,8,23,0.95)] backdrop-blur md:hidden">
       <div className="grid grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map((link) => {
           const isActive = isNavItemActive(pathname, link.matches);
@@ -209,6 +201,7 @@ export function MobileBottomNav() {
             <Link
               key={`mobile-${link.href}`}
               href={link.href}
+              aria-current={isActive ? "page" : undefined}
               className={`rounded-[1.05rem] px-1.5 py-2 text-center text-[11px] font-semibold transition ${
                 isActive
                   ? "dd-nav-link-active bg-[linear-gradient(135deg,rgba(52,211,153,0.92),rgba(34,211,238,0.84))] text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.7)]"

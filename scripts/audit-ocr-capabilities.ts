@@ -29,6 +29,7 @@ function detect(command: string) {
 const generatedAt = new Date().toISOString();
 const records = tools.map((tool) => detect(tool));
 const byCommand = new Map(records.map((record) => [record.command, record.available]));
+const canRunPageOcr = Boolean(byCommand.get("pdfinfo") && byCommand.get("pdftoppm") && byCommand.get("tesseract"));
 const audit = {
   generatedAt,
   tools: records,
@@ -38,14 +39,14 @@ const audit = {
     canRenderPdfPages: Boolean(byCommand.get("pdftoppm")),
     canRunTesseract: Boolean(byCommand.get("tesseract")),
     canRunOcrMyPdf: Boolean(byCommand.get("ocrmypdf")),
-    canRunPageOcr: Boolean(byCommand.get("pdftoppm") && byCommand.get("tesseract")),
+    canRunPageOcr,
   },
   limits: {
     maxFileSizeBytes: Number(process.env.DATAOPS_OCR_MAX_FILE_SIZE_BYTES ?? 50_000_000),
     maxPagesPerDocument: Number(process.env.DATAOPS_OCR_MAX_PAGES ?? 10),
     subprocessTimeoutMs: Number(process.env.DATAOPS_OCR_TIMEOUT_MS ?? 30_000),
   },
-  installHint: byCommand.get("pdftoppm") && byCommand.get("tesseract") ? null : "Install Poppler utilities and Tesseract, then rerun npm run meetings:documents:ocr.",
+  installHint: canRunPageOcr ? null : "Install Poppler utilities and Tesseract, then rerun npm run meetings:documents:ocr.",
 };
 
 writeFileSync(OUTPUT_PATH, `${JSON.stringify(audit, null, 2)}\n`);

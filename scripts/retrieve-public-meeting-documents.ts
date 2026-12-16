@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { readBoundedDocumentBody } from "@/lib/public-meetings/document-download";
+import { readBoundedDocumentBody, retryAfterDate, validatedDocumentType } from "@/lib/public-meetings/document-download";
 import { documentRefreshDue, recordDocumentAttempt, selectDocumentRefreshBatch, type DocumentRefreshState } from "@/lib/public-meetings/lifecycle";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
@@ -47,6 +47,8 @@ type CacheVersion = {
 };
 
 type CacheRecord = {
+  etag?: string | null;
+  lastModified?: string | null;
   documentId: string;
   meetingId: string;
   meetingItemIds: string[];
@@ -97,6 +99,9 @@ type RetrievalAttempt = {
   contentType: string | null;
   fileSize: number | null;
   failureReason: string | null;
+  notModified?: boolean;
+  retryHost?: string;
+  retryAfter?: string;
 };
 
 type SourceWaitDecision = {
@@ -107,11 +112,19 @@ type SourceWaitDecision = {
 };
 
 function readJson<T>(fileNameOrPath: string, fallback: T): T {
+  const filePath = path.isAbsolute(fileNameOrPath) ? fileNameOrPath : path.join(GENERATED_DIR, fileNameOrPath);
+  if (!existsSync(filePath)) return fallback;
+  // A malformed checkpoint must never be silently replaced by an empty index.
+  return JSON.parse(readFileSync(filePath, "utf8")) as T;
+}
+
+function writeAtomic(filePath: string, value: Buffer | string) {
+  const temp = `${filePath}.${process.pid}.tmp`;
   try {
-    const filePath = path.isAbsolute(fileNameOrPath) ? fileNameOrPath : path.join(GENERATED_DIR, fileNameOrPath);
-    return JSON.parse(readFileSync(filePath, "utf8")) as T;
-  } catch {
-    return fallback;
+    writeFileSync(temp, value);
+    renameSync(temp, filePath);
+  } finally {
+    rmSync(temp, { force: true });
   }
 }
 
@@ -173,10 +186,11 @@ function upsertCacheRecord(input: {
   statusHint: "downloaded" | "cached";
 }): CacheRecord {
   const previous = input.previous;
-  const previousHash = previous?.contentHash ?? null;
-  const changed = Boolean(previousHash && previousHash !== input.contentHash);
-  const unchanged = previousHash === input.contentHash;
-  const sourceVersion = previous ? (changed ? previous.sourceVersion + 1 : previous.sourceVersion) : 1;
+  const changed = Boolean(previous && previous.contentHash !== input.contentHash);
+  const unchanged = previous?.contentHash === input.contentHash;
+  // An unchanged check must not make this version its own predecessor.
+  const previousHash = (changed ? previous?.contentHash : previous?.previousHash) ?? null;
+  const sourceVersion = (previous?.sourceVersion ?? 1) + Number(changed);
   const firstSeenAt = previous?.firstSeenAt ?? input.now;
   const lastChangedAt = changed ? input.now : previous?.lastChangedAt ?? (previous ? null : input.now);
   const retrievalStatus: CacheVersion["retrievalStatus"] = previous
@@ -193,15 +207,16 @@ function upsertCacheRecord(input: {
     localPath: input.localPath,
     contentType: input.contentType,
     fileSize: input.fileSize,
-    firstSeenAt,
+    firstSeenAt: changed ? input.now : previous?.versions?.find(row => row.sourceVersion === sourceVersion)?.firstSeenAt ?? firstSeenAt,
     lastSeenAt: input.now,
     lastChangedAt,
     retrievalAttemptCount: (previous?.retrievalAttemptCount ?? 0) + input.attemptIncrement,
     lastSuccessfulRetrievalAt: input.attemptIncrement > 0 ? input.now : previous?.lastSuccessfulRetrievalAt ?? input.now,
     retrievalStatus,
   };
-  const versions = previous?.versions?.some((item) => item.contentHash === input.contentHash)
-    ? previous.versions.map((item) => (item.contentHash === input.contentHash ? version : item))
+  // Restoring A after a revision B is a third observation, even if bytes are reused.
+  const versions = previous?.versions?.some((item) => item.sourceVersion === sourceVersion)
+    ? previous.versions.map((item) => (item.sourceVersion === sourceVersion ? version : item))
     : [...(previous?.versions ?? []), version];
   return {
     documentId: input.document.id,
@@ -237,7 +252,7 @@ function argValue(name: string) {
 }
 
 function isPrivateHostname(hostname: string) {
-  const lower = hostname.toLowerCase();
+  const lower = hostname.toLowerCase().replace(/^\[|\]$|\.$/g, "");
   if (lower === "localhost" || lower.endsWith(".localhost")) return true;
   const ipVersion = net.isIP(lower);
   if (!ipVersion) return false;
@@ -245,7 +260,7 @@ function isPrivateHostname(hostname: string) {
     const parts = lower.split(".").map(Number);
     return parts[0] === 10 || parts[0] === 127 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168) || (parts[0] === 169 && parts[1] === 254) || parts[0] === 0;
   }
-  return lower === "::1" || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80");
+  return lower === "::" || lower === "::1" || lower.startsWith("::ffff:") || lower.startsWith("fc") || lower.startsWith("fd") || /^fe[89ab]/.test(lower);
 }
 
 function validatePublicHttpUrl(value: string) {
@@ -261,7 +276,7 @@ function validatePublicHttpUrl(value: string) {
   return { ok: true as const, url: parsed };
 }
 
-async function fetchWithTimeout(url: string, maxRedirects: number, userAgent: string, signal: AbortSignal) {
+async function fetchWithTimeout(url: string, maxRedirects: number, userAgent: string, signal: AbortSignal, validators: Record<string, string>) {
   let currentUrl = url;
   for (let redirect = 0; redirect <= maxRedirects; redirect += 1) {
     const validation = validatePublicHttpUrl(currentUrl);
@@ -269,7 +284,7 @@ async function fetchWithTimeout(url: string, maxRedirects: number, userAgent: st
     const response = await fetch(currentUrl, {
       signal,
       redirect: "manual",
-      headers: { "User-Agent": userAgent, Accept: "application/pdf,text/html,text/plain,application/json,*/*;q=0.8" },
+      headers: { "User-Agent": userAgent, Accept: "application/pdf,text/html,text/plain,application/json,*/*;q=0.8", ...(redirect === 0 ? validators : {}) },
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -299,8 +314,10 @@ function matchesSourceWait(document: SourceDocument, sourceWait: ReturnType<type
   return (document.meetingItemIds ?? []).some((itemId) => sourceWait.agendaItemIds.has(itemId));
 }
 
-function matchesFilters(document: SourceDocument, filters: { sources: string[]; jurisdiction: string | null; host: string | null; documentType: string | null; priorityOnly: boolean; retryOnly: boolean }, previous: CacheRecord | undefined, sourceWait: ReturnType<typeof sourceWaitFilters>) {
+function matchesFilters(document: SourceDocument, filters: { sources: string[]; meetingIds: string[]; documentIds: string[]; jurisdiction: string | null; host: string | null; documentType: string | null; priorityOnly: boolean; retryOnly: boolean }, previous: CacheRecord | undefined, sourceWait: ReturnType<typeof sourceWaitFilters>) {
   if (filters.sources.length && (!document.organizationId || !filters.sources.includes(document.organizationId))) return false;
+  if (filters.meetingIds.length && !filters.meetingIds.includes(document.meetingId)) return false;
+  if (filters.documentIds.length && !filters.documentIds.includes(document.id)) return false;
   if (filters.jurisdiction && document.jurisdiction !== filters.jurisdiction) return false;
   if (filters.host && document.sourceHost !== filters.host) return false;
   if (filters.documentType && document.documentType !== filters.documentType) return false;
@@ -310,11 +327,15 @@ function matchesFilters(document: SourceDocument, filters: { sources: string[]; 
   return true;
 }
 
-async function fetchDocument(url: string, timeoutMs: number, maxRedirects: number, userAgent: string, maxBytes: number) {
+async function fetchDocument(url: string, timeoutMs: number, maxRedirects: number, userAgent: string, maxBytes: number, validators: Record<string, string>) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchWithTimeout(url, maxRedirects, userAgent, controller.signal);
+    const response = await fetchWithTimeout(url, maxRedirects, userAgent, controller.signal, validators);
+    if (!response.ok || response.status === 206) {
+      void response.body?.cancel().catch(() => undefined);
+      return { response, bytes: Buffer.alloc(0) };
+    }
     const bytes = await readBoundedDocumentBody(response, maxBytes, controller.signal);
     return { response, bytes };
   } finally {
@@ -325,14 +346,16 @@ async function fetchDocument(url: string, timeoutMs: number, maxRedirects: numbe
 
 async function main() {
   const now = new Date().toISOString();
-  const limitArg = process.argv.find((arg) => arg.startsWith("--limit="));
-  const limit = limitArg ? Number(limitArg.split("=")[1]) : DEFAULT_LIMIT;
+  const limit = Number(argValue("limit") ?? DEFAULT_LIMIT);
+  if (!Number.isSafeInteger(limit) || limit < 0) throw new Error("invalid_download_limit");
   const timeoutMs = Number(argValue("timeout-ms") ?? process.env.DATAOPS_RETRIEVAL_TIMEOUT_MS ?? 10_000);
   const maxBytes = Number(argValue("max-bytes") ?? process.env.DATAOPS_MAX_DOWNLOAD_BYTES ?? 50_000_000);
   const maxRedirects = Number(argValue("max-redirects") ?? process.env.DATAOPS_MAX_REDIRECTS ?? 5);
   const userAgent = argValue("user-agent") ?? process.env.DATAOPS_USER_AGENT ?? "DirectDemocracyDataOps/0.1 (+https://directdemocracy.local)";
   const filters = {
     sources: process.argv.filter((arg) => arg.startsWith("--source=")).flatMap((arg) => arg.slice(9).split(",")).filter(Boolean),
+    meetingIds: process.argv.filter(arg => arg.startsWith("--meeting-id=")).flatMap(arg => arg.slice("--meeting-id=".length).split(",")).filter(Boolean),
+    documentIds: process.argv.filter(arg => arg.startsWith("--document-id=")).flatMap(arg => arg.slice("--document-id=".length).split(",")).filter(Boolean),
     jurisdiction: argValue("jurisdiction") ?? null,
     host: argValue("host") ?? null,
     documentType: argValue("document-type") ?? null,
@@ -343,19 +366,46 @@ async function main() {
   const forceRefresh = process.argv.includes("--force-refresh");
   mkdirSync(CACHE_DIR, { recursive: true });
 
-  const documents = readJson<{ records?: SourceDocument[] }>("public-meeting-source-documents.json", { records: [] }).records ?? [];
-  const previousIndex = readJson<{ records?: CacheRecord[] }>(INDEX_PATH, { records: [] }).records ?? [];
+  const discovery = readJson<{ records: SourceDocument[]; newLinkedDocumentIds?: string[] }>("public-meeting-source-documents.json", { records: [] });
+  const documents = discovery.records;
+  const preferred = new Set(process.argv.includes("--prefer-new-links") ? discovery.newLinkedDocumentIds : []);
+  // Minutes, primary documents and linked attachments run separately. Keep one
+  // ledger for a pipeline invocation, without retrying the same document twice.
+  const runId = process.env.DATAOPS_PIPELINE_RUN_ID || `retrieval-${now}`;
+  const lastRun = readJson<{ runId?: string; attempts?: RetrievalAttempt[]; batches?: unknown[] }>(RUN_PATH, {});
+  const priorAttempts = lastRun.runId === runId ? lastRun.attempts ?? [] : [];
+  const alreadyAttempted = new Set(priorAttempts.map(row => row.documentId));
+  const quarantined = new Map(readJson<{ records: Array<{ documentId: string; contentHash: string }> }>("public-meeting-cache-quarantine.json", { records: [] }).records.map(row => [row.documentId, row.contentHash]));
+  const previousIndex = readJson<{ records: CacheRecord[] }>(INDEX_PATH, { records: [] }).records;
+  // Older unchanged checks assigned the current hash to its own predecessor.
+  // Correct only self-references. Never infer a revision that isn't in the ledger.
+  for (const record of previousIndex) {
+    if (record.contentHash !== record.previousHash) continue;
+    const predecessor = record.versions?.find(row => row.sourceVersion === record.sourceVersion - 1);
+    record.previousHash = predecessor?.contentHash ?? null;
+    const current = record.versions?.find(row => row.sourceVersion === record.sourceVersion);
+    if (current && current.previousHash === current.contentHash) current.previousHash = record.previousHash;
+  }
   const previousByDocument = new Map(previousIndex.map((record) => [record.documentId, record]));
   const recordsByDocument = new Map(previousByDocument);
-  const attempts: RetrievalAttempt[] = [];
+  const batchAttempts: RetrievalAttempt[] = [];
   const refreshRecords = readJson<{ records: DocumentRefreshState[] }>(REFRESH_STATE_PATH, { records: [] }).records;
   const refreshState = new Map(refreshRecords.map((row) => [row.documentId, row]));
+  const hostHold = new Map<string, number>();
+  for (const row of refreshRecords) {
+    if (row.retryHost && row.retryAfter && Date.parse(row.retryAfter) > Date.now()) {
+      hostHold.set(row.retryHost, Math.max(hostHold.get(row.retryHost) ?? 0, Date.parse(row.retryAfter)));
+    }
+  }
   const meetingDates = new Map(readJson<Array<{ id: string; meeting_date: string | null }>>("public-meetings.json", []).map((meeting) => [meeting.id, meeting.meeting_date]));
 
   for (const document of documents) {
+    const previous = recordsByDocument.get(document.id);
+    // Discovery already hashed the local source. The cache verification stage
+    // rechecks every indexed byte once, not once per retrieval batch.
+    if (previous && document.cachedPath === previous.stableLocalPath && document.contentHash === previous.contentHash) continue;
     const localPayload = existingLocalPayload(document);
     if (!localPayload) continue;
-    const previous = recordsByDocument.get(document.id);
     // A manually saved original must not roll back a newer network-fetched cache version.
     if (previous && existsSync(absoluteLocalPath(previous.stableLocalPath)) && (previous.contentHash === localPayload.contentHash || (previous.stableLocalPath !== localPayload.localPath && previous.retrievalAttemptCount > 0))) continue;
     const record = upsertCacheRecord({
@@ -391,20 +441,31 @@ async function main() {
     }
   }
 
+  let deferredByServer = 0;
   const dueDocuments = documents.filter((document) => {
-    if (!document.sourceUrl) return false;
+    if (!document.sourceUrl || alreadyAttempted.has(document.id)) return false;
     const previous = previousByDocument.get(document.id);
-    const localPaths = [previous?.stableLocalPath, document.cachedPath, document.sourcePath].filter(Boolean) as string[];
-    const hasUsableCache = localPaths.some((localPath) => existsSync(absoluteLocalPath(localPath)));
+    const local = previous?.stableLocalPath ?? document.cachedPath ?? document.sourcePath;
+    const file = local ? statSync(absoluteLocalPath(local), { throwIfNoEntry: false }) : undefined;
+    const hasUsableCache = file?.isFile() && file.size > 0 && (!previous || (
+      (!previous.fileSize || file.size === previous.fileSize) && quarantined.get(document.id) !== previous.contentHash
+    ));
     if (!matchesFilters(document, filters, hasUsableCache ? previous : undefined, sourceWait)) return false;
     const state = refreshState.get(document.id);
     // Cache metadata is not evidence when its file is gone. Recover it immediately,
     // including --retry-only, while still honoring backoff after an actual failed retry.
-    if (previous && !hasUsableCache && (!state || state.consecutiveFailures === 0)) return true;
-    return documentRefreshDue({ state, lastSuccessfulRetrievalAt: hasUsableCache ? previous?.lastSuccessfulRetrievalAt : undefined,
-      documentType: document.documentType, meetingDate: meetingDates.get(document.meetingId) ?? null, now: new Date(now), force: forceRefresh });
+    const recover = previous && !hasUsableCache && (!state || state.consecutiveFailures === 0);
+    if (!recover && !documentRefreshDue({ state, lastSuccessfulRetrievalAt: hasUsableCache ? previous?.lastSuccessfulRetrievalAt : undefined,
+      documentType: document.documentType, meetingDate: meetingDates.get(document.meetingId) ?? null, now: new Date(now), force: forceRefresh })) return false;
+    if (document.sourceHost && (hostHold.get(document.sourceHost) ?? 0) > Date.now()) {
+      deferredByServer++;
+      return false;
+    }
+    return true;
   });
-  const candidates = selectDocumentRefreshBatch(dueDocuments, refreshState, meetingDates, Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_LIMIT);
+  const select = (rows: SourceDocument[], count: number) => selectDocumentRefreshBatch(rows, refreshState, meetingDates, count, new Date(now));
+  const candidates = preferred.size ? select(dueDocuments.filter(document => preferred.has(document.id)), limit) : [];
+  if (candidates.length < limit) candidates.push(...select(dueDocuments.filter(document => !preferred.has(document.id)), limit - candidates.length));
 
   for (const document of candidates) {
     const previous = recordsByDocument.get(document.id);
@@ -416,34 +477,58 @@ async function main() {
     try {
       const validation = validatePublicHttpUrl(document.sourceUrl!);
       if (!validation.ok) {
-        attempts.push({ ...attemptBase, currentHash: null, status: "security_rejected", localPath: null, contentType: null, fileSize: null, failureReason: validation.reason });
+        batchAttempts.push({ ...attemptBase, currentHash: null, status: "security_rejected", localPath: null, contentType: null, fileSize: null, failureReason: validation.reason });
         continue;
       }
-      const { response, bytes } = await fetchDocument(document.sourceUrl!, timeoutMs, maxRedirects, userAgent, maxBytes);
+      if ((hostHold.get(validation.url.hostname) ?? 0) > Date.now()) {
+        deferredByServer++;
+        continue;
+      }
+      const validators: Record<string, string> = {};
+      if (!forceRefresh && previous && previous.sourceUrl === document.sourceUrl && (previous.etag || previous.lastModified)
+        && quarantined.get(document.id) !== previous.contentHash && previous.fileSize <= maxBytes) {
+        const cached = absoluteLocalPath(previous.stableLocalPath);
+        const file = statSync(cached, { throwIfNoEntry: false });
+        if (file?.isFile() && file.size === previous.fileSize && hashBuffer(readFileSync(cached)) === previous.contentHash) {
+          if (previous.etag) validators["If-None-Match"] = previous.etag;
+          else if (previous.lastModified) validators["If-Modified-Since"] = previous.lastModified;
+        }
+      }
+      const { response, bytes } = await fetchDocument(document.sourceUrl!, timeoutMs, maxRedirects, userAgent, maxBytes, validators);
+      if (response.status === 304 && previous && Object.keys(validators).length && (!response.url || response.url === validation.url.href)) {
+        const { stableLocalPath: localPath, contentHash, contentType, fileSize } = previous;
+        const record = upsertCacheRecord({ previous, document, localPath, contentHash, contentType, fileSize, now, attemptIncrement: 1, statusHint: "downloaded" });
+        record.etag = response.headers.get("etag") ?? previous.etag;
+        record.lastModified = response.headers.get("last-modified") ?? previous.lastModified;
+        recordsByDocument.set(document.id, record);
+        batchAttempts.push({ ...attemptBase, currentHash: contentHash, status: "unchanged", localPath, contentType, fileSize, failureReason: null, notModified: true });
+        continue;
+      }
       if (response.status === 404 || response.status === 410) {
-        attempts.push({ ...attemptBase, currentHash: null, status: "unavailable", localPath: null, contentType: null, fileSize: null, failureReason: `HTTP ${response.status}` });
+        batchAttempts.push({ ...attemptBase, currentHash: null, status: "unavailable", localPath: null, contentType: null, fileSize: null, failureReason: `HTTP ${response.status}` });
         continue;
       }
-      if (!response.ok) {
-        attempts.push({ ...attemptBase, currentHash: null, status: "failed", localPath: null, contentType: response.headers.get("content-type"), fileSize: null, failureReason: `HTTP ${response.status}` });
+      if (!response.ok || response.status === 206) {
+        const retryAfter = retryAfterDate(response);
+        const retryHost = retryAfter ? validation.url.hostname : undefined;
+        if (retryHost && retryAfter) hostHold.set(retryHost, Date.parse(retryAfter));
+        batchAttempts.push({ ...attemptBase, currentHash: null, status: "failed", localPath: null, contentType: response.headers.get("content-type"), fileSize: null, failureReason: `HTTP ${response.status}`, retryAfter, retryHost });
         continue;
       }
       if (!bytes.length) {
-        attempts.push({ ...attemptBase, currentHash: null, status: "failed", localPath: null, contentType: response.headers.get("content-type"), fileSize: 0, failureReason: "empty_response_body" });
+        batchAttempts.push({ ...attemptBase, currentHash: null, status: "failed", localPath: null, contentType: response.headers.get("content-type"), fileSize: 0, failureReason: "empty_response_body" });
         continue;
       }
-      const pdfSignature = bytes.subarray(0, 1024).toString("latin1").includes("%PDF-");
-      const contentType = pdfSignature ? "application/pdf" : response.headers.get("content-type");
-      const expectsPdf = /\.pdf(?:$|[?#])/i.test(document.sourceUrl ?? "") || /application\/pdf/i.test(contentType ?? "");
-      if (expectsPdf && !pdfSignature) throw new Error("invalid_document_content:expected_pdf");
-      if (/text\/html/i.test(contentType ?? "") && /<title[^>]*>\s*(?:just a moment|access denied|attention required|captcha|sign in)|verify (?:that )?you are human/i.test(bytes.subarray(0, 12_000).toString("utf8"))) throw new Error("invalid_document_content:challenge_or_login_page");
+      const contentType = validatedDocumentType(bytes, document.sourceUrl!, response.headers.get("content-type"), previous?.contentType);
       const currentHash = hashBuffer(bytes);
       const ext = extensionFor(document, contentType);
       const sourceSlug = slugify(document.sourceUrl! || document.id) || document.id;
       const documentDir = path.join(CACHE_DIR, sourceSlug);
       mkdirSync(documentDir, { recursive: true });
       const absolutePath = path.join(documentDir, `${currentHash}${ext}`);
-      if (!existsSync(absolutePath)) writeFileSync(absolutePath, bytes);
+      // A prior crash or incomplete restore can leave a corrupt file under the
+      // correct digest. Atomically repair it instead of trusting its filename.
+      if (!existsSync(absolutePath) || statSync(absolutePath).size !== bytes.length || hashBuffer(readFileSync(absolutePath)) !== currentHash) writeAtomic(absolutePath, bytes);
       const localPath = relativeToWorkspace(absolutePath);
       const record = upsertCacheRecord({
         previous,
@@ -456,27 +541,42 @@ async function main() {
         attemptIncrement: 1,
         statusHint: "downloaded",
       });
+      if (!response.url || response.url === validation.url.href) {
+        record.etag = response.headers.get("etag");
+        record.lastModified = response.headers.get("last-modified");
+      }
       recordsByDocument.set(document.id, record);
       const status = previous?.contentHash === currentHash ? "unchanged" : previous ? "updated_content" : "newly_cached";
-      attempts.push({ ...attemptBase, currentHash, status, localPath, contentType, fileSize: bytes.length, failureReason: null });
+      batchAttempts.push({ ...attemptBase, currentHash, status, localPath, contentType, fileSize: bytes.length, failureReason: null });
     } catch (error) {
       const message = error instanceof Error ? error.message : "fetch_failed";
       if (message.startsWith("security_rejected:")) {
-        attempts.push({ ...attemptBase, currentHash: null, status: "security_rejected", localPath: null, contentType: null, fileSize: null, failureReason: message.replace("security_rejected:", "") });
+        batchAttempts.push({ ...attemptBase, currentHash: null, status: "security_rejected", localPath: null, contentType: null, fileSize: null, failureReason: message.replace("security_rejected:", "") });
         continue;
       }
       const blocked = /fetch failed|ENOTFOUND|ECONNREFUSED|network|abort|operation not permitted|not permitted/i.test(message);
-      attempts.push({ ...attemptBase, currentHash: null, status: blocked ? "blocked_by_network" : "failed", localPath: null, contentType: null, fileSize: null, failureReason: message });
+      batchAttempts.push({ ...attemptBase, currentHash: null, status: blocked ? "blocked_by_network" : "failed", localPath: null, contentType: null, fileSize: null, failureReason: message });
     }
   }
 
-  for (const attempt of attempts) {
+  for (const attempt of batchAttempts) {
     const document = candidates.find((candidate) => candidate.id === attempt.documentId)!;
-    refreshState.set(attempt.documentId, recordDocumentAttempt({ documentId: attempt.documentId, sourceId: document.organizationId ?? document.sourceHost ?? document.id, status: attempt.status,
+    const state = recordDocumentAttempt({ documentId: attempt.documentId, sourceId: document.organizationId ?? document.sourceHost ?? document.id, status: attempt.status,
       documentType: document.documentType, meetingDate: meetingDates.get(document.meetingId) ?? null,
-      failureReason: attempt.failureReason, previous: refreshState.get(attempt.documentId), now: new Date(now) }));
+      failureReason: attempt.failureReason, previous: refreshState.get(attempt.documentId), now: new Date(now) });
+    if (attempt.retryAfter) {
+      state.retryHost = attempt.retryHost;
+      state.retryAfter = attempt.retryAfter;
+      if (attempt.retryAfter > state.nextAttemptAt) state.nextAttemptAt = attempt.retryAfter;
+    }
+    refreshState.set(attempt.documentId, state);
   }
-  writeFileSync(REFRESH_STATE_PATH, `${JSON.stringify({ generatedAt: now, records: [...refreshState.values()] }, null, 2)}\n`);
+  const attempts = [...priorAttempts, ...batchAttempts];
+  const batchFilters = { ...filters, forceRefresh, preferNewLinks: process.argv.includes("--prefer-new-links"), sourceWaitOnly: Boolean(sourceWait), sourceWaitAgendaItems: sourceWait?.agendaItemIds.size ?? 0 };
+  const batches = [
+    ...(lastRun.runId === runId ? lastRun.batches ?? [] : []),
+    { startedAt: now, limit, filters: batchFilters, attempts: batchAttempts.length, dueDocuments: dueDocuments.length, deferredByServer, selectedNewLinks: candidates.filter(row => preferred.has(row.id)).length },
+  ];
 
   const records = [...recordsByDocument.values()].sort((left, right) => left.documentId.localeCompare(right.documentId));
   const changedRecords = records.filter((record) => {
@@ -488,14 +588,16 @@ async function main() {
     totals: {
       documentsKnown: documents.length,
       cacheRecords: records.length,
-      retrievalCandidates: candidates.length,
-      dueDocuments: dueDocuments.length,
+      retrievalCandidates: priorAttempts.length + candidates.length,
+      dueDocuments: priorAttempts.length + dueDocuments.length,
       deferredByBudget: Math.max(0, dueDocuments.length - candidates.length),
-      refreshSources: new Set(candidates.map((document) => document.organizationId ?? document.sourceHost)).size,
+      deferredByServer,
+      refreshSources: new Set(attempts.map(row => refreshState.get(row.documentId)?.sourceId)).size,
       attempts: attempts.length,
       downloaded: attempts.filter((attempt) => attempt.status === "downloaded" || attempt.status === "newly_cached").length,
       newlyCached: attempts.filter((attempt) => attempt.status === "newly_cached").length,
       cachedFromLocalSources: records.filter((record) => record.sourcePath || !record.sourceUrl).length,
+      notModified: attempts.filter(row => row.notModified).length,
       unchanged: attempts.filter((attempt) => attempt.status === "unchanged").length,
       changed: attempts.filter((attempt) => attempt.status === "updated_content").length,
       updatedContent: attempts.filter((attempt) => attempt.status === "updated_content").length,
@@ -503,7 +605,7 @@ async function main() {
       failed: attempts.filter((attempt) => attempt.status === "failed").length,
       blockedByNetwork: attempts.filter((attempt) => attempt.status === "blocked_by_network").length,
       securityRejected: attempts.filter((attempt) => attempt.status === "security_rejected").length,
-      changedCacheRecords: changedRecords.length,
+      changedCacheRecords: changedRecords.length + priorAttempts.filter(row => row.status === "updated_content").length,
       prunedOrphanedHashMismatches: prunedOrphanedHashMismatches.length,
     },
     prunedOrphanedHashMismatches,
@@ -512,14 +614,15 @@ async function main() {
   const changeLog = readJson<{ generatedAt?: string; changes?: unknown[] }>(CHANGE_LOG_PATH, { changes: [] });
   const changes = [
     ...(changeLog.changes ?? []),
-    ...attempts
+    ...batchAttempts
       .filter((attempt) => attempt.status === "downloaded" || attempt.status === "newly_cached" || attempt.status === "updated_content" || attempt.status === "unavailable")
       .map((attempt) => ({ ...attempt, detectedAt: now })),
   ].slice(-1000);
 
-  writeFileSync(INDEX_PATH, `${JSON.stringify({ generatedAt: now, cacheRoot: path.relative(process.cwd(), CACHE_DIR), records, audit }, null, 2)}\n`);
-  writeFileSync(RUN_PATH, `${JSON.stringify({ generatedAt: now, runId: `retrieval-${now}`, limit, timeoutMs, maxBytes, maxRedirects, userAgent, filters: { ...filters, forceRefresh, sourceWaitOnly: Boolean(sourceWait), sourceWaitAgendaItems: sourceWait?.agendaItemIds.size ?? 0 }, attempts, audit }, null, 2)}\n`);
-  writeFileSync(CHANGE_LOG_PATH, `${JSON.stringify({ generatedAt: now, changes }, null, 2)}\n`);
+  writeAtomic(INDEX_PATH, `${JSON.stringify({ generatedAt: now, cacheRoot: path.relative(process.cwd(), CACHE_DIR), records, audit }, null, 2)}\n`);
+  writeAtomic(REFRESH_STATE_PATH, `${JSON.stringify({ generatedAt: now, records: [...refreshState.values()] }, null, 2)}\n`);
+  writeAtomic(RUN_PATH, `${JSON.stringify({ generatedAt: now, runId, pipelineRunId: process.env.DATAOPS_PIPELINE_RUN_ID || null, limit, timeoutMs, maxBytes, maxRedirects, userAgent, filters: batchFilters, batches, attempts, audit }, null, 2)}\n`);
+  writeAtomic(CHANGE_LOG_PATH, `${JSON.stringify({ generatedAt: now, changes }, null, 2)}\n`);
   console.log(`Retrieved/cached ${records.length} public meeting documents at ${INDEX_PATH}`);
   console.log(JSON.stringify(audit.totals, null, 2));
 }

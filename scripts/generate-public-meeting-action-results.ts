@@ -1,9 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { normalizeWhitespace, slugify, summarizeText } from "@/lib/public-meetings/shared";
-import { cachedTopicNeedsEvidenceReview } from "@/lib/public-meetings/evidence-review";
+import { normalizeTextLines, normalizeWhitespace, slugify, summarizeText } from "@/lib/public-meetings/shared";
+import { cachedTopicNeedsEvidenceReview, extractRecordedOutcome } from "@/lib/public-meetings/evidence-review";
 import { resolveCachedMeetingDocumentUrl } from "@/lib/public-meetings/importer";
+import { isMeetingMinutesSource, meetingTextConflict } from "@/lib/public-meetings/meeting-text-evidence";
 import type { PublicBodyRecord, PublicMeetingItemRecord, PublicMeetingRecord } from "@/lib/public-meetings/types";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
@@ -44,6 +46,7 @@ type DocumentTextRecord = {
   textLength: number;
   sourceUrl?: string | null;
   sourceContentHash?: string | null;
+  extractedTextSha256?: string;
 };
 
 type MeetingContext = { text: string; sourceUrl: string; sourcePath: string };
@@ -129,33 +132,6 @@ function extractSeconder(text: string) {
   return isPersonLikeName(name) ? name : null;
 }
 
-function extractOutcome(text: string) {
-  if (/\b(?:staff report|project description|fiscal impact|public comment|information only|for discussion only)\b/i.test(text) && !/\b(?:motion\s+(?:carried|passes|passed|failed)|approved unanimously|adopted unanimously|by\s+(?:a\s+)?vote\s+of\s+\d{1,2}\s*[-–]\s*\d{1,2})\b/i.test(text)) {
-    return null;
-  }
-  const match = text.match(
-    /\b(?:with\s+all\s+ayes\s+in\s+favor[^.;\n]*|all\s+ayes\s+(?:are\s+)?in\s+favor[^.;\n]*|no\s+opposition[^.;\n]*|motion\s+(?:carried|passes|passed|failed)|approved|adopted|accepted|authorized|awarded|denied|rejected|continued)(?:\s+unanimously|\s+by\s+(?:a\s+)?vote\s+of\s+\d{1,2}\s*[-–]\s*\d{1,2}(?:\s*[-–]\s*\d{1,2})?)?[^.;\n]*/i,
-  );
-  if (!match) return null;
-  const outcome = normalizeWhitespace(match[0]);
-  if (isAdministrativeAvailabilityNotice(outcome)) return null;
-  if (/\bapproved\s+(?:amount|site development plan|civil improvement plans|by\s+(?:the\s+)?(?:city|county|nshe)\s+(?:chief\s+)?(?:general\s+)?counsel|by\s+staff)\b/i.test(outcome)) return null;
-  return summarizeText(outcome, 260);
-}
-
-function isActionable(text: string, item: PublicMeetingItemRecord) {
-  if (isAdministrativeAvailabilityNotice(text)) return false;
-  if (["public_comment", "closed_session", "presentation"].includes(item.item_type)) return false;
-  const strongActionEvidence = Boolean(item.vote_outcome) || /\b(?:motion\s+(?:carried|passes|passed|failed)|motion\s+(?:made\s+)?by|moved\s+by|second(?:ed)?\s+by|approved unanimously|adopted unanimously|with\s+all\s+ayes|vote\s+of\s+\d{1,2}\s*[-–]\s*\d{1,2})\b/i.test(text);
-  if (/\b(?:information only|for discussion only|informational report|presentation|public comment|staff report|project description|background)\b/i.test(text) && !strongActionEvidence) {
-    return false;
-  }
-  if (/\b(?:for possible action|public comment interest card|free viewers are required|download acrobat reader|polling:\s+supports)\b/i.test(text) && !/\b(?:motion\s+(?:carried|passed|failed)|moved\s+by|second(?:ed)?\s+by|with\s+all\s+ayes|vote\s+of\s+\d|approved unanimously|unanimously approved)\b/i.test(text)) {
-    return false;
-  }
-  return Boolean(item.vote_outcome) || /\b(?:all\s+ayes|no\s+opposition|motion\s+(?:carried|passes|passed|failed)|motion\s+(?:made\s+)?by|moved\s+by|second(?:ed)?\s+by|seconded\b|approved|adopted|accepted|authorized|awarded|denied|rejected|continued|unanimously|vote\s+of\s+\d)/i.test(text);
-}
-
 function isAdministrativeAvailabilityNotice(text: string) {
   return (
     /\bapproved\s+minutes\s+(?:of\s+the\s+)?(?:board|commission|committee|council|meeting)[^.;\n]{0,140}\b(?:available|posted)\s+(?:on|at)\s+https?:\/\//i.test(text) ||
@@ -180,6 +156,7 @@ function meetingContextByMeetingId(meetings: PublicMeetingRecord[]) {
   const documents = readJson<{ records: Array<{ id: string; meetingId: string; documentType: string; sourceUrl: string | null; provenance?: Array<{ meetingId: string }> }> }>("public-meeting-source-documents.json", { records: [] }).records;
   const cache = readJson<{ records: Array<{ documentId: string; contentHash: string; stableLocalPath: string }> }>("public-meeting-document-cache-index.json", { records: [] }).records;
   const cacheById = new Map(cache.map(record => [record.documentId, record]));
+  const held = new Set(readJson<{ pendingReview: Array<{ sourceUrl: string }> }>("public-meeting-document-association-review-candidates.json", { pendingReview: [] }).pendingReview.map(row => row.sourceUrl));
   const meetingById = new Map(meetings.flatMap(meeting => [meeting.id, ...(meeting.meeting_alias_ids ?? [])].map(id => [id, meeting] as const)));
   const byMeeting = new Map<string, MeetingContext[]>();
   for (const record of records) {
@@ -193,7 +170,8 @@ function meetingContextByMeetingId(meetings: PublicMeetingRecord[]) {
     if (!meeting || cached && cached.contentHash !== record.sourceContentHash) continue;
     const sourceUrl = resolveCachedMeetingDocumentUrl({ meeting, documentId: record.documentId, documentType: record.documentType,
       sourceHash: record.sourceContentHash, sourceUrl: record.sourceUrl ?? null, documents, cache });
-    if (!sourceUrl) continue;
+    if (!sourceUrl || held.has(sourceUrl) || (record.sourceUrl && held.has(record.sourceUrl))
+      || !isMeetingMinutesSource({ source_url: sourceUrl, source_document_type: "minutes" }, meeting)) continue;
     let text = "";
     try {
       text = readFileSync(path.join(process.cwd(), record.extractedTextPath), "utf8");
@@ -201,6 +179,8 @@ function meetingContextByMeetingId(meetings: PublicMeetingRecord[]) {
       continue;
     }
     if (text.replace(/\n$/, "").length !== record.textLength || /%PDF-\d\.\d|\u0000/.test(text)) continue;
+    if (record.extractedTextSha256 && createHash("sha256").update(text).digest("hex") !== record.extractedTextSha256) continue;
+    if (meetingTextConflict(text, meeting.meeting_date, "minutes")) continue;
     text = cleanTextForContext(text);
     if (text.length < 1200) continue;
     const current = byMeeting.get(meeting.id) ?? [];
@@ -211,36 +191,28 @@ function meetingContextByMeetingId(meetings: PublicMeetingRecord[]) {
 }
 
 function cleanTextForContext(value: string) {
-  return normalizeWhitespace(value).slice(0, MAX_MEETING_CONTEXT_CHARS);
+  return normalizeTextLines(value.replace(/\f/g, "\n")).slice(0, MAX_MEETING_CONTEXT_CHARS);
 }
 
 function itemContextWindow(item: PublicMeetingItemRecord, meetingContext: string) {
   if (!meetingContext || item.vote_outcome) return "";
-  const candidates = [
-    item.source_text,
-    item.source_snippet ?? "",
-    item.title,
-    item.description ?? "",
-    item.item_number ? `${item.item_number}.` : "",
-    item.item_number ? `Agenda Item ${item.item_number}` : "",
-  ]
-    .map((value) => normalizeWhitespace(value).slice(0, 140))
-    .filter((value) => value.length >= 20 || /^\d+[A-Za-z.-]*$/.test(value));
-
+  // A bare item number also matches dates, amounts and references to other
+  // business. Require a unique source phrase and never borrow an earlier vote.
+  const candidates = [item.source_text, item.source_snippet, item.title, item.description]
+    .map(value => normalizeWhitespace(value).slice(0, 140).toLowerCase())
+    .filter(value => value.length >= 20 && !/\bmeeting materials\b/i.test(value));
+  const folded = meetingContext.toLowerCase();
   for (const candidate of candidates) {
-    const index = meetingContext.toLowerCase().indexOf(candidate.toLowerCase());
-    if (index < 0) continue;
-    const start = Math.max(0, index - 700);
-    const end = Math.min(meetingContext.length, index + Math.max(2600, candidate.length + 1800));
-    const window = normalizeWhitespace(meetingContext.slice(start, end));
-    if (/\b(?:motion|second|vote|approved|adopted|passed|denied|continued|unanimous|ayes?|nays?)\b/i.test(window)) return window;
+    const start = folded.indexOf(candidate);
+    if (start < 0 || folded.indexOf(candidate, start + 1) >= 0) continue;
+    const before = folded.slice(folded.lastIndexOf("\n", start) + 1, start).trim();
+    if (before && !/^(?:(?:agenda )?item )?(?:\d{1,3}(?:\.[a-z\d]{1,3})*|[ivx]{1,6}|[a-z])[.)]?$/.test(before)) continue;
+    const section = meetingContext.slice(start, start + 2600)
+      .split(/\n+(?:(?:(?:agenda )?item\s+)?(?:\d{1,3}(?:\.[a-z\d]{1,3})*[.)]?|[ivx]{1,6}[.)]|[a-z][.)])(?:\s|$)|(?:public comments?|adjournment|consent agenda|new business|old business)\b)/i)[0];
+    const window = normalizeWhitespace(section);
+    if (/\b(?:(?:motion\s+(?:carried|failed|passed)|approved unanimously|adopted unanimously|vote of \d+)\b|ayes?:|nays?:)/i.test(window)) return window;
   }
   return "";
-}
-
-function shouldUseMeetingContext(item: PublicMeetingItemRecord, baseText: string) {
-  if (/\bmeeting materials\b/i.test(item.title) && baseText.length < 240) return true;
-  return false;
 }
 
 function generateActionResults() {
@@ -253,30 +225,37 @@ function generateActionResults() {
   const bodyById = new Map(bodies.map((body) => [body.id, body]));
   const records: ActionResultRecord[] = [];
 
-  for (const item of items) {
-    if (cachedTopicNeedsEvidenceReview(item)) continue;
-    const meeting = meetingById.get(item.meeting_id);
+  for (const record of items) {
+    if (cachedTopicNeedsEvidenceReview(record)) continue;
+    const meeting = meetingById.get(record.meeting_id);
+    const directMinutes = isMeetingMinutesSource(record, meeting)
+      && !meetingTextConflict(record.source_text, meeting?.meeting_date ?? null, "minutes");
+    // Agenda language is a search key only. A matched minutes section
+    // supplies its own evidence and goes to review without an inferred result
+    // from the original record.
+    const item = directMinutes ? record : { ...record, vote_outcome: null };
     const body = meeting ? bodyById.get(meeting.public_body_id) ?? null : null;
-    const baseText = normalizeWhitespace(`${item.vote_outcome ?? ""}. ${item.source_text ?? ""}`);
+    const baseText = directMinutes ? normalizeWhitespace(item.source_text) : "";
     const context = (meetingContext.get(item.meeting_id) ?? []).map(source => ({ ...source,
-      text: itemContextWindow(item, source.text) || (shouldUseMeetingContext(item, baseText) ? source.text : ""),
+      text: itemContextWindow(item, source.text),
     })).find(source => source.text);
-    const contextText = context?.text ?? "";
-    const text = normalizeWhitespace(`${baseText}. ${contextText}`);
-    if (!isActionable(text, item)) continue;
-    const voteCount = parseVoteCount(text);
+    if (!directMinutes && !context) continue;
+    const text = context?.text ?? baseText;
+    if (["public_comment", "closed_session", "presentation"].includes(item.item_type) || isAdministrativeAvailabilityNotice(text)) continue;
+    const outcome = extractRecordedOutcome(text);
+    if (!outcome) continue;
+    const voteCount = parseVoteCount(outcome);
     const parsedNamedVotes = namedVotes(text);
     const motionText = extractMotion(text);
     const mover = extractMover(text);
     const seconder = extractSeconder(text);
-    const outcome = item.vote_outcome ?? extractOutcome(text);
-    const unanimous = /\bunanim(?:ous|ously)\b/i.test(text);
+    const unanimous = /\bunanim(?:ous|ously)\b/i.test(outcome);
     const confidence = Number(
       Math.min(
         0.94,
         0.55 +
-          (outcome ? 0.14 : 0) +
-          (item.vote_outcome ? 0.1 : 0) +
+          0.14 +
+          (item.vote_outcome?.toLowerCase().includes(outcome.toLowerCase()) ? 0.1 : 0) +
           (motionText ? 0.1 : 0) +
           (voteCount ? 0.08 : 0) +
           (parsedNamedVotes.length ? 0.1 : 0) +
@@ -284,7 +263,9 @@ function generateActionResults() {
           (item.source_url || item.source_local_path ? 0.04 : 0),
       ).toFixed(2),
     );
-    const needsReview = confidence < 0.78 || (!outcome && !parsedNamedVotes.length);
+    const reviewReason = context ? "minutes_context_requires_review"
+      : item.parser_status !== "parsed" ? "minutes_item_not_fully_parsed"
+      : confidence < 0.78 ? "action_result_requires_review_or_more_source_detail" : null;
     records.push({
       id: `action-result-${slugify(item.id)}`,
       meetingId: item.meeting_id,
@@ -301,11 +282,11 @@ function generateActionResults() {
       namedVotes: parsedNamedVotes,
       unanimous,
       sourceSnippet: summarizeText(text, 700),
-      sourceUrl: context?.sourceUrl ?? item.source_url ?? meeting?.minutes_url ?? meeting?.agenda_url ?? null,
+      sourceUrl: context?.sourceUrl ?? item.source_url,
       sourcePath: context?.sourcePath ?? item.source_local_path ?? item.cached_text_path ?? null,
       confidence,
-      needsReview,
-      reviewReason: needsReview ? "action_result_requires_review_or_more_source_detail" : null,
+      needsReview: Boolean(reviewReason),
+      reviewReason,
     });
   }
 

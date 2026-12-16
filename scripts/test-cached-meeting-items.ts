@@ -9,7 +9,7 @@ import { cachedTopicNeedsEvidenceReview } from "@/lib/public-meetings/evidence-r
 import { extractOfficialActionsForItem } from "@/lib/public-meetings/official-actions";
 import { buildMeetingVotingCards, getPublicMeetingVotingCards } from "@/lib/public-meetings/voting-cards";
 import { getPublicMeetingItems } from "@/lib/public-meetings/public-record-eligibility";
-import type { PublicBodyRecord, PublicMeetingRecord } from "@/lib/public-meetings/types";
+import type { PublicBodyRecord, PublicMeetingItemRecord, PublicMeetingRecord } from "@/lib/public-meetings/types";
 
 const meeting: PublicMeetingRecord = { id: "meeting-real", public_body_id: "body-real", title: "School PTO meeting", meeting_date: "2026-09-09", meeting_type: "PTO", meeting_category: "parent_organization", meeting_status: "rescheduled", meeting_time_known: false, location: "School library", agenda_url: "https://example.gov/agenda.pdf", minutes_url: null, packet_url: null, video_url: null, transcript_url: null, meeting_summary: null, key_actions: [], vote_results: [], source_document_count: 1, source_urls: ["https://example.gov/agenda.pdf"], document_hashes: [], ingestion_status: "parsed", created_at: "2026-09-01T00:00:00Z", updated_at: "2026-09-01T00:00:00Z" };
 const body: PublicBodyRecord = { id: "body-real", name: "School PTO", jurisdiction: "Carson City", level: "school", website: "https://example.gov", source_url: "https://example.gov", meeting_index_url: "https://example.gov", scraper_type: "html", active: true, seed_source_id: "school-source", notes: null, created_at: meeting.created_at, updated_at: meeting.updated_at };
@@ -80,10 +80,13 @@ const heldClaims = heldClaimChanges.map(({ label, ...change }) => {
   assert.equal(held.parser_status, "needs_review", label);
   return { ...held, id: `held-${label}`, title: "Approve school transportation budget", confidence_score: 0.99 };
 });
-const checkedClaim = { ...heldClaims[0], id: "reviewed-cached", parser_status: "parsed" as const };
-const legacyClaim = { ...heldClaims[0], id: "legacy-manual", source_method: "manual_cache" as const, source_document_type: undefined };
+// Positive controls cite minutes. An agenda can include a previous vote, but
+// cannot certify a new action regardless of the parser's confidence.
+const reviewedMinutes = "https://example.gov/minutes.pdf";
+const checkedClaim = { ...heldClaims[0], id: "reviewed-cached", source_url: reviewedMinutes, parser_status: "parsed" as const };
+const legacyClaim = { ...heldClaims[0], id: "legacy-manual", source_url: reviewedMinutes, source_method: "manual_cache" as const, source_document_type: undefined };
 const downstreamControls = [checkedClaim, legacyClaim];
-const staleClaimResult = (item: { id: string }) => ({ meetingItemId: item.id, outcome: "Approved unanimously 2-0", voteCount: { yes: 2, no: 0, abstain: 0 }, unanimous: true, sourceSnippet: claimText, sourceUrl: meeting.agenda_url, sourcePath: null, confidence: 0.99, needsReview: false });
+const staleClaimResult = (item: { id: string; source_url?: string | null }) => ({ meetingId: meeting.id, meetingItemId: item.id, outcome: "Motion carried unanimously 2-0", voteCount: { yes: 2, no: 0, abstain: 0 }, unanimous: true, sourceSnippet: claimText.split("\n2.")[0], sourceUrl: item.source_url ?? meeting.agenda_url, sourcePath: null, confidence: 0.99, needsReview: false });
 for (const held of heldClaims) {
   assert.equal(cachedTopicNeedsEvidenceReview(held), true);
   assert.deepEqual(extractOfficialActionsForItem(held, { meeting, body }), [], "Held OCR, ambiguous and uncited topics cannot create attributed actions");
@@ -94,9 +97,14 @@ for (const held of heldClaims) {
 for (const reviewed of downstreamControls) {
   assert.equal(cachedTopicNeedsEvidenceReview(reviewed), false, "Explicitly parsed cached items and legacy manual evidence keep existing behavior");
   assert.ok(extractOfficialActionsForItem(reviewed, { meeting, body }).length > 0);
-  assert.equal(buildMeetingVotingCards({ meetings: [meeting], bodies: [body], items: [reviewed], officialActions: [], actionResults: [staleClaimResult(reviewed)] })[0].review_status, "approved");
+  assert.equal(buildMeetingVotingCards({ meetings: [meeting], bodies: [body], items: [reviewed], officialActions: [], actionResults: [staleClaimResult(reviewed)] })[0].review_status, reviewed.parser_status === "parsed" ? "approved" : "needs_review", "Legacy manual evidence awaiting review must not auto-publish");
 }
 const specificCard = buildMeetingVotingCards({ meetings: [meeting], bodies: [body], items: [checkedClaim], officialActions: [], actionResults: [staleClaimResult(checkedClaim)] })[0];
+assert.equal(specificCard.outcome_text, "Motion carried unanimously 2-0");
+for (const change of [{ meetingId: undefined }, { meetingId: "different-meeting" }, { sourceSnippet: claimText }, { outcome: "Motion failed" }]) {
+  const [card] = buildMeetingVotingCards({ meetings: [meeting], bodies: [body], items: [checkedClaim], officialActions: [], actionResults: [{ ...staleClaimResult(checkedClaim), ...change }] });
+  assert.equal(card.outcome_text, null, "Missing, ambiguous or mismatched minutes cannot confirm an outcome");
+}
 const genericCards = ["Should the state approve Motion carried?", "Should the county approve motion carried 3-0?", "Should the state continue continued work on this matter?"].map((question, index) => ({ ...specificCard, id: `generic-${index}`, public_question: question, question_text: question }));
 assert.deepEqual(getPublicMeetingVotingCards([specificCard, ...genericCards]).map(card => card.id), [specificCard.id], "A prior approval cannot publish an outcome-only question without the actual proposal");
 assert.ok(genericCards.every(card => card.review_status === "approved"), "Publication filtering preserves the original reviewed records for correction");
@@ -161,11 +169,19 @@ try {
   const cacheRows = load("public-meeting-document-cache-index.json").records;
   save("public-meeting-document-cache-index.json", { records: [...cacheRows, { ...cacheRows[0], documentId: "doc-minutes" }] });
   save("public-meeting-source-documents.json", { records: [...load("public-meeting-source-documents.json").records, { id: "doc-minutes", meetingId: meeting.id, documentType: "minutes", sourceUrl: "https://example.gov/minutes.pdf" }] });
+  const beforeMinutes = load("public-meeting-items.json");
   run("reprocess-cached-meeting-items.ts", ["--document-type=minutes", "--force"]);
   const minutesReport = load("public-meeting-item-processing-report.json");
+  const withMinutes = load("public-meeting-items.json");
+  assert.deepEqual(withMinutes.filter((item: PublicMeetingItemRecord) => item.source_document_type === "agenda"), beforeMinutes,
+    "Identical minutes headings cannot overwrite the agenda source or review status");
+  assert(withMinutes.some((item: PublicMeetingItemRecord) => item.source_document_type === "minutes"));
+  assert.equal(new Set(withMinutes.map((item: PublicMeetingItemRecord) => item.id)).size, withMinutes.length);
   assert.equal(minutesReport.documentType, "minutes");
   assert.deepEqual(minutesReport.records.map((row: { documentId: string }) => row.documentId), ["doc-minutes"], "A bounded minutes recovery must leave agendas and packets outside its scope");
   assert.deepEqual(load("public-meeting-item-processing-state.json").records.find((row: { documentId: string }) => row.documentId === "doc-real"), agendaState);
+  run("reprocess-cached-meeting-items.ts", ["--document-type=agenda", "--force"]);
+  assert.deepEqual(load("public-meeting-items.json"), withMinutes, "Agenda replay must preserve independently held minutes");
   assert.throws(() => run("reprocess-cached-meeting-items.ts", ["--document-type=invalid"]));
   save("public-meeting-items.json", [...heldClaims, ...downstreamControls]);
   save("public-meeting-document-text.json", { records: [] });
@@ -178,7 +194,7 @@ try {
   assert.ok(extractedVotes.length > 0, "The control documents still produce explicit named votes");
   assert.ok(extractedVotes.every((row: { meeting_item_id: string }) => downstreamControls.some(item => item.id === row.meeting_item_id)), "Stale action results cannot produce named votes for held cached topics");
 
-  const neighbor = { ...legacyClaim, id: "legacy-neighbor", title: "School transportation funding review", source_text: "Committee discussed school transportation funding review.", source_snippet: "", description: null, vote_outcome: null };
+  const neighbor = { ...legacyClaim, id: "legacy-neighbor", source_url: meeting.agenda_url, title: "School transportation funding review", source_text: "Committee discussed school transportation funding review.", source_snippet: "", description: null, vote_outcome: null };
   save("public-meeting-items.json", [neighbor, legacyClaim]);
   const contextText = "School transportation funding review. Motion by Jane Smith. Seconded by John Jones. Ayes: Jane Smith, John Jones. Motion carried unanimously 2-0. " + "Supporting minutes background details and committee discussion. ".repeat(30);
   const contextPath = "data/generated/native-context.txt";

@@ -85,6 +85,8 @@ export type NvSosExtractedDocument = {
   text_length: number;
   extraction_method: "pdf_embedded_text" | "pdf_ocr_text" | "pdf_text_pending_ocr" | "html_text";
   needs_ocr: boolean;
+  text_sha256?: string;
+  filing_kind?: NvSosCampaignFinanceRecord["filing_kind"];
 };
 
 export type NvSosStructuredDocument = {
@@ -110,6 +112,8 @@ export type NvSosStructuredDocument = {
 };
 
 export type NvSosCampaignFinanceRecord = {
+  filing_kind?: "candidate" | "legal_defense" | "committee" | "unknown";
+  amended?: boolean;
   source_id: string;
   source_url: string;
   cached_path: string;
@@ -281,7 +285,10 @@ export function isNevadaSosNotFoundPage(text: string) {
 
 export function absolutizeUrl(href: string, baseUrl: string) {
   try {
-    return new URL(href, baseUrl).toString();
+    const url = new URL(href.replace(/&(?:amp|#38|#x26);/gi, "&"), baseUrl);
+    if (url.protocol !== "https:" || url.port || url.username || url.password || !/^(?:www\.)?nvsos\.gov$/i.test(url.hostname)) return null;
+    url.hash = "";
+    return url.toString();
   } catch {
     return null;
   }
@@ -307,7 +314,7 @@ export function stripHtml(html: string) {
 
 export function inferSourceTypeFromUrl(url: string, linkText = ""): NvSosSourceType {
   const combined = `${url} ${linkText}`.toLowerCase();
-  if (combined.includes("showdocument.aspx")) return "show_document";
+  if (combined.includes("showdocument.aspx") || /\.pdf(?:[?#]|$)/i.test(url)) return "show_document";
   if (combined.includes("browsereports.aspx")) return "campaign_finance_archive";
   if (combined.includes("viewccereport.aspx") || combined.includes("ce report") || combined.includes("financial disclosure") || combined.includes("annual ce filing")) return "campaign_finance_report";
   if (combined.includes("candidatedetails.aspx") || combined.includes("groupdetails.aspx")) return "candidate_detail";
@@ -317,7 +324,8 @@ export function inferSourceTypeFromUrl(url: string, linkText = ""): NvSosSourceT
 
 export function inferExpectedContentType(url: string, linkText = ""): NvSosExpectedContentType {
   const combined = `${url} ${linkText}`.toLowerCase();
-  if (combined.includes(".pdf") || combined.includes("showdocument.aspx")) return "unknown";
+  if (/\.pdf(?:[?#]|$)/i.test(url)) return "pdf";
+  if (combined.includes("showdocument.aspx")) return "unknown";
   if (combined.includes(".htm") || combined.includes(".aspx") || combined.includes("ce report") || combined.includes("financial disclosure")) return "html";
   return "unknown";
 }
@@ -329,15 +337,6 @@ export function inferReportType(text: string) {
   const ceMatch = text.match(/\bCE Report\s*\d*\b/i);
   if (ceMatch) return ceMatch[0].trim();
   return null;
-}
-
-export function parseMoneyNear(label: RegExp, text: string) {
-  const index = text.search(label);
-  if (index < 0) return null;
-  const slice = text.slice(index, index + 220);
-  const match = slice.match(/\$?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})|[0-9]+(?:\.[0-9]{2}))/);
-  if (!match) return null;
-  return Number(match[1].replace(/,/g, ""));
 }
 
 export function isSuccessStatus(status: NvSosFetchStatus) {

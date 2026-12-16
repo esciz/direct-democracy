@@ -35,6 +35,8 @@ type DocumentText = {
   ocrAttempted: boolean;
   ocrAvailable: boolean;
   failureReason: string | null;
+  sourceContentHash?: string | null;
+  textCompleteness?: "complete" | "partial" | "unknown";
 };
 
 type CacheIndexRecord = {
@@ -72,14 +74,17 @@ function readJson<T>(fileName: string, fallback: T): T {
 function documentState(document: SourceDocument, text: DocumentText | undefined, cache: CacheIndexRecord | undefined, latestAttempt: RetrievalAttempt | undefined) {
   if (latestAttempt?.status === "blocked_by_network") return "blocked_by_network";
   if (latestAttempt?.status === "unavailable") return "unavailable";
-  if (latestAttempt?.status === "failed") return "failed";
+  if (latestAttempt?.status === "failed" || latestAttempt?.status === "security_rejected") return "failed";
+  if (text?.failureReason?.startsWith("source_quarantined:") || text?.failureReason === "unsupported_binary_source") return "failed";
+  if ((document.retrievalStatus === "local_cached" || cache) && (text?.textCompleteness === "partial"
+    || text?.failureReason === "native_text_incomplete_pages")) return "ocr_required";
   if (text?.extractionMethod === "ocr_text" || text?.extractionMethod === "mixed") return "extracted";
   if (text?.extractionMethod === "native_text" && text.extractionQuality !== "insufficient") return "extracted";
   if ((document.retrievalStatus === "local_cached" || cache) && text?.failureReason?.includes("ocr")) return "ocr_required";
   if ((document.retrievalStatus === "local_cached" || cache) && text?.extractionMethod === "failed") return "extraction_ready";
-  if (latestAttempt?.status === "changed") return "changed";
+  if (latestAttempt?.status === "changed" || latestAttempt?.status === "updated_content") return "changed";
   if (latestAttempt?.status === "unchanged") return "unchanged";
-  if (latestAttempt?.status === "downloaded") return "downloaded";
+  if (latestAttempt?.status === "downloaded" || latestAttempt?.status === "newly_cached") return "downloaded";
   if (cache) return "cached";
   if (document.retrievalStatus === "local_cached") return "cached";
   if (document.retrievalStatus === "remote_discovered" && document.priorityBody) return "queued";
@@ -116,8 +121,11 @@ function generateQueue() {
   const cacheByDocument = new Map(cacheRows.map((row) => [row.documentId, row]));
   const attemptByDocument = new Map((retrievalRun.attempts ?? []).map((row) => [row.documentId, row]));
   const records = documents.map((document) => {
-    const text = textByDocument.get(document.id);
     const cache = cacheByDocument.get(document.id);
+    const candidate = textByDocument.get(document.id);
+    const stale = cache?.contentHash && candidate && candidate.extractionMethod !== "failed"
+      && candidate.sourceContentHash !== cache.contentHash;
+    const text = stale ? undefined : candidate;
     const saved = refreshState.get(document.id);
     const recent = attemptByDocument.get(document.id);
     // A one-document retry must not erase failures and backoff for other sources.
@@ -156,7 +164,8 @@ function generateQueue() {
       extractionConfidence: text?.confidence ?? 0,
       textLength: text?.textLength ?? 0,
       ocrRequired: state === "ocr_required",
-      failureReason: latestAttempt?.failureReason ?? text?.failureReason ?? (document.retrievalStatus === "remote_discovered" ? "remote_document_not_cached_in_current_environment" : null),
+      failureReason: latestAttempt?.failureReason ?? text?.failureReason ?? (stale ? "source_hash_unverified_or_changed"
+        : !cache && document.retrievalStatus === "remote_discovered" ? "remote_document_not_cached_in_current_environment" : null),
       recommendedNextAction: recommendedActionFor(state),
       provenance: {
         sourceUrl: document.sourceUrl,
@@ -189,7 +198,7 @@ function generateQueue() {
       };
       current.documents += 1;
       if (record.retrievalState === "queued") current.queued += 1;
-      if (["cached", "downloaded", "changed", "unchanged", "extraction_ready"].includes(record.retrievalState)) current.cached += 1;
+      if (["cached", "downloaded", "changed", "unchanged", "extraction_ready", "ocr_required"].includes(record.retrievalState)) current.cached += 1;
       if (record.retrievalState === "extracted") current.extracted += 1;
       if (record.retrievalState === "ocr_required") current.ocrRequired += 1;
       if (record.retrievalState === "failed") current.failed += 1;

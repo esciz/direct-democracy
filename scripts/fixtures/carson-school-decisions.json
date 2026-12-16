@@ -1,0 +1,837 @@
+{
+  "asOf": "2026-12-13",
+  "reviewStatus": "needs_human_review",
+  "documents": {
+    "0922p": {
+      "meetingId": "meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe",
+      "day": "2026-09-22",
+      "type": "packet",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1Wxgri2Cr-VwPCJSSUQfpMoNGm__mnjy2",
+      "sha256": "c99ebfe48a9f6879ba6f244157fa91a68263ab83d6a47ba700255951a46a2db5",
+      "pages": 62
+    },
+    "0922m": {
+      "meetingId": "meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe",
+      "day": "2026-09-22",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1HECW665nMMQ0SibytjnjuwvNHxZcCDfC",
+      "sha256": "b2367ae169c1dfc2158a740b0ae26683c647d615cb344d28142a2f2616c94ac7",
+      "pages": 7
+    },
+    "1013p": {
+      "meetingId": "meeting-carson-city-school-district-2026-10-13-8228b13e83f6",
+      "day": "2026-10-13",
+      "type": "packet",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1W1eX5uBOrOKOEwhTI0Fu15KcY6mBzfkv",
+      "sha256": "8d71ce8f7254d7a9ca5e2e3963e1844722df6470872220a83210fccb8c6bd915",
+      "pages": 76
+    },
+    "1013m": {
+      "meetingId": "meeting-carson-city-school-district-2026-10-13-8228b13e83f6",
+      "day": "2026-10-13",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=14hzRKU9ApTFnL6EZtATQawMiWaoa09lp",
+      "sha256": "dcfe3868ee53d4fcdc5c182b751f5d7174227d2db0ac3434acf2fa5248645e05",
+      "pages": 10
+    },
+    "1027p": {
+      "meetingId": "meeting-carson-city-school-district-2026-10-27-30f232b82cd7",
+      "day": "2026-10-27",
+      "type": "packet",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=198CbIzzCF7FMGR1OwpujVvA2iKmT9uzJ",
+      "sha256": "e2e1e4bb8a5f03b59fa53e641b647bbb0137b21c4258c547d96196a3d2d3411e",
+      "pages": 116
+    },
+    "1027m": {
+      "meetingId": "meeting-carson-city-school-district-2026-10-27-30f232b82cd7",
+      "day": "2026-10-27",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1s9TWeDqbTpoEpp4JZbM_A0Q8T2XE8WbI",
+      "sha256": "d4db1d7207d3b70f1002166df0151c5663b12f1f4767cc7a16cf72633919c47c",
+      "pages": 8
+    },
+    "1110p": {
+      "meetingId": "meeting-carson-city-school-district-2026-11-10-4c5d0328c3db",
+      "day": "2026-11-10",
+      "type": "packet",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1-GNdqR_76dBBA3rI2R8zYGMq1uMdKtxg",
+      "sha256": "d916f9503db69394fb9a9fa0047a3119fcff00e78facb9bbce3a0afa3982d7a3",
+      "pages": 275
+    },
+    "1110m": {
+      "meetingId": "meeting-carson-city-school-district-2026-11-10-4c5d0328c3db",
+      "day": "2026-11-10",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1zECmJ2amGfMWlLzPvoqsa222cb3Y-f7O",
+      "sha256": "9cc8d525b030fade72848ff46c48ed056e96c918333370e1093178112354e55a",
+      "pages": 13
+    },
+    "1208p": {
+      "meetingId": "meeting-carson-city-school-district-2026-12-08-ae1017b88c78",
+      "day": "2026-12-08",
+      "type": "packet",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1U5Z6G-KT5Vdq40XYSMk14kb3JjtSu2Mr",
+      "sha256": "58112404431442a69408df147be4570ad0b895a9bc179083dd38ac86c441010b",
+      "pages": 344
+    }
+  },
+  "items": [
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-4-25f9bd464f",
+      "number": 4,
+      "subject": "Board reports",
+      "status": "report",
+      "summary": "Trustees shared school and community updates.",
+      "packet": "0922p",
+      "agendaPage": 1,
+      "minutes": "0922m",
+      "first": 2,
+      "last": 2,
+      "anchors": [
+        "BOARD REPORTS"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-6-95f1c3153c",
+      "number": 6,
+      "subject": "Public comment",
+      "status": "comment",
+      "summary": "The minutes record no comments during this period.",
+      "packet": "0922p",
+      "agendaPage": 1,
+      "minutes": "0922m",
+      "first": 3,
+      "last": 3,
+      "anchors": [
+        "There was no public comment"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-7-45419e8140",
+      "number": 7,
+      "subject": "Family Life Advisory Committee teacher seat",
+      "status": "approved",
+      "summary": "The amended motion appointed Mr. Falconer immediately through July 2029. The agenda had proposed January 2027 through December 2029.",
+      "packet": "0922p",
+      "agendaPage": 2,
+      "tally": "7-0",
+      "minutes": "0922m",
+      "first": 3,
+      "last": 4,
+      "anchors": [
+        "appoint Mr. Falconer effective immediately to serve through July 2029",
+        "accept the amended motion provided by Mr. Russell",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-8-5729c17141",
+      "number": 8,
+      "subject": "Homebound and student support regulations",
+      "status": "discussion",
+      "summary": "Trustees reviewed proposed changes to regulations and forms for student services and related procedures.",
+      "packet": "0922p",
+      "agendaPage": 2,
+      "minutes": "0922m",
+      "first": 4,
+      "last": 5,
+      "anchors": [
+        "following regulations, and forms"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-9-45c2c6eb68",
+      "number": 9,
+      "subject": "Policies 204, 207, 207.3 and 208",
+      "status": "reading",
+      "summary": "Trustees reviewed proposed changes for homebound services, student support and programs for students with disabilities.",
+      "packet": "0922p",
+      "agendaPage": 2,
+      "minutes": "0922m",
+      "first": 5,
+      "last": 5,
+      "anchors": [
+        "FIRST READING - 204"
+      ],
+      "followUp": "1013-14"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-10-be9fa23596",
+      "number": 10,
+      "subject": "District performance ratings",
+      "status": "report",
+      "summary": "Staff presented the district’s 2025–26 performance rating and the measures used to calculate it.",
+      "packet": "0922p",
+      "agendaPage": 2,
+      "minutes": "0922m",
+      "first": 5,
+      "last": 7,
+      "anchors": [
+        "District Performance Framework (NDPF)"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-09-22-9fbe5b257ffe-11-982eb48d3a",
+      "number": 11,
+      "subject": "Consent agenda",
+      "status": "approved",
+      "summary": "Trustees approved the consent agenda as submitted in one vote.",
+      "packet": "0922p",
+      "agendaPage": 2,
+      "tally": "7-0",
+      "minutes": "0922m",
+      "first": 7,
+      "last": 7,
+      "anchors": [
+        "approve the consent agenda as submitted",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-4-25f9bd464f",
+      "number": 4,
+      "subject": "Board reports",
+      "status": "report",
+      "summary": "Trustees shared school and community updates.",
+      "packet": "1013p",
+      "agendaPage": 1,
+      "minutes": "1013m",
+      "first": 2,
+      "last": 2,
+      "anchors": [
+        "BOARD REPORTS"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-6-fdf04e0270",
+      "number": 6,
+      "subject": "Public comment",
+      "status": "comment",
+      "summary": "Trustees received written comments for the permanent record.",
+      "packet": "1013p",
+      "agendaPage": 1,
+      "minutes": "1013m",
+      "first": 3,
+      "last": 3,
+      "anchors": [
+        "submitted public comment via email"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-8-10272a887b",
+      "number": 8,
+      "subject": "Employee health coverage",
+      "status": "approved",
+      "summary": "Trustees accepted the Benefits Committee’s 2027 plan and renewal recommendations within the approved budget.",
+      "packet": "1013p",
+      "agendaPage": 2,
+      "tally": "7-0",
+      "minutes": "1013m",
+      "first": 4,
+      "last": 5,
+      "anchors": [
+        "accept and approve the recommendations of the Benefits Committee",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-9-14b51561f0",
+      "number": 9,
+      "subject": "University of Nevada, Reno transcript project",
+      "status": "report",
+      "summary": "The university and district presented their transcript project.",
+      "packet": "1013p",
+      "agendaPage": 2,
+      "minutes": "1013m",
+      "first": 5,
+      "last": 6,
+      "anchors": [
+        "transcript project with the University of Nevada"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-10-24278e9b0a",
+      "number": 10,
+      "subject": "School improvement financing",
+      "status": "approved",
+      "summary": "The resolution directs notice of up to $15 million in proposed bonds and authorizes a guarantee application covering up to $25.05 million, including up to $10.05 million in refunding bonds. Issuance requires further action.",
+      "packet": "1013p",
+      "agendaPage": 2,
+      "tally": "7-0",
+      "minutes": "1013m",
+      "first": 6,
+      "last": 7,
+      "anchors": [
+        "approve as presented - the resolution concerning the financing of school improvements",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-12-2f51b65a9b",
+      "number": 12,
+      "subject": "Capital improvement plan",
+      "status": "approved",
+      "summary": "Trustees approved the revised plan for fiscal years 2027–31.",
+      "packet": "1013p",
+      "agendaPage": 2,
+      "tally": "7-0",
+      "minutes": "1013m",
+      "first": 8,
+      "last": 8,
+      "anchors": [
+        "Board of Trustees approve the revised Capital Improvement Plan",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-13-691b09e4a2",
+      "number": 13,
+      "subject": "Regulation 207.1",
+      "status": "discussion",
+      "summary": "Staff presented changes to student referral procedures.",
+      "packet": "1013p",
+      "agendaPage": 2,
+      "minutes": "1013m",
+      "first": 8,
+      "last": 8,
+      "anchors": [
+        "207.1 REFFERAL PROCEDURES"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-14-14c876a353",
+      "number": 14,
+      "subject": "Policies 204, 207, 207.3 and 208",
+      "status": "approved",
+      "summary": "Trustees approved October 13 as the revised date for all four student services policies.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "tally": "7-0",
+      "minutes": "1013m",
+      "first": 8,
+      "last": 9,
+      "anchors": [
+        "approve October 13, 2026 as the revised date on CCSD Policies 204, 207, 207.3, and 208",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-15-0ab98bc8fd",
+      "number": 15,
+      "subject": "Regulation 202",
+      "status": "discussion",
+      "summary": "Staff presented changes to how the district develops courses.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "minutes": "1013m",
+      "first": 9,
+      "last": 9,
+      "anchors": [
+        "202, Development of New Courses"
+      ],
+      "followUp": "1027-11"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-16-6cbe569df1",
+      "number": 16,
+      "subject": "Policies 201, 202 and 206",
+      "status": "reading",
+      "summary": "Trustees reviewed changes concerning education research, curriculum assessment and school counseling.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "minutes": "1013m",
+      "first": 9,
+      "last": 9,
+      "anchors": [
+        "First Reading 201 Education Research"
+      ],
+      "followUp": "1027-12"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-17-999aa56c66",
+      "number": 17,
+      "subject": "Policy 505",
+      "status": "reading",
+      "summary": "Trustees considered changes to school assignments within the district.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "minutes": "1013m",
+      "first": 9,
+      "last": 10,
+      "anchors": [
+        "Policy 505"
+      ],
+      "followUp": "1027-13"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-18-18c871220e",
+      "number": 18,
+      "subject": "Letter to local businesses",
+      "status": "no_motion",
+      "summary": "Trustees discussed employers scheduling students during school hours. The later vote concerned a different letter to a newspaper.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "minutes": "1013m",
+      "first": 10,
+      "last": 10,
+      "anchors": [
+        "Trustees to local businesses",
+        "No motion was provided"
+      ],
+      "followUp": "1027-15"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-13-8228b13e83f6-19-512cfc8746",
+      "number": 19,
+      "subject": "Consent agenda",
+      "status": "approved",
+      "summary": "Trustees approved the consent agenda as submitted in one vote.",
+      "packet": "1013p",
+      "agendaPage": 3,
+      "tally": "7-0",
+      "minutes": "1013m",
+      "first": 10,
+      "last": 10,
+      "anchors": [
+        "approve the consent agenda as submitted",
+        "Motion passed 7-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-4-25f9bd464f",
+      "number": 4,
+      "subject": "Board reports",
+      "status": "report",
+      "summary": "Trustees shared school and community updates.",
+      "packet": "1027p",
+      "agendaPage": 1,
+      "minutes": "1027m",
+      "first": 2,
+      "last": 2,
+      "anchors": [
+        "BOARD REPORTS"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-6-7132e6358b",
+      "number": 6,
+      "subject": "Public comment",
+      "status": "comment",
+      "summary": "A speaker raised access to a GED program for students with special needs.",
+      "packet": "1027p",
+      "agendaPage": 1,
+      "minutes": "1027m",
+      "first": 3,
+      "last": 3,
+      "anchors": [
+        "program for students with special needs"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-9-8b71db5658",
+      "number": 9,
+      "subject": "Early notice of retirement or resignation",
+      "status": "approved",
+      "summary": "Trustees retained the previous year’s eligibility conditions. The proposed cost was capped at $60,000 for the current budget cycle.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 6,
+      "last": 6,
+      "anchors": [
+        "approve the item as presented, subject to the qualification that were in place last year",
+        "Motion passed 5-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-10-3271e5ca83",
+      "number": 10,
+      "subject": "Policy 209",
+      "status": "reading",
+      "summary": "Trustees reviewed proposed changes on teaching controversial issues.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "minutes": "1027m",
+      "first": 6,
+      "last": 7,
+      "anchors": [
+        "209, Controversial Issues"
+      ],
+      "followUp": "1110-16"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-11-83d56c70e8",
+      "number": 11,
+      "subject": "Regulation 202",
+      "status": "discussion",
+      "summary": "Trustees revisited the process for developing new courses.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "minutes": "1027m",
+      "first": 7,
+      "last": 7,
+      "anchors": [
+        "202, Development of New Courses"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-12-f540d6de83",
+      "number": 12,
+      "subject": "Policies 201, 202 and 206",
+      "status": "approved",
+      "summary": "Trustees approved October 27 as the revised date for all three policies, including a wording change to Policy 201.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 7,
+      "last": 7,
+      "anchors": [
+        "as the revised date on CCSD Policies 201, 202, and 206, with the language change to Policy 201",
+        "Motion passed 5-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-13-4e98d14fae",
+      "number": 13,
+      "subject": "Policy 505",
+      "status": "approved",
+      "summary": "Trustees approved October 27 as the revised date for the school assignment policy.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 7,
+      "last": 7,
+      "anchors": [
+        "as the revised date on CCSD Policies 505",
+        "Motion passed 5-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-14-7cba2c126c",
+      "number": 14,
+      "subject": "Superintendent evaluation process",
+      "status": "approved",
+      "summary": "Trustees approved the form and timeline. They scheduled the evaluation itself for December 8.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 7,
+      "last": 8,
+      "anchors": [
+        "approve the form, as presented and discussed",
+        "Motion passed 5-0"
+      ],
+      "followUp": "1208-11"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-15-113fe4c63d",
+      "number": 15,
+      "subject": "Letter to the Nevada Appeal",
+      "status": "approved",
+      "summary": "Trustees approved a letter to the editor about students working during school hours. Delivery and publication remain unverified.",
+      "packet": "1027p",
+      "agendaPage": 2,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 8,
+      "last": 8,
+      "anchors": [
+        "Board of Trustees approve a letter to the editor of the Nevada Appeal",
+        "Motion passed 5-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-10-27-30f232b82cd7-16-6b287ddaf1",
+      "number": 16,
+      "subject": "Consent agenda",
+      "status": "approved",
+      "summary": "Trustees approved the consent agenda as submitted in one vote.",
+      "packet": "1027p",
+      "agendaPage": 3,
+      "tally": "5-0",
+      "minutes": "1027m",
+      "first": 8,
+      "last": 8,
+      "anchors": [
+        "approve the consent agenda as submitted",
+        "Motion passed 5-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-4-3bdd6c6ee1",
+      "number": 4,
+      "subject": "Great American Essay Contest",
+      "status": "report",
+      "summary": "The board recognized the 2026–27 contest winners.",
+      "packet": "1110p",
+      "agendaPage": 1,
+      "minutes": "1110m",
+      "first": 3,
+      "last": 3,
+      "anchors": [
+        "Great American Essay Contest"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-6-0d4b5325d0",
+      "number": 6,
+      "subject": "Board reports",
+      "status": "report",
+      "summary": "Trustees shared school and community updates.",
+      "packet": "1110p",
+      "agendaPage": 1,
+      "minutes": "1110m",
+      "first": 4,
+      "last": 4,
+      "anchors": [
+        "BOARD REPORTS"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-8-feb5b9f493",
+      "number": 8,
+      "subject": "Public comment",
+      "status": "comment",
+      "summary": "The minutes record a written comment provided to trustees.",
+      "packet": "1110p",
+      "agendaPage": 1,
+      "minutes": "1110m",
+      "first": 6,
+      "last": 6,
+      "anchors": [
+        "submitted public comment via email"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-9-dad60931d6",
+      "number": 9,
+      "subject": "Family Life curriculum",
+      "status": "approved",
+      "summary": "Trustees approved materials reviewed by the Family Life Advisory Committee for the district curriculum.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "tally": "6-0",
+      "minutes": "1110m",
+      "first": 6,
+      "last": 6,
+      "anchors": [
+        "approve the material reviewed by the Family Life Advisory Committee",
+        "Motion passed 6-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-11-7e327321dc",
+      "number": 11,
+      "subject": "Dual credit",
+      "status": "approved",
+      "summary": "Trustees approved the course offerings with Western Nevada College as presented.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "tally": "6-0",
+      "minutes": "1110m",
+      "first": 7,
+      "last": 8,
+      "anchors": [
+        "approve the dual credit course offerings",
+        "Motion passed 6-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-12-fde098d0ac",
+      "number": 12,
+      "subject": "Policy 211",
+      "status": "reading",
+      "summary": "Trustees reviewed changes to career and technical education policy.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "minutes": "1110m",
+      "first": 8,
+      "last": 9,
+      "anchors": [
+        "211, Career and Technical Education"
+      ],
+      "followUp": "1208-7"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-13-fa1bc289de",
+      "number": 13,
+      "subject": "Regulation 211",
+      "status": "discussion",
+      "summary": "Trustees discussed a new career and technical education regulation.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "minutes": "1110m",
+      "first": 9,
+      "last": 9,
+      "anchors": [
+        "newly proposed CCSD regulation 211"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-14-7056d6da6c",
+      "number": 14,
+      "subject": "Policy 218",
+      "status": "reading",
+      "summary": "Trustees reviewed changes to internet safety and responsible technology use.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "minutes": "1110m",
+      "first": 9,
+      "last": 9,
+      "anchors": [
+        "first reading 218"
+      ],
+      "followUp": "1208-8"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-15-f8cb3c5ea2",
+      "number": 15,
+      "subject": "Regulation 218",
+      "status": "discussion",
+      "summary": "Trustees reviewed proposed technology use procedures.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "minutes": "1110m",
+      "first": 9,
+      "last": 10,
+      "anchors": [
+        "Regulation in Section 200, Programs 218"
+      ],
+      "followUp": "1208-9"
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-16-047bbaee63",
+      "number": 16,
+      "subject": "Policy 209",
+      "status": "approved",
+      "summary": "Trustees approved November 10 as the revised date for the controversial issues policy.",
+      "packet": "1110p",
+      "agendaPage": 2,
+      "tally": "6-0",
+      "minutes": "1110m",
+      "first": 10,
+      "last": 10,
+      "anchors": [
+        "approve November 10, 2026 as the revised date for CCSD Policy 209",
+        "Motion passed 6-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-17-db5dee3367",
+      "number": 17,
+      "subject": "School performance ratings",
+      "status": "report",
+      "summary": "Staff presented 2025–26 Nevada School Performance Framework ratings for district schools.",
+      "packet": "1110p",
+      "agendaPage": 3,
+      "minutes": "1110m",
+      "first": 10,
+      "last": 12,
+      "anchors": [
+        "Nevada School Performance Framework"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-11-10-4c5d0328c3db-19-5636afc14a",
+      "number": 19,
+      "subject": "Consent agenda",
+      "status": "approved",
+      "summary": "Trustees approved the consent agenda as submitted in one vote.",
+      "packet": "1110p",
+      "agendaPage": 3,
+      "tally": "6-0",
+      "minutes": "1110m",
+      "first": 13,
+      "last": 13,
+      "anchors": [
+        "approve the consent agenda as submitted",
+        "Motion passed 6-0"
+      ]
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-4-c4c126fb3d",
+      "number": 4,
+      "subject": "Board reports",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 1
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-6-7c9dc2fd24",
+      "number": 6,
+      "subject": "Public comment",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 1
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-7-245cfc5b9b",
+      "number": 7,
+      "subject": "Policy 211 · Career and technical education, second reading",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-8-831d767f78",
+      "number": 8,
+      "subject": "Policy 218 · Internet safety, second reading",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-9-7ef9330bcc",
+      "number": 9,
+      "subject": "Regulation 218 · Technology use",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-10-0926045004",
+      "number": 10,
+      "subject": "Fiscal year 2026–27 amended budget resolution",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-11-87ffa9ee26",
+      "number": 11,
+      "subject": "Superintendent’s 2026 evaluation",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    },
+    {
+      "itemId": "item-meeting-carson-city-school-district-2026-12-08-ae1017b88c78-12-d200d542cd",
+      "number": 12,
+      "subject": "Consent agenda",
+      "status": "awaiting",
+      "summary": "",
+      "packet": "1208p",
+      "agendaPage": 2
+    }
+  ]
+}

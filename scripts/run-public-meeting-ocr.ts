@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { popplerPages, substantivePdfPage, validPageCount, verifiedOcrPages } from "../lib/public-meetings/pdf-pages";
+import { civicEventDay } from "../lib/events/lifecycle";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
 const OCR_TEXT_DIR = path.join(GENERATED_DIR, "public-meeting-ocr-text-cache");
@@ -29,6 +31,8 @@ type VerificationRecord = {
   fileSize: number;
   classification: string;
   ocrNeeded: boolean;
+  quarantine?: boolean;
+  computedHash?: string;
 };
 
 type SourceDocument = {
@@ -50,7 +54,9 @@ type DocumentText = {
   failureReason: string | null;
   sourceContentHash?: string | null;
   extractedTextPath?: string | null;
+  extractedTextSha256?: string;
   nativeTextFailureReason?: string | null;
+  textCompleteness?: string;
 };
 
 type CacheIndexRecord = {
@@ -126,17 +132,12 @@ function pageCount(pdfPath: string, timeout: number) {
   }
 }
 
-function substantiveNativeText(text: string, minimumLength = 300) {
-  if (/\0|^\s*%PDF-/i.test(text)) return false;
-  const normalized = text.replace(/\s+/g, " ").trim();
-  const words = normalized.toLowerCase().match(/\p{L}[\p{L}\p{M}'’-]{2,}/gu) ?? [];
-  return normalized.length >= minimumLength && words.length >= 40 && new Set(words).size >= 20;
-}
-
-function readTextSidecar(localPath: string | null | undefined, expectedLength: number) {
+function readTextSidecar(localPath: string | null | undefined, expectedLength: number, expectedHash?: unknown) {
   if (!localPath) return null;
   try {
-    const text = readFileSync(absolutePath(localPath), "utf8").replace(/\n$/, "");
+    const bytes = readFileSync(absolutePath(localPath));
+    if (expectedHash && createHash("sha256").update(bytes).digest("hex") !== expectedHash) return null;
+    const text = bytes.toString("utf8").replace(/\n$/, "");
     return text.length === expectedLength ? text : null;
   } catch { return null; }
 }
@@ -149,6 +150,8 @@ function ocrPage(pdfPath: string, page: number, timeout: number) {
     const imagePath = `${prefix}.png`;
     if (!existsSync(imagePath)) return { text: "", confidence: null, failureReason: "page_render_output_missing" };
     const text = safeRun("tesseract", [realpathSync(imagePath), "stdout", "--psm", "6"], timeout).replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/[\t ]+/g, " ").trim()).filter(Boolean).join("\n");
+    // A page number or a few specks cannot establish recovered page evidence.
+    if (text.replace(/[^\p{L}\d]/gu, "").length < 8) return { text: "", confidence: null, failureReason: "ocr_page_insufficient_text" };
     return { text, confidence: null, failureReason: null };
   } catch (error) {
     const failureReason = error instanceof Error ? error.message : "ocr_page_failed";
@@ -184,45 +187,55 @@ type StoredOcrRecord = VerificationRecord & { ocrStatus: string; sourceContentHa
 const previousRecords = readJson<{ records: StoredOcrRecord[] }>("public-meeting-ocr-results.json", { records: [] }).records;
 const previousById = new Map(previousRecords.map((row) => [row.documentId, row]));
 const canRunOcr = Boolean(capabilities.capabilities?.canRunPageOcr);
-type NativeCoverage = { pages: number | null; complete: boolean };
+type NativeCoverage = { pages: number | null; complete: boolean; readable: Set<number> };
 const nativeCoverageByHash = new Map<string, NativeCoverage>();
 function nativeCoverage(localPath: string, sourceHash: string | undefined) {
   if (sourceHash && nativeCoverageByHash.has(sourceHash)) return nativeCoverageByHash.get(sourceHash)!;
-  const pages = pageCount(absolutePath(localPath), timeout);
-  let complete = false;
+  const detected = pageCount(absolutePath(localPath), timeout);
+  const pages = validPageCount(detected) ? detected : null;
+  const readable = new Set<number>();
   if (!force && pages && capabilities.capabilities?.canExtractNativePdfText) {
     try {
       // Poppler emits a form feed after each page. Whole-document length or a
       // high extraction label cannot prove that later scanned pages have text.
-      const nativePages = safeRun("pdftotext", ["-layout", absolutePath(localPath), "-"], timeout).split("\f");
-      if (nativePages.at(-1)?.trim() === "") nativePages.pop();
-      complete = nativePages.length === pages && nativePages.every(page => substantiveNativeText(page));
+      const nativePages = popplerPages(safeRun("pdftotext", ["-layout", "-enc", "UTF-8", absolutePath(localPath), "-"], timeout), pages);
+      nativePages?.forEach((text, index) => { if (substantivePdfPage(text)) readable.add(index + 1); });
     } catch { /* Failed or truncated native extraction must remain OCR-eligible. */ }
   }
-  const coverage = { pages, complete };
+  const coverage = { pages, complete: pages !== null && readable.size === pages, readable };
   if (sourceHash) nativeCoverageByHash.set(sourceHash, coverage);
   return coverage;
 }
 function usablePreviousOcr(previous: StoredOcrRecord | undefined, sourceHash: string | undefined) {
   return previous?.ocrStatus === "succeeded" && sourceHash && previous.sourceContentHash === sourceHash
-    && previous.textLength > 0 && Boolean(readTextSidecar(previous.extractedTextPath, previous.textLength)?.trim());
+    && previous.textLength > 0 && Boolean(readTextSidecar(previous.extractedTextPath, previous.textLength, previous.extractedTextHash)?.trim());
 }
-function requestedPagesComplete(previous: StoredOcrRecord) {
-  if (!Number.isInteger(previous.pagesDetected) || (previous.pagesDetected ?? 0) < 1) return false;
-  const required = Math.min(previous.pagesDetected!, maxPages);
-  if ((previous.pagesSucceeded ?? 0) < required) return false;
-  if (Array.isArray(previous.pageResults)) {
-    const succeeded = new Set(previous.pageResults.filter(page => page && typeof page.page === "number" && typeof page.text === "string" && page.text.trim()).map(page => page.page));
-    return Array.from({ length: required }, (_, index) => index + 1).every(page => succeeded.has(page));
+function previousPageText(previous: StoredOcrRecord) {
+  const sidecar = readTextSidecar(previous.extractedTextPath, previous.textLength, previous.extractedTextHash);
+  return sidecar ? verifiedOcrPages(previous.pageResults, previous.pagesDetected, sidecar) : null;
+}
+function allPagesCovered(previous: StoredOcrRecord, localPath: string, sourceHash: string) {
+  const count = previous.pagesDetected;
+  if (!validPageCount(count)) return false;
+  // A prefix matching the per-run budget is not proof that the tail was read.
+  if (!previous.pageResults) return previous.pagesSucceeded === count && previous.pagesFailed === 0 && previous.pagesAttempted === count;
+  const recovered = previousPageText(previous);
+  if (!recovered) return false;
+  if (recovered.size === count && [...recovered.values()].every(text => text.trim())) return true;
+  const native = nativeCoverage(localPath, sourceHash);
+  if (native.pages !== count || native.complete) return false;
+  for (let page = 1; page <= count; page++) {
+    if (!native.readable.has(page) && !recovered.get(page)?.trim()) return false;
   }
-  // Legacy full-prefix results can be reused only when no page failed.
-  return previous.pagesFailed === 0 && (previous.pagesAttempted ?? 0) >= required;
+  return true;
 }
 const candidateByDocument = new Map<string, VerificationRecord>();
-const quarantinedDocuments = new Set(verification.filter((record) => record.classification === "quarantined").map((record) => record.documentId));
+const quarantinedDocuments = new Set(verification.filter((record) => (record.quarantine || record.classification === "quarantined")
+  && (!record.computedHash || record.computedHash === cacheByDocument.get(record.documentId)?.contentHash || record.classification === "quarantined"))
+  .map((record) => record.documentId));
 
 for (const record of verification) {
-  if ((record.classification === "ocr_candidate" || record.ocrNeeded || force) && record.classification !== "quarantined" && record.fileSize <= maxFileSize) {
+  if ((record.classification === "ocr_candidate" || record.ocrNeeded || force) && !quarantinedDocuments.has(record.documentId) && record.fileSize <= maxFileSize) {
     candidateByDocument.set(record.documentId, record);
   }
 }
@@ -239,6 +252,7 @@ for (const row of textRows) {
     force ||
     row.failureReason === "native_text_too_thin_ocr_unavailable" ||
     row.failureReason === "native_text_incomplete_pages" ||
+    row.textCompleteness === "partial" ||
     row.extractionMethod === "failed" ||
     row.extractionQuality === "insufficient" ||
     row.textLength < 300;
@@ -259,13 +273,19 @@ for (const row of textRows) {
 const sourceHashes = new Map<string, string>();
 let reusedSuccessful = 0;
 let reusedNativeText = 0;
-const readableNativeHashes = new Set(textRows.filter((row) => {
-  if (!hasWorkTime()) return false;
+// Read large sidecars only for matching candidates, including document aliases.
+const nativeByHash = new Map<string, DocumentText[]>();
+for (const row of textRows) {
   if (row.extractionMethod !== "native_text" || row.extractionQuality !== "high" || row.failureReason || row.nativeTextFailureReason
-    || row.textLength < 3000 || !row.sourceContentHash) return false;
-  const text = readTextSidecar(row.extractedTextPath, row.textLength);
-  return text !== null && substantiveNativeText(text, 3000);
-}).map((row) => row.sourceContentHash));
+    || row.textLength < 3000 || !row.sourceContentHash) continue;
+  const matches = nativeByHash.get(row.sourceContentHash) ?? [];
+  matches.push(row);
+  nativeByHash.set(row.sourceContentHash, matches);
+}
+function readableSidecar(row: DocumentText) {
+  const text = readTextSidecar(row.extractedTextPath, row.textLength, row.extractedTextSha256);
+  return text !== null && substantivePdfPage(text);
+}
 const scopedCandidates = [...candidateByDocument.values()].filter((record) => {
   if (selectedDocumentIds.size && !selectedDocumentIds.has(record.documentId)) return false;
   const document = documentById.get(record.documentId);
@@ -281,12 +301,12 @@ const scopedCandidates = [...candidateByDocument.values()].filter((record) => {
   if (!hasWorkTime()) return true;
   const sourceHash = createHash("sha256").update(readFileSync(absolutePath(localPath))).digest("hex");
   sourceHashes.set(record.documentId, sourceHash);
-  if (!force && readableNativeHashes.has(sourceHash) && nativeCoverage(localPath, sourceHash).complete) {
+  if (!force && nativeByHash.get(sourceHash)?.some(readableSidecar) && nativeCoverage(localPath, sourceHash).complete) {
     reusedNativeText += 1;
     return false;
   }
   const previous = previousById.get(record.documentId);
-  if (!force && usablePreviousOcr(previous, sourceHash) && requestedPagesComplete(previous!)) {
+  if (!force && usablePreviousOcr(previous, sourceHash) && allPagesCovered(previous!, localPath, sourceHash)) {
     reusedSuccessful += 1;
     return false;
   }
@@ -295,7 +315,24 @@ const scopedCandidates = [...candidateByDocument.values()].filter((record) => {
 // Rotate failures behind unattempted/older attempts so one bad PDF cannot keep
 // consuming the first slot. Source/type/ID scope still applies before budgets.
 const attemptedAt = (id: string) => Date.parse(String(previousById.get(id)?.lastAttemptAt ?? previousById.get(id)?.processedAt ?? "")) || 0;
-scopedCandidates.sort((left, right) => attemptedAt(left.documentId) - attemptedAt(right.documentId) || left.documentId.localeCompare(right.documentId));
+const meetingDates = new Map(readJson<Array<{ id: string; meeting_date?: string }>>("public-meetings.json", [])
+  .map(row => [row.id, row.meeting_date ? civicEventDay(row.meeting_date) : null]));
+const today = civicEventDay(new Date())!;
+const horizon = civicEventDay(new Date(Date.now() + 45 * 86400_000))!;
+const recent = civicEventDay(new Date(Date.now() - 90 * 86400_000))!;
+function priority(row: VerificationRecord) {
+  const date = meetingDates.get(row.meetingId);
+  if (!date) return 0;
+  // Keep retries in rotation, but don't let a permanently blank page outrank
+  // the next meeting's newly posted agenda on every run.
+  const previous = previousById.get(row.documentId);
+  if (previous?.sourceContentHash === sourceHashes.get(row.documentId) && attemptedAt(row.documentId)
+    && (previous?.ocrStatus !== "succeeded" || previous.lastAttemptStatus === "ocr_retry_retained_previous_evidence")) return 0;
+  if (date >= today && date <= horizon && ["agenda", "packet"].includes(row.documentType)) return 2;
+  return Number(date >= recent && date <= today && row.documentType === "minutes");
+}
+scopedCandidates.sort((left, right) => priority(right) - priority(left)
+  || attemptedAt(left.documentId) - attemptedAt(right.documentId) || left.documentId.localeCompare(right.documentId));
 const candidates = scopedCandidates.slice(0, Number.isFinite(limit) && limit > 0 ? limit : 10);
 if (dryRun) {
   console.log(JSON.stringify({ dryRun, sources: selectedSources, documentIds: [...selectedDocumentIds], documentType: selectedDocumentType, maxPages, limit,
@@ -309,10 +346,10 @@ const preservedOcrIds = new Set<string>();
 function processCandidate(candidate: VerificationRecord, index: number): StoredOcrRecord | undefined {
   const record = { ...candidate, sourceContentHash: sourceHashes.get(candidate.documentId), processedAt: new Date().toISOString() };
   const previous = previousById.get(record.documentId);
-  const preservePrevious = (reason: string) => {
+  const preservePrevious = (reason: string, lastPageAttempted?: number) => {
     preservedOcrIds.add(record.documentId);
     if (reason !== "complete_native_text_available") preservedAfterWeakerRetry += 1;
-    return { ...previous!, lastAttemptAt: record.processedAt, lastAttemptStatus: reason,
+    return { ...previous!, lastAttemptAt: record.processedAt, lastAttemptStatus: reason, lastPageAttempted: lastPageAttempted ?? previous!.lastPageAttempted,
       lastAttemptFailureReason: reason === "complete_native_text_available" ? null : reason };
   };
   console.log(`OCR ${index + 1}/${candidates.length}: ${record.documentId}`);
@@ -339,9 +376,21 @@ function processCandidate(candidate: VerificationRecord, index: number): StoredO
     if (usablePreviousOcr(previous, record.sourceContentHash)) return preservePrevious("ocr_engine_unavailable");
     return { ...record, ocrStatus: "ocr_engine_unavailable", pagesAttempted: 0, pagesSucceeded: 0, pagesFailed: 0, textLength: 0, confidence: null, extractedTextPath: null, failureReason: "Install Poppler pdftoppm and Tesseract, then rerun OCR." };
   }
-  const pageLimit = Math.min(pages, maxPages);
+  const previousUsable = usablePreviousOcr(previous, record.sourceContentHash);
+  const priorPages = previousUsable && previous!.pagesDetected === pages ? previousPageText(previous!) : null;
+  // Spend the budget on missing pages, even when a scan is buried after
+  // hundreds of readable pages. New pages get a turn before failed retries.
+  const unseen: number[] = [];
+  const retries: number[] = [];
+  const cursor = !force && previous?.sourceContentHash === record.sourceContentHash && validPageCount(previous?.lastPageAttempted)
+    ? Number(previous?.lastPageAttempted) : 0;
+  for (let offset = 0; offset < pages; offset++) {
+    const page = (cursor + offset) % pages + 1;
+    if (!force && (coverage.readable.has(page) || priorPages?.get(page)?.trim())) continue;
+    (priorPages?.has(page) ? retries : unseen).push(page);
+  }
   const pageResults = [];
-  for (let page = 1; page <= pageLimit; page += 1) {
+  for (const page of [...unseen, ...retries].slice(0, maxPages)) {
     if (!hasWorkTime()) break;
     pageResults.push({ page, ...ocrPage(pdfPath, page, timeout) });
     if (budgetReached) break;
@@ -349,28 +398,22 @@ function processCandidate(candidate: VerificationRecord, index: number): StoredO
   if (!pageResults.length) return undefined;
   const newlySucceeded = pageResults.filter(page => page.text.length > 0).length;
   attemptedPages.push({ attempted: pageResults.length, succeeded: newlySucceeded });
-  const previousUsable = usablePreviousOcr(previous, record.sourceContentHash);
-  if (previousUsable && newlySucceeded === 0) return preservePrevious(budgetReached ? "ocr_budget_exhausted" : "ocr_retry_retained_previous_evidence");
-  let combinedPages = pageResults;
-  if (previousUsable && Array.isArray(previous!.pageResults)) {
-    const previousPages = previous!.pageResults.filter(page => page && Number.isInteger(page.page) && page.page >= 1 && page.page <= pages && typeof page.text === "string");
-    const previousText = previousPages.map(page => page.text).filter(Boolean).join("\n\n");
-    // Reuse individual pages only when their text exactly reconstructs the
-    // verified prior sidecar for these same source bytes.
-    if (previousText === readTextSidecar(previous!.extractedTextPath, previous!.textLength)) {
-      const byPage = new Map(pageResults.map(page => [page.page, page]));
-      for (const page of previousPages) {
-        const current = byPage.get(page.page);
-        if (!current || !current.text && page.text) byPage.set(page.page, { page: page.page, text: page.text, confidence: null, failureReason: page.text ? null : "prior_page_produced_no_text" });
-      }
-      combinedPages = [...byPage.values()].sort((left, right) => left.page - right.page);
+  const lastPageAttempted = pageResults.at(-1)!.page;
+  if (previousUsable && newlySucceeded === 0) return preservePrevious(budgetReached ? "ocr_budget_exhausted" : "ocr_retry_retained_previous_evidence", lastPageAttempted);
+  let combinedPages = pageResults.sort((left, right) => left.page - right.page);
+  if (priorPages) {
+    const byPage = new Map(pageResults.map(page => [page.page, page]));
+    for (const [page, text] of priorPages) {
+      const current = byPage.get(page);
+      if (!current || !current.text && text) byPage.set(page, { page, text, confidence: null, failureReason: text ? null : "prior_page_produced_no_text" });
     }
+    combinedPages = [...byPage.values()].sort((left, right) => left.page - right.page);
   }
   const text = combinedPages.map(page => page.text).filter(Boolean).join("\n\n");
   const pagesSucceeded = combinedPages.filter(page => page.text.length > 0).length;
   if (previousUsable && (!text || pagesSucceeded < (previous!.pagesSucceeded ?? 0)
     || pagesSucceeded === (previous!.pagesSucceeded ?? 0) && text.length < previous!.textLength)) {
-    return preservePrevious(budgetReached ? "ocr_budget_exhausted" : "ocr_retry_retained_previous_evidence");
+    return preservePrevious(budgetReached ? "ocr_budget_exhausted" : "ocr_retry_retained_previous_evidence", lastPageAttempted);
   }
   // Sidecars are immutable revisions of the TEXT bytes: the same source PDF
   // may yield more pages on a later pass. An interrupted ledger write must
@@ -380,9 +423,9 @@ function processCandidate(candidate: VerificationRecord, index: number): StoredO
   const textPath = extractedTextHash ? path.join("data", "generated", "public-meeting-ocr-text-cache", `${extractedTextHash}.txt`) : null;
   if (textPath) {
     const destination = absolutePath(textPath);
-    if (existsSync(destination)) {
-      if (readFileSync(destination, "utf8") !== textBytes) throw new Error("immutable_ocr_sidecar_hash_mismatch");
-    } else {
+    // A corrupt copy can be repaired atomically only with regenerated bytes
+    // whose own digest matches this exact path. Never replace a valid revision.
+    if (!existsSync(destination) || !readFileSync(destination).equals(Buffer.from(textBytes))) {
       const temporary = `${destination}.${process.pid}.tmp`;
       writeFileSync(temporary, textBytes);
       renameSync(temporary, destination);
@@ -394,6 +437,8 @@ function processCandidate(candidate: VerificationRecord, index: number): StoredO
     ocrEngine: "tesseract",
     ocrEngineVersion: capabilities.tools?.find((tool) => tool.command === "tesseract")?.version ?? null,
     pagesDetected: pages,
+    lastPageAttempted,
+    nativePagesSkipped: coverage.readable.size,
     pagesTruncated: pages > combinedPages.length,
     pagesAttempted: combinedPages.length,
     pagesSucceeded,

@@ -1,9 +1,6 @@
-import { stat } from "node:fs/promises";
-
 import {
   isBlockedStatus,
   isSuccessStatus,
-  listFilesRecursive,
   NV_SOS_PATHS,
   readJsonFile,
   writeJsonFile,
@@ -16,17 +13,6 @@ import {
 
 function latestIso(values: Array<string | null | undefined>) {
   return values.filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
-}
-
-async function latestSuccessfulCachedResponseAt() {
-  const files = [...(await listFilesRecursive(NV_SOS_PATHS.htmlDir)), ...(await listFilesRecursive(NV_SOS_PATHS.pdfDir))];
-  const mtimes = await Promise.all(
-    files.map(async (filePath) => {
-      const fileStat = await stat(filePath);
-      return fileStat.mtime.toISOString();
-    }),
-  );
-  return latestIso(mtimes);
 }
 
 function liveFetchStatus(entries: NvSosFetchLogEntry[]): NvSosOperationalStatus["live_fetch_status"] {
@@ -56,8 +42,8 @@ async function main() {
   const status = liveFetchStatus(fetchEntries);
   const sessionStatus: NvSosOperationalStatus["session_status"] = currentSuccessfulHtml + currentSuccessfulPdfs > 0 ? "active_session" : "stale_blocked_session";
   const latestSuccessFromLogs = latestIso(fetchEntries.filter((entry) => isSuccessStatus(entry.status)).map((entry) => entry.fetched_at));
-  const latestSuccessFromCache = await latestSuccessfulCachedResponseAt();
-  const lastSuccessfulLiveFetchAt = latestSuccessFromLogs ?? latestSuccessFromCache;
+  // Restoring a worker checkpoint updates file mtimes even after a blocked fetch.
+  const lastSuccessfulLiveFetchAt = latestSuccessFromLogs;
   const lastSuccessfulParseAt = latestIso(structuredDocuments.map((document) => document.parsed_at));
   const nextRecommendedAction =
     sessionStatus === "active_session"

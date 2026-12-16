@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseFinanceFiling } from "../lib/nv-sos/filing";
 
 import {
   inferReportType,
   NV_SOS_PATHS,
-  parseMoneyNear,
   readJsonFile,
   writeJsonFile,
   type NvSosExtractedDocument,
@@ -63,42 +64,6 @@ function parseOffice(text: string, source: StructuredSource | undefined) {
   return office;
 }
 
-function parseReportPeriod(text: string) {
-  return firstMatch(text, [
-    /Reporting\s+Period\s*:?\s*([^\n]+)/i,
-    /Report\s+Period\s*:?\s*([^\n]+)/i,
-    /Period\s+Covered\s*:?\s*([^\n]+)/i,
-    /for the period\s+([^\n.]+)/i,
-  ]);
-}
-
-function parseItemizedRows(text: string, kind: "contributor" | "payee") {
-  const marker = kind === "contributor" ? /(contributor|contribution|receipt)/i : /(payee|expense|expenditure)/i;
-  const rows = text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => marker.test(line) && /\$?\s*\d/.test(line))
-    .slice(0, 50);
-
-  return rows.map((line) => {
-    const amountMatch = line.match(/\$?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})|[0-9]+(?:\.[0-9]{2}))/);
-    const dateMatch = line.match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b20\d{2}-\d{2}-\d{2}\b/);
-    const name = line
-      .replace(marker, "")
-      .replace(amountMatch?.[0] ?? "", "")
-      .replace(dateMatch?.[0] ?? "", "")
-      .replace(/[:\t]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 140);
-    return {
-      name: name || "Unlabeled row",
-      amount: amountMatch ? Number(amountMatch[1].replace(/,/g, "")) : null,
-      date: dateMatch?.[0] ?? null,
-    };
-  });
-}
-
 function confidenceFor(document: NvSosStructuredDocument) {
   let score = 0.2;
   if (document.candidate_name) score += 0.15;
@@ -109,8 +74,7 @@ function confidenceFor(document: NvSosStructuredDocument) {
   return Math.min(0.95, Number(score.toFixed(2)));
 }
 
-async function main() {
-  const extracted = await readJsonFile<NvSosExtractedDocument[]>(NV_SOS_PATHS.extractedDocuments, []);
+export async function parseStructured(extracted: NvSosExtractedDocument[]) {
   const seedSources = await readJsonFile<NvSosSource[]>(NV_SOS_PATHS.seedSources, []);
   const discoveredSources = await readJsonFile<NvSosSource[]>(NV_SOS_PATHS.generatedSources, []);
   const expandedSources = await readJsonFile<NvSosExpandedSource[]>(NV_SOS_PATHS.expandedSources, []);
@@ -122,8 +86,14 @@ async function main() {
   const parsed: NvSosStructuredDocument[] = [];
 
   for (const document of extracted) {
-    const source = sourceById.get(document.source_id);
+    if (document.needs_ocr || document.source_url.startsWith("local-cache:")) continue;
+    const metadata = sourceById.get(document.source_id);
+    const source = metadata?.source_url === document.source_url ? metadata : undefined;
     const text = await readFile(path.join(process.cwd(), document.text_path), "utf8");
+    const filing = parseFinanceFiling(text);
+    const reportSource = document.source_type === "campaign_finance_report" || document.source_type === "show_document";
+    const title = text.trimStart().split(/\r?\n/, 1)[0];
+    const reportType = reportSource ? filing.heading?.report ?? inferReportType(title) : null;
     const structured: NvSosStructuredDocument = {
       source_id: document.source_id,
       source_url: document.source_url,
@@ -131,17 +101,17 @@ async function main() {
       cached_path: document.cached_path,
       text_path: document.text_path,
       parsed_at: new Date().toISOString(),
-      candidate_name: parseCandidateName(text, source),
+      candidate_name: document.source_type === "show_document" && !reportType ? null : parseCandidateName(text, source),
       office: parseOffice(text, source),
       jurisdiction: source?.jurisdiction ?? firstMatch(text, [/Jurisdiction\s*:?\s*([^\n\t]+)/i]) ?? "Nevada",
-      election_year: parseYear(text, source?.election_year ?? null),
-      filing_report_type: inferReportType(`${document.title ?? ""}\n${text}`),
-      report_period: parseReportPeriod(text),
-      contribution_total: parseMoneyNear(/total\s+(?:monetary\s+)?contributions?|contributions\s+total/i, text),
-      expense_total: parseMoneyNear(/total\s+(?:monetary\s+)?(?:expenses|expenditures)|expenditures\s+total/i, text),
-      cash_on_hand: parseMoneyNear(/cash\s+on\s+hand|ending\s+cash/i, text),
-      itemized_contributors: parseItemizedRows(text, "contributor"),
-      itemized_payees: parseItemizedRows(text, "payee"),
+      election_year: filing.heading?.year ?? parseYear(text, source?.election_year ?? null),
+      filing_report_type: reportType,
+      report_period: reportSource ? filing.period : null,
+      contribution_total: reportSource ? filing.contributions : null,
+      expense_total: reportSource ? filing.expenses : null,
+      cash_on_hand: reportSource ? filing.cash : null,
+      itemized_contributors: reportSource ? filing.contributors : [],
+      itemized_payees: reportSource ? filing.payees : [],
       parse_confidence: 0,
       unmatched: false,
     };
@@ -151,11 +121,18 @@ async function main() {
     parsed.push(structured);
   }
 
+  return parsed;
+}
+
+async function main() {
+  const extracted = await readJsonFile<NvSosExtractedDocument[]>(NV_SOS_PATHS.extractedDocuments, []);
+  if (!extracted.length) return;
+  const parsed = await parseStructured(extracted);
   await writeJsonFile(NV_SOS_PATHS.structuredDocuments, parsed);
   console.log(`Parsed ${parsed.length} Nevada SoS structured document(s).`);
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

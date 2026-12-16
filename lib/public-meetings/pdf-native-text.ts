@@ -2,7 +2,7 @@ import { fork, spawnSync } from "node:child_process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 
-export const NATIVE_PDF_EXTRACTOR_VERSION = 3;
+export const NATIVE_PDF_EXTRACTOR_VERSION = 4;
 export type PdfNativeBackend = "poppler" | "pdf-parse";
 export type PdfNativeTextResult = { text: string; failureReason: string | null; backend?: PdfNativeBackend; pagesDetected?: number | null;
   pagesProcessed?: number | null; pagesWithText?: number | null; coverage?: "complete" | "partial" | "unknown"; truncated?: boolean };

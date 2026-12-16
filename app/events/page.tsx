@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { CivicEventCard } from "@/components/domain/civic-event-card";
-import { CommunitySelector } from "@/components/domain/community-selector";
 import { ActionLabel, ThumbsUpIcon } from "@/components/ui/action-icons";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -9,7 +8,7 @@ import { PageIntro } from "@/components/ui/page-intro";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { canUserApproveEventProposal, canUserCreateCommunityEvent } from "@/lib/auth/guards";
 import { isGuestUser } from "@/lib/auth/session";
-import { getCommunityById, getDefaultCommunityForUser } from "@/lib/community/communities";
+import { getCommunityById, getDefaultCommunityForUser, seededCommunities } from "@/lib/community/communities";
 import { approveEventProposal, supportEventProposal } from "@/lib/community/event-actions";
 import { getOpenEventProposals, MIN_PROPOSAL_SUPPORTERS } from "@/lib/community/event-proposals";
 import {
@@ -23,10 +22,12 @@ import {
 import { getCurrentUser } from "@/lib/server/auth-session";
 import type { CivicEvent } from "@/lib/events/types";
 import { formatCivicEventDate } from "@/lib/events/lifecycle";
+import { MEETING_CATEGORIES, normalizeMeetingCategory, type MeetingCategory } from "@/lib/events/meeting-categories";
 
 type EventsPageProps = {
   searchParams?: Promise<{
     communityId?: string;
+    meetingCategory?: string;
     status?: string;
     source?: string;
     type?: string;
@@ -67,6 +68,7 @@ function normalizeSort(value: string | undefined): CivicEventBrowseSort {
 
 function buildEventsHref({
   communityId,
+  meetingCategory,
   status,
   source,
   type,
@@ -78,6 +80,7 @@ function buildEventsHref({
   page,
 }: {
   communityId?: string;
+  meetingCategory?: MeetingCategory;
   status?: CivicEventBrowseStatus;
   source?: CivicEventBrowseSource;
   type?: CivicEventBrowseType;
@@ -90,6 +93,7 @@ function buildEventsHref({
 }) {
   const params = new URLSearchParams();
   if (communityId) params.set("communityId", communityId);
+  if (meetingCategory && meetingCategory !== "all") params.set("meetingCategory", meetingCategory);
   if (status && status !== "upcoming") params.set("status", status);
   if (source && source !== "all") params.set("source", source);
   if (type && type !== "all") params.set("type", type);
@@ -210,6 +214,8 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const selectedCommunityId = getCommunityById(params?.communityId)?.id;
   const currentCommunity = selectedCommunityId ? getCommunityById(selectedCommunityId) ?? defaultCommunity : null;
   const selectedStatus = normalizeStatus(params?.status);
+  const selectedMeetingCategory = normalizeMeetingCategory(params?.meetingCategory);
+  const categoryInfo = MEETING_CATEGORIES.find((category) => category.value === selectedMeetingCategory)!;
   const selectedSource = normalizeSource(params?.source);
   const selectedType = normalizeType(params?.type);
   const selectedMode = normalizeMode(params?.mode);
@@ -224,6 +230,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const [events, allCommunityEvents, proposals] = await Promise.all([
     getCivicEventsForBrowse(user, {
       communityId: selectedCommunityId,
+      meetingCategory: selectedMeetingCategory,
       status: selectedStatus,
       source: selectedSource,
       type: selectedType,
@@ -244,7 +251,8 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const calendarSources = allCommunityEvents.filter((event) => event.sourceProvider === "public_meeting_source_registry");
   const bodiesWithoutUpcoming = new Set(calendarSources.filter((event) => !upcomingBodies.has(event.hostName)).map((event) => event.hostName));
   const newestRecordUpdate = allCommunityEvents.reduce((latest, event) => Math.max(latest, Date.parse(event.lastFetchedAt ?? "") || 0), 0);
-  const returnPath = buildEventsHref({
+  const eventsHref = (options: Parameters<typeof buildEventsHref>[0]) => buildEventsHref({ meetingCategory: selectedMeetingCategory, ...options });
+  const returnPath = eventsHref({
     communityId: selectedCommunityId,
     status: selectedStatus,
     source: selectedSource,
@@ -257,39 +265,39 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     page: currentPage,
   });
   const statusTabs = [
-    { label: "All", href: buildEventsHref({ communityId: selectedCommunityId, status: "all", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "all" },
-    { label: "Upcoming", href: buildEventsHref({ communityId: selectedCommunityId, status: "upcoming", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "upcoming" },
-    { label: "Archive", href: buildEventsHref({ communityId: selectedCommunityId, status: "completed", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedStatus === "completed" ? selectedSort : "recent" }), active: selectedStatus === "completed" },
+    { label: "All", href: eventsHref({ communityId: selectedCommunityId, status: "all", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "all" },
+    { label: "Upcoming", href: eventsHref({ communityId: selectedCommunityId, status: "upcoming", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "upcoming" },
+    { label: "Archive", href: eventsHref({ communityId: selectedCommunityId, status: "completed", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedStatus === "completed" ? selectedSort : "recent" }), active: selectedStatus === "completed" },
   ];
   statusTabs.push(
-    { label: "Changed schedule", href: buildEventsHref({ communityId: selectedCommunityId, status: "changed", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "changed" },
-    { label: "Official calendars", href: buildEventsHref({ communityId: selectedCommunityId, status: "sources", source: "official", linkedTo: selectedLinkedTo }), active: selectedStatus === "sources" },
+    { label: "Changed schedule", href: eventsHref({ communityId: selectedCommunityId, status: "changed", source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedStatus === "changed" },
+    { label: "Official calendars", href: eventsHref({ communityId: selectedCommunityId, status: "sources", source: "official", linkedTo: selectedLinkedTo }), active: selectedStatus === "sources" },
   );
   const sourceTabs = [
-    { label: "All sources", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "all", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "all" },
-    { label: "Official / source-backed", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "official", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "official" },
-    { label: "Community events", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "community", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "community" },
+    { label: "All sources", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "all", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "all" },
+    { label: "Official / source-backed", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "official", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "official" },
+    { label: "Community events", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: "community", type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedSource === "community" },
   ];
   const typeTabs = [
-    { label: "All types", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "all", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "all" },
-    { label: "Official meeting", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "official_meeting", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "official_meeting" },
-    { label: "Public hearing", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "public_hearing", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "public_hearing" },
-    { label: "Forum", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "forum", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "forum" },
-    { label: "Rally", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "rally", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "rally" },
-    { label: "Election deadline", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "election_deadline", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "election_deadline" },
-    { label: "Community event", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "community_event", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "community_event" },
+    { label: "All types", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "all", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "all" },
+    { label: "Official meeting", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "official_meeting", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "official_meeting" },
+    { label: "Public hearing", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "public_hearing", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "public_hearing" },
+    { label: "Forum", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "forum", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "forum" },
+    { label: "Rally", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "rally", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "rally" },
+    { label: "Election deadline", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "election_deadline", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "election_deadline" },
+    { label: "Community event", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: "community_event", mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedType === "community_event" },
   ];
   const modeTabs = [
-    { label: "Any format", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "all", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "all" },
-    { label: "Virtual", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "virtual", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "virtual" },
-    { label: "In-person", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "in_person", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "in_person" },
-    { label: "Hybrid", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "hybrid", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "hybrid" },
+    { label: "Any format", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "all", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "all" },
+    { label: "Virtual", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "virtual", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "virtual" },
+    { label: "In-person", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "in_person", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "in_person" },
+    { label: "Hybrid", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: "hybrid", dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedMode === "hybrid" },
   ];
   const sortTabs = [
-    { label: "Official first", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "official-first" }), active: selectedSort === "official-first" },
-    { label: "Soonest", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "soonest" }), active: selectedSort === "soonest" },
-    { label: "Recent", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "recent" }), active: selectedSort === "recent" },
-    { label: "Recommended", href: buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "recommended" }), active: selectedSort === "recommended" },
+    { label: "Official first", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "official-first" }), active: selectedSort === "official-first" },
+    { label: "Soonest", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "soonest" }), active: selectedSort === "soonest" },
+    { label: "Recent", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "recent" }), active: selectedSort === "recent" },
+    { label: "Recommended", href: eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: "recommended" }), active: selectedSort === "recommended" },
   ];
   const deniedMessage = getDeniedMessage(params?.denied);
   const eventSuccessMessage = getEventSuccessMessage(params?.event);
@@ -298,9 +306,9 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   return (
     <div className="space-y-8 py-8">
       <PageIntro
-        eyebrow="Events"
-        title={currentCommunity ? `Civic calendar in ${currentCommunity.name}` : "Civic calendar"}
-        description="Official meetings, public hearings, community forums, rallies, election deadlines, and local gatherings in one voter-facing calendar."
+        eyebrow="Local government, within reach"
+        title={currentCommunity ? `Meetings in ${currentCommunity.name}` : "Meetings near you"}
+        description="Find the school boards, zoning hearings, and small committees shaping your community. See what is coming up, read the agenda, and find out how to take part."
         meta={
           <>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{currentCommunity?.name ?? "All known events"}</span>
@@ -338,34 +346,60 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         </section>
       ) : null}
 
-      <CommunitySelector
-        currentCommunity={currentCommunity ?? defaultCommunity}
-        followedCommunities={[]}
-        suggestedCommunities={[]}
-        followedIds={[]}
-        returnPath="/events"
-        destinationBase="/events"
-      />
-
-      <EventCountSummary events={allCommunityEvents} />
-
-      <section className="rounded-[1.5rem] border border-amber-300/20 bg-amber-500/10 p-5 text-sm leading-6 text-amber-100">
-        <h2 className="font-semibold">Know what is covered before you make plans</h2>
-        <p className="mt-2">
-          {bodiesWithoutUpcoming.size} public {bodiesWithoutUpcoming.size === 1 ? "body has" : "bodies have"} an official calendar linked but no upcoming dated meeting imported here.
-          That does not mean no meeting is scheduled. Confirm the date, location, access, and public comment instructions with the host.
-        </p>
-        <p className="mt-2">
-          Past meetings move into the archive automatically as their dates pass. Their agendas, minutes, and linked actions remain available as records are added.
-          {newestRecordUpdate ? ` The latest record update was ${formatCivicEventDate(new Date(newestRecordUpdate).toISOString(), true)}; this does not confirm every calendar was checked.` : " Source freshness is not confirmed here."}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-4">
-          <Link href={buildEventsHref({ communityId: selectedCommunityId, status: "sources", source: "official" })} className="font-semibold underline underline-offset-4">Browse official calendars</Link>
-          <Link href={buildEventsHref({ communityId: selectedCommunityId, status: "completed", source: "official", sort: "recent" })} className="font-semibold underline underline-offset-4">Review past meetings and minutes</Link>
+      <section className="space-y-5 rounded-[1.75rem] border border-white/10 bg-white/5 p-5 sm:p-6">
+        <form action="/events" className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="meetingCategory" value={selectedMeetingCategory} />
+          <input type="hidden" name="status" value={selectedStatus} />
+          <input type="hidden" name="source" value={selectedSource} />
+          <input type="hidden" name="type" value={selectedType} />
+          <input type="hidden" name="mode" value={selectedMode} />
+          <input type="hidden" name="sort" value={selectedSort} />
+          {selectedDateFrom ? <input type="hidden" name="dateFrom" value={selectedDateFrom} /> : null}
+          {selectedDateTo ? <input type="hidden" name="dateTo" value={selectedDateTo} /> : null}
+          {selectedLinkedTo ? <input type="hidden" name="linkedTo" value={selectedLinkedTo} /> : null}
+          <div className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
+            <label htmlFor="meeting-community">Your community</label>
+            <select id="meeting-community" name="communityId" defaultValue={selectedCommunityId ?? ""} className="mt-2 block w-full rounded-2xl border border-white/15 bg-slate-950 px-3 py-3 text-sm text-slate-100">
+              <option value="">All communities</option>
+              {seededCommunities.map((community) => <option key={community.id} value={community.id}>{community.name}</option>)}
+            </select>
+          </div>
+          <button className="rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-5 py-3 text-sm font-semibold text-slate-950">Find meetings</button>
+        </form>
+        <div>
+          <p className="mb-3 text-sm font-semibold text-slate-200">Start with the decisions you care about</p>
+          <FilterTabs navigation="document" tabs={MEETING_CATEGORIES.map((category) => ({
+            label: category.label,
+            href: eventsHref({ communityId: selectedCommunityId, meetingCategory: category.value, status: selectedStatus, source: category.value === "all" ? "all" : "official", linkedTo: selectedLinkedTo, dateFrom: selectedDateFrom, dateTo: selectedDateTo, sort: selectedSort }),
+            active: selectedMeetingCategory === category.value,
+          }))} />
+          <p className="mt-3 text-sm leading-6 text-slate-400">{categoryInfo.description}</p>
         </div>
       </section>
 
-      {proposals.length ? (
+      <section className="rounded-[1.5rem] border border-amber-300/20 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+        <p>
+          Coverage is still growing. Confirm the latest date, access, and comment instructions with the host before attending.
+          {" "}<a href={eventsHref({ communityId: selectedCommunityId, status: "sources", source: "official" })} className="font-semibold underline underline-offset-4">Official calendars</a>
+        </p>
+        <details className="mt-2">
+          <summary className="cursor-pointer font-semibold">Coverage and source updates</summary>
+          <div className="mt-3 space-y-3">
+            <p>
+              {bodiesWithoutUpcoming.size} public {bodiesWithoutUpcoming.size === 1 ? "body has" : "bodies have"} an official calendar linked but no upcoming dated meeting imported here.
+              That does not mean no meeting is scheduled.
+            </p>
+            <p>
+              Past meetings move into the archive automatically. Their agendas, minutes, and linked actions remain available as records are added.
+              {newestRecordUpdate ? ` The latest record update was ${formatCivicEventDate(new Date(newestRecordUpdate).toISOString(), true)}; this does not confirm every calendar was checked.` : " Source freshness is not confirmed here."}
+            </p>
+            <EventCountSummary events={allCommunityEvents} />
+            <a href={eventsHref({ communityId: selectedCommunityId, status: "completed", source: "official", sort: "recent" })} className="inline-flex font-semibold underline underline-offset-4">Review past meetings and minutes</a>
+          </div>
+        </details>
+      </section>
+
+      {proposals.length && selectedMeetingCategory === "all" ? (
         <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50/80 p-6 shadow-card backdrop-blur">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">Civic event proposals</p>
@@ -419,30 +453,27 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         </section>
       ) : null}
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-card backdrop-blur">
+      <section className="dd-panel rounded-[1.75rem] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Browse</p>
-            <p className="mt-2 text-sm text-slate-600">Filter official meeting records, meeting-source calendars, and community events without mixing up their source status.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Browse</p>
+            <p className="mt-2 text-sm text-slate-400">Find an upcoming date, review a past meeting, or open the host’s calendar.</p>
           </div>
         </div>
         <div className="mt-4 space-y-4">
-          <FilterTabs
-            tabs={[
-              { label: "All communities", href: buildEventsHref({ status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: !selectedCommunityId },
-              { label: "Carson City", href: buildEventsHref({ communityId: "carson-city", status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedCommunityId === "carson-city" },
-              { label: "Reno", href: buildEventsHref({ communityId: "reno", status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedCommunityId === "reno" },
-              { label: "Washoe County", href: buildEventsHref({ communityId: "washoe-county", status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedCommunityId === "washoe-county" },
-              { label: "Nevada", href: buildEventsHref({ communityId: "nevada", status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort }), active: selectedCommunityId === "nevada" },
-            ]}
-          />
-          <FilterTabs tabs={statusTabs} />
-          <FilterTabs tabs={sourceTabs} />
-          <FilterTabs tabs={typeTabs} />
-          <FilterTabs tabs={modeTabs} />
-          <FilterTabs tabs={sortTabs} />
+          <FilterTabs navigation="document" tabs={statusTabs} />
+          <details className="rounded-2xl border border-white/10 p-4" open={selectedSource === "community" || selectedType !== "all" || selectedMode !== "all" || (selectedSort !== "official-first" && selectedSort !== "recent")}>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-300">More filters: event type, format, and order</summary>
+            <div className="mt-4 space-y-4">
+              <FilterTabs navigation="document" tabs={sourceTabs} />
+              <FilterTabs navigation="document" tabs={typeTabs} />
+              <FilterTabs navigation="document" tabs={modeTabs} />
+              <FilterTabs navigation="document" tabs={sortTabs} />
+            </div>
+          </details>
           <form action="/events" className="grid gap-3 rounded-[1.35rem] border border-white/10 bg-white/5 p-4 md:grid-cols-[1fr_1fr_1.5fr_auto]">
             {selectedCommunityId ? <input type="hidden" name="communityId" value={selectedCommunityId} /> : null}
+            {selectedMeetingCategory !== "all" ? <input type="hidden" name="meetingCategory" value={selectedMeetingCategory} /> : null}
             {selectedStatus !== "upcoming" ? <input type="hidden" name="status" value={selectedStatus} /> : null}
             {selectedSource !== "all" ? <input type="hidden" name="source" value={selectedSource} /> : null}
             {selectedType !== "all" ? <input type="hidden" name="type" value={selectedType} /> : null}
@@ -498,19 +529,25 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 text-sm leading-6 text-slate-600 shadow-card backdrop-blur">
             <h2 className="text-lg font-semibold text-ink">{selectedStatus === "upcoming" ? "No upcoming dates match these filters." : "No records match these filters."}</h2>
             <p className="mt-2">
-              A missing listing does not confirm that no meeting is scheduled. Check the official calendars or broaden your search; past meetings are in the archive.
+              {selectedMeetingCategory !== "all" ? `No matching records in ${categoryInfo.label.toLowerCase()} are available for this selection. ` : ""}
+              A missing listing does not confirm that no meeting is scheduled. Check the host’s calendar for dates and participation details.
             </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: selectedStatus === "sources" ? "all" : selectedMeetingCategory, status: "sources", source: "official" })} className="rounded-full bg-slate-950 px-4 py-2 font-semibold text-white">{selectedStatus === "sources" ? "All official calendars" : "Find an official calendar"}</a>
+              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: "all", status: selectedStatus })} className="rounded-full border border-slate-200 px-4 py-2 font-semibold text-slate-700">Browse all categories</a>
+            </div>
           </section>
         )}
         {totalPages > 1 ? (
           <div className="rounded-[1.75rem] border border-white/70 bg-white/85 px-6 shadow-card backdrop-blur">
             <PaginationNav
+              navigation="document"
               currentPage={currentPage}
               totalPages={totalPages}
               totalItems={events.length}
               itemLabel="events"
-              previousHref={currentPage > 1 ? buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort, page: currentPage - 1 }) : null}
-              nextHref={currentPage < totalPages ? buildEventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort, page: currentPage + 1 }) : null}
+              previousHref={currentPage > 1 ? eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort, page: currentPage - 1 }) : null}
+              nextHref={currentPage < totalPages ? eventsHref({ communityId: selectedCommunityId, status: selectedStatus, source: selectedSource, type: selectedType, mode: selectedMode, dateFrom: selectedDateFrom, dateTo: selectedDateTo, linkedTo: selectedLinkedTo, sort: selectedSort, page: currentPage + 1 }) : null}
             />
           </div>
         ) : null}

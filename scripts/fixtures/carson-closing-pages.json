@@ -1,0 +1,66 @@
+{
+  "meeting-source-document-057f4cebfb8f608334ae196b9378fe0dbf98c35265ac8f4d12a17ae94b518bbe": {
+    "day": "2026-08-20",
+    "pdfHash": "0981d9f0687798300f5049dbb0c51c67e2209e7ff6220ebbca89b14fbea20ef5",
+    "textHash": "b26f02b7382ed3c69eee80389dd5c6b0e0b2c9cd65f30e836ec0e373864b87dc",
+    "page": 10,
+    "checked": "2026-12-13",
+    "purpose": "approval_only"
+  },
+  "meeting-source-document-68cac7b957d6186b02cb6f7fa20cc126a8ea6936e4d430e0ef69860a70cc1644": {
+    "day": "2026-04-14",
+    "pdfHash": "7f83e73f9b752b68fd1f5723c6a31e807e439909207f1f12d245c151e23fb809",
+    "textHash": "ed0ec11a520b647f5458e6d2128b637dd901fe8f151d503fbfd5716ac38ccfa3",
+    "page": 13,
+    "checked": "2026-12-13",
+    "purpose": "school_closing"
+  },
+  "meeting-source-document-69b676bd05ac13c6492fd3d18d112bea8c93067c3ea180e5157fda90f35c08a1": {
+    "day": "2026-10-15",
+    "pdfHash": "1c27c3e161c8b0dd178beae94b15071b843d076f47c936ba2fa7a23620ec3444",
+    "textHash": "dc29d576307328559d2e75e792f8ec9ae4216973548fcd91ed38d758450e3cde",
+    "page": 9,
+    "checked": "2026-12-13",
+    "purpose": "approval_date_ocr"
+  },
+  "meeting-source-document-a61557349d20efa0c08ef1171d8e05ad97434ec98d571946d3a38e76447e8ed2": {
+    "day": "2026-09-17",
+    "pdfHash": "7c48876fa0e2190794f2e60accacddef150708de1a3f8bc6c60289ce6d5d893f",
+    "textHash": "413aa456e664a31ab81eaca3c58c4b424e908bfdb4cb5f168867a29ebb07aef1",
+    "page": 11,
+    "checked": "2026-12-13",
+    "purpose": "approval_only"
+  },
+  "meeting-source-document-d2a2dea47b2c8c23bc21a12f15b19b902184a92f9e1b6dde33c669b6d3a2719a": {
+    "day": "2026-02-05",
+    "pdfHash": "c04be523dbc41c89586ba8ac3399451840a73dc38bb586bb8e5aec18043dd19a",
+    "textHash": "d8799bc83b8c751272f06ab766ad9d57235fdf765d4cba71a15bb7552c699a96",
+    "page": 3,
+    "checked": "2026-12-13",
+    "purpose": "approval_only"
+  },
+  "meeting-source-document-f35e3773e42bf6063d0718af2974a3ec9e795fe8a914604aa85b5f79c8578272": {
+    "day": "2026-05-12",
+    "pdfHash": "5fd383b48da996730927c1f21680ed6ec5354e864e66c083207bedb6e9df14b7",
+    "textHash": "7188db84603e7b4d382bc843b21d225f61430c70f25236b45dc2a44dc2920b9b",
+    "page": 8,
+    "checked": "2026-12-13",
+    "purpose": "school_closing"
+  },
+  "meeting-source-document-f617c02b41c3db46eec8db12535555d2de7c405b0ccb82ba7c7f738aaddc8e8a": {
+    "day": "2026-07-29",
+    "pdfHash": "ab009f692be0e1a254c7faebd5a6adaaf83b1d819e819ed7190dda3baacefffb",
+    "textHash": "2c9c31c50634ec292f6162ef9f63320a8cbfd3e2799fc7d1993be10ab7c1b0a0",
+    "page": 11,
+    "checked": "2026-12-13",
+    "purpose": "approval_only"
+  },
+  "meeting-source-document-87f240a06825540ccbee570af96cac11a95ce34d200501bdf31c02a077800066": {
+    "day": "2026-03-05",
+    "pdfHash": "dc59fc4245e40b50e08d5850e72663c8a3ba5b74f1e78ecf74fb4773ac9cc725",
+    "textHash": "62b66517c0eb2081d92ec91ffd35b0d1a2061a9e706cbc5d9c0f39f5308fdf5d",
+    "page": 4,
+    "checked": "2026-12-13",
+    "purpose": "header_ocr"
+  }
+}

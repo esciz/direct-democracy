@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { CivicEventCard } from "@/components/domain/civic-event-card";
 import { CommunityEventCard } from "@/components/domain/community-event-card";
+import { BriefContext, MeetingBriefPanel, SupportingDocuments } from "@/components/domain/meeting-brief";
+import { MeetingParticipationGuide } from "@/components/domain/meeting-participation-guide";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { PageIntro } from "@/components/ui/page-intro";
 import { ActionLabel, ThumbsUpIcon } from "@/components/ui/action-icons";
@@ -18,10 +20,11 @@ import {
   getEventSentimentSummary,
 } from "@/lib/community/event-participation";
 import { confirmEventAttendance, createEventPost, submitEventSentiment, updateEventRsvp } from "@/lib/community/event-participation-actions";
-import { getCivicEventById, getCivicEventStatusLabel, getCivicEventTypeLabel } from "@/lib/events/civic-events";
+import { getCivicEventById, getMeetingEventDashboard, getCivicEventStatusLabel, getCivicEventTypeLabel } from "@/lib/events/civic-events";
 import type { CivicEvent } from "@/lib/events/types";
-import { formatCivicEventDate, getEventMinutesStatus } from "@/lib/events/lifecycle";
-import { getPublicMeetingAdminDashboard } from "@/lib/public-meetings/public";
+import { eventMinutesLinks, formatCivicEventDate, getEventMinutesStatus } from "@/lib/events/lifecycle";
+import { recordedItemOutcome } from "@/lib/public-meetings/evidence-review";
+import { cleanMeetingText, describeMeetingItem, meetingCitation, meetingDocumentKind } from "@/lib/public-meetings/meeting-brief";
 import { getPublicMeetingItems } from "@/lib/public-meetings/public-record-eligibility";
 import { getMeetingVotingCards, getPublicMeetingVotingCards } from "@/lib/public-meetings/voting-cards";
 import type { PostSummary } from "@/types/domain";
@@ -236,7 +239,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
   const minutesStatus = getEventMinutesStatus(event);
   const materialCount = event.sourceDocumentCount || [event.agendaUrl, event.packetUrl, event.minutesUrl, event.videoUrl, event.sourceUrl].filter(Boolean).length;
   const dashboard = event.meetingRecordId
-    ? await withSectionTimeout(getPublicMeetingAdminDashboard(), "public meeting intelligence", 1800).catch((error) => {
+    ? await withSectionTimeout(getMeetingEventDashboard(), "public meeting intelligence", 1800).catch((error) => {
         console.error(`[event-detail] public meeting intelligence fallback for ${event.id}`, error);
         return null;
       })
@@ -268,37 +271,43 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
         return { cards: [], allCards: [], jurisdictions: [], bodies: [], policyAreas: [] };
       })
     : { cards: [], allCards: [], jurisdictions: [], bodies: [], policyAreas: [] };
-  const relatedVotingCards = getPublicMeetingVotingCards(meetingVotingCards.allCards).filter((card) => card.meeting_id === event.meetingRecordId).slice(0, 8);
+  const meetingSources = { minutes_url: event.minutesUrl, agenda_url: event.agendaUrl, packet_url: event.packetUrl };
+  const relatedVotingCards = getPublicMeetingVotingCards(meetingVotingCards.allCards)
+    .flatMap(card => {
+      if (card.meeting_id !== event.meetingRecordId) return [];
+      const topic = agendaItems.find(item => item.id === card.topic_item_id && item.parser_status !== "source_excerpt");
+      if (!topic) return [];
+      return [{ ...card, outcome_text: recordedItemOutcome(topic, meetingSources),
+        brief: describeMeetingItem(topic, meetingDocumentKind(topic, event)) }];
+    }).slice(0, 8);
   const votesByItemId = new Map<string, NonNullable<typeof dashboard>["voteRecords"]>();
   if (dashboard) {
-    for (const vote of dashboard.voteRecords) {
+    for (const vote of dashboard.publicVoteRecords) {
       votesByItemId.set(vote.meeting_item_id, [...(votesByItemId.get(vote.meeting_item_id) ?? []), vote]);
     }
   }
-  const parsedVoteRecords = agendaItems.flatMap((item) => votesByItemId.get(item.id) ?? []);
+  const parsedVoteRecords = agendaItems.filter(item => item.parser_status !== "source_excerpt").flatMap((item) => votesByItemId.get(item.id) ?? []);
   const actionableAgendaItems = agendaItems.filter((item) =>
-    (item.source_document_type === "agenda" || item.source_url === event.agendaUrl) &&
+    meetingDocumentKind(item, event) === "agenda" &&
     item.item_type !== "public_comment" &&
     item.item_type !== "closed_session" &&
     !/^(?:roll call|pledge|adjourn|approval of agenda|public comment)$/i.test(item.title.trim()),
   );
   const agendaTopicSummary = summarizeList(
-    actionableAgendaItems.map((item) => item.one_sentence_summary || item.title),
-    event.status === "upcoming"
-      ? "The agenda is linked. Detailed item summaries will appear after extraction and review."
-      : "No parsed agenda item summaries are available yet for this imported meeting record.",
+    actionableAgendaItems.map((item) => describeMeetingItem(item, "agenda")?.summary ?? item.title),
+    event.agendaUrl ? "The agenda is linked. No reliable summaries are available yet." : "No agenda link is available yet.",
     2,
   );
-  const minutesTopics = agendaItems.filter(item => item.source_document_type === "minutes" || Boolean(event.minutesUrl && item.source_url === event.minutesUrl));
+  const minutesTopics = agendaItems.filter(item => meetingDocumentKind(item, event) === "minutes");
   const minutesSummary = minutesTopics.length
-    ? `${minutesTopics.length} topics have been extracted from the linked minutes. Read the source excerpts below; individual decisions and votes may still need review.`
+    ? `${minutesTopics.length} topics have been extracted from the linked minutes. Read the source excerpts below. Individual decisions and votes may still need review.`
     : minutesStatus.description;
   const actionsSummary = event.keyActions.length
     ? summarizeList(event.keyActions, "No key actions have been extracted yet.", 3)
     : event.actionsTaken.length
       ? summarizeList(event.actionsTaken.map((action) => [action.title, action.result].filter(Boolean).join(": ")), "No key actions have been extracted yet.", 3)
-      : relatedVotingCards.length
-        ? summarizeList(relatedVotingCards.map((card) => card.outcome_text ?? card.public_title ?? card.title), "No key actions have been extracted yet.", 3)
+      : relatedVotingCards.some(card => card.outcome_text)
+        ? summarizeList(relatedVotingCards.flatMap(card => card.outcome_text ? [card.outcome_text] : []), "No recorded outcomes are available yet.", 3)
         : event.status === "upcoming"
           ? "Agenda actions and meeting decisions will appear once their source evidence is available and reviewed."
           : "No action summary has been extracted from minutes or agenda materials yet.";
@@ -319,8 +328,9 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
     { href: event.hostCalendarUrl ?? null, label: "Host calendar" },
     { href: event.agendaUrl, label: "Open agenda" },
     { href: event.packetUrl, label: "Open packet" },
-    { href: event.minutesUrl, label: "Open minutes" },
-    { href: event.videoUrl ?? event.virtualUrl, label: "Open video" },
+    ...eventMinutesLinks(event),
+    { href: event.videoUrl ?? event.virtualUrl, label: event.additionalVideoUrl ? "First recording" : "Open video" },
+    { href: event.additionalVideoUrl ?? null, label: "Second recording" },
     { href: event.sourceUrl, label: "Open source page" },
   ];
 
@@ -329,7 +339,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
       <PageIntro
         eyebrow="Official event"
         title={event.title}
-        description={event.description}
+        description={event.meetingRecordId ? [event.hostName, formatCivicEventDate(event.startsAt)].join(" · ") : event.description}
         meta={
           <>
             <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
@@ -367,6 +377,9 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
           </>
         }
       />
+
+      <MeetingBriefPanel items={agendaItems} event={event} />
+      <MeetingParticipationGuide event={event} />
 
       <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-6">
@@ -467,27 +480,19 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                 {relatedVotingCards.map((card) => (
                   <article key={card.id} className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <IntelligenceBadge tone={card.review_status === "approved" ? "green" : "amber"}>{card.review_status}</IntelligenceBadge>
                       <IntelligenceBadge tone="blue">{card.policy_area}</IntelligenceBadge>
                       {card.civic_layer_label ? <IntelligenceBadge tone="blue">{card.civic_layer_label}</IntelligenceBadge> : null}
-                      <IntelligenceBadge>{card.outcome_status}</IntelligenceBadge>
+                      <IntelligenceBadge>{card.outcome_text ? "Outcome in minutes" : "Outcome unconfirmed"}</IntelligenceBadge>
                       {card.needs_roll_call_review ? <IntelligenceBadge tone="amber">Roll call pending</IntelligenceBadge> : null}
-                      {card.financial_impact_context?.badges.map((badge) => <IntelligenceBadge key={badge} tone="amber">{badge}</IntelligenceBadge>)}
                     </div>
                     <h3 className="mt-3 text-base font-semibold text-ink">{card.public_question ?? card.question_text}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{card.citizen_summary ?? card.plain_language_summary}</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{card.brief?.summary ?? card.citizen_summary ?? card.plain_language_summary}</p>
                     {(card.source_item_number || card.source_title || card.governing_body_display_name) ? (
                       <p className="mt-2 text-xs leading-5 text-slate-500">
                         Source: {[card.source_item_number, card.source_title, card.governing_body_display_name ?? card.body_name].filter(Boolean).join(" / ")}
                       </p>
                     ) : null}
-                    {card.financial_impact ? <p className="mt-2 text-sm text-slate-600"><span className="font-semibold text-slate-800">Financial:</span> {card.financial_impact}</p> : null}
-                    {card.financial_impact_context ? (
-                      <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">Tax / cost impact</p>
-                        <p className="mt-1 leading-6">{card.financial_impact_context.tax_cost_summary}</p>
-                      </div>
-                    ) : null}
+                    {card.brief && <BriefContext brief={card.brief} />}
                     {card.outcome_text ? <p className="mt-2 text-sm text-slate-600"><span className="font-semibold text-slate-800">Outcome:</span> {card.outcome_text}</p> : null}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Link href="/voting" className="rounded-full bg-slate-950 px-3 py-2 text-xs font-semibold text-white">Voting queue</Link>
@@ -499,18 +504,21 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
           ) : null}
 
           {agendaItems.length ? (
-            <section id="meeting-topics" className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+            <section id="meeting-topics" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Meeting topics</p>
               <h2 className="mt-2 text-2xl font-semibold text-ink">Topics citizens can review</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
                 Review agenda topics, proposed actions, and available recorded outcomes. A proposed action is not a confirmed decision.
               </p>
               <div className="mt-5 space-y-4">
-                {agendaItems.slice(0, 30).map((item) => {
+                {agendaItems.map((item) => {
+                  const brief = describeMeetingItem(item, meetingDocumentKind(item, event));
+                  const citation = meetingCitation(item);
+                  const outcome = recordedItemOutcome(item, meetingSources);
                   const sourceExcerpt = item.parser_status === "source_excerpt";
                   const itemVotes = sourceExcerpt ? [] : votesByItemId.get(item.id) ?? [];
                   return (
-                    <article id={item.id} key={item.id} className="scroll-mt-24 rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
+                    <article id={item.id} key={item.id} className="scroll-mt-32 [overflow-wrap:anywhere] rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         {item.item_number ? (
                           <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">Item {item.item_number}</span>
@@ -522,27 +530,23 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                         <IntelligenceBadge tone="green">{item.policy_area}</IntelligenceBadge>
                         <IntelligenceBadge>{item.item_type.replace(/_/g, " ")}</IntelligenceBadge>
                         {item.parser_status === "needs_review" ? <IntelligenceBadge tone="amber">Needs review</IntelligenceBadge> : null}
-                        {item.vote_outcome || itemVotes.length ? <IntelligenceBadge tone="green">Vote parsed</IntelligenceBadge> : null}
+                        {outcome || itemVotes.length ? <IntelligenceBadge tone="green">Vote parsed</IntelligenceBadge> : null}
                         {!sourceExcerpt && (item.roll_call_status === "needs_roll_call_review" || item.roll_call_status === "needs parser") ? <IntelligenceBadge tone="amber">Roll call pending</IntelligenceBadge> : null}
-                        {item.roll_call_status === "parsed" ? <IntelligenceBadge tone="green">Roll call parsed</IntelligenceBadge> : null}
+                        {itemVotes.length > 0 && item.roll_call_status === "parsed" ? <IntelligenceBadge tone="green">Roll call parsed</IntelligenceBadge> : null}
                       </div>
-                      <h3 className="mt-3 text-base font-semibold text-ink">{item.title}</h3>
-                      {sourceExcerpt ? (
+                      <h3 className="mt-3 text-base font-semibold text-ink">{brief?.summary ?? item.title}</h3>
+                      {brief && <BriefContext brief={brief} />}
+                      {sourceExcerpt || brief ? (
                         <>
-                          <blockquote className="mt-3 border-l-2 border-civic-300 pl-3 text-sm leading-7 text-slate-700">{item.source_snippet ?? item.source_text}</blockquote>
+                          <blockquote className="mt-3 border-l-2 border-civic-300 pl-3 text-sm leading-7 text-slate-700">{cleanMeetingText(item.source_text.length > 1200 ? item.source_text.slice(0, 1197) + "…" : item.source_text)}</blockquote>
                           <p className="mt-2 text-xs leading-5 text-slate-500">Extracted from the official document. Outcome and individual vote review remain separate.</p>
                         </>
-                      ) : <>
-                      <p className="mt-2 text-sm leading-6 text-slate-700">{item.one_sentence_summary}</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{item.plain_english_explanation}</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        <span className="font-semibold text-slate-800">Why it matters:</span> {item.why_it_matters}
-                      </p>
-                      </>}
-                      {item.financial_impact || item.vote_outcome || item.affected_groups.length ? (
+                      ) : !brief && item.plain_english_explanation && item.plain_english_explanation !== item.title ? (
+                        <p className="mt-2 text-sm leading-6 text-slate-600">{item.plain_english_explanation}</p>
+                      ) : null}
+                      {outcome || item.affected_groups.length ? (
                         <div className="mt-3 grid gap-2 text-sm text-slate-600 md:grid-cols-3">
-                          {item.financial_impact ? <p><span className="font-semibold text-slate-800">Financial:</span> {item.financial_impact}</p> : null}
-                          {item.vote_outcome ? <p><span className="font-semibold text-slate-800">Outcome:</span> {item.vote_outcome}</p> : null}
+                          {outcome ? <p><span className="font-semibold text-slate-800">Outcome:</span> {outcome}</p> : null}
                           {item.affected_groups.length ? <p><span className="font-semibold text-slate-800">Affected:</span> {item.affected_groups.join(", ")}</p> : null}
                         </div>
                       ) : null}
@@ -570,12 +574,13 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                           {item.related_organization_names.length ? <><span className="font-semibold text-slate-800">Organizations:</span> {item.related_organization_names.join(", ")}</> : null}
                         </p>
                       ) : null}
-                      {item.source_url ? (
-                        <Link href={item.source_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-civic-700 hover:text-civic-900">
-                          View item source
+                      {citation ? (
+                        <Link href={citation} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-civic-700 hover:text-civic-900">
+                          View item source{item.source_page ? ` · p. ${item.source_page}` : ""}
                         </Link>
                       ) : null}
-                      {!sourceExcerpt && (item.source_snippet || item.source_text) ? (
+                      <SupportingDocuments item={item} event={event} />
+                      {!brief && !sourceExcerpt && (item.source_snippet || item.source_text) ? (
                         <details className="mt-3 rounded-[1rem] border border-slate-200 bg-white p-3 text-sm text-slate-600">
                           <summary className="cursor-pointer font-semibold text-slate-800">Source snippet</summary>
                           <p className="mt-2 leading-6">{item.source_snippet ?? item.source_text.slice(0, 900)}</p>
@@ -601,7 +606,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                 </div>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {actionableAgendaItems.length
-                    ? `${actionableAgendaItems.length} parsed review topic${actionableAgendaItems.length === 1 ? "" : "s"}: ${agendaTopicSummary}.`
+                    ? `${actionableAgendaItems.length} topic${actionableAgendaItems.length === 1 ? "" : "s"} · ${agendaTopicSummary}`
                     : agendaTopicSummary}
                 </p>
               </article>
@@ -650,6 +655,12 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
               <p className="mt-5 rounded-[1.25rem] border border-dashed border-slate-300 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
                 No meeting materials have been imported yet. The source registry entry still keeps this public body visible in Events.
               </p>
+            ) : null}
+            {event.meetingTimeNote ? <p className="mt-3 text-sm text-slate-600">{event.meetingTimeNote}</p> : null}
+            {event.companionRecordId ? (
+              <Link href={`/events/${event.companionRecordId}`} className="mt-3 inline-flex text-sm font-semibold text-cyan-800 underline">
+                {event.listedWithId ? "Open combined meeting listing" : "View the other source record"}
+              </Link>
             ) : null}
             {sourceLinks.some((link) => link.href) ? (
               <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-200 pt-4">

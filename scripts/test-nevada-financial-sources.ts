@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { finiteMoney, sourceDate, fetchFinancialBuffer, fetchFinancialCache, type FinancialSourceAttempt } from "../lib/financials/source-cache";
-import { fecSnapshot, parseTransparencyPage, transparencyIdentityMatches } from "./collect-nevada-financials";
+import { fecSnapshot, financialCycleYears, parseTransparencyPage, transparencyIdentityMatches, validateFecResponse } from "./collect-nevada-financials";
 import { financeFreshnessFailures, financialSourceFreshness } from "../lib/financials/source-freshness";
 
 async function main() {
@@ -14,10 +14,26 @@ const server = createServer((request, response) => {
   if (request.url === "/large") { response.writeHead(200); response.end("x".repeat(1024)); return; }
   response.end('{"results":[]}');
 });
-await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+// A restricted runner may disallow listening on loopback. In that case, use
+// local response streams so every assertion still runs.
+await new Promise<void>((resolve, reject) => {
+  server.once("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EPERM" || error.code === "EACCES") resolve();
+    else reject(error);
+  });
+  server.listen(0, "127.0.0.1", resolve);
+});
 const address = server.address();
-assert.ok(address && typeof address !== "string");
-const baseUrl = `http://127.0.0.1:${address.port}`;
+const baseUrl = address && typeof address !== "string" ? `http://127.0.0.1:${address.port}` : "https://fixture.invalid";
+const fetchImpl: typeof fetch | undefined = address ? undefined : async (url, init) => {
+  if (String(url).endsWith("/slow")) return new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("partial"));
+      init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason), { once: true });
+    },
+  }));
+  return new Response(String(url).endsWith("/large") ? "x".repeat(1024) : '{"results":[]}');
+};
 try {
   for (const value of [null, undefined, "", " ", false, true, [], {}, "not-money"]) assert.equal(finiteMoney(value), null);
   assert.equal(finiteMoney(0), 0);
@@ -28,6 +44,14 @@ try {
   assert.equal(transparencyIdentityMatches('Angela "Angie" Gianoli', "Angie Gianoli", "https://www.transparencyusa.org/nv/candidate/angie-gianoli", {}), true);
   assert.equal(transparencyIdentityMatches("Zach Conine", "Unrelated Candidate", "https://www.transparencyusa.org/nv/candidate/zachary-conine", { "Zach Conine": "zachary-conine" }), false);
   const fec = { candidate_id: "H0NV00000", name: "TEST, CANDIDATE", office: "H", office_full: "House", state: "NV", district: "1", cycle: 2026, receipts: null, disbursements: 0 };
+  assert.equal(financialCycleYears(new Date("2027-01-01T07:59:59Z")).current, 2026);
+  const next = financialCycleYears(new Date("2027-01-01T08:00:00Z"));
+  assert.equal(next.current, 2028);
+  assert.deepEqual(next.history, [2018, 2020, 2022, 2024, 2026, 2028]);
+  assert.deepEqual([...next.refresh], [2020, 2022, 2024, 2026, 2028]);
+  const page = Buffer.from(JSON.stringify({ results: [fec] }));
+  validateFecResponse(page, 2026);
+  assert.throws(() => validateFecResponse(page, 2028), /Invalid FEC/);
   assert.equal(fecSnapshot(fec), null, "Missing money must never create zero campaign totals");
   assert.equal(fecSnapshot({ ...fec, receipts: 0 })?.totalRaised, 0, "Explicit reported zero remains valid");
   const html = '<title>Test Candidate - Nevada Candidate - Transparency USA</title><span class="user-display-stat-counter">$1,234</span><span class="user-display-stat-title">Contributions</span><span class="user-display-stat-counter">$500</span><span class="user-display-stat-title">Expenditures</span>';
@@ -42,13 +66,13 @@ try {
   assert.equal(financeFreshnessFailures(undefined).length, 1);
   assert.equal(financialSourceFreshness({ attempts: {} }, "https://example.org/"), null);
   assert.equal(parseTransparencyPage(html.replace("$1,234", ""), "https://www.transparencyusa.org/nv/candidate/test", 2026, "2026-09-06T00:00:00Z"), null);
-  await assert.rejects(fetchFinancialBuffer(`${baseUrl}/slow`, { timeoutMs: 80 }), /abort|timed out/i);
-  await assert.rejects(fetchFinancialBuffer(`${baseUrl}/large`, { maxBytes: 10 }), /byte limit/);
+  await assert.rejects(fetchFinancialBuffer(`${baseUrl}/slow`, { timeoutMs: 80, fetchImpl }), /abort|timed out/i);
+  await assert.rejects(fetchFinancialBuffer(`${baseUrl}/large`, { maxBytes: 10, fetchImpl }), /byte limit/);
 
   const file = path.join(folder, "cache.json");
   const attempts: FinancialSourceAttempt[] = [];
   const validate = (body: Buffer) => { if (!Array.isArray(JSON.parse(body.toString()).results)) throw new Error("Invalid response"); };
-  const first = await fetchFinancialCache(`${baseUrl}/good?api_key=never-log-this`, file, true, { attempts, validate });
+  const first = await fetchFinancialCache(`${baseUrl}/good?api_key=never-log-this`, file, true, { attempts, validate, fetchImpl });
   assert.equal(first?.status, "fetched");
   assert.ok(!JSON.stringify(attempts).includes("never-log-this"));
   const failingFetch = async () => new Response("<html>Access denied</html>");
@@ -75,8 +99,10 @@ try {
   assert.equal((await fetchFinancialCache(`${baseUrl}/good`, file, false, { validate }))?.fetchedAt, null, "Mismatched content cannot reuse retrieval metadata");
   console.log("Finance source tests passed: unknown amounts, actual reporting periods, full-body timeouts, size cap, invalid response rejection, last-good retention, cache timestamps, and secret-safe logs.");
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>(resolve => server.close(() => resolve()));
+  if (server.listening) {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
   await rm(folder, { recursive: true, force: true });
 }
 

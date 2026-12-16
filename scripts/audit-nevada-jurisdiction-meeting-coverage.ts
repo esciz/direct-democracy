@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
+import { browserRefreshState } from "@/lib/public-meetings/browser-refresh";
 
 const ROOT = process.cwd();
 const GENERATED_DIR = path.join(ROOT, "data", "generated");
@@ -101,9 +102,14 @@ for (const requirement of catalog.jurisdictions) {
   requirementsByProvider.set(requirement.providerId, requirements);
 }
 
+const rotation = browserRefreshState(ROOT);
 const providerRows = catalog.providers.map((provider) => {
   const seed = seedById.get(provider.id);
   const manifest = manifestFor(provider.id);
+  // An ephemeral worker restores the rotation ledger, not the operator's
+  // local manifest. Attempt history does not establish cached evidence.
+  const collection = manifest?.collection?.lastAttemptedAt ? manifest.collection : rotation[provider.id];
+  const failures = manifest?.failures?.length ?? rotation[provider.id]?.failuresThisAttempt ?? 0;
   const entries = manifest?.entries ?? [];
   const discoveredKinds = [...new Set(entries.map((entry) => entry.sourceKind).filter(Boolean))].sort();
   const configuredUrls = [
@@ -140,21 +146,21 @@ const providerRows = catalog.providers.map((provider) => {
     directCollectionCadenceDays: seed?.directCollectionCadenceDays ?? null,
     advancedCollectionCadenceDays: seed?.advancedCollectionCadenceDays ?? null,
     advancedCollection: {
-      lastAttemptedAt: manifest?.collection?.lastAttemptedAt ?? null,
-      lastSucceededAt: manifest?.collection?.lastSucceededAt ?? null,
-      pagesVisited: manifest?.collection?.pagesVisited ?? 0,
-      pagesSucceeded: manifest?.collection?.pagesSucceeded ?? 0,
+      lastAttemptedAt: collection?.lastAttemptedAt ?? null,
+      lastSucceededAt: collection?.lastSucceededAt ?? null,
+      pagesVisited: collection?.pagesVisited ?? 0,
+      pagesSucceeded: collection?.pagesSucceeded ?? 0,
       discoveredKinds,
       cachedEntries: entries.length,
-      failures: manifest?.failures?.length ?? 0,
+      failures,
     },
     status: !sourceConfigured
       ? "source_gap"
       : entries.length
         ? "advanced_collection_active"
-        : manifest?.collection?.lastAttemptedAt && (manifest.failures?.length ?? 0) > 0
+        : collection?.lastAttemptedAt && failures > 0
           ? "advanced_collection_blocked"
-          : manifest?.collection?.lastAttemptedAt
+          : collection?.lastAttemptedAt
             ? "advanced_collection_checked_no_records"
             : "configured_pending_first_advanced_pass",
   };

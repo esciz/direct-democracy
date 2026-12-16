@@ -2,6 +2,7 @@ import { routineReportingExclusion, reportingEvidencePolicy } from "@/lib/public
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { publicNamedVotes } from "@/lib/public-meetings/public-votes";
 import { buildDecisionIntelligence } from "@/lib/civic/decision-intelligence";
 import type {
   MeetingVotingCardRecord,
@@ -9,6 +10,7 @@ import type {
   PublicMeetingItemRecord,
   PublicMeetingRecord,
   VoteRecord,
+  OfficialMeetingActionRecord,
 } from "@/lib/public-meetings/types";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
@@ -122,15 +124,9 @@ function voteCountFor(card: MeetingVotingCardRecord, votes: VoteRecord[]) {
     else counts.unknown += 1;
   }
 
-  for (const action of card.related_official_actions) {
-    if (action.action_type === "VOTE_YES") counts.yes += 1;
-    else if (action.action_type === "VOTE_NO") counts.no += 1;
-    else if (action.action_type === "ABSTAIN") counts.abstain += 1;
-    else if (action.action_type === "ABSENT") counts.absent += 1;
-  }
-
+  // The matched action is the evidence for the vote, not a second ballot.
   const totalKnown = counts.yes + counts.no + counts.abstain + counts.absent;
-  const display = totalKnown ? `${counts.yes}-${counts.no}${counts.abstain ? `, ${counts.abstain} abstain` : ""}` : "Vote count not parsed";
+  const display = totalKnown ? `Named votes only · ${counts.yes}-${counts.no}${counts.abstain ? `, ${counts.abstain} abstain` : ""}` : "Vote count not parsed";
   return { ...counts, totalKnown, display };
 }
 
@@ -144,7 +140,11 @@ function buildCards() {
   const meetings = recordsFrom<PublicMeetingRecord>("public-meetings.json");
   const items = recordsFrom<PublicMeetingItemRecord>("public-meeting-items.json");
   const bodies = recordsFrom<PublicBodyRecord>("public-meeting-bodies.json");
-  const votes = recordsFrom<VoteRecord>("public-meeting-votes.json");
+  const votes = publicNamedVotes({
+    meetingItems: items,
+    voteRecords: recordsFrom<VoteRecord>("public-meeting-votes.json"),
+    officialActions: recordsFrom<OfficialMeetingActionRecord>("public-meeting-official-actions.json"),
+  });
   const meetingById = new Map(meetings.map((meeting) => [meeting.id, meeting]));
   const itemById = new Map(items.map((item) => [item.id, item]));
   const bodyById = new Map(bodies.map((body) => [body.id, body]));

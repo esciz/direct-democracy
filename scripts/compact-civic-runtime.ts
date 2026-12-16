@@ -2,12 +2,12 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { selectArtifactPaths } from "@/lib/dataops/blob-checkpoint";
+import { readAccountabilityGraphSummary } from "@/lib/dataops/accountability-graph-file";
 
 // Only generated public runtime files are normalized. Full worker evidence,
 // source caches, identity records and source JSON in other roots are untouched.
 export async function compactCivicRuntime(root = process.cwd()) {
-  const graph = JSON.parse(await readFile(path.join(root, "data/generated/accountability-graph.json"), "utf8"));
-  const summary = { generatedAt: graph.generatedAt, sourceArtifacts: graph.sourceArtifacts, totals: graph.totals, communitySummaries: graph.communitySummaries };
+  const summary = await readAccountabilityGraphSummary(path.join(root, "data/generated/accountability-graph.json"));
   if (!summary.communitySummaries || !summary.totals) throw new Error("missing_accountability_summary");
   const runtime = path.join(root, "data/generated/accountability-graph-runtime.json");
   await writeFile(`${runtime}.tmp`, JSON.stringify(summary) + "\n");

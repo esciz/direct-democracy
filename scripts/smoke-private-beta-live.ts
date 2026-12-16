@@ -9,8 +9,15 @@ const OUTPUT_PATH = path.join(GENERATED_DIR, "private-beta-live-smoke.json");
 type RouteExpectation = {
   path: string;
   label: string;
-  expected: "redirect_to_auth" | "auth_page" | "robots_disallow";
-};
+} & (
+  | { expected: "redirect_to_auth" | "auth_page" | "robots_disallow" }
+  | {
+      expected: "public_page";
+      heading: string;
+      requiredText: string[];
+      requiredControls: { name: string; value?: string }[];
+    }
+);
 
 type RouteResult = {
   path: string;
@@ -50,6 +57,40 @@ function classifyRedirect(location: string | null) {
   return location === "/auth" || location.startsWith("/auth?") || location.includes("/auth?");
 }
 
+function decodeHtmlText(value: string) {
+  const namedEntities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+  return value.replace(/&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi, (entity, token: string) => {
+    if (!token.startsWith("#")) return namedEntities[token.toLowerCase()] ?? entity;
+    const code = token.slice(0, 2).toLowerCase() === "#x" ? Number.parseInt(token.slice(2), 16) : Number.parseInt(token.slice(1), 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+  });
+}
+
+function normalizedText(html: string) {
+  return decodeHtmlText(html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+}
+
+function readAttribute(tag: string, attribute: "name" | "value") {
+  const match = tag.match(new RegExp(`\\s${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  return match ? decodeHtmlText(match[1] ?? match[2] ?? match[3]) : null;
+}
+
+function missingPublicContent(body: string, route: Extract<RouteExpectation, { expected: "public_page" }>) {
+  // response.text() includes all streamed HTML fragments. Ignore Flight payloads and
+  // scripts so a serialized component cannot stand in for a rendered public page.
+  const html = body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
+  const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)].map((match) => normalizedText(match[1]));
+  const text = normalizedText(html);
+  const controls = [...html.matchAll(/<(?:input|select|textarea)\b[^>]*>/gi)].map((match) => match[0]);
+  return [
+    ...(headings.includes(route.heading) ? [] : [`heading "${route.heading}"`]),
+    ...route.requiredText.filter((value) => !text.includes(value)).map((value) => `text "${value}"`),
+    ...route.requiredControls
+      .filter((control) => !controls.some((tag) => readAttribute(tag, "name") === control.name && (control.value === undefined || readAttribute(tag, "value") === control.value)))
+      .map((control) => `control "${control.name}"${control.value === undefined ? "" : ` with value "${control.value}"`}`),
+  ];
+}
+
 async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<RouteResult> {
   const url = joinUrl(baseUrl, route.path);
   try {
@@ -72,6 +113,30 @@ async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<Rou
     }
     const xRobotsTag = response.headers.get("x-robots-tag");
     const body = await response.text();
+
+    if (route.expected === "public_page") {
+      const missing = missingPublicContent(body, route);
+      const ok = response.status === 200 && hasNoIndex(xRobotsTag) && missing.length === 0;
+      return {
+        path: route.path,
+        label: route.label,
+        expected: route.expected,
+        url,
+        finalUrl,
+        status: response.status,
+        location,
+        xRobotsTag,
+        ok,
+        warning: false,
+        reason: response.status !== 200
+          ? `Public page must return HTTP 200 without an auth redirect; received HTTP ${response.status}.`
+          : !hasNoIndex(xRobotsTag)
+            ? "Public page is missing the expected noindex header."
+            : missing.length
+              ? `Public page is missing ${missing.join(", ")}.`
+              : "Public page loads its expected meeting content without sign-in and includes noindex.",
+      };
+    }
 
     if (route.expected === "redirect_to_auth") {
       const redirectedToAuth = response.status >= 300 && response.status < 400 && classifyRedirect(location);
@@ -146,7 +211,7 @@ async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<Rou
       location: null,
       xRobotsTag: null,
       ok: false,
-      warning: true,
+      warning: route.expected !== "public_page",
       reason: error instanceof Error ? error.message : "Network smoke request failed.",
     };
   }
@@ -155,7 +220,22 @@ async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<Rou
 async function main() {
   const baseUrl = normalizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL);
   const routes: RouteExpectation[] = [
-    { path: "/", label: "Main invite link", expected: "redirect_to_auth" },
+    {
+      path: "/",
+      label: "Public meeting home",
+      expected: "public_page",
+      heading: "Know what is being decided. Know how to take part.",
+      requiredText: ["Find local meetings"],
+      requiredControls: [{ name: "source", value: "official" }, { name: "communityId" }],
+    },
+    {
+      path: "/events?source=official",
+      label: "Public meeting directory",
+      expected: "public_page",
+      heading: "Meetings near you",
+      requiredText: [],
+      requiredControls: [{ name: "meetingCategory" }],
+    },
     { path: "/auth", label: "Auth page", expected: "auth_page" },
     { path: "/private-beta", label: "Optional tester guide", expected: "redirect_to_auth" },
     { path: "/admin/private-beta", label: "Admin launch control", expected: "redirect_to_auth" },

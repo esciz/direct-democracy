@@ -1,9 +1,10 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { normalizeWhitespace, summarizeText } from "@/lib/public-meetings/shared";
+import { summarizeText } from "@/lib/public-meetings/shared";
+import { popplerPages, substantivePdfPage, validPageCount, verifiedOcrPages } from "@/lib/public-meetings/pdf-pages";
 import { extractPdfTextIsolated, NATIVE_PDF_EXTRACTOR_VERSION, preferredNativePdfBackend, type PdfNativeTextResult } from "@/lib/public-meetings/pdf-native-text";
 import { civicEventDay } from "@/lib/events/lifecycle";
 
@@ -12,8 +13,9 @@ const TEXT_DIR = path.join(GENERATED_DIR, "public-meeting-document-text-cache");
 const DOCUMENTS_PATH = path.join(GENERATED_DIR, "public-meeting-source-documents.json");
 const CACHE_INDEX_PATH = path.join(GENERATED_DIR, "public-meeting-document-cache-index.json");
 const OCR_RESULTS_PATH = path.join(GENERATED_DIR, "public-meeting-ocr-results.json");
+const VERIFICATION_PATH = path.join(GENERATED_DIR, "public-meeting-content-verification.json");
 const OUTPUT_PATH = path.join(GENERATED_DIR, "public-meeting-document-text.json");
-const MAX_TEXT_CHARS = 450_000;
+const MAX_TEXT_CHARS = Number(process.argv.find(arg => arg.startsWith("--max-text-chars="))?.slice("--max-text-chars=".length) ?? "450000");
 const PDF_WORKER_PATH = fileURLToPath(new URL("./workers/public-meeting-pdf-text.mjs", import.meta.url));
 const PDF_TIMEOUT_MS = Number(process.argv.find((arg) => arg.startsWith("--pdf-timeout-ms="))?.split("=")[1] ?? process.env.PUBLIC_MEETING_PDF_TIMEOUT_MS ?? "15000");
 const PDF_MAX_BYTES = Number(process.argv.find((arg) => arg.startsWith("--max-pdf-bytes="))?.split("=")[1] ?? process.env.PUBLIC_MEETING_PDF_MAX_BYTES ?? String(50 * 1024 * 1024));
@@ -55,6 +57,10 @@ type DocumentTextRecord = {
   sourceUrl: string | null;
   sourcePath: string | null;
   extractedTextPath: string | null;
+  extractedTextSha256?: string;
+  pdfPageCount?: number;
+  ocrPagesUsed?: number[];
+  pdfPagesToReview?: number[];
   extractionMethod: ExtractionMethod;
   extractionQuality: "high" | "medium" | "low" | "insufficient";
   textLength: number;
@@ -69,6 +75,7 @@ type DocumentTextRecord = {
   ocrTextHash?: string | null;
   evaluatedOcrTextHash?: string | null;
   nativeTextFailureReason?: string | null;
+  nativeTextCaptureLimit?: number;
   nativeTextExtractorVersion?: number;
   nativeTextExtractor?: "poppler" | "pdf-parse";
   nativeTextEvaluationVersion?: number;
@@ -97,13 +104,18 @@ type OcrResultRecord = {
   pagesSucceeded?: number;
   pagesFailed?: number;
   pagesTruncated?: boolean;
+  pageResults?: unknown;
+  extractedTextHash?: string;
 };
+
+type VerificationRecord = { documentId: string; computedHash: string | null; contentHash: string | null; classification: string; quarantine: boolean; verificationVersion?: number };
 
 function readJson<T>(filePath: string, fallback: T): T {
   try {
     return JSON.parse(readFileSync(filePath, "utf8")) as T;
-  } catch {
-    return fallback;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
   }
 }
 
@@ -141,12 +153,19 @@ function confidenceFor(text: string, method: ExtractionMethod) {
   return Number(Math.min(0.95, base + bump).toFixed(2));
 }
 
-function readOptionalText(relativePath: string | null | undefined) {
-  if (!relativePath) return { text: "", missing: false };
-  const absolute = path.isAbsolute(relativePath) ? relativePath : path.join(process.cwd(), relativePath);
-  if (!existsSync(absolute)) return { text: "", missing: true };
-  try { return { text: cleanText(readFileSync(absolute, "utf8")), missing: false }; }
-  catch { return { text: "", missing: true }; }
+const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
+const pdfSource = (file: string, cache?: CacheIndexRecord) => /\.pdf$/i.test(file) || /application\/pdf/i.test(cache?.contentType ?? "");
+
+function readOcrText(record: OcrResultRecord | undefined) {
+  if (!record?.extractedTextPath) return { text: "", missing: false, pages: null };
+  try {
+    const bytes = readFileSync(path.resolve(record.extractedTextPath));
+    const raw = bytes.toString("utf8").replace(/\n$/, "");
+    const pages = verifiedOcrPages(record.pageResults, record.pagesDetected, raw);
+    if ((!record.extractedTextHash || sha256(bytes) === record.extractedTextHash)
+      && (!record.pageResults || pages)) return { text: cleanText(raw.replace(/\f/g, "\n")), missing: false, pages };
+  } catch { /* Missing or unverifiable OCR cannot be mixed into this revision. */ }
+  return { text: "", missing: true, pages: null };
 }
 
 const cacheByDocument = new Map(
@@ -155,11 +174,13 @@ const cacheByDocument = new Map(
 const existingTextByDocument = new Map(
   readJson<{ records?: DocumentTextRecord[] }>(OUTPUT_PATH, { records: [] }).records?.map((record) => [record.documentId, record]) ?? [],
 );
-const ocrByDocument = new Map(
-  readJson<{ records?: OcrResultRecord[] }>(OCR_RESULTS_PATH, { records: [] }).records?.filter((record) => record.ocrStatus === "succeeded" && record.extractedTextPath).map((record) => [record.documentId, record]) ?? [],
-);
+const ocrByDocument = new Map(readJson<{ records?: OcrResultRecord[] }>(OCR_RESULTS_PATH, { records: [] }).records?.map((record) => [record.documentId, record]) ?? []);
+const quarantinedByDocument = new Map(readJson<{ records: VerificationRecord[] }>(VERIFICATION_PATH, { records: [] }).records
+  .filter(row => row.quarantine && ((row.verificationVersion ?? 0) >= 2 || !["unsupported_binary", "probable_error_page"].includes(row.classification)))
+  .map(row => [row.documentId, row]));
 const sourceHashes = new Map<string, string | null>();
-const eligibleOcrByDocument = new Map<string, { record: OcrResultRecord | undefined; text: string; missing: boolean; textHash: string | null }>();
+const binaryHashes = new Set<string>();
+const eligibleOcrByDocument = new Map<string, ReturnType<typeof readOcrText> & { record?: OcrResultRecord; textHash: string | null }>();
 
 function sourceHashFor(document: SourceDocumentRecord) {
   const cache = cacheByDocument.get(document.id);
@@ -174,13 +195,33 @@ function sourceHashFor(document: SourceDocumentRecord) {
       const digest = createHash("sha256");
       const chunk = Buffer.allocUnsafe(1024 * 1024);
       let length: number;
-      while ((length = readSync(descriptor, chunk, 0, chunk.length, null)) > 0) digest.update(chunk.subarray(0, length));
-      sourceHashes.set(absolute, digest.digest("hex"));
+      let binary = false;
+      while ((length = readSync(descriptor, chunk, 0, chunk.length, null)) > 0) {
+        const block = chunk.subarray(0, length);
+        binary ||= block.includes(0);
+        digest.update(block);
+      }
+      const hash = digest.digest("hex");
+      sourceHashes.set(absolute, hash);
+      if (binary) binaryHashes.add(hash);
     }
     catch { sourceHashes.set(absolute, null); }
     finally { if (descriptor !== undefined) closeSync(descriptor); }
   }
   return sourceHashes.get(absolute) ?? null;
+}
+
+function blockedReason(document: SourceDocumentRecord, sourceHash: string | null) {
+  if (!sourceHash) return null;
+  const verification = quarantinedByDocument.get(document.id);
+  const cache = cacheByDocument.get(document.id);
+  if (verification?.computedHash === sourceHash && verification.contentHash === cache?.contentHash) {
+    return `source_quarantined:${verification.classification}`;
+  }
+  // Some legacy downloads are videos saved as text. Never pass their bytes
+  // to the text parser, even if a verification report hasn't been built yet.
+  const file = cache?.stableLocalPath ?? document.cachedPath ?? document.sourcePath;
+  return file && !pdfSource(file, cache) && binaryHashes.has(sourceHash) ? "unsupported_binary_source" : null;
 }
 
 function eligibleOcrFor(document: SourceDocumentRecord) {
@@ -190,10 +231,43 @@ function eligibleOcrFor(document: SourceDocumentRecord) {
   const candidate = ocrByDocument.get(document.id);
   // Legacy unversioned OCR has no proof that it belongs to this revision.
   const record = sourceHash && candidate?.sourceContentHash === sourceHash ? candidate : undefined;
-  const sidecar = readOptionalText(record?.extractedTextPath);
-  const result = { record, ...sidecar, textHash: sidecar.text ? createHash("sha256").update(sidecar.text).digest("hex") : null };
+  const sidecar = readOcrText(record?.ocrStatus === "succeeded" ? record : undefined);
+  // The same words mapped to different page numbers are a new extraction.
+  const textHash = sidecar.pages ? sha256(JSON.stringify([record?.pagesDetected, ...sidecar.pages])) : sidecar.text ? sha256(sidecar.text) : null;
+  const result = { record, ...sidecar, textHash };
   eligibleOcrByDocument.set(document.id, result);
   return result;
+}
+
+/** Keep one version per page in reading order. Re-appending an OCR pass to
+ * the native transcript duplicates agenda items and misplaces late scans. */
+function alignPdfPages(native: PdfNativeTextResult | null, ocr: ReturnType<typeof eligibleOcrFor>) {
+  const parsed = native?.backend === "poppler" && !native.truncated
+    ? popplerPages(native.text, native.pagesDetected) : null;
+  const count = parsed?.length ?? ocr.record?.pagesDetected;
+  if (!validPageCount(count)) return null;
+  const recovered = ocr.record?.pagesDetected === count ? ocr.pages : null;
+  if (!parsed && (!recovered || native?.text.trim() && (recovered.size !== count || [...recovered.values()].some(text => !text.trim())))) return null;
+  if (ocr.text && !recovered && native?.coverage !== "complete") return null;
+  const ocrPagesUsed: number[] = [];
+  let hasNative = false;
+  const pages = Array.from({ length: count }, (_, index) => {
+    const original = cleanText(parsed?.[index] ?? "");
+    const scan = cleanText(recovered?.get(index + 1) ?? "");
+    if (scan && !substantivePdfPage(original) && (substantivePdfPage(scan) || scan.length > original.length)) {
+      ocrPagesUsed.push(index + 1);
+      return scan;
+    }
+    if (original) hasNative = true;
+    return original;
+  });
+  // Retain blank slots, including leading scans, so PDF page n stays page n.
+  const combined = pages.join("\n\f\n");
+  const text = combined.trim() ? combined.slice(0, MAX_TEXT_CHARS) : "";
+  const pdfPageCount = text && combined.length <= MAX_TEXT_CHARS ? count : undefined;
+  const pdfPagesToReview = pdfPageCount ? pages.flatMap((page, index) => substantivePdfPage(page) ? [] : [index + 1]) : undefined;
+  return { text, complete: pdfPagesToReview?.length === 0, pdfPageCount, pdfPagesToReview,
+    ocrPagesUsed: pdfPageCount ? ocrPagesUsed : undefined, usedOcr: ocrPagesUsed.length > 0, hasNative };
 }
 
 function hasUsableExistingText(record: DocumentTextRecord | undefined) {
@@ -202,7 +276,9 @@ function hasUsableExistingText(record: DocumentTextRecord | undefined) {
   if (!record.extractedTextPath) return false;
   try {
     const absolute = path.isAbsolute(record.extractedTextPath) ? record.extractedTextPath : path.join(process.cwd(), record.extractedTextPath);
-    return readFileSync(absolute, "utf8").replace(/\n$/, "").length === record.textLength;
+    const bytes = readFileSync(absolute);
+    return (!record.extractedTextSha256 || sha256(bytes) === record.extractedTextSha256)
+      && bytes.toString("utf8").replace(/\n$/, "").length === record.textLength;
   } catch { return false; }
 }
 
@@ -212,13 +288,18 @@ function shouldReuseExisting(document: SourceDocumentRecord, forceAll: boolean) 
   const existing = existingTextByDocument.get(document.id);
   if (!hasUsableExistingText(existing)) return false;
   const sourceHash = sourceHashFor(document);
-  if (!sourceHash || existing?.sourceContentHash !== sourceHash) return false;
+  if (!sourceHash || existing?.sourceContentHash !== sourceHash || blockedReason(document, sourceHash)) return false;
   if ((existing.extractionMethod === "mixed" || ["agenda", "packet"].includes(document.documentType)) && existing.nativeTextEvidenceVersion !== 2) return false;
   const cachedPath = cacheByDocument.get(document.id)?.stableLocalPath ?? document.cachedPath ?? document.sourcePath;
-  if (cachedPath && /\.pdf$/i.test(cachedPath)) {
+  if (cachedPath && pdfSource(cachedPath, cacheByDocument.get(document.id))) {
+    if ((existing.nativeTextCaptureLimit ?? 450_000) !== MAX_TEXT_CHARS) return false;
     preferredPdfBackend ??= preferredNativePdfBackend();
     if ((existing.nativeTextEvaluationVersion ?? existing.nativeTextExtractorVersion) !== NATIVE_PDF_EXTRACTOR_VERSION
       || (existing.nativeTextEvaluationBackend ?? existing.nativeTextExtractor) !== preferredPdfBackend) return false;
+    if (existing.nativeTextPath && existing.nativeTextSha256) {
+      try { if (sha256(readFileSync(path.resolve(existing.nativeTextPath))) !== existing.nativeTextSha256) return false; }
+      catch { return false; }
+    }
   }
   const ocr = eligibleOcrFor(document);
   // Source equality alone cannot hide newly completed/improved OCR, even for high-quality caches.
@@ -229,7 +310,9 @@ function shouldReuseExisting(document: SourceDocumentRecord, forceAll: boolean) 
 async function extractDocument(document: SourceDocumentRecord, extractedAt: string): Promise<DocumentTextRecord> {
   const cacheRecord = cacheByDocument.get(document.id);
   const cachedPath = cacheRecord?.stableLocalPath ?? document.cachedPath ?? document.sourcePath;
-  if (!cachedPath || (document.retrievalStatus !== "local_cached" && !cacheRecord)) {
+  const sourceHash = cachedPath && (document.retrievalStatus === "local_cached" || cacheRecord) ? sourceHashFor(document) : null;
+  const blocked = blockedReason(document, sourceHash);
+  if (!cachedPath || (document.retrievalStatus !== "local_cached" && !cacheRecord) || blocked) {
     return {
       id: `document-text-${document.id}`,
       documentId: document.id,
@@ -246,7 +329,8 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
       sourceSnippet: null,
       ocrAttempted: false,
       ocrAvailable: false,
-      failureReason: document.retrievalStatus === "remote_discovered" ? "remote_document_discovered_not_cached" : "source_document_not_cached",
+      failureReason: blocked ?? (document.retrievalStatus === "remote_discovered" ? "remote_document_discovered_not_cached" : "source_document_not_cached"),
+      sourceContentHash: sourceHash,
       extractedAt,
     };
   }
@@ -256,7 +340,7 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
   let failureReason: string | null = null;
   let native: PdfNativeTextResult | null = null;
   try {
-    if (/\.pdf$/i.test(cachedPath)) {
+    if (pdfSource(cachedPath, cacheRecord)) {
       native = await extractPdfTextIsolated(absolutePath, { timeoutMs: PDF_TIMEOUT_MS, maxBytes: PDF_MAX_BYTES, maxTextChars: MAX_TEXT_CHARS, workerPath: PDF_WORKER_PATH });
       text = cleanText(native.text);
       failureReason = native.failureReason;
@@ -267,36 +351,40 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
   const method: ExtractionMethod = text.length >= 120 ? "native_text" : "failed";
   const ocrSidecar = eligibleOcrFor(document);
   const ocr = ocrSidecar.record;
-  const ocrText = ocrSidecar.text;
-  const mergedText = text && ocrText ? `${text}\n\n${ocrText}` : text || ocrText;
-  const mergedMethod: ExtractionMethod = text && ocrText ? "mixed" : ocrText ? "ocr_text" : method;
-  const incompleteNative = native?.coverage === "partial" || native?.truncated === true;
-  const textCompleteness = native?.coverage === "complete" && !native.truncated
-    || ocrText && ocr?.pagesDetected && ocr.pagesSucceeded === ocr.pagesDetected && !ocr.pagesTruncated && !ocr.pagesFailed
-    ? "complete" : incompleteNative || ocr?.pagesTruncated || ocr?.pagesFailed ? "partial" : "unknown";
+  const conflict = native?.pagesDetected && ocr?.pagesDetected && native.pagesDetected !== ocr.pagesDetected;
+  const ocrText = conflict ? "" : ocrSidecar.text;
+  const aligned = alignPdfPages(native, conflict ? { text: "", pages: null, missing: false, textHash: null } : ocrSidecar);
+  // Older OCR without a page map cannot be spliced into native text. Keep
+  // the stronger transcript intact and leave its page provenance unclaimed.
+  const usedOcr = aligned?.usedOcr ?? (ocrText.length > text.length && native?.coverage !== "complete");
+  const mergedText = aligned?.text ?? (usedOcr ? ocrText : text);
+  const mergedMethod: ExtractionMethod = usedOcr ? (aligned?.hasNative ? "mixed" : "ocr_text") : method;
+  const incompleteNative = native?.coverage === "partial" || native?.truncated === true || (mergedMethod === "native_text" && aligned?.complete === false);
+  const textCompleteness = aligned?.complete ? "complete"
+    : aligned || incompleteNative || ocr?.pagesTruncated || ocr?.pagesFailed ? "partial" : "unknown";
   const extractionQuality = mergedMethod === "native_text" && incompleteNative
     ? (text.length >= 300 ? "low" : "insufficient") : qualityFor(mergedText);
   const existing = existingTextByDocument.get(document.id);
-  const sourceHash = sourceHashFor(document);
   // Keep native bytes separately: OCR of attachments must not taint a readable
   // front agenda, nor may a merged sidecar masquerade as native evidence.
   // Preserve Poppler column positions for title parsing. The merged display
   // sidecar stays normalized; this independent sidecar retains native layout.
-  const nativeBody = text.length >= 120 ? `${(native?.text ?? text).replace(/\r\n?/g, "\n").trimEnd()}\n` : null;
+  const nativeBody = text.length >= 120 ? `${(native?.text ?? text).replace(/\r\n?/g, "\n").replace(/\f?[ \t\n]*$/, "")}\n` : null;
   const nativeTextSha256 = nativeBody ? createHash("sha256").update(nativeBody).digest("hex") : null;
   const nativeTextPath = nativeTextSha256 ? path.join("data", "generated", "public-meeting-document-text-cache", `${document.id}-native-${nativeTextSha256.slice(0, 24)}.txt`) : null;
   if (nativeTextPath && nativeBody) writeAtomically(path.join(process.cwd(), nativeTextPath), nativeBody);
-  const nativeEvidence = nativeBody ? { nativeTextPath, nativeTextSha256, nativeTextEvidenceVersion: 2,
-    nativeSidecarCompleteness: native?.coverage === "complete" && !native.truncated ? "complete" as const : "partial" as const,
+  const nativeEvidence = nativeBody ? { nativeTextPath, nativeTextSha256, nativeTextEvidenceVersion: 2, nativeTextCaptureLimit: MAX_TEXT_CHARS,
+    nativeSidecarCompleteness: native?.coverage === "complete" && !incompleteNative ? "complete" as const : "partial" as const,
     nativeSidecarQuality: qualityFor(text) } : { nativeTextPath: existing?.sourceContentHash === sourceHash ? existing.nativeTextPath : null,
-    nativeTextSha256: existing?.sourceContentHash === sourceHash ? existing.nativeTextSha256 : null, nativeTextEvidenceVersion: 2,
+    nativeTextSha256: existing?.sourceContentHash === sourceHash ? existing.nativeTextSha256 : null, nativeTextEvidenceVersion: 2, nativeTextCaptureLimit: MAX_TEXT_CHARS,
     nativeSidecarCompleteness: existing?.sourceContentHash === sourceHash ? existing.nativeSidecarCompleteness : "unknown" as const,
     nativeSidecarQuality: existing?.sourceContentHash === sourceHash ? existing.nativeSidecarQuality : "insufficient" as const };
   const qualityRank = { insufficient: 0, low: 1, medium: 2, high: 3 };
+  const realignedSameOcr = !conflict && aligned?.pdfPageCount && ocrSidecar.pages && existing?.ocrTextHash === sha256(ocrText);
   // A failed/partial rerun must not overwrite good text from the same exact source version.
   if (existing && sourceHash && existing.sourceContentHash === sourceHash && hasUsableExistingText(existing)
-    && (mergedMethod === "failed" || qualityRank[extractionQuality] < qualityRank[existing.extractionQuality]
-      || (existing.ocrAvailable && mergedText.length < existing.textLength))) {
+    && (mergedMethod === "failed" || !realignedSameOcr && (qualityRank[extractionQuality] < qualityRank[existing.extractionQuality]
+      || (existing.ocrAvailable && mergedText.length < existing.textLength)))) {
     return { ...existing, meetingId: document.meetingId, meetingItemIds: document.meetingItemIds, documentType: document.documentType,
       ...nativeEvidence,
       sourceUrl: document.sourceUrl, sourcePath: document.sourcePath, evaluatedOcrTextHash: ocrSidecar.textHash ?? existing.evaluatedOcrTextHash,
@@ -305,6 +393,7 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
       // not store cannot prove completeness of those retained bytes. Preserve
       // their prior proof; a known partial result may still downgrade it.
       ...(textCompleteness === "partial" ? { textCompleteness } : {}),
+      ...(nativeBody && native?.backend === "poppler" ? { nativePagesDetected: native.pagesDetected, nativePagesWithText: native.pagesWithText } : {}),
       ...(existing.extractionMethod === "native_text" && incompleteNative ? {
         extractionQuality: existing.textLength >= 300 ? "low" as const : "insufficient" as const,
         failureReason: "native_text_incomplete_pages", nativeTextCoverage: "partial" as const,
@@ -315,6 +404,7 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
   // Immutable content paths keep an interrupted refresh from changing the text referenced by the old ledger.
   const textPath = mergedText.length ? path.join("data", "generated", "public-meeting-document-text-cache", `${document.id}-${createHash("sha256").update(mergedText).digest("hex").slice(0, 24)}.txt`) : null;
   if (textPath) writeAtomically(path.join(process.cwd(), textPath), `${mergedText}\n`);
+  const confidence = mergedMethod === "ocr_text" && ocr?.confidence != null ? ocr.confidence : confidenceFor(mergedText, mergedMethod);
   return {
     id: `document-text-${document.id}`,
     documentId: document.id,
@@ -324,16 +414,21 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
     sourceUrl: document.sourceUrl,
     sourcePath: document.sourcePath,
     extractedTextPath: textPath,
+    extractedTextSha256: textPath ? sha256(`${mergedText}\n`) : undefined,
+    pdfPageCount: aligned?.pdfPageCount,
+    ocrPagesUsed: aligned?.ocrPagesUsed,
+    pdfPagesToReview: aligned?.pdfPagesToReview,
     ...nativeEvidence,
     extractionMethod: mergedMethod,
     extractionQuality,
     textLength: mergedText.length,
-    confidence: ocrText && !text ? Number(((ocr?.confidence ?? confidenceFor(mergedText, "ocr_text"))).toFixed(2)) : confidenceFor(mergedText, mergedMethod),
+    confidence: textCompleteness === "partial" ? Math.min(0.6, confidence) : confidence,
     sourceSnippet: mergedText ? summarizeText(mergedText, 700) : null,
-    ocrAttempted: Boolean(ocr) || (method === "failed" && Boolean(cachedPath)),
+    ocrAttempted: Boolean(ocr && ["succeeded", "failed"].includes(ocr.ocrStatus)),
     ocrAvailable: Boolean(ocrText),
     failureReason: mergedMethod === "failed" ? failureReason ?? (ocrSidecar.missing ? "ocr_text_sidecar_missing" : "native_text_too_thin_ocr_unavailable")
-      : mergedMethod === "native_text" && incompleteNative ? "native_text_incomplete_pages" : null,
+      : mergedMethod === "native_text" && incompleteNative ? "native_text_incomplete_pages"
+      : textCompleteness === "partial" ? "ocr_text_incomplete_pages" : null,
     extractedAt,
     sourceContentHash: sourceHash,
     ocrTextHash: ocrSidecar.textHash,
@@ -346,6 +441,7 @@ async function extractDocument(document: SourceDocumentRecord, extractedAt: stri
 }
 
 async function main() {
+  if (!Number.isSafeInteger(MAX_TEXT_CHARS) || MAX_TEXT_CHARS < 1 || MAX_TEXT_CHARS > 5_000_000) throw new Error("Text capture limit must be an integer from 1 to 5000000");
   if (![PDF_TIMEOUT_MS, PDF_MAX_BYTES].every((limit) => Number.isFinite(limit) && limit > 0)) throw new Error("PDF timeout and byte limits must be finite positive numbers");
   if (!(MAX_DOCUMENTS > 0) || (Number.isFinite(MAX_DOCUMENTS) && !Number.isInteger(MAX_DOCUMENTS)) || !(MAX_DURATION_MS > 0)) throw new Error("Extraction batch limits must be positive; document count must be an integer");
   mkdirSync(TEXT_DIR, { recursive: true });
@@ -376,9 +472,18 @@ async function main() {
     return day && day >= today && day <= horizon;
   }).map(meeting => meeting.id));
   const upcomingAgenda = (document: SourceDocumentRecord) => upcomingIds.has(document.meetingId) && ["agenda", "packet"].includes(document.documentType);
-  // Work on available minutes first. Old failures rotate behind previously
-  // unattempted documents instead of consuming the same batch every run.
-  documents.sort((a, b) => Number(cached(b)) - Number(cached(a)) || Number(upcomingAgenda(b)) - Number(upcomingAgenda(a)) || lastAttempt(a) - lastAttempt(b) || Number(b.documentType === "minutes") - Number(a.documentType === "minutes") || a.id.localeCompare(b.id));
+  // A just-completed scan is newer than its native attempt. Apply it this
+  // pass, before a large historical backlog consumes the extraction quota.
+  const newEvidence = new Set(documents.filter(document => {
+    const ocr = ocrByDocument.get(document.id);
+    const hash = cacheByDocument.get(document.id)?.contentHash ?? document.contentHash;
+    const prior = existingTextByDocument.get(document.id);
+    return hash && (prior?.sourceContentHash && prior.sourceContentHash !== hash
+      || (ocr?.sourceContentHash === hash && ocr.ocrStatus === "succeeded" && Date.parse(ocr.processedAt ?? "") > lastAttempt(document)));
+  }).map(document => document.id));
+  documents.sort((a, b) => Number(cached(b)) - Number(cached(a)) || Number(upcomingAgenda(b)) - Number(upcomingAgenda(a))
+    || Number(newEvidence.has(b.id)) - Number(newEvidence.has(a.id)) || lastAttempt(a) - lastAttempt(b)
+    || Number(b.documentType === "minutes") - Number(a.documentType === "minutes") || a.id.localeCompare(b.id));
   let reused = 0;
   let extracted = 0;
   let scanned = 0;
@@ -461,7 +566,9 @@ async function main() {
         return {
           ...record,
           extractionStatus: text.extractionMethod === "failed" ? "failed" : "extracted",
-          ocrStatus: text.ocrAttempted ? (text.ocrAvailable ? "required" : "engine_unavailable") : "not_required",
+          ocrStatus: !pdfSource(record.stableLocalPath, record) ? "not_required"
+            : text.extractionMethod === "failed" || text.textCompleteness === "partial" || text.extractionQuality === "insufficient"
+              ? "required" : text.ocrAvailable ? "succeeded" : "not_required",
         };
       });
       writeAtomically(CACHE_INDEX_PATH, `${JSON.stringify({ ...cacheIndex, generatedAt: cacheIndex.generatedAt ?? extractedAt, records: updatedCache }, null, 2)}\n`);

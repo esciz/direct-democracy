@@ -31,7 +31,7 @@ function unique<T>(values: T[]) {
 }
 
 function extractAmounts(text: string) {
-  return unique(text.match(/\$[\d,]+(?:\.\d+)?(?:\s+(?:million|billion|thousand)|\s*[mbk]\b)?/gi) ?? []);
+  return unique(text.match(/-?\$\s*-?\d+(?:,\d+)*(?:\.\d+)?(?:\s+(?:million|billion|thousand)|\s*[mbk]\b)?/gi) ?? []);
 }
 
 function extractFiscalYear(text: string) {
@@ -69,15 +69,16 @@ function detectImpactTypes(text: string): MeetingVotingCardFinancialImpactType[]
   if (has(/\b(enterprise fund|utility fund|water fund|sewer fund|building and safety fund)\b/i, text)) types.push("enterprise_fund");
   if (has(/\b(tax|taxes|property tax|sales tax|ad valorem)\b/i, text)) types.push("tax");
   if (has(/\b(existing funds?|available funds?|fund balance|budgeted funds?|approved budget)\b/i, text)) types.push("existing_fund");
-  if (has(/\b(authority|budget authority|revenue and expense authority|augment|augmentation|increase fiscal year)\b/i, text)) types.push("budget_authority");
+  if (has(/\b(budget authority|revenue and expense authority|augment|augmentation|increase fiscal year)\b/i, text)) types.push("budget_authority");
   return unique(types.length ? types : ["unknown"]);
 }
 
 function directTaxImpactStatus(text: string, types: MeetingVotingCardFinancialImpactType[]): MeetingVotingCardTaxImpactStatus {
-  if (has(/\b(increase|raise|impose|levy|new|additional|higher)\b[^.]{0,80}\b(tax|property tax|sales tax|fee|fees|rate|rates|assessment|surcharge)\b/i, text)) return "stated";
+  if (/\b(?:no|not|without|wouldn't|won't|neither)\b[^.;]{0,65}\b(?:tax(?:es)?|fees?|rates?|surcharge|assessment)\b/i.test(text)) return "needs_review";
+  if (/\b(?:increase|raise|impose|levy|new|additional|higher)\s+(?:(?:a|an|the|existing|new|current)\s+)?(?:(?:property|sales|permit|utility|water|sewer|registration|business license)\s+)?(?:tax(?:es)?|fees?|assessment|surcharge|utility rates?)\b/i.test(text)) return "stated";
   if (has(/\b(tax|property tax|sales tax)\b/i, text) && has(/\b(bond|debt|levy|rate|increase|raise|impose)\b/i, text)) return "needs_review";
   if (types.includes("bond_debt")) return "needs_review";
-  if (types.includes("grant") || types.includes("existing_fund") || types.includes("enterprise_fund") || types.includes("budget_authority")) return "unlikely";
+  if (types.includes("grant") && /\b(?:accept|awarded|receive|approve)\b[^.]{0,90}\bgrant\b/i.test(text) || types.includes("existing_fund") || (types.includes("enterprise_fund") && types.includes("budget_authority"))) return "unlikely";
   if (types.includes("fee") || types.includes("revenue")) return "unknown";
   return "unknown";
 }
@@ -111,11 +112,11 @@ function buildTaxCostSummary(input: {
   }
 
   if (types.includes("grant")) {
-    return `This appears to use grant funding${amount ? ` (${amount})` : ""}; direct voter tax impact not stated.`;
+    return "The item mentions grant funding. Confirm any local match and ongoing costs in the original.";
   }
 
   if (types.includes("existing_fund") || types.includes("enterprise_fund")) {
-    return "This appears to use existing funds; direct voter tax impact not stated.";
+    return "The source mentions a fund. Check the original for any change to taxes or fees.";
   }
 
   if (types.includes("fee") || types.includes("revenue")) {
@@ -131,9 +132,8 @@ function buildBadges(types: MeetingVotingCardFinancialImpactType[], directTaxImp
   if (directTaxImpact === "needs_review") badges.push("Needs tax/debt review");
   if (directTaxImpact === "stated") badges.push("Direct tax/fee stated");
   if (types.includes("fee") || types.includes("revenue")) badges.push("Fee/revenue authority");
-  if (directTaxImpact === "unlikely" || types.includes("existing_fund") || types.includes("enterprise_fund") || types.includes("budget_authority")) {
-    badges.push("Existing fund / unlikely direct tax impact");
-  }
+  if (types.includes("existing_fund")) badges.push("Existing funds mentioned");
+  if (types.includes("budget_authority")) badges.push("Budget authority");
   if (types.includes("grant")) badges.push("Grant funding");
   if (types.includes("bond_debt")) badges.push("Bond/debt review");
   return unique(badges);
@@ -153,8 +153,13 @@ export function parseMeetingVotingCardFinancialImpact(input: FinancialImpactInpu
   const fundSource = extractFundSource(sourceText);
   const fiscalYear = extractFiscalYear(sourceText);
   const sourceSnippet = summarizeText(input.sourceSnippet || conciseText || sourceText, 420);
-  const taxCostSummary = buildTaxCostSummary({
-    amount: amounts[0] ?? null,
+  // A rate and its taxable base, multiple bids or annual and term figures
+  // cannot safely be represented by the first number as a total.
+  const rate = directTaxImpact === "stated" && amounts.length === 2 && /\$[\d,.]+\s+per\s+\$[\d,.]+/i.test(sourceText);
+  const amount = amounts.length === 1 || rate ? amounts[0] : null;
+  const taxCostSummary = amounts.length > 1 && directTaxImpact !== "stated" ?
+    "The source lists multiple figures. Check the original for the terms, funding sources and any total." : buildTaxCostSummary({
+    amount,
     fundSource,
     fiscalYear,
     types,
@@ -163,7 +168,7 @@ export function parseMeetingVotingCardFinancialImpact(input: FinancialImpactInpu
   });
 
   return {
-    amount: amounts[0] ?? null,
+    amount,
     amounts,
     fund_source: fundSource,
     fiscal_year: fiscalYear,
@@ -174,7 +179,7 @@ export function parseMeetingVotingCardFinancialImpact(input: FinancialImpactInpu
     source_snippet: sourceSnippet || null,
     badges: buildBadges(types, directTaxImpact),
     confidence: directTaxImpact === "stated" || directTaxImpact === "needs_review" ? 0.76 : 0.82,
-    needs_review: directTaxImpact === "needs_review",
+    needs_review: directTaxImpact === "needs_review" || amounts.length > 1,
   };
 }
 
@@ -200,7 +205,7 @@ export function taxCostImpactBadge(summary: string | null | undefined) {
     return { label: "Needs tax/debt review", tone: "review" as const };
   }
   if (text.includes("does not state a direct property-tax or sales-tax increase") || text.includes("existing funds") || text.includes("grant funding")) {
-    return { label: "Existing fund / unlikely direct tax impact", tone: "unlikely" as const };
+    return { label: "Direct tax impact not stated", tone: "unknown" as const };
   }
   return { label: "Direct tax impact unknown", tone: "unknown" as const };
 }

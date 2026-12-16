@@ -3,12 +3,15 @@ import "server-only";
 import { cache } from "react";
 
 import { civicEventDay, civicEventMatchesSearch, getEventLifecycleStatus, readableMeetingSummary } from "@/lib/events/lifecycle";
+import { distinctBrowseListings, linkCarsonListings } from "./carson-listings";
 import { officialBodyCalendarUrl, officialMeetingSourceUrl } from "@/lib/events/source-links";
+import { inferCivicEventKind, matchesMeetingCategory, type MeetingCategory } from "@/lib/events/meeting-categories";
 
 import { getAllEventAttendance } from "@/lib/community/event-participation";
 import { getAllCommunityEvents } from "@/lib/community/events";
 import { getCommunityById, getCommunityByJurisdictionName, getDefaultCommunityForJurisdiction, seededCommunities } from "@/lib/community/communities";
 import { communityMatchesJurisdiction } from "@/lib/community/membership";
+import { meetingHighlights } from "@/lib/public-meetings/meeting-brief";
 import { getPublicMeetingAdminDashboard } from "@/lib/public-meetings/public";
 import { getPublicMeetingItems } from "@/lib/public-meetings/public-record-eligibility";
 import type { PublicBodyLevel, PublicBodyRecord, PublicMeetingItemRecord, PublicMeetingRecord, PublicMeetingSourceSeed, VoteRecord } from "@/lib/public-meetings/types";
@@ -279,18 +282,6 @@ function bodyHostType(level: PublicBodyLevel): CivicEventHostType {
   return level;
 }
 
-function inferMeetingKind(bodyName: string, meetingType?: string | null): CivicEventKind {
-  const value = normalize(`${bodyName} ${meetingType ?? ""}`);
-  if (value.includes("planning")) return "planning_commission_meeting";
-  if (value.includes("school") || value.includes("trustee")) return "school_board_meeting";
-  if (value.includes("county") || value.includes("commission")) return "county_commission_meeting";
-  if (value.includes("city") || value.includes("council") || value.includes("supervisor")) return "city_council_meeting";
-  if (value.includes("legislature") || value.includes("legislative") || value.includes("hearing")) return "legislative_hearing";
-  if (value.includes("court")) return "court_public_hearing";
-  if (value.includes("regent") || value.includes("university")) return "university_governance_meeting";
-  return "official_meeting";
-}
-
 function inferOfficialEventType(meeting: PublicMeetingRecord | null, items: PublicMeetingItemRecord[], bodyName: string): CivicEventType {
   const value = normalize(`${meeting?.meeting_type ?? ""} ${meeting?.title ?? ""} ${bodyName}`);
   if (value.includes("hearing") || items.some((item) => item.item_type === "public_hearing")) return "public_hearing";
@@ -358,6 +349,10 @@ function meetingToEvent({
   const eventType = parentOrganizationEvent ? "community_event" : inferOfficialEventType(meeting, items, bodyName);
   const startsAt = meeting.meeting_time_known === false && meeting.meeting_date ? meeting.meeting_date.slice(0, 10) : meeting.meeting_date;
   const issueLabels = compactUnique(items.map((item) => item.policy_area)).filter((label) => label !== "Other").slice(0, 5);
+  const highlights = parentOrganizationEvent ? [] : meetingHighlights(items, {
+    agendaUrl: meeting.agenda_url, minutesUrl: meeting.minutes_url, packetUrl: meeting.packet_url,
+  });
+  const lead = highlights[0]?.brief.summary;
   const actionsTaken = votes.slice(0, 6).map((vote) => {
     const item = items.find((entry) => entry.id === vote.meeting_item_id);
     return {
@@ -372,12 +367,12 @@ function meetingToEvent({
     id: meeting.id,
     aliasIds: meeting.meeting_alias_ids ?? [],
     title: meeting.title || `${bodyName} meeting`,
-    description: parentOrganizationEvent ? `${bodyName} gathering listed on the school calendar. Open the host's calendar for attendance and membership details.` : items.length
-      ? `${bodyName} public meeting with ${items.length} parsed agenda item${items.length === 1 ? "" : "s"}.`
-      : `${bodyName} public meeting record from official source materials.`,
-    searchText: items.map((item) => [item.title, item.one_sentence_summary, ...(item.related_official_names ?? []), ...(item.department_names ?? [])].join(" ")).join(" "),
+    description: parentOrganizationEvent ? `${bodyName} gathering listed on the school calendar. Open the host's calendar for attendance and membership details.` : lead ?? (items.length
+      ? `${bodyName} · ${items.length} extracted topic${items.length === 1 ? "" : "s"}. Open the meeting to check the source material.`
+      : `${bodyName} public meeting record from official source materials.`),
+    searchText: items.map((item) => [item.title, item.one_sentence_summary, item.source_text?.slice(0, 1200), ...(item.related_official_names ?? []), ...(item.department_names ?? [])].join(" ")).join(" "),
     eventType,
-    civicEventKind: parentOrganizationEvent ? "community_event" : inferMeetingKind(bodyName, meeting.meeting_type),
+    civicEventKind: parentOrganizationEvent ? "community_event" : inferCivicEventKind(bodyName, meeting.meeting_type, body?.level),
     status: getEventLifecycleStatus({ startsAt, title: meeting.title, sourceStatus: meeting.meeting_status }),
     startsAt,
     endsAt: null,
@@ -389,6 +384,8 @@ function meetingToEvent({
     hostCalendarUrl: officialBodyCalendarUrl(seed, body) ?? sourceUrl,
     agendaUrl: meeting.agenda_url,
     minutesUrl: meeting.minutes_url,
+    minutesDocuments: meeting.minutes_documents,
+    fiscalPages: meeting.fiscal_pages,
     videoUrl: meeting.video_url,
     packetUrl: meeting.packet_url,
     hostName: bodyName,
@@ -424,7 +421,7 @@ function meetingToEvent({
       sourceUrl: vote.source_url,
     })),
     sourceDocumentCount: meeting.source_document_count ?? compactUnique([meeting.agenda_url, meeting.minutes_url, meeting.packet_url, meeting.video_url, meeting.transcript_url]).length,
-    summary: readableMeetingSummary(meeting.meeting_summary) ?? readableMeetingSummary(items.at(0)?.description),
+    summary: lead ?? readableMeetingSummary(meeting.meeting_summary),
     actionsTaken,
   };
 }
@@ -440,7 +437,7 @@ function sourceRegistryEventToEvent(body: PublicBodyRecord, seed: PublicMeetingS
       body.notes ??
       `Official public meeting source for ${body.name}. Check the official calendar for dates and notices, including meetings not yet imported here.`,
     eventType,
-    civicEventKind: inferMeetingKind(body.name),
+    civicEventKind: inferCivicEventKind(body.name, null, body.level),
     status: "undated",
     startsAt: null,
     endsAt: null,
@@ -564,9 +561,11 @@ function getDistanceLabel(userJurisdictionName: string, eventJurisdictionName: s
   return "Regional";
 }
 
+// Both the event list and its detail use the same request-scoped snapshot.
+export const getMeetingEventDashboard = cache(getPublicMeetingAdminDashboard);
 const getAllCivicEventsCached = cache(async (viewerUserId: string): Promise<CivicEvent[]> => {
   const [dashboard, communityEvents, attendance] = await Promise.all([
-    getPublicMeetingAdminDashboard(),
+    getMeetingEventDashboard(),
     getAllCommunityEvents(),
     getAllEventAttendance(),
   ]);
@@ -580,7 +579,7 @@ const getAllCivicEventsCached = cache(async (viewerUserId: string): Promise<Civi
   for (const item of publicItems) {
     itemsByMeetingId.set(item.meeting_id, [...(itemsByMeetingId.get(item.meeting_id) ?? []), item]);
   }
-  for (const vote of dashboard.voteRecords) {
+  for (const vote of dashboard.publicVoteRecords) {
     const item = itemById.get(vote.meeting_item_id);
     if (item) votesByMeetingId.set(item.meeting_id, [...(votesByMeetingId.get(item.meeting_id) ?? []), vote]);
   }
@@ -612,7 +611,7 @@ const getAllCivicEventsCached = cache(async (viewerUserId: string): Promise<Civi
     });
   });
 
-  return [...meetingEvents, ...sourceEvents, ...communityCivicEvents].map((event) => ({
+  return [...linkCarsonListings(meetingEvents, dashboard.meetings), ...sourceEvents, ...communityCivicEvents].map((event) => ({
     ...event,
     distanceLabel: event.distanceLabel ?? null,
   }));
@@ -633,6 +632,7 @@ export async function getCivicEventsForBrowse(
     status?: CivicEventBrowseStatus;
     source?: CivicEventBrowseSource;
     type?: CivicEventBrowseType;
+    meetingCategory?: MeetingCategory;
     scope?: VoteQuestionScope | "all";
     mode?: CivicEventBrowseMode;
     dateFrom?: string;
@@ -665,6 +665,7 @@ export async function getCivicEventsForBrowse(
     })
     .filter((event) => (source === "official" ? event.isOfficialMeeting : source === "community" ? !event.isOfficialMeeting : true))
     .filter((event) => (type === "all" ? true : event.eventType === type))
+    .filter((event) => matchesMeetingCategory(event, options.meetingCategory ?? "all"))
     .filter((event) => (mode === "all" ? true : event.eventMode === mode))
     .filter((event) => {
       if (!dateFrom && !dateTo) return true;
@@ -676,7 +677,7 @@ export async function getCivicEventsForBrowse(
     })
     .filter((event) => civicEventMatchesSearch(event, linkedTo));
 
-  const sorted = filtered.sort((left, right) => {
+  const sorted = distinctBrowseListings(filtered).sort((left, right) => {
     if (sort === "soonest") {
       return (Date.parse(left.startsAt ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(right.startsAt ?? "") || Number.MAX_SAFE_INTEGER);
     }

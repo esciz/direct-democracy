@@ -1,3 +1,5 @@
+import { isUtf8 } from "node:buffer";
+import { isDocumentErrorPage, pdfEnvelope } from "@/lib/public-meetings/document-download";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -38,6 +40,8 @@ type QueueRecord = {
 };
 
 type TextRecord = {
+  sourceContentHash?: string | null;
+  textCompleteness?: "complete" | "partial" | "unknown";
   documentId: string;
   extractionMethod: string;
   extractionQuality: string;
@@ -75,19 +79,14 @@ function printablePrefix(buffer: Buffer) {
 function sniff(buffer: Buffer) {
   const prefix = printablePrefix(buffer).trimStart();
   if (buffer.length === 0) return { detectedMimeType: "application/octet-stream", payloadType: "empty", magicSignature: "empty" };
-  if (buffer.subarray(0, 5).toString("ascii") === "%PDF-") return { detectedMimeType: "application/pdf", payloadType: "pdf", magicSignature: "%PDF-" };
+  const pdf = pdfEnvelope(buffer);
+  if (pdf) return { detectedMimeType: "application/pdf", payloadType: pdf, magicSignature: "%PDF-" };
   if (buffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") return { detectedMimeType: "image/png", payloadType: "image", magicSignature: "png" };
   if (buffer.subarray(0, 3).toString("hex") === "ffd8ff") return { detectedMimeType: "image/jpeg", payloadType: "image", magicSignature: "jpeg" };
-  if (/^<!doctype html\b|^<html\b|<html[\s>]/i.test(prefix)) return { detectedMimeType: "text/html", payloadType: "html", magicSignature: "html" };
+  if (/^<!doctype html\b|^<(?:html|head|script|body)\b|<html[\s>]/i.test(prefix)) return { detectedMimeType: "text/html", payloadType: "html", magicSignature: "html" };
   if (/^\s*[{[]/.test(prefix)) return { detectedMimeType: "application/json", payloadType: "json", magicSignature: "json" };
-  if (/^[\t\n\r -~]+$/.test(prefix) && prefix.length > 0) return { detectedMimeType: "text/plain", payloadType: "text", magicSignature: "text" };
+  if (prefix && isUtf8(buffer) && !buffer.includes(0) && !/[\x01-\x08\x0b\x0e-\x1f]/.test(prefix)) return { detectedMimeType: "text/plain", payloadType: "text", magicSignature: "text" };
   return { detectedMimeType: "application/octet-stream", payloadType: "binary", magicSignature: "unknown_binary" };
-}
-
-function isProbableErrorPage(buffer: Buffer, payloadType: string) {
-  if (payloadType !== "html" && payloadType !== "text") return false;
-  const text = printablePrefix(buffer).toLowerCase();
-  return /\b(access denied|forbidden|captcha|cloudflare|bot protection|temporarily unavailable|not found|page not found|login|required|enable javascript|request blocked)\b/.test(text);
 }
 
 function classificationFor(input: {
@@ -105,9 +104,10 @@ function classificationFor(input: {
   if (!input.exists) return "quarantined";
   if (input.size === 0) return "empty_file";
   if (!input.hashMatches) return "quarantined";
-  if (input.probableErrorPage) return "probable_error_page";
   if (input.extension === ".pdf" && input.payloadType === "html") return "html_saved_as_pdf";
-  if (input.declaredContentType?.includes("pdf") && input.payloadType === "html") return "mime_mismatch";
+  if (input.probableErrorPage) return "probable_error_page";
+  if (input.payloadType === "incomplete_pdf") return "incomplete_pdf";
+  if (input.payloadType !== "pdf" && (input.extension === ".pdf" || input.declaredContentType?.includes("pdf"))) return "mime_mismatch";
   if (input.payloadType === "pdf") return input.extractionSucceeded ? "verified_pdf" : "ocr_candidate";
   if (input.payloadType === "html") return "verified_html";
   if (input.payloadType === "text" || input.payloadType === "json") return input.payloadType === "text" ? "verified_text" : "verified_json";
@@ -131,11 +131,12 @@ const records = cacheRecords.map((record) => {
   const computedHash = fileExists ? sha256(buffer) : null;
   const sniffed = sniff(buffer);
   const extension = path.extname(record.stableLocalPath).toLowerCase();
-  const text = textByDocument.get(record.documentId);
+  const candidate = textByDocument.get(record.documentId);
+  const text = computedHash && candidate?.sourceContentHash === computedHash && record.contentHash === computedHash ? candidate : undefined;
   const ocr = ocrByDocument.get(record.documentId);
   const extractionAttempted = Boolean(text);
   const extractionSucceeded = Boolean(text && text.extractionMethod !== "failed" && text.textLength > 0);
-  const probableErrorPage = isProbableErrorPage(buffer, sniffed.payloadType);
+  const probableErrorPage = ["html", "text"].includes(sniffed.payloadType) && isDocumentErrorPage(buffer);
   const hashMatches = Boolean(computedHash && computedHash === record.contentHash);
   const classification = classificationFor({
     exists: fileExists,
@@ -149,8 +150,10 @@ const records = cacheRecords.map((record) => {
     extractionSucceeded,
     extractionAttempted,
   });
-  const ocrNeeded = sniffed.payloadType === "pdf" && (!extractionSucceeded || (text?.textLength ?? 0) < 300);
+  const partial = text?.textCompleteness === "partial" || text?.failureReason === "native_text_incomplete_pages";
+  const ocrNeeded = hashMatches && sniffed.payloadType === "pdf" && (!extractionSucceeded || partial || (text?.textLength ?? 0) < 300);
   return {
+    verificationVersion: 2,
     documentId: record.documentId,
     meetingId: record.meetingId,
     jurisdiction: record.jurisdiction,
@@ -173,14 +176,15 @@ const records = cacheRecords.map((record) => {
     probableErrorPage,
     extractionAttempted,
     extractionSucceeded,
+    textCompleteness: partial ? "partial" : text?.textCompleteness ?? "unknown",
     extractionMethod: text?.extractionMethod ?? "not_attempted",
     extractionQuality: text?.extractionQuality ?? "unknown",
     extractionTextLength: text?.textLength ?? 0,
-    extractionFailureReason: text?.failureReason ?? null,
+    extractionFailureReason: candidate && !text ? "source_hash_unverified_or_changed" : text?.failureReason ?? null,
     ocrStatus: ocr?.ocrStatus ?? record.ocrStatus,
     ocrNeeded,
     classification,
-    quarantine: ["quarantined", "empty_file", "probable_error_page", "html_saved_as_pdf", "mime_mismatch", "unsupported_binary"].includes(classification),
+    quarantine: ["quarantined", "incomplete_pdf", "empty_file", "probable_error_page", "html_saved_as_pdf", "mime_mismatch", "unsupported_binary"].includes(classification),
     sourceVersion: record.sourceVersion,
     previousHash: record.previousHash,
   };
@@ -188,11 +192,11 @@ const records = cacheRecords.map((record) => {
 
 const queueCacheBacked = queueRecords.filter((record) => Boolean(record.cachePath) || ["cached", "downloaded", "changed", "unchanged", "extraction_ready", "ocr_required", "extracted"].includes(record.retrievalState));
 const queueMissingCacheIndex = queueCacheBacked.filter((record) => !cacheByDocument.has(record.documentId));
-const cacheMissingQueue = cacheRecords.filter((record) => !queueRecords.some((queueRecord) => queueRecord.documentId === record.documentId));
-const pdfLikeQueue = queueCacheBacked.filter((record) => /\.pdf(?:$|\?)/i.test(`${record.sourceUrl ?? ""} ${record.cachePath ?? ""}`));
+const queued = new Set(queueRecords.map(record => record.documentId));
+const cacheMissingQueue = cacheRecords.filter(record => !queued.has(record.documentId));
+const pdfLikeQueue = queueCacheBacked.filter((record) => [record.sourceUrl, record.cachePath].some(value => /\.pdf(?:$|[?#])/i.test(value ?? "")));
 const verifiedPdfRecords = records.filter((record) => record.classification === "verified_pdf" || record.classification === "ocr_candidate");
-const extractedByDocument = new Set(textRows.filter((record) => record.extractionMethod !== "failed").map((record) => record.documentId));
-const cacheNotExtracted = records.filter((record) => !extractedByDocument.has(record.documentId));
+const cacheNotExtracted = records.filter(record => !record.extractionSucceeded);
 
 const audit = {
   generatedAt,
@@ -206,11 +210,13 @@ const audit = {
     verifiedText: records.filter((record) => record.classification === "verified_text").length,
     mimeMismatch: records.filter((record) => record.classification === "mime_mismatch").length,
     htmlSavedAsPdf: records.filter((record) => record.classification === "html_saved_as_pdf").length,
+    incompletePdf: records.filter(record => record.classification === "incomplete_pdf").length,
     probableErrorPage: records.filter((record) => record.classification === "probable_error_page").length,
     unsupportedBinary: records.filter((record) => record.classification === "unsupported_binary").length,
     ocrCandidates: records.filter((record) => record.classification === "ocr_candidate" || record.ocrNeeded).length,
     quarantined: records.filter((record) => record.quarantine).length,
     extractedCachedDocuments: records.filter((record) => record.extractionSucceeded).length,
+    partialText: records.filter(record => record.textCompleteness === "partial").length,
     cachedDocumentsNotExtracted: cacheNotExtracted.length,
   },
 };
@@ -261,6 +267,7 @@ const quarantine = {
   records: records.filter((record) => record.quarantine),
   totals: {
     quarantined: records.filter((record) => record.quarantine).length,
+    incompletePdf: records.filter(record => record.classification === "incomplete_pdf").length,
     probableErrorPage: records.filter((record) => record.classification === "probable_error_page").length,
     mimeMismatch: records.filter((record) => record.classification === "mime_mismatch").length,
     htmlSavedAsPdf: records.filter((record) => record.classification === "html_saved_as_pdf").length,

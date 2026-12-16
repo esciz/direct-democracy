@@ -1,0 +1,2978 @@
+{
+  "batchGeneratedAt": "2026-12-14T00:10:42.195Z",
+  "asOf": "2026-12-13",
+  "reviewStatus": "needs_human_review",
+  "documents": {
+    "Su1217a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "day": "2026-12-17",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&event_id=2546",
+      "sha256": "74d97a15b8e74f3e7a40636b0a3b91bc5658d3a2c2737656ff98cd16b5a186d8",
+      "pages": null
+    },
+    "Su1217p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "day": "2026-12-17",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/7c97be60-c3e5-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1796935193.pdf",
+      "sha256": "7c9c28cadf41b64cf583f470f4bb86504f392eab4719854f731f1e8e5d4e24f0",
+      "pages": 592
+    },
+    "Pl1215a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72",
+      "day": "2026-12-15",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&event_id=2563",
+      "sha256": "62bdca176fb106e1ff14f2d44575c3e310b4aff6226b6a94f1785b4164206a70",
+      "pages": null
+    },
+    "Pl1215p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72",
+      "day": "2026-12-15",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/56ecfecd-cfaa-11f0-bb28-005056a89546-e531cdd4-0506-44b6-8a37-8351d989094c-1796858491.pdf",
+      "sha256": "90a3c3a79df962488b56470995036b43093bc4db9cb37d1e9e1728245661582b",
+      "pages": 124
+    },
+    "Sc0908a": {
+      "meetingId": "meeting-carson-city-school-district-2026-09-08-9883a0366aff",
+      "day": "2026-09-08",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1hkjq-IqCTfDzJvBV7m-uysy6ZK9h8oEw",
+      "sha256": "50be5a5a93dca0dfad317e3996d48027c9cecfcf8a12a68d48f70f78a9bbd41e",
+      "pages": 86
+    },
+    "Su0820a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "day": "2026-08-20",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2924",
+      "sha256": "d559bff9fdecb9dae3dde9fd6bf08f2cd362c719b76b150d5a51fb064c8d9edd",
+      "pages": null
+    },
+    "Su0820p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "day": "2026-08-20",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6e1bc94a-c3e4-11f0-a7da-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1786728877.pdf",
+      "sha256": "6b4321afa1ab096d72c3dbaf75f0f397044dd426680ea818fa679730ac3f783e",
+      "pages": 576
+    },
+    "Su0820m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "day": "2026-08-20",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2924&doc_id=0d938fdb-c97b-11f1-89ef-005056a84798",
+      "sha256": "0981d9f0687798300f5049dbb0c51c67e2209e7ff6220ebbca89b14fbea20ef5",
+      "pages": 26
+    },
+    "Sc0811a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc",
+      "day": "2026-08-11",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-carson-city-school-board",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2916",
+      "sha256": "9d267841a80391f0447052e4ad15ea629228d0485e7b8fc5db3140c7b5cc3805",
+      "pages": 3
+    },
+    "Pl0729a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "day": "2026-07-29",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2911",
+      "sha256": "bce5e7f2964149468008956dad427a3e024d66eef272fc368222977e58a12466",
+      "pages": null
+    },
+    "Pl0729p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "day": "2026-07-29",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/de9f97bc-cfa9-11f0-bb28-005056a89546-e531cdd4-0506-44b6-8a37-8351d989094c-1785282129.pdf",
+      "sha256": "76b5b8728f919a6e1f9f99a20d75ace8962354d56764d226f967030f9cd3fa19",
+      "pages": 280
+    },
+    "Pl0729m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "day": "2026-07-29",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2911&doc_id=98b951a9-be92-11f1-89ef-005056a84798",
+      "sha256": "ab009f692be0e1a254c7faebd5a6adaaf83b1d819e819ed7190dda3baacefffb",
+      "pages": 11
+    },
+    "Sc0728a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-07-29-23d37f93",
+      "day": "2026-07-28",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-carson-city-school-board",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2910",
+      "sha256": "4d3c42f42ebabc28c022338ba513b10d8118253f79f6ec32649d6d55b7efe05b",
+      "pages": 3
+    },
+    "Sc0623a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804",
+      "day": "2026-06-23",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-carson-city-school-board",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2899",
+      "sha256": "2e825af4e75acca6d8f4eb522bbcf786272d283514fd4e99d94513345778ee65",
+      "pages": 3
+    },
+    "Sc0609a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "day": "2026-06-09",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-carson-city-school-board",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2891",
+      "sha256": "88bb23ac609ed5fb3e84f0f348c0ead4937e59a6eff235d676f0f7cccf1d949d",
+      "pages": 3
+    },
+    "Sc0526a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-05-27-68f51991",
+      "day": "2026-05-26",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-carson-city-school-board",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2883",
+      "sha256": "6a811e8bfaa578ecdb1bdeda12e3679d0ffbf4983564c2c3ff138b24fdc92a02",
+      "pages": 3
+    },
+    "Pl0429a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "day": "2026-04-29",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2868",
+      "sha256": "ceef6d041c7686187429f98c9caa17a01d60f64a41f4b980b712c5d3a90a9852",
+      "pages": null
+    },
+    "Pl0429p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "day": "2026-04-29",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/bac892a6-cfa9-11f0-bb28-005056a89546-cf17a654-4779-428f-9db7-e5c40bdebf0c-1777569038.pdf",
+      "sha256": "e50021372ff9a934f7522204c110b7281b4143ab6504d390b10c01085b7f0614",
+      "pages": 271
+    },
+    "Pl0429m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "day": "2026-04-29",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2868&doc_id=e5590a6f-5aca-11f1-9b4d-005056a89546",
+      "sha256": "6a49396351ec4f18a93bde524a0967404014c772f92c253cdf2c5fd2fc595021",
+      "pages": 20
+    },
+    "Pl0325a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "day": "2026-03-25",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2852",
+      "sha256": "c9829a45c3a169a9eeda4be34ed839c7eeb3610d8bc14330983bacf8fe7626da",
+      "pages": null
+    },
+    "Pl0325p": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "day": "2026-03-25",
+      "type": "packet",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/aaa32dbd-cfa9-11f0-bb28-005056a89546-cf17a654-4779-428f-9db7-e5c40bdebf0c-1774538744.pdf",
+      "sha256": "13f94509a3f869fe6dcdaf6f44d19a89996b79731f5de8aed88413173820b390",
+      "pages": 650
+    },
+    "Pl0325m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "day": "2026-03-25",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-planning-commission",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2852&doc_id=131f7a27-44d5-11f1-bb28-005056a89546",
+      "sha256": "dc5a76c503ba2471d78746f0904cf3aac8b0f6fba76c6ca3be03556d12a20d02",
+      "pages": 27
+    },
+    "Sc0811s": {
+      "meetingId": "meeting-carson-city-school-district-2026-08-11-45c78274a674",
+      "day": "2026-08-11",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1uzn7X3wITkX2JPpqDHzXfQzjhvkJrnlF",
+      "sha256": "014ab699869d8c5a94ffa0c3ad297cd2ccae2c4a727af93ff2a4e6d01350def5",
+      "pages": 59
+    },
+    "Sc0728s": {
+      "meetingId": "meeting-carson-city-school-district-2026-07-28-02d04f9aa0ab",
+      "day": "2026-07-28",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1Ra3NrdruC85fsTUnydvy30Vp--aAAkzs",
+      "sha256": "55f6d8af2869f1e68fa35f94631af4c8f7dd1e826a68e0ba2ceeede7e013d12b",
+      "pages": 112
+    },
+    "Sc0728m": {
+      "meetingId": "meeting-carson-city-school-district-2026-07-28-02d04f9aa0ab",
+      "day": "2026-07-28",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1ZFRV8F4UdzCu33L4gGKbtSV-KZc_2thg",
+      "sha256": "40eb2764666b4d63da4edcee85f555c1700647b7b641792bf4367dce0a616646",
+      "pages": 6
+    },
+    "Sc0623s": {
+      "meetingId": "meeting-carson-city-school-district-2026-06-23-bc2d608414fa",
+      "day": "2026-06-23",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=11fXnnH0q2ORQqZGhOokHSsm_yeKHO8hT",
+      "sha256": "9e1fcafea3be2f93414b94fa7c9772dfd35018c67b2631677e20280ab244a20b",
+      "pages": 90
+    },
+    "Sc0623m": {
+      "meetingId": "meeting-carson-city-school-district-2026-06-23-bc2d608414fa",
+      "day": "2026-06-23",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1GzYc75GwSAl26JBNYdeMgUEIHMnq7Hmo",
+      "sha256": "bf5784ff3857de8d3c8fdb7fc3b88fc39545da600f0e9d452562981f77faf63e",
+      "pages": 8
+    },
+    "Sc0609s": {
+      "meetingId": "meeting-carson-city-school-district-2026-06-09-db9f63e62c06",
+      "day": "2026-06-09",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=15px9TbMcN44SAFsat6VNon-MmBZnHeBN",
+      "sha256": "3771260a9b757767bc2395b752b05b34649ceb5855710dfbaaa8a60b38adcd71",
+      "pages": 51
+    },
+    "Sc0609m": {
+      "meetingId": "meeting-carson-city-school-district-2026-06-09-db9f63e62c06",
+      "day": "2026-06-09",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1Ed2--qqYqlgVT7KskGMCc8ixDuOT991B",
+      "sha256": "21c1d371aae2aadd3157b27d5e37f936eaae3309a2c249faa9d85a16067070d2",
+      "pages": 6
+    },
+    "Sc0526s": {
+      "meetingId": "meeting-carson-city-school-district-2026-05-26-7d6923fa7408",
+      "day": "2026-05-26",
+      "type": "agenda",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=181JnhYnN5c7RADhfF2eIm8sfPMsH7Uoz",
+      "sha256": "8f6f69b55dabe6cb562a7f69a88fbf9903a90eaf6835e04e6615ffa9698a5550",
+      "pages": 108
+    },
+    "Sc0526m": {
+      "meetingId": "meeting-carson-city-school-district-2026-05-26-7d6923fa7408",
+      "day": "2026-05-26",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1fi6WxDud1ht46292WN460Y0aqVtQBtE2",
+      "sha256": "d9ce8c0c0fba88d2670ffc9222c6bac068206d0c0dcbd8068409cd7048b13f69",
+      "pages": 8
+    },
+    "Su0903a": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-and-board-of-health-2026-09-03-a98476d1",
+      "day": "2026-09-03",
+      "type": "agenda",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors-and-board-of-health",
+      "sourceUrl": "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2931",
+      "sha256": "d0acbf52a327a48d28722a6f5161c74c239d286e7d51dfdf07f7b386a872ee4a",
+      "pages": null
+    },
+    "Su1001m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-10-01-6cce75c2",
+      "day": "2026-10-01",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2943&doc_id=ba92d555-edaf-11f1-ae93-005056a84798",
+      "sha256": "3ab43d7c5f2a5c8d54b94c835b971e527ee89690dcb63b0fe5ae791122f4ca56",
+      "pages": 9
+    },
+    "Sc0908m": {
+      "meetingId": "meeting-carson-city-school-district-2026-09-08-9883a0366aff",
+      "day": "2026-09-08",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1NbSHqwa1bNhQdJg70iYP_EvD9JI00PQU",
+      "sha256": "fa7b81776904962df47746ed6f4741e28e9f589349a48fae882a415a6ee1db31",
+      "pages": 7
+    },
+    "Sc0825m": {
+      "meetingId": "meeting-carson-city-school-district-2026-08-25-9347ea15b5c0",
+      "day": "2026-08-25",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=144biAAiQ_MxWzpRv0Vx6CYVaIOLSpOo4",
+      "sha256": "3d73599c7731ec46f4e5d104d41de4f8afd70a07e693009d2d470384b451567e",
+      "pages": 8
+    },
+    "Sc0811m": {
+      "meetingId": "meeting-carson-city-school-district-2026-08-11-45c78274a674",
+      "day": "2026-08-11",
+      "type": "minutes",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1_dKGNB3_qi2pJeMNxHsocxzkpRG-HZiZ",
+      "sha256": "c16b0a17885d0f1a74af72fef0d8d361db209907b1f430773359cd6cc1559a27",
+      "pages": 7
+    },
+    "Su0903m": {
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-and-board-of-health-2026-09-03-a98476d1",
+      "day": "2026-09-03",
+      "type": "minutes",
+      "bodyId": "body-carson-city-board-of-supervisors-board-of-supervisors-and-board-of-health",
+      "sourceUrl": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2931&doc_id=45ad7615-c97d-11f1-89ef-005056a84798",
+      "sha256": "c2e9160186ff38afa25494a3f69d08226d7804d5cdaf78e947b9c953225dab2f",
+      "pages": 42,
+      "jointRecord": "Board of Supervisors"
+    },
+    "Sc0908x": {
+      "meetingId": "meeting-carson-city-school-district-2026-09-08-9883a0366aff",
+      "day": "2026-09-08",
+      "type": "unknown",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=14VKLOk1Wxl11OfZ_xggEC2QeqiuoNbeq",
+      "sha256": "d3d64dc5ebf5f57a40f7eed870ae8702f72539ce00af107486b944b6c736d1f8",
+      "pages": 21,
+      "presentation": {
+        "packet": "Sc0908a",
+        "folder": "https://drive.google.com/drive/folders/19J5VMRJFG8FGH9lHGZxrOhaHSANcphZT",
+        "evidence": [
+          {
+            "page": 13,
+            "phrases": [
+              "Civics Test Participation",
+              "526/527 Students = 99.8%",
+              "Waivers: 5 students"
+            ]
+          },
+          {
+            "page": 14,
+            "phrases": [
+              "CHS Civics Test Pass Rate",
+              "SY 2025-2026 510/522 97.7%"
+            ]
+          }
+        ]
+      }
+    },
+    "Sc0623x": {
+      "meetingId": "meeting-carson-city-school-district-2026-06-23-bc2d608414fa",
+      "day": "2026-06-23",
+      "type": "unknown",
+      "bodyId": "body-carson-city-school-district-carson-city-school-district-board-of-trustees",
+      "sourceUrl": "https://drive.google.com/uc?export=download&id=1e7db4buL02VWHVcdbDndR146zR3Hzk5N",
+      "sha256": "59454e32dd7c1982ce316917166bb47fcec840ec39de60929ebca8b0e499d373",
+      "pages": 34,
+      "presentation": {
+        "packet": "Sc0623s",
+        "folder": "https://drive.google.com/drive/folders/19J5VMRJFG8FGH9lHGZxrOhaHSANcphZT",
+        "evidence": [
+          {
+            "page": 18,
+            "phrases": [
+              "Two-year look-back on fees",
+              "FY 27 $6747 $.1090",
+              "FY 26 $6500 $.1050",
+              "3.8%"
+            ]
+          },
+          {
+            "page": 19,
+            "phrases": [
+              "Price Guarantee",
+              "$28,343 for FY27"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "items": [
+    {
+      "number": 1,
+      "body": "Supervisors",
+      "day": "2026-12-17",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a-8.a-93383528d9",
+      "itemNumber": "8.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "A tax correction for Carson Hills Apartments",
+      "status": "scheduled",
+      "proposal": "The assessor found that the assessment software applied the building’s 30% partial abatement incorrectly in four fiscal years. Staff want the treasurer to correct the bills for 400 Clearview Drive.",
+      "affected": "The property owner would owe the difference. The abatement applies to eligible building taxes and excludes land and education taxes.",
+      "money": "Staff calculate a net $50,746.29 due. Reductions in FY 2024 and FY 2027 offset part of the increases in FY 2025 and FY 2026.",
+      "outcome": "Listed for December 17. A motion in the packet is a proposal.",
+      "followUp": "Check the final authorization before reporting any change to the tax roll. The report makes no claim about rent.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su1217a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su1217p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Su1217p",
+          "first": 28,
+          "last": 29
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 2,
+      "body": "Planning Commission",
+      "day": "2026-12-15",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72-6.a-5724446bff",
+      "itemNumber": "6.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "How close industrial buildings could sit to a lot line",
+      "status": "scheduled",
+      "proposal": "Limited Industrial sites can already reduce side and rear setbacks to zero beside another Limited Industrial site. Staff propose extending this option beside any industrial district.",
+      "affected": "Owners and industrial neighbors could see buildings closer to their shared boundary. Building and fire codes would still apply. Front setbacks would stay the same.",
+      "money": "Staff report no fiscal impact.",
+      "outcome": "Listed for December 15. The commission has yet to act as of this review.",
+      "followUp": "The applicant asked about General Industrial neighbors. Staff proposed a broader rule. A commission recommendation would still go to the supervisors.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl1215a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl1215p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl1215p",
+          "first": 17,
+          "last": 17
+        },
+        {
+          "doc": "Pl1215p",
+          "first": 19,
+          "last": 19
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 3,
+      "body": "School Board",
+      "day": "2026-09-08",
+      "meetingId": "meeting-carson-city-school-district-2026-09-08-9883a0366aff",
+      "itemId": "item-meeting-carson-city-school-district-2026-09-08-9883a0366aff-7-478c46c66c",
+      "itemNumber": "7",
+      "reviewStatus": "needs_human_review",
+      "headline": "How many seniors took and passed the civics test?",
+      "status": "discussion",
+      "proposal": "Staff presented the Class of 2026 results. The district’s slides show 526 of 527 students participating (99.8%) and 510 of 522 passing (97.7%). The slides also list five waivers.",
+      "affected": "Families and school staff rely on the figures to understand how many graduating students took the test and how many passed.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "Trustees heard the results and asked questions. The minutes move to the next item without a vote.",
+      "followUp": "The approved minutes reverse the participation counts. Use the presentation on pages 13 and 14 for the two rates. It uses different denominators, and it does not explain every student’s inclusion in each group.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0908a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0908a",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0908x",
+          "first": 13,
+          "last": 14
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0908m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "Civics Test results"
+      ],
+      "context": []
+    },
+    {
+      "number": 4,
+      "body": "Supervisors",
+      "day": "2026-12-17",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a-9.c-72e8acd03e",
+      "itemNumber": "9.c",
+      "reviewStatus": "needs_human_review",
+      "headline": "Carson City’s role in a sales-tax appeal",
+      "status": "scheduled",
+      "proposal": "Douglas County challenges how the state divides supplemental relief sales taxes. Staff seek authority to ask the Nevada Tax Commission to let Carson City participate.",
+      "affected": "City officials could present evidence on an allocation that affects county revenues if the commission grants permission.",
+      "money": "Staff list no direct fiscal impact for joining the case. They give no estimate of how a ruling could change Carson City revenue.",
+      "outcome": "Listed for December 17. A motion in the packet is a proposal.",
+      "followUp": "The report gives December 24 as the petition deadline. A city vote, permission to intervene and a decision on the tax formula are separate steps.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su1217a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su1217p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Su1217p",
+          "first": 140,
+          "last": 141
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 5,
+      "body": "Planning Commission",
+      "day": "2026-12-15",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-12-15-ff34fc72-6.b-39866edc2c",
+      "itemNumber": "6.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "Childcare for up to 100 children on College Parkway",
+      "status": "scheduled",
+      "proposal": "The Boys and Girls Club seeks permission for a 7,500-square-foot childcare building at 1842 College Parkway, on land zoned Limited Industrial.",
+      "affected": "The application describes six classrooms for infants through prekindergarten. Proposed conditions include an airport overflight easement and proof of sufficient water pressure and fire flow before site work.",
+      "money": "Staff report no city fiscal impact. The developer would be responsible for a water-main valve if needed.",
+      "outcome": "Listed for December 15. The commission has yet to act as of this review.",
+      "followUp": "Track the permit conditions and any opening date separately. The proposed capacity does not establish available places.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl1215a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl1215p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl1215p",
+          "first": 28,
+          "last": 28
+        },
+        {
+          "doc": "Pl1215p",
+          "first": 31,
+          "last": 32
+        },
+        {
+          "doc": "Pl1215p",
+          "first": 34,
+          "last": 34
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 6,
+      "body": "School Board",
+      "day": "2026-09-08",
+      "meetingId": "meeting-carson-city-school-district-2026-09-08-9883a0366aff",
+      "itemId": "item-meeting-carson-city-school-district-2026-09-08-9883a0366aff-8-2ecc784183",
+      "itemNumber": "8",
+      "reviewStatus": "needs_human_review",
+      "headline": "Annual renewal of the school discipline plan",
+      "status": "adopted",
+      "proposal": "The district brought back its restorative discipline plan for 2026–27. The presenter said the content was unchanged after the annual review.",
+      "affected": "Students, families and educators use the plan to distinguish required and optional responses and to match students with different levels of support.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "Trustees adopted the plan as submitted, 7–0.",
+      "followUp": "A trustee requested semester reports on incidents. The motion approved the plan. It did not separately mandate that reporting schedule.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0908a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0908a",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0908a",
+          "first": 7,
+          "last": 7
+        },
+        {
+          "doc": "Sc0908a",
+          "first": 10,
+          "last": 11
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0908m",
+          "first": 4,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees adopt the CCSD Restorative Discipline Plan for the 2026-2027 school year",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 7,
+      "body": "Supervisors",
+      "day": "2026-12-17",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a-12.a-f6134d02f0",
+      "itemNumber": "12.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Two retired ambulances for emergency medical training",
+      "status": "scheduled",
+      "proposal": "Staff propose donating two fully depreciated 2012 ambulances to Truckee Meadows Community College as-is, with no city warranty.",
+      "affected": "The college would use them for training and take responsibility for pickup, transport, storage and management.",
+      "money": "Staff expect no change in the city’s net position. They estimate an auction could instead bring $8,500 to $11,000 per ambulance.",
+      "outcome": "Listed for December 17. A motion in the packet is a proposal.",
+      "followUp": "An auction estimate is potential revenue the city would forgo. No sale price has been established.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su1217a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su1217p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su1217p",
+          "first": 158,
+          "last": 159
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 8,
+      "body": "Planning Commission",
+      "day": "2026-07-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119-6.a-f22e9d78f1",
+      "itemNumber": "6.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Landscaping and retaining walls at Cochise and West Overland",
+      "status": "approved",
+      "proposal": "LC Cochise returned with a landscape and wall plan for the slopes of its proposed 50-lot subdivision, SUB-2026-0086.",
+      "affected": "Neighbors could see a revegetated slope and retaining walls. The applicant explained how the project would route drainage toward Overland Street.",
+      "money": "Staff report no city fiscal impact. The applicant described added maintenance costs for the planting without giving a price.",
+      "outcome": "The commission approved the landscape and wall plan 5–0.",
+      "followUp": "The supervisors took up the tentative map separately on August 20. Keep the scope of the July vote limited to the plan.",
+      "related": [
+        43
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0729a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0729p",
+          "first": 1,
+          "last": 2
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 14,
+          "last": 14
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0729m",
+          "first": 2,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the landscape and wall plan associated with SUB-2026-0086",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": [
+        {
+          "doc": "Su0820p",
+          "first": 517,
+          "last": 517
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "body": "School Board",
+      "day": "2026-08-11",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc-7-c9266cd4d2",
+      "itemNumber": "7",
+      "reviewStatus": "needs_human_review",
+      "headline": "First reading of the student grading policy",
+      "status": "discussion",
+      "proposal": "Policy 513 would align grading with changes to Infinite Campus. The percentage measure for mastery would be 75% in elementary school and 80% at the secondary level. The draft also permits a rubric.",
+      "affected": "Families and teachers would have an explicit elementary benchmark. Trustees asked for clearer expectations about how promptly grades appear.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "August 11 was a first reading and discussion only.",
+      "followUp": "At the August 25 second reading, staff reported adding a definition of timely. Trustees voted 7–0 to approve August 25 as the revision date for Policy 513.",
+      "related": [
+        12
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0811a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0811s",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0811s",
+          "first": 6,
+          "last": 6
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0811m",
+          "first": 3,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "Policy 513 Reporting Student Progress First Reading"
+      ],
+      "context": [
+        {
+          "doc": "Sc0825m",
+          "first": 1,
+          "last": 1
+        },
+        {
+          "doc": "Sc0825m",
+          "first": 5,
+          "last": 5
+        }
+      ],
+      "relatedAction": {
+        "doc": "Sc0825m",
+        "first": 5,
+        "last": 5,
+        "anchors": [
+          "Trustees approve August 25, 2026 as the revised date on Policy 513",
+          "Motion passed 7-0"
+        ]
+      }
+    },
+    {
+      "number": 10,
+      "body": "Supervisors",
+      "day": "2026-12-17",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a-15.a-9ea903373d",
+      "itemNumber": "15.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Two openings on the Open Space Advisory Committee",
+      "status": "scheduled",
+      "proposal": "Two terms are expiring on the seven-member committee. Supervisors could fill both seats through January 2031.",
+      "affected": "The appointments would shape who advises on open space. Staff list two applications and give the board the option of reopening recruitment.",
+      "money": "Staff report no fiscal impact.",
+      "outcome": "Listed for December 17. A motion in the packet is a proposal.",
+      "followUp": "Both name fields in the proposed motion are blank. Confirm any appointments in the minutes.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su1217a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su1217p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su1217p",
+          "first": 173,
+          "last": 174
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 11,
+      "body": "Planning Commission",
+      "day": "2026-07-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119-6.b-9f37cac276",
+      "itemNumber": "6.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "A garage for personal storage and an RV on Capitol View",
+      "status": "approved",
+      "proposal": "The owner of 4220 Capitol View Drive requested a 1,560-square-foot detached metal structure. Combined accessory floor area would reach 115% of the main building’s size.",
+      "affected": "The permit affects one residential lot and the scale of the building seen by neighbors. The staff conditions cap this building at 1,560 square feet.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0102 with the staff conditions, 5–0.",
+      "followUp": "The 115% figure describes all accessory space combined. A separate building permit would document construction.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0729a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0729p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 33,
+          "last": 33
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 36,
+          "last": 36
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0729m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve Special Use Permit LU-2026-0102",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 12,
+      "body": "School Board",
+      "day": "2026-08-11",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc-8-c832a7bc88",
+      "itemNumber": "8",
+      "reviewStatus": "needs_human_review",
+      "headline": "How families would receive progress reports",
+      "status": "discussion",
+      "proposal": "The proposed Regulation 513 would replace language about weekly folders with electronic communication and describe the elementary grading scale.",
+      "affected": "Teachers and families would use a scale of 1 to 4. Staff discussed how principals would explain the changes to families.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "Trustees discussed the regulation on August 11. No separate adoption vote appears under this item.",
+      "followUp": "The later Policy 513 motion concerns the policy. Confirm the final administrative regulation and family notices separately.",
+      "related": [
+        9
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0811a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0811s",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0811s",
+          "first": 7,
+          "last": 9
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0811m",
+          "first": 3,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "Regulation 513 Reporting Student Progress"
+      ],
+      "context": [
+        {
+          "doc": "Sc0825m",
+          "first": 5,
+          "last": 5
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "body": "Supervisors",
+      "day": "2026-12-17",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-12-17-1003ea3a-18.a-ff04e402d0",
+      "itemNumber": "18.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Proposed recreation fees and summer camp prices",
+      "status": "scheduled",
+      "proposal": "The revised policy would let the director set prices for new programs and events. Most adjustments to existing fees would still need board approval, with an exception for pass-through costs.",
+      "affected": "The draft identifies June 1, 2027 for youth programs and April 5, 2027 for other fees. Families using Camp Carson and people renting facilities would be affected.",
+      "money": "The schedule compares an approved $125 a week for summer camp with a proposed $170. Staff expect higher revenue but warn that fewer people might enroll.",
+      "outcome": "Listed for December 17. A motion in the packet is a proposal.",
+      "followUp": "Confirm both the final schedule and its start dates. A vote on the policy alone may leave individual prices unresolved.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su1217a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su1217p",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Su1217p",
+          "first": 537,
+          "last": 540
+        },
+        {
+          "doc": "Su1217p",
+          "first": 557,
+          "last": 557
+        }
+      ],
+      "minutes": [],
+      "minutesAnchors": [],
+      "context": []
+    },
+    {
+      "number": 14,
+      "body": "Planning Commission",
+      "day": "2026-07-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119-6.e-3afadbfd16",
+      "itemNumber": "6.e",
+      "reviewStatus": "needs_human_review",
+      "headline": "A storage complex near Eagle Station and Clearview",
+      "status": "approved",
+      "proposal": "Clearview Self Storage sought one 43,980-square-foot climate-controlled building and seven more buildings totaling 52,128 square feet for personal items, boats and RVs.",
+      "affected": "Neighbors near 393 Eagle Station Lane and 350 Clearview Drive have a stake in lighting and access. Conditions address light spill, driveway spacing and the setback from an earthquake fault.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0101 with the staff conditions, 5–0.",
+      "followUp": "The seven-building total is separate from the climate-controlled building. Check site and building permits for implementation.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0729a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0729p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 145,
+          "last": 145
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 148,
+          "last": 148
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0729m",
+          "first": 6,
+          "last": 8
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU-2026-0101",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 15,
+      "body": "School Board",
+      "day": "2026-08-11",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-08-12-5567dcdc-10-75d4fbe287",
+      "itemNumber": "10",
+      "reviewStatus": "needs_human_review",
+      "headline": "A request to change Nevada’s educator evaluation system",
+      "status": "discussion",
+      "proposal": "The district considered using its 2027 legislative request to eliminate the statewide educator evaluation framework. Staff described the time required for evaluations.",
+      "affected": "Teachers and administrators could see changes to observations and paperwork. Staff said evaluations would still serve an accountability role.",
+      "money": "The superintendent described no fiscal obligation for submitting the request. The presentation gives no verified dollar savings.",
+      "outcome": "August 11 was discussion only.",
+      "followUp": "On August 25 trustees voted 7–0 for a narrower request to modify or eliminate portions of the framework and clarify formal and informal evaluations. State action would be needed to change the framework.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0811a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0811s",
+          "first": 4,
+          "last": 5
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0811m",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "to eliminate the Nevada Education Performance Framework"
+      ],
+      "context": [
+        {
+          "doc": "Sc0825m",
+          "first": 1,
+          "last": 1
+        },
+        {
+          "doc": "Sc0825m",
+          "first": 6,
+          "last": 7
+        }
+      ],
+      "relatedAction": {
+        "doc": "Sc0825m",
+        "first": 7,
+        "last": 7,
+        "anchors": [
+          "Trustees partially approve the 2027 Legislative Session Bill Draft Request",
+          "Motion passed 7-0"
+        ]
+      }
+    },
+    {
+      "number": 16,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-9.a-e0fe35c593",
+      "itemNumber": "9.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Final map for four airport hangars",
+      "status": "consent",
+      "proposal": "The Echo Delta Hangar Condominium No. 2 final map creates four condominium hangar units and a shared parcel at the airport. Its final map number is SUB-2026-0105.",
+      "affected": "The division affects hangar users and the shared area near Taxiways Charlie and Bravo. The report says the board approved the tentative map on May 7.",
+      "money": "Staff identify no city fiscal impact.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "The August report explicitly connects the final map to tentative map SUB-2026-0029. Recording the map is a separate step.",
+      "related": [
+        50
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Su0820p",
+          "first": 103,
+          "last": 103
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 17,
+      "body": "Planning Commission",
+      "day": "2026-07-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119-6.f-55ec393498",
+      "itemNumber": "6.f",
+      "reviewStatus": "needs_human_review",
+      "headline": "An existing billboard at 2400 East William Street",
+      "status": "approved",
+      "proposal": "Outfront Media sought to keep the billboard in place. Replacement would require a new permit. The staff conditions set a July 29, 2029 expiration unless renewed.",
+      "affected": "Neighbors and drivers would continue to see the sign. The conditions call for lights to be off without paid ads and for shielding when lighting changes.",
+      "money": "Staff report no city fiscal impact. The operator must keep business license fees current.",
+      "outcome": "The commission approved LU-2026-0097 under the written staff conditions, 5–0.",
+      "followUp": "A 1 a.m. lighting cutoff came up during discussion. The motion incorporated the staff conditions without adding that cutoff.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0729a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0729p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 189,
+          "last": 189
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 192,
+          "last": 192
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0729m",
+          "first": 8,
+          "last": 9
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU-2026-0097",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 18,
+      "body": "School Board",
+      "day": "2026-07-28",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-07-29-23d37f93",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-07-29-23d37f93-9-931eacefcf",
+      "itemNumber": "9",
+      "reviewStatus": "needs_human_review",
+      "headline": "School board nominations for statewide recognition",
+      "status": "nominations",
+      "proposal": "Trustees considered nominees for the Nevada Association of School Boards annual conference. Two categories were handled separately from the main list.",
+      "affected": "District staff, trustees and community supporters were candidates for recognition. The association would still select the award recipients.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "The main slate passed 7–0. A motion for one Friend of K–12 nominee died without a second. Separate votes for Sean Palamar in that category and Cody Downing for Innovative Educator each passed 7–0.",
+      "followUp": "Record three successful votes and one motion without a second. Do not describe nominees as award winners.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0728a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0728s",
+          "first": 4,
+          "last": 5
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0728m",
+          "first": 4,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees approve the Nevada Association of School Boards’ nominations",
+        "Motion passed 7-0",
+        "motion died as there was no second",
+        "nominate Sean Palamar",
+        "Motion passed 7-0",
+        "nominate Cody Downing",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 19,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-10.a-1b2621978b",
+      "itemNumber": "10.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "The city’s share of the state election system",
+      "status": "consent",
+      "proposal": "The city joined a cost-sharing agreement with the Nevada Secretary of State for the TotalVote registration and election system through June 30, 2028.",
+      "affected": "The elections office uses the state system to maintain voter records. The agreement covers hosting, licensing, maintenance and data.",
+      "money": "Budgeted in the General Fund. The base is $25,000 each for FY 2027 and 2028, plus up to $20,000 in total for non-election wireless use. The two-year ceiling is $70,000.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Actual wireless charges depend on use. The term ceiling should appear only once.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Su0820p",
+          "first": 116,
+          "last": 117
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 20,
+      "body": "Planning Commission",
+      "day": "2026-07-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-07-29-733aa119-6.g-fe4a96be0e",
+      "itemNumber": "6.g",
+      "reviewStatus": "needs_human_review",
+      "headline": "An amended site limit for the Switch communications shelter",
+      "status": "approved",
+      "proposal": "Switch proposed a 960-square-foot unmanned communications building and a backup generator at 4700 Goni Street.",
+      "affected": "The surrounding site is subject to a separate limit on disturbed ground. The applicant described a screened fence and fiber connections for agencies and hospitals.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0098 by 5–0 and changed the area in condition 6 from 7,695 to 9,531 square feet.",
+      "followUp": "The larger number applies to ground disturbance. The shelter itself remains 960 square feet.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Pl0729a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0729p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 209,
+          "last": 209
+        },
+        {
+          "doc": "Pl0729p",
+          "first": 212,
+          "last": 213
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0729m",
+          "first": 9,
+          "last": 10
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU-2026-0098",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 21,
+      "body": "School Board",
+      "day": "2026-06-23",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804-8-ae44171e56",
+      "itemNumber": "8",
+      "reviewStatus": "needs_human_review",
+      "headline": "Second reading of the elementary recess policy",
+      "status": "approved",
+      "proposal": "The revised Policy 260 describes daily recess in the morning, at lunch and in the afternoon. The marked draft strikes the old wording specifying three 15-minute periods.",
+      "affected": "Elementary students and families would see the periods named in the policy. Daily duration and intervention details were discussed under a separate regulation.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "Trustees voted 7–0 to approve June 23 as the revised date for Policy 260.",
+      "followUp": "The active policy names morning, lunch and afternoon recess for elementary students. It omits “all,” which appears in the regulation. BoardDocs lists June 26, 2026 as the revision date. The vote names June 23. The date discrepancy is still open.",
+      "related": [
+        33,
+        36
+      ],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0623a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0623s",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0623s",
+          "first": 33,
+          "last": 33
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0623m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees approve June 23, 2026 as the revised date for Policy 260",
+        "Motion passed 7-0"
+      ],
+      "context": [
+        {
+          "doc": "Sc0609m",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "policyCheck": {
+        "url": "https://go.boarddocs.com/nv/carson/Board.nsf/Public#tab-policies",
+        "section": "0200",
+        "code": "0260-P",
+        "checkedOn": "2026-12-13"
+      }
+    },
+    {
+      "number": 22,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-12.a-fc50416bef",
+      "itemNumber": "12.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "New union representative for Alternative Sentencing officers",
+      "status": "consent",
+      "proposal": "After the prior representative sought to withdraw, the city agreed to recognize Operating Engineers Local 3 as the exclusive representative for Alternative Sentencing officers.",
+      "affected": "Article 1 of the existing labor agreement would identify the new representative for the officers.",
+      "money": "Staff list no fiscal impact. This item contains no new salary schedule.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Keep changes in representation separate from future wage negotiations.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820p",
+          "first": 131,
+          "last": 132
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 23,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-6.b-9f662e51ee",
+      "itemNumber": "6.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "Planning’s proposed changes to short-term rentals",
+      "status": "recommended",
+      "proposal": "The commission considered where short-term rentals could operate. Amendments described on the record included a minimum booking age of 25, an on-site reserving party and a contact for neighbors.",
+      "affected": "Operators, guests and neighbors would be affected by booking and complaint rules. Commissioners also sought review after a year of implementation.",
+      "money": "Planning staff reported no fiscal impact for this recommendation. The later supervisors’ packet includes a separate fee projection.",
+      "outcome": "The commission voted 6–0 to recommend approval to the supervisors with the amendments described on the record.",
+      "followUp": "Supervisors later adopted Bill 108 as Ordinance 2026-11 on August 20, 5–0. The April hearing was item 6.b. The later report cites 7.e, a parking item. Treat the April restrictions as recommendations unless confirmed in the final text.",
+      "related": [
+        46,
+        38
+      ],
+      "attention": true,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 24,
+          "last": 24
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 3,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "moved to recommend to the Board of Supervisors approval of the proposed zoning code amendment",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": [
+        {
+          "doc": "Su0820p",
+          "first": 533,
+          "last": 534
+        },
+        {
+          "doc": "Pl0429m",
+          "first": 11,
+          "last": 12
+        },
+        {
+          "doc": "Su0820m",
+          "first": 7,
+          "last": 8
+        }
+      ],
+      "relatedAction": {
+        "doc": "Su0820m",
+        "first": 7,
+        "last": 8,
+        "anchors": [
+          "moved to adopt on second reading Bill No. 108",
+          "RESULT APPROVED 5-0-0"
+        ]
+      }
+    },
+    {
+      "number": 24,
+      "body": "School Board",
+      "day": "2026-06-23",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804-9-16d3470b1e",
+      "itemNumber": "9",
+      "reviewStatus": "needs_human_review",
+      "headline": "What the district pays to manage school meals",
+      "status": "approved",
+      "proposal": "The district renewed Chartwells for July 2026 through June 2027, the second year of a five-year arrangement with annual amendments.",
+      "affected": "Students use the meal program. These are fees the district pays its food-service manager. They do not set student lunch prices.",
+      "money": "The Nutrition Fund covers up to $6,747 monthly for 10 months, or $67,470 in administration, plus up to $0.1090 per meal. Food and labor costs are separate.",
+      "outcome": "Trustees approved renewal at those limits, 7–0.",
+      "followUp": "The monthly fee rose 3.8% from $6,500, although the staff summary says 3.5%. The presentation and proposed amendment put the $28,343 loss limit in 2026–27. The guarantee is conditional, and the packet’s signature page is blank. Check the signed agreement before relying on that guarantee.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0623a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0623s",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Sc0623s",
+          "first": 36,
+          "last": 37
+        },
+        {
+          "doc": "Sc0623s",
+          "first": 40,
+          "last": 40
+        },
+        {
+          "doc": "Sc0623x",
+          "first": 18,
+          "last": 19
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0623m",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees approve renewal of agreement between Compass Group Incorporated",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 25,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-13.a-2cb3a0035e",
+      "itemNumber": "13.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Maintenance of four state-owned parcels near the museum",
+      "status": "consent",
+      "proposal": "Resolution 2026-R22 ends city obligations for landscaping, maintenance, snow removal and parking enforcement on about 0.43 acres of state property.",
+      "affected": "The change affects city crews and users of parking areas around the Nevada State Museum. Staff say the parking enforcement provision was never formally implemented.",
+      "money": "Staff estimate 150 labor hours a year for landscaping and irrigation alone. Snow, supplies, equipment and vehicles are excluded. The report gives no dollar savings.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Check the handover date before advising residents who will clear or maintain these areas.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820p",
+          "first": 311,
+          "last": 313
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 26,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-7.a-fd83f1f769",
+      "itemNumber": "7.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "A tattoo studio in an existing North Carson storefront",
+      "status": "approved",
+      "proposal": "The applicant sought to use a vacant 640-square-foot commercial space at 1915 North Carson Street for a tattoo studio.",
+      "affected": "Customers and neighboring shops would see a new use in the existing space. Staff explained that retail art sales were already allowed.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0047 with the staff conditions, 6–0.",
+      "followUp": "The item was delayed until the applicant arrived and then heard. The conditions include a 12-month deadline to obtain permits and begin work.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 68,
+          "last": 68
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 71,
+          "last": 71
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 6,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "6:36:28 MOTION Vice Chair Krahn moved to approve the Special Use Permit",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 27,
+      "body": "School Board",
+      "day": "2026-06-23",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-24-b1c7f804-11-972165a3a5",
+      "itemNumber": "11",
+      "reviewStatus": "needs_human_review",
+      "headline": "District support for the iNVest 2027 priorities",
+      "status": "adopted",
+      "proposal": "The superintendents’ priorities cover funding as enrollment changes, revisions to Senate Bill 460, early literacy without mandatory retention and more stable prekindergarten allocations.",
+      "affected": "Schools and families could see changes if state policymakers adopt those proposals. Trustees considered the district’s position for the legislative session.",
+      "money": "The resolution supports funding priorities. It does not allocate money or establish how much the district will receive.",
+      "outcome": "Trustees adopted the resolution of support as submitted, 7–0.",
+      "followUp": "Track legislative action and any later district allocation separately.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0623a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0623s",
+          "first": 5,
+          "last": 5
+        },
+        {
+          "doc": "Sc0623s",
+          "first": 41,
+          "last": 41
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0623m",
+          "first": 5,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees adopt as submitted the Resolution in Support of iNVest 2027",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 28,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-14.a-298ec3b10f",
+      "itemNumber": "14.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "Online court filing, payments and case records",
+      "status": "consent",
+      "proposal": "Journal Technologies would implement eCourt with licensing, maintenance and document hosting for the district, juvenile, justice and municipal courts.",
+      "affected": "People filing cases or paying court charges would gain online access. The existing CourtView system lacks the integrated functions described by staff.",
+      "money": "The contract ceiling is $2,259,689 over five years. Staff set aside a separate $102,198 for CourtView data conversion within the $2,361,887 capital request.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Conversion goes to a separate contractor. Verify the service launch and actual payments before treating either as complete.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820p",
+          "first": 317,
+          "last": 319
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 29,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-7.b-d7dcfd641a",
+      "itemNumber": "7.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "A larger second home on Lukens Lane",
+      "status": "approved",
+      "proposal": "Juniper Ridge proposed a 975-square-foot detached home with two bedrooms at 2828 Lukens Lane. Staff calculated a usual limit of 624 square feet, half the main home’s living area and below the 700-square-foot cap.",
+      "affected": "The applicant said the owner’s parents would live there. The size exception concerns this property in the mobile-home district.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0054 with the staff conditions, 6–0.",
+      "followUp": "The stated family use describes the applicant’s intent. Verify any binding occupancy restriction in the final permit.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 87,
+          "last": 87
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 91,
+          "last": 91
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 6,
+          "last": 7
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU-2026-0054",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 30,
+      "body": "School Board",
+      "day": "2026-06-09",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2-7-e46181fe0b",
+      "itemNumber": "7",
+      "reviewStatus": "needs_human_review",
+      "headline": "Spanish and psychology course materials",
+      "status": "discussion",
+      "proposal": "Staff presented secondary Spanish, AP Spanish, psychology and AP psychology materials for 2026–27, citing expiring resources and changes to exams.",
+      "affected": "Teachers and students would use the new materials. The presentation describes six years of access and supplies for the Spanish adoption.",
+      "money": "The Educational Services budget ceiling presented was $150,000. Staff described a multiyear purchase and did not expect to repeat the expense each year.",
+      "outcome": "The June 9 item was a presentation and discussion. The minutes show no purchase approval under it.",
+      "followUp": "Look for a subsequent adoption or order before reporting an award or actual spending.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0609a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0609s",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0609m",
+          "first": 3,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "Spanish AP Spanish Psychology and AP Psychology"
+      ],
+      "context": []
+    },
+    {
+      "number": 31,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-14.b-08a731f740",
+      "itemNumber": "14.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "Movable outfield fences for Centennial Park",
+      "status": "consent",
+      "proposal": "The city authorized a purchase from Sportafence for the new synthetic fields. Crews could set outfield distances of 200 to 250 feet inside the fixed 300-foot fence.",
+      "affected": "Teams of different ages and abilities could use the same fields with different outfield dimensions.",
+      "money": "Up to $148,919.80, with $140,160 from the Quality of Life Fund and $8,759.80 from a recreation grant.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "The account line says P504627001 and the fiscal explanation says P504672001. Leave expenses unassigned to a project number until the city’s accounting record confirms which code to use.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820p",
+          "first": 398,
+          "last": 399
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 32,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-7.c-b85fd47555",
+      "itemNumber": "7.c",
+      "reviewStatus": "needs_human_review",
+      "headline": "More Montessori places at the Boys and Girls Club",
+      "status": "approved",
+      "proposal": "Carson Montessori sought to raise the permit limit from 89 students to 150 at the Russell Way site. The proposed teacher cap rises from eight to nine.",
+      "affected": "Families and other users of the site share pickup and drop-off areas. The school described using buses for most students.",
+      "money": "Planning staff identify no city fiscal impact. This permit supplies no school operating budget.",
+      "outcome": "The commission approved the permit amendment LU-2026-0052 with conditions, 6–0.",
+      "followUp": "Use 150 as a capacity limit. Verify actual enrollment and the final transportation plan separately.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 104,
+          "last": 104
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 107,
+          "last": 107
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 7,
+          "last": 9
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU-2026-0052",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 33,
+      "body": "School Board",
+      "day": "2026-06-09",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2-8-48555e3444",
+      "itemNumber": "8",
+      "reviewStatus": "needs_human_review",
+      "headline": "First reading of daily recess changes",
+      "status": "discussion",
+      "proposal": "Policy 260 would describe daily recess as part of student wellness. Staff proposed moving some implementation detail into a companion regulation.",
+      "affected": "Trustees discussed how elementary school families would know when recess occurs and whether the policy should specify morning, lunch and afternoon periods.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "The board discussed items 8 and 9 together. No adoption vote appears under the first reading.",
+      "followUp": "The June 23 policy vote followed this discussion. The companion proposal set out a daily duration. Keep those two documents distinct.",
+      "related": [
+        21,
+        36
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0609a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0609s",
+          "first": 6,
+          "last": 6
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0609m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "Policy 260 Recess Policy First Reading"
+      ],
+      "context": [
+        {
+          "doc": "Sc0623m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "relatedAction": {
+        "doc": "Sc0623m",
+        "first": 4,
+        "last": 4,
+        "anchors": [
+          "Trustees approve June 23, 2026 as the revised date for Policy 260",
+          "Motion passed 7-0"
+        ]
+      }
+    },
+    {
+      "number": 34,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-14.c-31d1da0c04",
+      "itemNumber": "14.c",
+      "reviewStatus": "needs_human_review",
+      "headline": "Preconstruction work at the juvenile detention center",
+      "status": "consent",
+      "proposal": "The city selected Sletten for early construction management and design assistance on the Juvenile Detention and Probation Center remodel.",
+      "affected": "The work prepares the project for staff and young people using the facility. A construction price remains a separate decision.",
+      "money": "The Extraordinary Maintenance Fund covers up to $79,500 for preconstruction under contract 27300033. The available budget of $334,045 is a different figure.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Look for a construction agreement and price before reporting the cost of the entire remodel.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820p",
+          "first": 405,
+          "last": 406
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820m",
+          "first": 5,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 35,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-7.d-547fdf10c8",
+      "itemNumber": "7.d",
+      "reviewStatus": "needs_human_review",
+      "headline": "Age-restricted apartments at the end of Gold Dust Way",
+      "status": "approved",
+      "proposal": "Affinity proposed 204 age-restricted apartments on commercial land at Lompa Ranch North. It also sought a 52-foot building where the usual limit was 45 feet.",
+      "affected": "The applicant described a 55-plus rental community. Conditions require a recorded age restriction and parking for residents and guests.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0055 under staff conditions, 6–0.",
+      "followUp": "The report and heading specify 52 feet. The minutes also mention “54-height.” Check the approved drawings. The table lists six yes votes, and the absence entries differ across items.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 125,
+          "last": 125
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 128,
+          "last": 128
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 130,
+          "last": 130
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 9,
+          "last": 11
+        }
+      ],
+      "minutesAnchors": [
+        "7:22:37 MOTION Vice Chair Krahn moved to approve the Special Use Permit",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 36,
+      "body": "School Board",
+      "day": "2026-06-09",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2-9-a8324fb7fa",
+      "itemNumber": "9",
+      "reviewStatus": "needs_human_review",
+      "headline": "How schools would supervise and protect recess",
+      "status": "discussion",
+      "proposal": "The proposed Regulation 260 calls for 45 minutes of daily elementary recess, trained supervision and access for all students. It bars withholding recess as punishment or for academic performance.",
+      "affected": "Students needing extra support could use part of the period for a targeted intervention. Trustees discussed whether to limit that time to 15 minutes.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "The regulation was discussed with the policy. There was no separate vote on June 9.",
+      "followUp": "BoardDocs lists June 9, 2026 as the adoption date. The active regulation covers all elementary students and calls for 45 minutes of recess daily, with 45 minutes of movement breaks on indoor days. It retains “15 or more minutes” for an intervention by a trained professional under the behavior and immediate safety provisions. That wording sets no 15-minute cap.",
+      "related": [
+        21,
+        33
+      ],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0609a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0609s",
+          "first": 7,
+          "last": 8
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0609m",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "Newly Proposed CCSD Regulation 260"
+      ],
+      "context": [],
+      "policyCheck": {
+        "url": "https://go.boarddocs.com/nv/carson/Board.nsf/Public#tab-policies",
+        "section": "0200",
+        "code": "0260-R",
+        "checkedOn": "2026-12-13"
+      }
+    },
+    {
+      "number": 37,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-14.d-5bbc0be501",
+      "itemNumber": "14.d",
+      "reviewStatus": "needs_human_review",
+      "headline": "Design work for three streets’ sewer and water lines",
+      "status": "consent",
+      "proposal": "Keller Associates would design the replacement and help seek bids for utilities on Long, Adams and Park streets between Carson and Stewart.",
+      "affected": "Nearby residents and businesses would be affected by future street work. This contract covers engineering and bidding.",
+      "money": "The $279,950 ceiling comprises up to $250,000 from the Wastewater Fund and $29,950 from the Water Fund.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "Construction costs, street closures and the work schedule require additional evidence.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 3,
+          "last": 4
+        },
+        {
+          "doc": "Su0820p",
+          "first": 431,
+          "last": 432
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820m",
+          "first": 5,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 38,
+      "body": "Planning Commission",
+      "day": "2026-04-29",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-04-29-9af0dd1c-7.e-2df40e8e89",
+      "itemNumber": "7.e",
+      "reviewStatus": "needs_human_review",
+      "headline": "A parking exemption for small downtown properties",
+      "status": "recommended",
+      "proposal": "Staff proposed removing the on-site parking minimum for developed properties under one-third of an acre in Redevelopment Area 1 that have a nonresidential use.",
+      "affected": "Qualifying businesses could use an existing building without providing the usual on-site spaces. The draft links the exception to the life of the redevelopment area.",
+      "money": "Staff report no city fiscal impact. The proposal does not authorize spending on new public parking.",
+      "outcome": "The commission voted 6–0 to recommend ZA-2026-0051 to the supervisors as presented.",
+      "followUp": "The draft says less than one-third of an acre. Confirm the board’s final text and effective date before treating the exemption as available.",
+      "related": [
+        23
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0429a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0429p",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 181,
+          "last": 181
+        },
+        {
+          "doc": "Pl0429p",
+          "first": 183,
+          "last": 185
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0429m",
+          "first": 11,
+          "last": 12
+        }
+      ],
+      "minutesAnchors": [
+        "moved to recommend to the Board of Supervisors approval of the zoning text amendment ZA-2026-0051",
+        "RESULT APPROVED 6-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 39,
+      "body": "School Board",
+      "day": "2026-06-09",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2-11-5bccbf09c1",
+      "itemNumber": "11",
+      "reviewStatus": "needs_human_review",
+      "headline": "How trustees will measure the superintendent’s work",
+      "status": "approved",
+      "proposal": "The 2026 measures cover school intervention tracking, staff surveys, community input on a strategic plan and preparation of a legislative request.",
+      "affected": "Staff would track interventions in Infinite Campus. Community meetings would gather input from families for the next strategic plan.",
+      "money": "The measures carry no separate dollar request. The board discussed a possible facilitator without awarding a contract.",
+      "outcome": "Trustees approved the metrics for the 2026 calendar year, 7–0.",
+      "followUp": "Approval sets expectations. Progress reports would show whether the goals were met.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0609a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0609s",
+          "first": 5,
+          "last": 5
+        },
+        {
+          "doc": "Sc0609s",
+          "first": 9,
+          "last": 9
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0609m",
+          "first": 5,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees approve the metrics for measuring the Superintendent’s goals",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 40,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-14.e-76e504991e",
+      "itemNumber": "14.e",
+      "reviewStatus": "needs_human_review",
+      "headline": "Moving city finance software to a hosted service",
+      "status": "consent",
+      "proposal": "The board approved the Tyler Munis subscription and work plan for a previously authorized migration, including signature authority and implementation coordination.",
+      "affected": "City employees who use finance and administration systems would move from city-hosted software to a vendor-hosted service.",
+      "money": "The year-one limit is $497,102. The quote splits this into $474,841 recurring and $22,261 one-time. The General Fund and Capital Projects Fund cover the respective charges.",
+      "outcome": "Supervisors approved this item as presented in the single 5–0 consent vote. No separate vote was taken.",
+      "followUp": "The renewal clause refers to then-current fees. Do not multiply the first-year total to estimate future obligations.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Su0820p",
+          "first": 463,
+          "last": 465
+        },
+        {
+          "doc": "Su0820p",
+          "first": 472,
+          "last": 472
+        },
+        {
+          "doc": "Su0820p",
+          "first": 482,
+          "last": 482
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Su0820m",
+          "first": 5,
+          "last": 5
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the Consent Agenda consisting of items",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 41,
+      "body": "Planning Commission",
+      "day": "2026-03-25",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc-6.a-7ed025cfad",
+      "itemNumber": "6.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "A detached storage building on Clearview Drive",
+      "status": "approved",
+      "proposal": "The proposal at 1230 Clearview Drive adds a 2,400-square-foot metal building for personal storage. Combined accessory space would total 117% of the main building’s size.",
+      "affected": "The owner told commissioners two existing sheds would be removed. Conditions cap the new structure at 2,400 square feet, which matters to adjacent homeowners.",
+      "money": "Staff identified no city fiscal impact for this item. The report does not price the applicant’s work.",
+      "outcome": "The commission approved LU-2026-0043 with the staff conditions, 7–0.",
+      "followUp": "Check building permits and removal of the sheds separately. The 117% figure is a cumulative comparison.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0325a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0325p",
+          "first": 1,
+          "last": 2
+        },
+        {
+          "doc": "Pl0325p",
+          "first": 15,
+          "last": 15
+        },
+        {
+          "doc": "Pl0325p",
+          "first": 18,
+          "last": 18
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0325m",
+          "first": 2,
+          "last": 3
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve Special Use Permit LU-2026-0043",
+        "RESULT APPROVED 7-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 42,
+      "body": "School Board",
+      "day": "2026-06-09",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-06-10-f908a7a2-12-ec7f970a06",
+      "itemNumber": "12",
+      "reviewStatus": "needs_human_review",
+      "headline": "Two holiday-week school board meetings canceled",
+      "status": "approved",
+      "proposal": "Trustees considered removing November 24 and December 22, 2026 from the board schedule.",
+      "affected": "Residents planning to address the board would need a different meeting date. This decision concerns the trustees’ schedule only.",
+      "money": "The item identifies no separate spending request.",
+      "outcome": "Trustees voted 7–0 to cancel both listed meetings.",
+      "followUp": "Check later public notices for any replacements. The motion does not change classroom attendance dates.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0609a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0609s",
+          "first": 5,
+          "last": 5
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0609m",
+          "first": 6,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "Trustees cancel the November 24, 2026 and December 22, 2026",
+        "Motion passed 7-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 43,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-17.b-860e264b27",
+      "itemNumber": "17.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "Tentative map for 50 homes near Cochise Street",
+      "status": "approved",
+      "proposal": "LC Cochise requested 50 single-family lots and common areas southwest of Cochise and West Overland on land zoned Retail Commercial.",
+      "affected": "Future buyers and neighbors have a stake in street access, utility connections and maintenance. The board discussed which road segments would be private.",
+      "money": "Staff report no city fiscal impact for the map.",
+      "outcome": "Supervisors approved the tentative map 4–1, subject to the staff report conditions. Staff explicitly said the special use permit was outside this vote.",
+      "followUp": "Planning approved the landscape and wall plan in July. A final map and completed homes would require further evidence.",
+      "related": [
+        8
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 4,
+          "last": 4
+        },
+        {
+          "doc": "Su0820p",
+          "first": 517,
+          "last": 518
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 6,
+          "last": 7
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve the tentative subdivision map",
+        "RESULT APPROVED 4-1-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 44,
+      "body": "Planning Commission",
+      "day": "2026-03-25",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc-6.b-17209c8b59",
+      "itemNumber": "6.b",
+      "reviewStatus": "needs_human_review",
+      "headline": "Permanent storage containers on East William Street",
+      "status": "approved",
+      "proposal": "The Nevada National Guard sought permission to keep four 160-square-foot containers and one 80-square-foot container at 1070 East William Street.",
+      "affected": "The site faces a screening requirement. The added appearance standard calls for paint that blends in, removal of graffiti and no exterior advertising.",
+      "money": "Staff report no city fiscal impact. The applicant cited funding constraints when asking for more time.",
+      "outcome": "The commission approved LU-2026-0022 by 7–0, added condition 7 and extended the fence-slat deadline from 45 to 90 days.",
+      "followUp": "Use the revised deadline in any follow-up. The vote alone cannot show that the screening was installed.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Pl0325a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0325p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0325p",
+          "first": 30,
+          "last": 30
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0325m",
+          "first": 3,
+          "last": 4
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve LU 2026-0022",
+        "RESULT APPROVED 7-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 45,
+      "body": "School Board",
+      "day": "2026-05-26",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-05-27-68f51991",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-05-27-68f51991-6-e970e07263",
+      "itemNumber": "6",
+      "reviewStatus": "needs_human_review",
+      "headline": "Distinguished Student awards across the district",
+      "status": "discussion",
+      "proposal": "Principals selected students across grade levels for recognition, including at Carson Montessori Charter School. The district planned to present medals.",
+      "affected": "Students and families were recognized for individual qualities and contributions across the district.",
+      "money": "The presentation identifies no cash award or separate appropriation.",
+      "outcome": "The minutes record a recognition presentation without a vote.",
+      "followUp": "Keep the brief at the program level. The roster of individual students is unnecessary.",
+      "related": [],
+      "attention": false,
+      "agenda": {
+        "doc": "Sc0526a",
+        "first": 1,
+        "last": 1
+      },
+      "support": [
+        {
+          "doc": "Sc0526s",
+          "first": 4,
+          "last": 4
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0526m",
+          "first": 1,
+          "last": 1
+        }
+      ],
+      "minutesAnchors": [
+        "Distinguished Student Awards"
+      ],
+      "context": []
+    },
+    {
+      "number": 46,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-17.c-9bfc93e753",
+      "itemNumber": "17.c",
+      "reviewStatus": "needs_human_review",
+      "headline": "Supervisors adopt short-term rental rules",
+      "status": "adopted",
+      "proposal": "Supervisors considered licensing, operating rules and limits on where short-term rentals may operate. The text excludes industrial and public zones.",
+      "affected": "Hosts would apply for licenses. The rules address property use and oversight for guests and neighbors.",
+      "money": "The text lists $25 to apply and $500 annually. Staff modeled 40 rentals, or $20,000 a year in license revenue and $1,000 in initial fees. Lodging tax receipts were uncertain.",
+      "outcome": "The board adopted Bill 108 on second reading as Ordinance 2026-11, 5–0.",
+      "followUp": "The narrative and result table disagree about the seconder. Withhold that name. The staff history points to April item 7.e, which covered parking. The rental hearing was 6.b.",
+      "related": [
+        23,
+        38
+      ],
+      "attention": true,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 4,
+          "last": 5
+        },
+        {
+          "doc": "Su0820p",
+          "first": 533,
+          "last": 534
+        },
+        {
+          "doc": "Su0820p",
+          "first": 538,
+          "last": 539
+        },
+        {
+          "doc": "Su0820p",
+          "first": 541,
+          "last": 541
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 7,
+          "last": 8
+        }
+      ],
+      "minutesAnchors": [
+        "moved to adopt on second reading Bill No. 108",
+        "RESULT APPROVED 5-0-0"
+      ],
+      "context": [
+        {
+          "doc": "Pl0429m",
+          "first": 3,
+          "last": 3
+        },
+        {
+          "doc": "Pl0429m",
+          "first": 5,
+          "last": 5
+        },
+        {
+          "doc": "Pl0429m",
+          "first": 11,
+          "last": 12
+        }
+      ]
+    },
+    {
+      "number": 47,
+      "body": "Planning Commission",
+      "day": "2026-03-25",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc-6.c-f2523b3b46",
+      "itemNumber": "6.c",
+      "reviewStatus": "needs_human_review",
+      "headline": "A state mail building and landscaping along Roop Street",
+      "status": "approved",
+      "proposal": "The state proposed a roughly 13,112-square-foot Mail Services building with parking and access at 700 East Fifth Street.",
+      "affected": "State mail operations would use the site. The commission asked for consistent landscaping along Roop Street between the project and state property south of Fifth.",
+      "money": "Planning staff reported no city fiscal impact. The state project’s construction budget is outside this permit.",
+      "outcome": "The commission approved LU-2026-0026 by 7–0 with added condition 7 on landscaping, subject to the director’s satisfaction.",
+      "followUp": "The added condition is in the hearing record. The vote table continues on the following page.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Pl0325a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0325p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0325p",
+          "first": 45,
+          "last": 45
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0325m",
+          "first": 4,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "moved to approve Special Use Permit LU-2026-0026",
+        "RESULT APPROVED 7-0-0"
+      ],
+      "context": []
+    },
+    {
+      "number": 48,
+      "body": "School Board",
+      "day": "2026-05-26",
+      "meetingId": "meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-05-27-68f51991",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-carson-city-school-board-2026-05-27-68f51991-9-99dd740f22",
+      "itemNumber": "9",
+      "reviewStatus": "needs_human_review",
+      "headline": "The budget timeline and the separate adoption vote",
+      "status": "discussion",
+      "proposal": "The finance presentation explained how the district moved from a tentative FY 2026–27 budget to a public hearing and later revisions as enrollment figures became available.",
+      "affected": "Families and employees could follow how falling enrollment affects funding and when they could comment on spending priorities.",
+      "money": "The timeline item set no spending amount. Staff tied the later amended budget to audited information and fall enrollment.",
+      "outcome": "Item 9 was discussion only. No budget was adopted under this item.",
+      "followUp": "At a separate hearing later in the same meeting, trustees voted 6–0 to adopt the final budget and direct filing. Keep that motion with the hearing.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Sc0526a",
+        "first": 2,
+        "last": 2
+      },
+      "support": [
+        {
+          "doc": "Sc0526s",
+          "first": 4,
+          "last": 5
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Sc0526m",
+          "first": 5,
+          "last": 6
+        }
+      ],
+      "minutesAnchors": [
+        "Budget Preparation Timeline"
+      ],
+      "context": [
+        {
+          "doc": "Sc0526m",
+          "first": 6,
+          "last": 8
+        }
+      ],
+      "relatedAction": {
+        "doc": "Sc0526m",
+        "first": 8,
+        "last": 8,
+        "anchors": [
+          "Trustees adopt the final budget for Fiscal Year 2026-2027",
+          "Motion passed 6-0"
+        ]
+      }
+    },
+    {
+      "number": 49,
+      "body": "Supervisors",
+      "day": "2026-08-20",
+      "meetingId": "meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-board-of-supervisors-2026-08-20-8c4cc5e3-18.a-f2c9b394b5",
+      "itemNumber": "18.a",
+      "reviewStatus": "needs_human_review",
+      "headline": "First reading of the Nugget project repeal",
+      "status": "introduced",
+      "proposal": "The city proposed repealing the code section concerning voter approval of funding for the 2012 Carson City Center project. Staff described that project as obsolete.",
+      "affected": "Several residents raised concerns about voter oversight and the effect on future projects. The record distinguishes their concerns from the proposal before the board.",
+      "money": "Staff list no fiscal impact for the repeal. This motion did not fund a city hall.",
+      "outcome": "The board accepted the business impact statement and introduced Bill 109 on first reading, 4–1.",
+      "followUp": "The signed September 3 minutes confirm that supervisors adopted Bill 109 as Ordinance 2026-12 on second reading, 4–1. The October 1 minutes have a conflicting date in the approval motion. Use the signed September record for the outcome.",
+      "related": [],
+      "attention": true,
+      "agenda": {
+        "doc": "Su0820a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Su0820p",
+          "first": 5,
+          "last": 5
+        },
+        {
+          "doc": "Su0820p",
+          "first": 564,
+          "last": 565
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Su0820m",
+          "first": 8,
+          "last": 9
+        }
+      ],
+      "minutesAnchors": [
+        "moved to accept the business impact statement as presented and introduce on first reading Bill No. 109",
+        "RESULT APPROVED 4-1-0"
+      ],
+      "context": [
+        {
+          "doc": "Su0903a",
+          "first": null,
+          "last": null
+        },
+        {
+          "doc": "Su0903m",
+          "first": 8,
+          "last": 8
+        },
+        {
+          "doc": "Su0903m",
+          "first": 13,
+          "last": 14
+        },
+        {
+          "doc": "Su1001m",
+          "first": 1,
+          "last": 2
+        }
+      ],
+      "relatedAction": {
+        "doc": "Su0903m",
+        "first": 8,
+        "last": 8,
+        "anchors": [
+          "moved to adopt on second reading Bill No. 109 Ordinance No. 2026-12",
+          "RESULT APPROVED 4-1-0"
+        ]
+      }
+    },
+    {
+      "number": 50,
+      "body": "Planning Commission",
+      "day": "2026-03-25",
+      "meetingId": "meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc",
+      "itemId": "item-meeting-carson-city-board-of-supervisors-planning-commission-2026-03-25-ddc953dc-6.d-6519b09417",
+      "itemNumber": "6.d",
+      "reviewStatus": "needs_human_review",
+      "headline": "An early map for four airport hangar units",
+      "status": "recommended",
+      "proposal": "Ortiz Bros Aviation proposed four condominium hangars and a common parcel on a 30,850-square-foot site near Taxiways Charlie and Bravo at Carson City Airport.",
+      "affected": "Hangar users would share common space. Commissioners discussed the lease structure and obligations for shared property.",
+      "money": "Staff report no city fiscal impact for the tentative map.",
+      "outcome": "The commission voted 7–0 to recommend SUB-2026-0029 to the supervisors with the staff conditions.",
+      "followUp": "The August staff report records May 7 tentative approval and explicitly connects that file to the later final map, SUB-2026-0105.",
+      "related": [
+        16
+      ],
+      "attention": false,
+      "agenda": {
+        "doc": "Pl0325a",
+        "first": null,
+        "last": null
+      },
+      "support": [
+        {
+          "doc": "Pl0325p",
+          "first": 2,
+          "last": 2
+        },
+        {
+          "doc": "Pl0325p",
+          "first": 132,
+          "last": 132
+        }
+      ],
+      "minutes": [
+        {
+          "doc": "Pl0325m",
+          "first": 6,
+          "last": 7
+        }
+      ],
+      "minutesAnchors": [
+        "moved to recommend approval of SUB-2026-0029",
+        "RESULT APPROVED 7-0-0"
+      ],
+      "context": [
+        {
+          "doc": "Su0820p",
+          "first": 103,
+          "last": 103
+        }
+      ]
+    }
+  ]
+}

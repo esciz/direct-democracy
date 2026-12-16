@@ -65,6 +65,7 @@ function item(id: string, title: string, sourceText: string, overrides: Partial<
     source_page: null,
     source_text: sourceText,
     source_url: "https://example.gov/minutes",
+    parser_status: "parsed",
     source_snippet: sourceText,
     source_document_hash: null,
     cached_text_path: null,

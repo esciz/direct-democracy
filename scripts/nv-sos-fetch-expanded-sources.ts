@@ -1,12 +1,10 @@
+import { fetchSosDocument } from "../lib/nv-sos/retrieval";
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
   ensureNvSosDirs,
-  isAccessDeniedBlocked,
-  isIncapsulaBlocked,
-  isNevadaSosNotFoundPage,
   NV_SOS_PATHS,
   readJsonFile,
   readNvSosSources,
@@ -14,7 +12,6 @@ import {
   sha256,
   type NvSosExpandedSource,
   type NvSosFetchLogEntry,
-  type NvSosFetchStatus,
   type NvSosSource,
 } from "../lib/nv-sos/pipeline";
 
@@ -48,24 +45,6 @@ async function readCookieHeader() {
   return { header: null, usedCookieFile: false };
 }
 
-function classifyContent(contentType: string | null, body: Buffer, httpStatus: number | null): NvSosFetchStatus {
-  if (httpStatus === 404) return "not_found";
-  if (httpStatus === 403) {
-    const bodyStart = body.subarray(0, Math.min(body.length, 4096)).toString("utf8");
-    if (isIncapsulaBlocked(bodyStart)) return "blocked_incapsula";
-    if (isAccessDeniedBlocked(bodyStart)) return "blocked_access_denied";
-    return "forbidden";
-  }
-  const bodyStart = body.subarray(0, Math.min(body.length, 4096)).toString("utf8");
-  if (isIncapsulaBlocked(bodyStart)) return "blocked_incapsula";
-  if (isAccessDeniedBlocked(bodyStart)) return "blocked_access_denied";
-  if (isNevadaSosNotFoundPage(bodyStart)) return "not_found";
-  if (httpStatus !== null && (httpStatus < 200 || httpStatus >= 300)) return "error_http";
-  if (contentType?.toLowerCase().includes("application/pdf") || body.subarray(0, 5).toString("utf8") === "%PDF-") return "success_pdf";
-  if (contentType?.toLowerCase().includes("text/html") || /<html|<!doctype html/i.test(bodyStart)) return "success_html";
-  return "error_http";
-}
-
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -73,19 +52,7 @@ function delay(ms: number) {
 async function fetchSource(source: FetchableSource, cookieHeader: string | null, usedCookieFile: boolean): Promise<NvSosFetchLogEntry> {
   const fetchedAt = new Date().toISOString();
   try {
-    const response = await fetch(source.source_url, {
-      redirect: "follow",
-      headers: {
-        "User-Agent": "DirectDemocracySourceIngestion/0.1 (+https://directdemocracy.local; public-record-cache)",
-        Accept: "text/html,application/pdf,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-        ...(source.referer ? { Referer: source.referer } : {}),
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-      },
-    });
-    const body = Buffer.from(await response.arrayBuffer());
-    const contentType = response.headers.get("content-type");
-    const status = classifyContent(contentType, body, response.status);
+    const { body, contentType, response, status } = await fetchSosDocument(source.source_url, cookieHeader, source.referer);
     const digest = sha256(body);
     const stem = `${safeFileStem(source.source_id)}-${digest.slice(0, 12)}`;
     const cachedPath =

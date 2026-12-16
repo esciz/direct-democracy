@@ -28,8 +28,16 @@ const TRANSPARENCY_CACHE_DIR = path.join(RAW_ROOT, "transparency-usa");
 const TRANSPARENCY_SITEMAP_CACHE = path.join(TRANSPARENCY_CACHE_DIR, "sitemap-nv-candidates.xml");
 const NV_SOS_STRUCTURED_PATH = path.join(ROOT, "data", "generated", "nv-sos-structured-documents.json");
 
-const CURRENT_CYCLE = 2026;
-const FEC_CYCLES = [2018, 2020, 2022, 2024, 2026];
+export function financialCycleYears(at: Date) {
+  const year = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(at));
+  const current = year + year % 2;
+  const history = Array.from({ length: (current - 2018) / 2 + 1 }, (_, index) => 2018 + 2 * index);
+  // Retain older evidence as the cycle rolls over without growing the daily
+  // five-cycle network budget. Historic snapshots still load from cache.
+  return { current, history, refresh: new Set(history.slice(-5)) };
+}
+
+const { current: CURRENT_CYCLE, history: FEC_CYCLES, refresh: REFRESH_CYCLES } = financialCycleYears(new Date());
 const AUTO_IMPORT_METHOD = "nevada_financial_coverage_v1";
 const sourceAttempts: FinancialSourceAttempt[] = [];
 let entityInventory = { source: "database", checkedAt: new Date().toISOString(), warning: null as string | null };
@@ -195,6 +203,7 @@ type EntityCoverage = {
 };
 
 type NvSosStructuredDocument = {
+  source_type?: string | null;
   source_url?: string | null;
   candidate_name?: string | null;
   filing_report_type?: string | null;
@@ -414,9 +423,9 @@ async function cacheCheckedAt(cachePath: string) {
   return financialCacheRetrievedAt(cachePath, await readFile(cachePath));
 }
 
-function validateFecResponse(buffer: Buffer) {
+export function validateFecResponse(buffer: Buffer, cycle: number) {
   const parsed = JSON.parse(buffer.toString("utf8"));
-  if (!Array.isArray(parsed.results) || parsed.results.some((record: FecTotal) => !record.candidate_id || !record.name || !record.office)) throw new Error("Invalid FEC candidate totals response");
+  if (!Array.isArray(parsed.results) || parsed.results.some((record: FecTotal) => record.cycle !== cycle || !record.candidate_id || !record.name || !record.office)) throw new Error("Invalid FEC candidate totals response");
 }
 
 async function loadDatabaseEntities(): Promise<FinancialEntity[]> {
@@ -512,19 +521,19 @@ async function collectFecTotals(allowNetwork: boolean) {
     url.searchParams.set("election_full", "false");
     url.searchParams.set("per_page", "100");
     const validated = (buffer: Buffer) => {
-      validateFecResponse(buffer);
+      validateFecResponse(buffer, cycle);
       const parsed = JSON.parse(buffer.toString("utf8"));
       if (Number(parsed.pagination?.pages ?? 1) > 1 && parsed.complete !== true) throw new Error("Incomplete paginated FEC response");
     };
     let result;
-    if (allowNetwork) {
+    if (allowNetwork && REFRESH_CYCLES.has(cycle)) {
       try {
         const pages: FecTotal[] = [];
         let totalPages = 1;
         for (let page = 1; page <= totalPages; page++) {
           url.searchParams.set("page", String(page));
           const buffer = await fetchFinancialBuffer(url.toString());
-          validateFecResponse(buffer);
+          validateFecResponse(buffer, cycle);
           const parsed = JSON.parse(buffer.toString("utf8"));
           totalPages = Math.max(1, Number(parsed.pagination?.pages ?? 1));
           if (!Number.isInteger(totalPages) || totalPages > 20) throw new Error("FEC pagination exceeds bounded 20-page limit");
@@ -629,12 +638,13 @@ export function parseTransparencyPage(html: string, sourceUrl: string, cycle: nu
   const checkedLabel = checkedAt ? `source retrieved ${checkedAt.slice(0, 10)}` : "source retrieval date unknown";
   // A retrieval date is not a filing coverage date. The aggregate page does not
   // establish an exact cutoff for the current cycle.
-  const coverageEnd = cycle === "all" || cycle === CURRENT_CYCLE ? null : `${cycle}-12-31`;
+  const openPeriod = cycle === "all" || cycle >= CURRENT_CYCLE || !checkedAt || checkedAt.slice(0, 10) <= `${cycle}-12-31`;
+  const coverageEnd = openPeriod ? null : `${cycle}-12-31`;
   const coverageStart = cycle === "all" ? "2017-01-01" : `${cycle - 1}-01-01`;
   const reportingPeriod =
     cycle === "all"
       ? `All published Nevada campaign records since 2017; ${checkedLabel}`
-      : cycle === CURRENT_CYCLE
+      : openPeriod
         ? `${cycle - 1}-${cycle} election cycle; ${checkedLabel}`
         : `${cycle - 1}-${cycle} election cycle`;
   return {
@@ -728,6 +738,7 @@ async function collectTransparencyPages(
       const requestedCycles = requestedByUrl.get(baseUrl) ?? new Set<number | "all">();
       for (const cycle of historicalCyclesByUrl.get(baseUrl) ?? []) {
         requestedCycles.add(cycle);
+        if (!REFRESH_CYCLES.has(cycle)) continue;
         const url = transparencyCycleUrl(baseUrl, cycle);
         const cachePath = transparencyCachePath(baseUrl, cycle);
         if (missingOnly && existsSync(cachePath)) continue;
@@ -798,6 +809,7 @@ function transparencySnapshot(snapshot: TransparencySnapshot): FinancialSnapshot
 
 function matchedDisclosureFilings(entity: FinancialEntity, documents: NvSosStructuredDocument[]) {
   return documents
+    .filter((document) => document.source_type === "campaign_finance_report" || document.source_type === "show_document")
     .filter((document) => /financial disclosure/i.test(document.filing_report_type ?? ""))
     .filter((document) => nameMatchScore(entity.name, document.candidate_name ?? "") >= 0.92)
     .map(
@@ -887,7 +899,7 @@ function buildCoverage(
       .map((cycle) => ({
         ...cycle,
         displayLabel: financialCycleDisplayLabel(cycle),
-        isCurrentCycle: cycle.cycleYear === fecMatch?.record.cycle || (!fecMatch && cycle.cycleYear === entity.electionYear),
+        isCurrentCycle: cycle.cycleYear === entity.electionYear,
       }))
       .sort((left, right) => right.cycleYear - left.cycleYear);
 

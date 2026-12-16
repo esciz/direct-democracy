@@ -110,7 +110,7 @@ try {
   writeFileSync(path.join(fixture, partialPath), `${partialText}\n`);
   const partial = { ...record, sourceContentHash: hash("%PDF genuinely changed scan"), extractedTextPath: partialPath,
     pagesDetected: 12, pagesAttempted: 2, pagesSucceeded: 2, pagesFailed: 0, pagesTruncated: true,
-    textLength: partialText.length, pageResults: partialPages };
+    textLength: partialText.length, extractedTextHash: hash(`${partialText}\n`), pageResults: partialPages };
   save("public-meeting-ocr-results.json", { records: [prior, partial] });
   save("public-meeting-document-text.json", { records: [] });
   stub("pdftotext", "process.stdout.write('SCANNED ARCHIVE HEADER PAGE NUMBER '.repeat(20))");
@@ -123,7 +123,7 @@ try {
   assert.equal(retainedPartial.pagesSucceeded, 2);
   assert.equal(retainedPartial.pagesTruncated, true);
   assert.equal(readFileSync(path.join(fixture, partialPath), "utf8"), `${partialText}\n`);
-  assert.equal(retained.audit.totals.pagesAttempted, 12, "Sparse native markers must not prevent the scan recovery attempt");
+  assert.equal(retained.audit.totals.pagesAttempted, 10, "Sparse native markers must not prevent recovery of all ten missing pages. Verified pages 1–2 shouldn't consume time again");
   assert.equal(retained.audit.totals.pagesSucceeded, 0, "Retained earlier pages must not inflate current OCR success counts");
   assert.equal(retained.audit.totals.ocrSucceeded, 0);
   assert.equal(retained.audit.totals.preservedAfterWeakerRetry, 1);
@@ -240,5 +240,34 @@ try {
   assert.equal(readFileSync(path.join(generated, "public-meeting-ocr-results.json"), "utf8"), beforeInterruptedLedger);
   assert.equal(readFileSync(path.join(fixture, committed.extractedTextPath), "utf8"), oldCommittedBytes);
   assert.equal(readdirSync(sidecarDirectory).filter(file => file.endsWith(".txt")).length, beforeSidecars.length + 1, "An uncommitted immutable sidecar is harmless and does not change the old reference");
+
+  // A missing attachment can be well beyond the configured page budget.
+  const mixedPdf = Array.from({ length: 30 }, (_, index) => index < 24 ? readablePage : "").join("\f") + "\f";
+  const mixedId = "school-minutes-1";
+  writeFileSync(path.join(generated, mixedId + ".pdf"), "%PDF revised mixed packet");
+  stub("pdfinfo", "process.stdout.write('Pages: 30\\n')");
+  stub("pdftotext", `process.stdout.write(${JSON.stringify(mixedPdf)})`);
+  stub("pdftoppm", "const fs=require('node:fs');fs.writeFileSync(process.argv.at(-1)+'.png',process.argv[process.argv.indexOf('-f')+1]);");
+  stub("tesseract", "const page=require('node:fs').readFileSync(process.argv[2],'utf8');process.stdout.write('Recovered attachment page '+page)");
+  const recover = () => {
+    execFileSync(process.execPath, ["--import", "tsx", path.join(project, "scripts/run-public-meeting-ocr.ts"), "--document-id=" + mixedId, "--max-pages=3"], {
+      cwd: fixture, env: { ...process.env, PATH: `${path.join(fixture, "bin")}${path.delimiter}${process.env.PATH}` }, stdio: "pipe", timeout: 30_000,
+    });
+    return load().records.find((row: { documentId: string }) => row.documentId === mixedId);
+  };
+  const firstTail = recover();
+  assert.equal(firstTail.nativePagesSkipped, 24);
+  assert.deepEqual(firstTail.pageResults.map((p: { page: number }) => p.page), [25, 26, 27]);
+  const secondTail = recover();
+  assert.deepEqual(secondTail.pageResults.map((p: { page: number }) => p.page), [25, 26, 27, 28, 29, 30]);
+  assert.equal(load().audit.totals.pagesAttempted, 3);
+  assert.equal(recover().extractedTextPath, secondTail.extractedTextPath);
+  assert.equal(load().audit.totals.pagesAttempted, 0, "The union of verified native and recovered pages is reusable");
+  const transcript = path.join(fixture, secondTail.extractedTextPath);
+  writeFileSync(transcript, readFileSync(transcript, "utf8").replace("page 25", "page 99"));
+  assert.equal(JSON.parse(run(["--document-id=" + mixedId, "--dry-run"]).toString()).reusedSuccessful, 0, "Same-length corruption cannot hide unread pages");
+  recover();
+  assert.equal(recover().extractedTextPath, secondTail.extractedTextPath);
+  assert.equal(hash(readFileSync(transcript, "utf8")), secondTail.extractedTextHash, "Regenerating the same transcript repairs a corrupt copy without aborting the batch");
   console.log("Scoped OCR, native/partial evidence guards, deadlines, per-document checkpoints, immutable sidecars, interruption/resume, honest attempt totals and failure rotation passed.");
 } finally { rmSync(fixture, { recursive: true, force: true }); }

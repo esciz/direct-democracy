@@ -57,7 +57,7 @@ export async function MainNav() {
             <div className="flex flex-col gap-3 lg:items-end">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
-                  Logged out · Public landing
+                  Browse freely
                 </span>
                 <Link
                   href="/auth"
@@ -72,7 +72,7 @@ export async function MainNav() {
                   Create account
                 </Link>
               </div>
-              <p className="text-xs text-slate-400">Create an account to vote, message officials, save items, and build your civic dashboard.</p>
+              <p className="text-xs text-slate-400">Find local meetings and official records without an account.</p>
             </div>
           </div>
         </div>
@@ -93,7 +93,7 @@ export async function MainNav() {
             <div className="flex flex-col gap-3 lg:items-end">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
-                  Guest Browse · Read only
+                  Browsing as guest
                 </span>
                 <Link
                   href="/auth"
@@ -108,7 +108,7 @@ export async function MainNav() {
                   Create account
                 </Link>
               </div>
-              <p className="text-xs text-slate-400">Browsing is open. Voting, messaging, commenting, and creation require a verified account.</p>
+              <p className="text-xs text-slate-400">Explore meetings and agendas. Sign in to join the conversation.</p>
             </div>
           </div>
         </div>

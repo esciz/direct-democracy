@@ -64,7 +64,7 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
   const canRsvp = event.status === "upcoming" && !event.isOfficialMeeting && Boolean(event.communityEventId);
   const isAttending = event.viewerStatus === "attending" || event.viewerStatus === "confirmed";
   const displayTitle = event.isOfficialMeeting ? plainLanguageTitle(event.title) : event.title;
-  const displaySummary = highLevelSummary(event.description, "Open the event for the latest public information.");
+  const displaySummary = event.createdFromMeetingRecord ? event.description : highLevelSummary(event.description, "Open the event for the latest public information.");
 
   return (
     <article className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5">
@@ -114,10 +114,24 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
 
       <p className="mt-3 text-sm leading-6 text-slate-600">{displaySummary}</p>
 
+      {event.isOfficialMeeting && !event.parentOrganizationEvent ? (
+        <div className="mt-3 space-y-1 text-sm leading-6 text-slate-500">
+          <p><span className="font-semibold text-slate-700">Public body:</span> {event.hostName}</p>
+          {!isCalendarSource && event.status === "upcoming" ? (
+            <p><span className="font-semibold text-slate-700">Where:</span> {event.locationName ?? event.address ?? (event.virtualUrl ? "See online access details" : "Confirm location with the host")}</p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={eventHref} className="rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">
-          {isCalendarSource ? "View calendar source" : event.status === "completed" ? "Review meeting / event" : "View event"}
+          {isCalendarSource ? "View calendar source" : event.isOfficialMeeting ? (event.status === "completed" ? "Review meeting" : "View meeting") : (event.status === "completed" ? "Review event" : "View event")}
         </Link>
+        {event.isOfficialMeeting && !event.parentOrganizationEvent && event.status !== "completed" ? (
+          <Link href={`${eventHref}#participate`} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+            How to participate
+          </Link>
+        ) : null}
       </div>
 
       {event.isOfficialMeeting ? (

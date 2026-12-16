@@ -172,9 +172,7 @@ function TaxCostImpactBlock({ summary, compact = false }: { summary: string; com
       ? "border-emerald-300/24 bg-emerald-300/10 text-emerald-100"
       : badge?.tone === "review"
         ? "border-rose-300/24 bg-rose-500/10 text-rose-100"
-        : badge?.tone === "unlikely"
-          ? "border-cyan-300/24 bg-cyan-300/10 text-cyan-100"
-          : "border-amber-300/24 bg-amber-300/10 text-amber-100";
+        : "border-amber-300/24 bg-amber-300/10 text-amber-100";
 
   return (
     <div className={`rounded-lg border border-amber-300/20 bg-amber-500/10 ${compact ? "px-4 py-3" : "px-4 py-4"}`}>

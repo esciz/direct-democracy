@@ -78,6 +78,8 @@ try {
   assert.equal(readFileSync(path.join(improved.root, improved.existingPath), "utf8"), preservedText, "New text versions must leave the previous ledger's evidence intact");
   assert.ok(improvedOutput.records[0].ocrTextHash);
   assert.equal(run(improved.root).audit.totals.reusedExistingText, 1, "Identical applied OCR should not append itself on each run");
+  assert.equal(run(improved.root, ["--max-text-chars=3000000"]).audit.totals.documentsProcessed, 1, "A larger bounded capture must revisit a previously truncated source");
+  assert.equal(run(improved.root, ["--max-text-chars=3000000"]).audit.totals.reusedExistingText, 1, "The capture limit is part of extraction reuse identity");
 
   const partial = scenario("partial-rerun", { existingSourceHash: currentHash, ocrText: `PARTIAL\n${"An approved motion.\n".repeat(180)}` });
   const partialOutput = run(partial.root);
@@ -210,6 +212,44 @@ try {
   assert.equal(partialNativeRecord.failureReason, "native_text_incomplete_pages");
   assert.equal(partialNativeRecord.nativePagesDetected, 16);
   assert.equal(partialNativeRecord.nativePagesWithText, 1);
+  const sparseSidecar = readFileSync(path.join(partialNative.root, partialNativeRecord.extractedTextPath), "utf8");
+  assert.equal(sparseSidecar.split("\f").length, 16, "Leading blank pages must not shift a citation to page 1");
+  assert.equal(partialNativeRecord.pdfPageCount, 16);
+  assert.ok(sparseSidecar.split("\f")[15].includes("transportation"));
+
+  const mixedNative = ["", "Native heading\n" + page, "", "Last native page\n" + page].join("\f") + "\f";
+  const scanned = [{ page: 1, text: "First scanned item\n" + page }, { page: 2, text: "Inaccurate duplicate\n" + page }, { page: 3, text: "Third scanned item\n" + page }];
+  const transcript = scanned.map(row => row.text).join("\n\n") + "\n";
+  stub("pdfinfo", "process.stdout.write('Pages: 4\\n')");
+  stub("pdftotext", `process.stdout.write(process.argv.includes('-v')?'fixture Poppler':${JSON.stringify(mixedNative)})`);
+  const mixed = scenario("mixed-page-order", { ocrText: transcript });
+  const ocrRecords = readJson(mixed.root, "public-meeting-ocr-results.json");
+  Object.assign(ocrRecords.records[0], { pagesDetected: 4, pagesTruncated: true, pagesSucceeded: 3, pageResults: scanned, extractedTextHash: hash(transcript) });
+  writeJson(mixed.root, "public-meeting-ocr-results.json", ocrRecords);
+  const aligned = run(mixed.root, [], bin).records[0];
+  const alignedPath = path.join(mixed.root, aligned.extractedTextPath);
+  const merged = readFileSync(alignedPath, "utf8");
+  assert.equal(aligned.extractedTextSha256, hash(merged));
+  assert.deepEqual(aligned.ocrPagesUsed, [1, 3]);
+  assert.equal(aligned.extractionMethod, "mixed");
+  assert.equal(aligned.textCompleteness, "complete", "Native and scanned pages together can cover the entire source");
+  assert.equal(aligned.nativeSidecarCompleteness, "partial", "Mixed evidence cannot promote separate native evidence");
+  assert.deepEqual(merged.split("\f").map(part => part.trim().split("\n")[0]), ["First scanned item", "Native heading", "Third scanned item", "Last native page"]);
+  assert.ok(!merged.includes("Inaccurate duplicate"));
+  assert.equal(run(mixed.root, [], bin).audit.totals.reusedExistingText, 1);
+  writeFileSync(alignedPath, merged.replace("First", "Worst"));
+  assert.equal(run(mixed.root, [], bin).audit.totals.documentsProcessed, 1, "A same-length change cannot be reused as the original transcript");
+  assert.equal(readFileSync(alignedPath, "utf8"), merged);
+  writeJson(mixed.root, "public-meeting-document-text.json", { records: [] });
+  writeFileSync(path.join(mixed.root, mixed.ocrPath), transcript.replace("First", "Worst"));
+  assert.equal(run(mixed.root, [], bin).records[0].ocrAvailable, false, "Corrupt OCR sidecars must not supply page text");
+  writeJson(mixed.root, "public-meeting-content-verification.json", { records: [
+    { documentId: "doc", computedHash: currentHash, contentHash: currentHash, classification: "incomplete_pdf", quarantine: true, verificationVersion: 2 },
+  ] });
+  const blocked = run(mixed.root, [], bin).records[0];
+  assert.equal(blocked.extractionMethod, "failed", "Quarantine must suppress reusable text and future extraction");
+  assert.equal(blocked.extractedTextPath, null);
+  assert.equal(blocked.failureReason, "source_quarantined:incomplete_pdf");
   console.log("Document text passed: parser/backend cache upgrades, complete versus partial native pages, source/OCR version isolation, last-good reuse, immutable evidence, scope, and size-limit recovery.");
 } finally {
   rmSync(testRoot, { recursive: true, force: true });

@@ -211,7 +211,7 @@ export async function getDecisionPageData(decisionId: string) {
   const topicVotes = artifactRecords(votesArtifact).filter((vote) => vote.meeting_item_id === decision.agendaItemId && vote.meeting_id === decision.meetingId);
   const choiceByAction: Record<string, string> = { VOTE_YES: "yes", VOTE_NO: "no", ABSTAIN: "abstain", ABSENT: "absent", MOTION_MADE: "unknown", MOTION_SECONDED: "unknown" };
   const votes = topicVotes.flatMap((vote) => {
-    if (vote.needs_roll_call_review || /review|reject|unmatched|suggested|pending/i.test(vote.review_status ?? "")
+    if (vote.inference_rule || /aggregate_full_roster_match|unanimous_with_attendance_roster/.test(vote.evidenceType) || vote.needs_roll_call_review || /review|reject|unmatched|suggested|pending/i.test(vote.review_status ?? "")
       || !vote.official_id || !vote.source_url || choiceByAction[vote.action_type] !== vote.vote) return [];
     const action = officialActions.find((action) => action.official_id === vote.official_id && action.action_type === vote.action_type);
     if (!action || vote.source_url !== action.source_url) return [];

@@ -16,6 +16,7 @@ import type {
 import {
   buildCampaignFinanceDashboard,
   getFinanceSummaryForProfile,
+  namesMatch,
   type CampaignFinanceDashboard,
   type NvSosProfileFinanceSummary,
 } from "@/lib/nv-sos/finance-dashboard";
@@ -135,38 +136,8 @@ export async function getNvSosDocumentDashboard(): Promise<NvSosDocumentDashboar
   };
 }
 
-function normalizeName(value: string | null | undefined) {
-  return (value ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function canonicalNameTokens(value: string | null | undefined) {
-  const aliases = new Map([
-    ["joseph", "joe"],
-    ["daniel", "danny"],
-  ]);
-  return normalizeName(value)
-    .split(" ")
-    .filter(Boolean)
-    .map((token) => aliases.get(token) ?? token)
-    .sort();
-}
-
-function namesMatch(left: string, right: string | null) {
-  const normalizedLeft = normalizeName(left);
-  const normalizedRight = normalizeName(right);
-  if (!normalizedLeft || !normalizedRight) return false;
-  if (normalizedLeft === normalizedRight || normalizedLeft.includes(normalizedRight) || normalizedRight.includes(normalizedLeft)) return true;
-  const leftTokens = canonicalNameTokens(left);
-  const rightTokens = canonicalNameTokens(right);
-  return leftTokens.length > 1 && leftTokens.length === rightTokens.length && leftTokens.every((token, index) => token === rightTokens[index]);
-}
-
 export async function getOfficialSourceDocumentsForProfile(profileName: string, officeName?: string | null): Promise<OfficialSourceDocumentsCardData> {
-  const [dashboard, sourceDashboard, operationalStatus] = await Promise.all([getNvSosDocumentDashboard(), getNvSosSourceDashboard(), getNvSosOperationalStatus()]);
+  const [dashboard, sourceDashboard] = await Promise.all([getNvSosDocumentDashboard(), getNvSosSourceDashboard()]);
   const documents = dashboard.structured
     .filter((document) => namesMatch(profileName, document.candidate_name))
     .slice(0, 8);
@@ -183,9 +154,10 @@ export async function getOfficialSourceDocumentsForProfile(profileName: string, 
   ]
     .filter((link, index, links) => links.findIndex((candidate) => candidate.url === link.url) === index);
   const allFetchEntries = [...sourceDashboard.fetchLog, ...sourceDashboard.expandedFetchLog];
+  const matchedSourceIds = new Set([...documents.map((document) => document.source_id), ...candidateRecords.map((record) => record.source_id), ...allCampaignFinanceRecords.map((record) => record.source_id)]);
   const lastFetchedAt =
-    operationalStatus?.last_successful_live_fetch_at ??
     allFetchEntries
+      .filter(entry => matchedSourceIds.has(entry.source_id))
       .filter((entry) => entry.status === "success_html" || entry.status === "success_pdf")
       .map((entry) => entry.fetched_at)
       .sort()
@@ -193,7 +165,6 @@ export async function getOfficialSourceDocumentsForProfile(profileName: string, 
     null;
   const campaignFinanceDashboard = buildCampaignFinanceDashboard(allCampaignFinanceRecords, allFetchEntries, lastFetchedAt, dashboard.campaignFinanceRecords);
   const campaignFinanceSummary = campaignFinanceDashboard.summary;
-  const matchedSourceIds = new Set([...documents.map((document) => document.source_id), ...candidateRecords.map((record) => record.source_id), ...allCampaignFinanceRecords.map((record) => record.source_id)]);
   const blockedCount = allFetchEntries.filter((entry) => matchedSourceIds.has(entry.source_id) && entry.status.startsWith("blocked_")).length;
   const blockedImportUrlCount = new Set(allFetchEntries.filter((entry) => entry.status.startsWith("blocked_") || entry.status === "forbidden").map((entry) => entry.source_url)).size;
   const unmatchedImportRecordCount = dashboard.unmatched.length + dashboard.unmatchedCandidates.length + dashboard.unmatchedCampaignFinance.length;

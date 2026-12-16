@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Carson City • Minutes and fiscal review</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f8fd;--muted:#adbed3;--blue:#88dfff;--mint:#78e3c7;--warn:#ffd18d;--panel:#111f33;--line:#2b3c53}
+*{box-sizing:border-box}body{margin:0;background:#091321;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:34px 24px 80px}header,nav,.tools,.top,.sources,.tags,.stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.top{justify-content:space-between}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4.4vw,51px);line-height:1.13;letter-spacing:-.04em;margin:16px 0 10px}h2{font-size:23px;letter-spacing:-.02em}h3{font-size:18px}p+p{margin-top:.6em}.eyebrow{letter-spacing:.14em;font-size:12px;text-transform:uppercase;font-weight:750;color:var(--mint)}.muted,.note,footer{color:var(--muted)}.note,.sources,small,footer{font-size:14px}.stats{margin:24px 0;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;align-items:stretch}.stats>div{flex:1 0 160px;background:var(--panel);padding:15px 19px}.stats strong{display:block;font-size:29px;font-variant-numeric:tabular-nums;line-height:1.18}.stats small{display:block;margin-top:3px;color:var(--muted)}
+button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #39516e;padding:9px 14px;border-radius:9px;min-height:43px;max-width:100%}button,select,summary{cursor:pointer}button:hover,summary:hover{background:#1b3149}button[aria-pressed=true]{background:#99e5fb;color:#082639;border-color:#99e5fb}button{font-size:14px;font-weight:700}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:3px}nav{margin:0 0 14px}input{flex:1;min-width:160px}input::placeholder{color:#a5b5c9}.tools{margin:13px 0}#count{margin:18px 0 10px;color:var(--muted);font-size:14px}.tag{display:inline-block;color:var(--blue);background:#15354c;font-weight:650;padding:4px 9px;font-size:13px;border-radius:6px}.tag.good{background:#113c3b;color:var(--mint)}.tag.warn{background:#473521;color:var(--warn)}.callout,.record{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow-wrap:anywhere}.callout{padding:21px;background:linear-gradient(100deg,#10373b,#0e2135)}.callout h2{margin:6px 0}.callout button{margin-top:14px}.callout p{max-width:850px}.record{padding:18px}.record h3{margin:9px 0 5px}.record .top{gap:6px}.caps{font-size:13px;letter-spacing:.02em;color:#bfcee1;font-weight:600}.tags,.sources{margin-top:13px;gap:7px 14px}.tags span{font-size:14px;color:#d7e3ef}.tags b{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}a{color:var(--blue);text-underline-offset:3px}.sources a{padding:3px 0}.warntext{color:var(--warn);padding-left:12px;border-left:2px solid #dfa755;margin:13px 0 6px;font-size:15px}details{margin-top:12px}summary{color:var(--blue);font-size:14px;font-weight:600;padding:5px 0}details p,.motion{margin-top:9px;font-size:15px;line-height:1.6;color:#dce6f0}.motion,.trail{border-left:2px solid #408b98;padding-left:13px;margin:14px 0 7px}.trail{padding-bottom:5px}.trail p{margin-top:6px}.trail .sources{margin-top:5px}.muted{max-width:900px}.doc{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.doc p{margin-top:6px}.doc .sources{margin-top:5px}footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}#more{width:100%}
+@media(max-width:635px){main{padding:22px 15px 55px}header{gap:4px}.stats>div{flex:1 0 42%;padding:12px}.stats strong{font-size:25px}.stats small{font-size:13px}.record,.callout{padding:15px}nav{display:grid;grid-template-columns:repeat(2,1fr)}nav button{padding:9px 4px}input{flex:1 0 100%}select{flex:1;min-width:0;font-size:15px}.top{align-items:flex-start}.sources{gap:5px 14px}}
+.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0;line-height:1.4}.compare>div{background:#08152380;border-radius:9px;padding:12px}.compare small{color:#bdd0e1;display:block}.compare strong{font-size:clamp(16px,2.2vw,21px);font-variant-numeric:tabular-nums;display:block;letter-spacing:-.02em}.callout .sources,.record .sources{margin-top:8px}.record .sources+.sources{margin-top:0}.doc>.compare{margin-bottom:8px}.stats[hidden]{display:none}nav{margin-top:20px}
+.line{margin:9px 0;padding:7px 0;border-top:1px solid #30435b;overflow-wrap:anywhere}.doc,.sources{overflow-wrap:anywhere}.line .note{margin:3px 0}
+@media(max-width:780px){.compare{grid-template-columns:1fr;gap:3px}.compare>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:8px 10px}.compare strong{font-size:16px;white-space:nowrap}.compare small{font-size:13px}}
+</style></head><body data-start="cost"><main>
+<header><div class="eyebrow">Direct Democracy &nbsp; / &nbsp; Carson City, NV</div><span class="tag warn">Local review draft</span></header>
+<h1>Decisions and public money</h1>
+<p id="intro" class="muted"></p>
+<div class="stats" id="stats"></div>
+<nav aria-label="Review sections"><button data-view="spending">Spending</button><button data-view="differences">Differences</button><button data-view="cost">Fiscal impact</button><button data-view="items">City items</button><button data-view="trails">Case histories</button><button data-view="minutes">Minutes</button></nav>
+<p id="guide" class="note"></p>
+<div class="tools"><input type="search" id="query" aria-label="Find a record" placeholder="Find a case, date or dollar amount"><select id="show" aria-label="Filter records"></select><button id="clear">Reset</button></div>
+<div id="focus"></div><div id="count" role="status"></div><div id="records"></div><button id="more" hidden>Show more</button>
+<footer><p>Agenda figures describe proposals. A passed motion may recommend, amend or defer an item. Contract authority alone cannot establish a payment, a household cost or a tax change. Tallies follow the order printed in the minutes.</p>
+<p>Page links use physical PDF pages. Some viewers open on the first page. Use the cited page in that case.</p>
+<p><a href="../../docs/carson-school-decisions.md">School board decisions</a> &nbsp; · &nbsp; <a href="../carson-review-50/index.html">First 50 briefs</a> &nbsp; · &nbsp; <a href="ledger.json">Review data</a> &nbsp; · &nbsp; <a href="payment-lines.csv">Payment detail CSV</a> &nbsp; · &nbsp; <a href="register-comparison.csv">Register CSV</a> &nbsp; · &nbsp; <a href="funds.csv">Download fund comparisons</a> &nbsp; · &nbsp; <a href="construction.csv">Download construction comparisons</a> &nbsp; · &nbsp; <a href="purchases.csv">Download purchase comparisons</a></p></footer>
+</main><script type="application/json" id="data">/*LEDGER*/</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id), data = JSON.parse(el("data").textContent), s=data.summary;
+const byId=new Map(data.rows.map(r=>[r.id,r])),meetings=new Map(data.listings.map(l=>[l.id,l]));
+const esc = value => String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const date=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const cash=c=>Number(BigInt(c)/100n).toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+const groupSize=new Map();for(const r of data.rows)if(r.motion)groupSize.set(r.motion.key,(groupSize.get(r.motion.key)||0)+1);
+const source=(url,label,p,last)=>url&&/^https:\/\//i.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+(p?"#page="+p:"")+'">'+esc(label)+(p?(last&&last!==p?" pp. "+p+"–"+last:" p. "+p):"")+' ↗</a>':"";
+const tag=(v,t="")=>'<span class="tag '+t+'">'+esc(v)+'</span>';
+const warn=v=>v?'<div class="warntext">'+esc(v)+'</div>':"";
+const labels={consent:"Shared consent vote",recommendation:"Recommendation",separate:"Separate motion",hold:"Check evidence",discussion:"Discussion",pending:"Pending"};
+const stance=r=>r.status==="separate"&&/first reading/i.test(r.motion.action)?"First reading":r.status==="separate"&&/adopt on second reading/i.test(r.motion.action)?"Second reading":r.status==="separate"&&/^continue\b/i.test(r.motion.action)?"Continuance":labels[r.status];
+function clip(b){
+ return b?'<div class="doc">'+tag(b.check||"Recording reference",b.check?"warn":"")+'<p class="note">'+esc(b.note)+'</p><div class="sources">'+source(b.url,"Carson TV · "+b.from+"–"+b.through)+' <span class="note">Automatic captions · review only</span></div></div>':"";
+}
+function links(r){
+ const m=r.minutes,v=r.motion||r.consentReference,f=r.fiscal,l=meetings.get(r.listingId);
+ return '<div class="sources">'+source(r.url,r.agendaHash?"Agenda":"Listing source")+
+  (m?source(m.url,"Item",m.first,m.last)+(v?source(m.url,r.motion?"Motion":"Compare consent",v.first,v.last):""):"")+
+  (f?source(f.url,"Staff report",f.first,f.last)+source(f.url,"Fiscal impact",f.last)+(f.checkedPages.includes(581)?source(f.url,"Resolution schedule",581,582):f.checkedPages.at(-1)>f.last?source(f.url,"Bid schedule",f.checkedPages.at(-1)):""):"")+
+  (l.draft?source(l.draft.url,"Draft",l.draft.first,l.draft.last):"")+
+  (r.status==="hold"?source(l.video,"Recording"):"")+'</div>';
+}
+const headline=r=>r.text.replace(/^\d+\.[a-z]\.?\s*/i,"").replace(/^for (?:possible action|discussion only):?\s*/i,"").replace(/^discussion(?: and possible action)? (?:regarding|on) /i,"");
+function item(r){
+ const broadcast=meetings.get(r.listingId).broadcast;
+ const tentative=finance.draftItems.find(d=>d.id===r.id);
+ const f=r.fiscal,m=r.motion,caption=headline(r),heading=f?.headline||(caption.length>158?caption.slice(0,155).replace(/\s+\S*$/,"")+"…":caption);
+ return '<article class="record"><div class="top"><span class="caps">'+date(r.day)+' · '+esc(r.body)+' · '+esc(r.number)+'</span>'+tag(stance(r)+(m?" · "+m.tally:""),m?"good":r.status==="hold"?"warn":"")+'</div><h3>'+esc(heading)+'</h3>'+
+ (f?'<p>'+esc(f.note)+'</p><p class="note">Staff marked “currently budgeted” '+(f.budgeted?'yes.':'no.')+'</p>':r.note?'<p class="note">'+esc(r.note)+'</p>':"")+
+ (r.day==="2026-08-06"&&r.status==="consent"?'<p class="note">The scanned consent list and headings were checked against pages 2–4. The posted PDF preserves the original wording.</p>':"")+
+ (r.id===pay.solenis.rowId?warn("The staff explanation and two cleared checks are $3,000 above the order amount printed here."):"")+
+ ([pay.solenis.rowId,pay.tyler.rowId,pay.priorSolenis.rowId].includes(r.id)?sources('<a href="#spending/invoices">Trace payments</a>'):"")+
+ warn(f?.caution)+warn(r.status==="hold"?r.reason:r.status==="pending"?r.reason:null)+
+ (r.amounts.length?'<div class="tags">'+r.amounts.map(a=>'<span>'+esc(a.role)+' <b>'+esc(a.amount)+'</b></span>').join("")+'</div>':"")+
+ (m&&r.status!=="consent"?'<p class="motion"><b>Motion carried</b> · '+esc(m.action)+'</p>':"")+
+ (m&&r.status==="consent"?'<p class="note">One motion covers '+groupSize.get(m.key)+' matched items here.</p>':"")+
+ (tentative?'<div class="doc">'+tag("Draft only","warn")+'<p>'+esc(tentative.note)+'</p>'+sources(source(tentative.url,"Draft item",tentative.titlePage),source(tentative.url,"Draft passage",tentative.page,tentative.last))+'</div>':"")+
+ links(r)+(broadcast?.items.includes(r.number)?clip(broadcast):"")+'<details><summary>Agenda wording'+(m?.type==="consent"||r.consentReference?' and consent motion':'')+'</summary><p>'+esc(r.text)+'</p>'+
+ (m?.type==="consent"||r.consentReference?'<p><b>'+(m?'Recorded motion':'Motion that omits this item')+'</b> · '+esc((m||r.consentReference).action)+'</p>':"")+'</details></article>';
+}
+function history(t){
+ const steps=t.ids.map(id=>byId.get(id));
+ return '<article class="record"><div class="top"><h2>'+esc(t.codes.join(" · "))+'</h2>'+tag(steps.length+" stages")+'</div>'+
+ steps.map(r=>'<div class="trail"><div class="caps">'+date(r.day)+' · '+esc(r.body)+' · '+esc(r.number)+'</div><h3>'+esc(stance(r))+' · '+esc(r.motion.tally)+'</h3><p>'+esc(r.motion.action)+'</p>'+links(r)+'<details><summary>Read the agenda item</summary><p>'+esc(r.text)+'</p></details></div>').join("")+'</article>';
+}
+function minutes(l){
+ const p=l.proceedings,d=l.draft,issue=p.issue,missing=p.missing.join(" and ");
+ const type=finance.traces.find(t=>t.listingId===l.id)?.kind;
+ const status=type==="notice"?"No action planned":type==="event"?"Recording only":d?"Draft in packet":!p.records.length?"No verified minutes":issue==="missing_joint_body"?"One board missing":issue?"Check approval line":"Through adjournment";
+ return '<article class="record"><div class="top"><span class="caps">'+date(l.day)+'</span>'+tag(status,issue?"warn":"good")+'</div><h3>'+esc(p.expected.join(" + ")||l.body)+'</h3>'+
+ (d?'<p>Listed for approval on '+date(d.hostDay)+', item '+esc(d.item)+'. The draft cannot establish a final outcome.</p>':missing&&type!=="notice"?'<p class="muted">Still looking for minutes from '+esc(missing)+'.</p>':"")+
+ '<div class="sources">'+source(l.url,"Listing source")+(l.video!==l.url?source(l.video,"Recording"):"")+(d?source(d.url,"Draft minutes",d.first,d.last)+source(d.url,"Proposed approval",d.first-1):"")+'</div>'+
+ traceOf(l)+clip(l.broadcast)+p.records.map(doc=>'<div class="doc"><b>'+esc(doc.body)+'</b> · through p. '+doc.endPage+' of '+doc.filePages+warn(doc.conflict==="approval_date_conflict"?"The closing year disagrees with the meeting header.":doc.conflict?"The closing line names another board.":"")+
+ '<div class="sources">'+source(doc.url,"Minutes",1,doc.endPage)+source(doc.url,"Closing page",doc.endPage)+'</div>'+
+ data.adoptions.filter(a=>a.priorId===doc.documentId).map(a=>'<p class="note">'+(a.conflict?"Corroboration only. The later PDF has its own closing discrepancy. ":"")+'Later motion on '+date(a.day)+' · '+esc(a.motion.tally)+' · '+esc(a.motion.action)+'</p>'+source(a.url,"Item "+a.number,a.motion.first,a.motion.last)).join("")+'</div>').join("")+'</article>';
+}
+/*ACCOUNTS*/
+/*PAYMENTS*/
+const options={
+ spending:[["funds","Governmental funds"],["contracts","Paid by contract"],["invoices","Invoices and orders"],["matches","Checkbook comparison"],["purchases","Approved vs. spent"],["construction","Construction contracts"],["services","Services and utilities"],["amended","June budget changes"],["vendors","Supplier payments"],["registers","Monthly registers"]],
+ differences:[["all","All differences"],["budget","Budget differences"],["records","Conflicting records"],["registers","Register checks"]],
+ cost:[["staff","Staff reports"],["flags","Financial questions"],["money","All agenda amounts"],["linked","Amounts with motions"],["unresolved","Amounts without a match"]],
+ items:[["all","All city items"],["matched","Matched motions"],["draftItems","Draft passages"],["split","Split votes"],["consent","Consent agenda"],["recommendation","Recommendations"],["discussion","Discussion only"],["hold","Check evidence"],["pending","Pending"]],
+ trails:[["all","All cases"],["bills","Bills"],["applications","Planning applications"]],
+ minutes:[["all","Past meetings"],["gaps","All gaps and flags"],["missing","Missing minutes"],["traces","Other evidence"],["draft","Draft in packet"],["players","Recording available"],["recordings","Caption references"],["joint","Joint meetings"],["conflict","Approval conflicts"],["adopted","Later approval located"]]
+};
+const guides={
+ spending:"Compare FY2026 budgets with reported spending. Follow invoices, contract payments and checks back to the records.",
+ differences:"Compare the figures and wording in the original records. A difference may reflect timing, accounting or an unresolved conflict.",
+ cost:"Staff reports explain a proposal’s funding and budget status. Open the agenda wording to compare figures. The vote applies to the recorded motion.",
+ items:s.items+" lettered items from city agendas and packets. "+s.consentItems+" items share "+s.consentMotions+" consent votes. The school board has a separate review below.",
+ trails:"Follow the same application or bill across meetings. The links show separate procedural steps and leave later implementation open.",
+ minutes:s.pastWithAllBodies+" of "+s.past+" past meetings have proceedings for every expected board. "+s.pastWithoutProceedingsConflict+" pass the closing checks. "+s.pastWithCompleteMinutes+" have fully extracted primary minutes, including attachments."
+};
+el("intro").textContent="Through "+date(data.asOf)+" · Compare city agenda items, motions and staff estimates. Check minutes for supervisors, planning and schools.";
+el("stats").innerHTML=[[s.pastWithProceedings+" / "+s.past,"At least one board through close"],[s.matched,"Items with motions"],[s.motions,"Distinct motions"],[s.fiscalReports,"Selected fiscal reports"]].map(([v,t])=>'<div><strong>'+v+'</strong><small>'+t+'</small></div>').join("");
+let view=document.body.dataset.start,limit=25;
+function pick(v,filter){
+ el("stats").hidden=v==="spending"||v==="differences";
+ view=v;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",String(b.dataset.view===v));
+ el("show").innerHTML=options[v].map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join("");
+ if(options[v].some(([key])=>key===filter))el("show").value=filter;
+ el("query").value="";el("guide").textContent=guides[v];refresh();
+}
+const searchable=v=>String(v).toLowerCase().replace(/[,$]/g,"").replace(/\s+/g," ");
+function refresh(more=false){
+ if(!more)limit=25;
+ const k=el("show").value,q=searchable(el("query").value.trim());
+ if(view==="spending"||view==="differences"){financialView(view,k,q);return}
+ let list;
+ if(view==="minutes")list=data.listings.filter(l=>l.past&&(k==="all"||k==="gaps"&&!l.proceedings.clear||k==="traces"&&finance.traces.some(t=>t.listingId===l.id)||k==="missing"&&!l.draft&&l.proceedings.missing.length||k==="draft"&&l.draft||k==="players"&&l.video||k==="recordings"&&l.broadcast||k==="joint"&&l.proceedings.expected.length>1||k==="conflict"&&l.proceedings.records.some(d=>d.conflict)||k==="adopted"&&l.proceedings.records.some(d=>data.adoptions.some(a=>!a.conflict&&a.priorId===d.documentId))));
+ else if(view==="trails")list=data.trails.filter(t=>k==="all"||t.codes.some(c=>k==="bills"?c.startsWith("Bill "):!c.startsWith("Bill ")));
+ else list=data.rows.filter(r=>view==="cost"?(k==="staff"?r.fiscal:k==="flags"?r.fiscal&&(r.fiscal.caution||r.status==="hold"):r.amounts.length&&(k==="money"||k==="linked"&&r.motion||k==="unresolved"&&!r.motion)):
+  k==="all"||r.status===k||k==="draftItems"&&finance.draftItems.some(d=>d.id===r.id)||k==="matched"&&r.motion||k==="split"&&r.motion&&Number(r.motion.tally.split("-")[1])>0);
+ if(q)list=list.filter(r=>{
+  const text=x=>[x.day,date(x.day),x.body,x.number,x.text,x.motion?.action,x.fiscal?.headline,x.fiscal?.note,x.reason,x.fiscal?.caution,labels[x.status]].join(" ");
+  const value=view==="trails"?r.codes.join(" ")+" "+r.ids.map(id=>text(byId.get(id))).join(" "):view==="minutes"?[r.day,date(r.day),r.title,r.broadcast?.note,...finance.traces.filter(t=>t.listingId===r.id).flatMap(t=>[t.note,t.title]),...r.proceedings.expected].join(" "):text(r);
+  return q.split(" ").every(part=>searchable(value).includes(part));
+ });
+ const showProject=view==="cost"&&k==="staff"&&!q;
+ el("focus").innerHTML=showProject?'<section class="callout"><span class="eyebrow">October 1 &nbsp; / &nbsp; Quill Water Treatment Plant</span><h2>'+cash(data.project.increaseCents)+' in additional authority</h2><p>Three separate motions carried 4–1–0. The increases include '+cash(data.project.contingencyCents)+' for contingencies. The revised contract limits already include these increases.</p><p class="note">The reports cite different available balances for the same Water Fund project. Supplier checks appear under Spending. The city register has no contract identifiers, so project spending remains unknown.</p><button id="project">Compare all three items</button></section>':"";
+ if(showProject)el("project").onclick=()=>{el("query").value="Quill";refresh();el("query").focus()};
+ const n=Math.min(list.length,limit);
+ el("count").textContent=(n<list.length?"Showing "+n+" of ":"")+list.length+(view==="minutes"?" meetings":view==="trails"?" cases":" items · "+new Set(list.filter(r=>r.motion).map(r=>r.motion.key)).size+" distinct motion matches");
+ el("records").innerHTML=list.slice(0,n).map(view==="minutes"?minutes:view==="trails"?history:item).join("")||'<p class="muted">No results. Try a shorter search or reset this view.</p>';
+ el("more").hidden=n>=list.length;
+}
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>pick(b.dataset.view);
+el("query").oninput=el("show").onchange=()=>refresh();
+el("clear").onclick=()=>pick(view);el("more").onclick=()=>{limit+=50;refresh(true)};
+const route=()=>{const [key,filter]=location.hash.slice(1).split("/");if(Object.hasOwn(options,key))pick(key,filter);else pick(document.body.dataset.start,document.body.dataset.filter)};
+window.onhashchange=route;route();
+</script></body></html>

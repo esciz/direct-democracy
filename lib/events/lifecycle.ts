@@ -51,7 +51,13 @@ export function formatCivicEventDate(value: string | null, dateOnly = false): st
   return onlyDate && !dateOnly ? `${label} · Time not published here` : label;
 }
 
-export function getEventMinutesStatus(event: Pick<CivicEvent, "sourceProvider" | "status" | "minutesUrl" | "isOfficialMeeting" | "parentOrganizationEvent">) {
+export function eventMinutesLinks(event: Pick<CivicEvent, "minutesUrl" | "minutesDocuments">) {
+  if (event.minutesDocuments?.length) return event.minutesDocuments.map(d =>
+    ({ href: d.url, label: d.body + " minutes" + (d.approvalConflict ? " · Check approval line" : "") }));
+  return [{ href: event.minutesUrl, label: "Open minutes" }];
+}
+
+export function getEventMinutesStatus(event: Pick<CivicEvent, "sourceProvider" | "status" | "minutesUrl" | "minutesDocuments" | "isOfficialMeeting" | "parentOrganizationEvent">) {
   if (event.parentOrganizationEvent) return { label: "Parent organization updates", description: "This PTA or PTO event is listed on a school calendar. Check with the parent organization for membership, attendance details, and any notes it shares." };
   if (!event.isOfficialMeeting) return { label: "Not applicable", description: "This is a community event." };
   if (event.sourceProvider === "public_meeting_source_registry") {
@@ -59,6 +65,11 @@ export function getEventMinutesStatus(event: Pick<CivicEvent, "sourceProvider" |
   }
   if (event.status === "cancelled" || event.status === "postponed") {
     return { label: "Schedule changed", description: "The source title marks this meeting as cancelled or postponed. Check the official notice for a replacement date." };
+  }
+  if (event.minutesDocuments?.length) {
+    return { label: "Minutes by board", description: event.minutesDocuments.some(d => d.approvalConflict)
+      ? "One approval line disagrees with the document header. Check the original before relying on it."
+      : "Each board has its own minutes. Check the document for the board that considered the item." };
   }
   if (event.minutesUrl) {
     return { label: "Minutes link available", description: "A minutes source is linked. A link alone does not confirm approval, full extraction, or verified vote attribution." };

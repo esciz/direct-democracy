@@ -1,3 +1,4 @@
+import { civicEventDay } from "@/lib/events/lifecycle";
 import { createHash } from "node:crypto";
 
 import { normalizeWhitespace, slugify, stripHtml } from "@/lib/public-meetings/shared";
@@ -257,18 +258,49 @@ export function parsePublicDriveFolder(html: string): Array<{ id: string; name: 
   });
 }
 
+function schoolOccurrence(map: Map<string, NevadaAgencyMeeting>, seed: PublicMeetingSourceSeed, start: string, indexUrl: string) {
+  const record = getMeeting(map, seed, seed.name, start.slice(0, 10), indexUrl);
+  record.meetingDate = new Date(start).toISOString();
+  record.meetingTimeKnown = true;
+  record.meetingCategory = "government";
+  record.meetingType = "School board meeting";
+  record.title = `${seed.name} — ${start.slice(0, 10)}`;
+  return record;
+}
+
+export type SchoolCalendarObservation = {
+  source: string; observedOn: string; section: string; title: string; location: string; starts: string[];
+};
+
+// A dated browser observation may add notices only. It never overrides a
+// live cancellation, sets automated source freshness or implies attendance.
+export function observedSchoolNotices(seed: PublicMeetingSourceSeed, evidence: SchoolCalendarObservation | null,
+  existing: Set<string>, now: Date) {
+  const today = civicEventDay(now)!;
+  if (!evidence || seed.id !== "carson-city-school-district" || evidence.source !== seed.meetingIndexUrl ||
+      evidence.source !== "https://www.carsoncityschools.com/our-district/school-board" ||
+      evidence.section !== "Upcoming Board Meetings" || evidence.title !== "School Board Meeting" ||
+      !Array.isArray(evidence.starts) || civicEventDay(evidence.observedOn) !== evidence.observedOn || evidence.observedOn > today) return [];
+  const map = new Map<string, NevadaAgencyMeeting>();
+  for (const [day, starts] of Map.groupBy(evidence.starts, s => s.slice(0, 10))) {
+    if (starts.length !== 1 || existing.has(day) || day < today || civicEventDay(day) !== day) continue;
+    const start = starts[0];
+    if (!/^20\d{2}-\d{2}-\d{2}T\d\d:\d\d:00-0[78]:00$/.test(start) || !Number.isFinite(Date.parse(start))) continue;
+    const inPacific = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(new Date(start));
+    if (civicEventDay(start) !== day || inPacific !== start.slice(11, 16)) continue;
+    schoolOccurrence(map, seed, start, evidence.source).location = evidence.location;
+  }
+  return finalize(map).map(row => ({ ...row, sourceDocumentCount: 1,
+    sourceIdentityEvidence: [`Published in ${evidence.section} on the district website. Observed in a browser on ${evidence.observedOn} at ${evidence.source}`] }));
+}
+
 export function parseCarsonSchoolBoardCalendar(html: string, seed: PublicMeetingSourceSeed, indexUrl: string): NevadaAgencyMeeting[] {
   const map = new Map<string, NevadaAgencyMeeting>();
   for (const article of html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)) {
     const title = text(article[1].match(/<div\b[^>]*class=["']fsTitle["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "");
     const start = article[1].match(/<time\b[^>]*datetime=["']([^"']+)["'][^>]*class=["']fsStartTime["']/i)?.[1];
     if (!/\bschool board meeting\b/i.test(title) || !start || !Number.isFinite(Date.parse(start)) || !/[+-]\d{2}:\d{2}$/.test(start)) continue;
-    const record = getMeeting(map, seed, seed.name, start.slice(0, 10), indexUrl);
-    record.meetingDate = new Date(start).toISOString();
-    record.meetingTimeKnown = true;
-    record.meetingCategory = "government";
-    record.meetingType = "School board meeting";
-    record.title = `${seed.name} — ${start.slice(0, 10)}`;
+    const record = schoolOccurrence(map, seed, start, indexUrl);
     record.location = text(article[1].match(/<div\b[^>]*class=["']fsLocation["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "") || null;
     record.meetingStatus = /cancelled|canceled/i.test(title) ? "cancelled" : /rescheduled|postponed/i.test(title) ? "rescheduled" : "scheduled";
   }

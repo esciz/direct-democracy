@@ -140,11 +140,14 @@ export type DocumentRefreshState = {
   consecutiveFailures: number;
   status: string;
   failureReason?: string | null;
+  retryHost?: string;
+  retryAfter?: string;
 };
 
 export function documentRefreshIntervalMs(documentType: string, meetingDate: string | null, now: Date) {
   const date = Date.parse(meetingDate ?? "");
   const ageDays = Number.isFinite(date) ? (now.getTime() - date) / DAY : Infinity;
+  if (ageDays < -14) return 7 * DAY;
   if (ageDays < 2) return DAY;
   if (/minutes|result|vote|transcript/.test(documentType) && ageDays <= 90) return 7 * DAY;
   return 30 * DAY;
@@ -153,48 +156,79 @@ export function documentRefreshIntervalMs(documentType: string, meetingDate: str
 export function recordDocumentAttempt(input: { documentId: string; sourceId?: string; status: string; failureReason?: string | null; documentType: string; meetingDate: string | null; previous?: DocumentRefreshState; now: Date }): DocumentRefreshState {
   const succeeded = ["downloaded", "newly_cached", "cached", "unchanged", "updated_content"].includes(input.status);
   const failures = succeeded ? 0 : (input.previous?.consecutiveFailures ?? 0) + 1;
+  const daysUntilMeeting = (Date.parse(input.meetingDate ?? "") - input.now.getTime()) / DAY;
+  const nearMeeting = daysUntilMeeting >= -2 && daysUntilMeeting <= 14;
   const delay = succeeded ? documentRefreshIntervalMs(input.documentType, input.meetingDate, input.now)
     : input.status === "security_rejected" ? 30 * DAY
-    : input.status === "unavailable" ? 7 * DAY
-    : Math.min(7 * DAY, 6 * 3_600_000 * 2 ** Math.min(failures - 1, 6));
+    : input.status === "unavailable" ? (nearMeeting ? DAY : 7 * DAY)
+    : Math.min(nearMeeting ? DAY : 7 * DAY, 6 * 3_600_000 * 2 ** Math.min(failures - 1, 6));
   return { documentId: input.documentId, sourceId: input.sourceId ?? input.previous?.sourceId, status: input.status, failureReason: succeeded ? null : input.failureReason ?? null, lastAttemptAt: input.now.toISOString(), lastSuccessAt: succeeded ? input.now.toISOString() : input.previous?.lastSuccessAt ?? null, consecutiveFailures: failures, nextAttemptAt: new Date(input.now.getTime() + delay).toISOString() };
 }
 
 export function documentRefreshDue(input: { state?: DocumentRefreshState; lastSuccessfulRetrievalAt?: string | null; documentType: string; meetingDate: string | null; now: Date; force?: boolean }) {
   if (input.force) return true;
-  if (input.state) return Date.parse(input.state.nextAttemptAt) <= input.now.getTime();
+  const next = Date.parse(input.state?.nextAttemptAt ?? "");
+  if (Number.isFinite(next)) return next <= input.now.getTime();
   const last = Date.parse(input.lastSuccessfulRetrievalAt ?? "");
   return !Number.isFinite(last) || last + documentRefreshIntervalMs(input.documentType, input.meetingDate, input.now) <= input.now.getTime();
 }
 
-/** Round robin across sources; never let one large archive consume the entire daily budget. */
-export function selectDocumentRefreshBatch<T extends { id: string; organizationId: string | null; sourceHost: string | null; documentType: string; meetingId: string; priorityBody: boolean }>(documents: T[], state: Map<string, DocumentRefreshState>, meetingDates: Map<string, string | null>, limit: number) {
+/** Protect the next meeting and recent decisions from the historical attachment backlog.
+ * Rotate sources within each tier and reserve every fifth slot for the oldest due work. */
+export function selectDocumentRefreshBatch<T extends { id: string; organizationId: string | null; sourceHost: string | null; documentType: string; meetingId: string; priorityBody: boolean }>(documents: T[], state: Map<string, DocumentRefreshState>, meetingDates: Map<string, string | null>, limit: number, now = new Date()) {
+  const ranks = new Map(documents.map(document => {
+    const days = (Date.parse(meetingDates.get(document.meetingId) ?? "") - now.getTime()) / DAY;
+    const agenda = /^(agenda|packet)$/.test(document.documentType);
+    const outcome = /minutes|result|vote|transcript/.test(document.documentType);
+    const rank = agenda && days >= -2 && days <= 14 ? 0
+      : outcome && days >= -90 && days <= 1 ? 1
+      : (agenda || outcome) && days >= -90 && days <= 60 ? 2
+      : agenda || outcome ? 3 : 4;
+    return [document.id, rank] as const;
+  }));
   const sorted = [...documents].sort((left, right) => {
     const leftAttempt = Date.parse(state.get(left.id)?.lastAttemptAt ?? "") || 0;
     const rightAttempt = Date.parse(state.get(right.id)?.lastAttemptAt ?? "") || 0;
     return leftAttempt - rightAttempt
+      || ranks.get(left.id)! - ranks.get(right.id)!
+      || Number(right.documentType === "agenda") - Number(left.documentType === "agenda")
       || Number(/minutes|result|vote/.test(right.documentType)) - Number(/minutes|result|vote/.test(left.documentType))
-      || (Date.parse(meetingDates.get(right.meetingId) ?? "") || 0) - (Date.parse(meetingDates.get(left.meetingId) ?? "") || 0)
+      || (ranks.get(left.id) === 0 ? -1 : 1) * ((Date.parse(meetingDates.get(right.meetingId) ?? "") || 0) - (Date.parse(meetingDates.get(left.meetingId) ?? "") || 0))
       || Number(right.priorityBody) - Number(left.priorityBody)
       || left.id.localeCompare(right.id);
   });
-  const groups = new Map<string, T[]>();
-  for (const document of sorted) {
-    const key = document.organizationId ?? document.sourceHost ?? document.id;
-    const group = groups.get(key) ?? [];
-    group.push(document);
-    groups.set(key, group);
-  }
   const sourceLastAttempt = new Map<string, number>();
   for (const row of state.values()) if (row.sourceId) sourceLastAttempt.set(row.sourceId, Math.max(sourceLastAttempt.get(row.sourceId) ?? 0, Date.parse(row.lastAttemptAt) || 0));
-  const fairGroups = new Map([...groups].sort(([left], [right]) => (sourceLastAttempt.get(left) ?? 0) - (sourceLastAttempt.get(right) ?? 0)));
-  const selected: T[] = [];
-  while (selected.length < limit && fairGroups.size) {
-    for (const [key, group] of fairGroups) {
-      selected.push(group.shift()!);
-      if (!group.length) fairGroups.delete(key);
-      if (selected.length >= limit) break;
+  function* rotate(rows: T[]) {
+    const groups = new Map<string, T[]>();
+    for (const document of rows) {
+      const key = document.organizationId ?? document.sourceHost ?? document.id;
+      const group = groups.get(key) ?? [];
+      group.push(document);
+      groups.set(key, group);
+    }
+    const fair = new Map([...groups].sort(([left], [right]) => (sourceLastAttempt.get(left) ?? 0) - (sourceLastAttempt.get(right) ?? 0)));
+    for (let i = 0; fair.size; i++) {
+      for (const [key, group] of fair) {
+        yield group[i];
+        if (i + 1 === group.length) fair.delete(key);
+      }
     }
   }
-  return selected;
+  const selected = new Map<string, T>();
+  const backlog = rotate(sorted);
+  function* prioritized() {
+    for (let rank = 0; rank <= 4; rank++) yield* rotate(sorted.filter(document => ranks.get(document.id) === rank));
+  }
+  for (const document of prioritized()) {
+    if (selected.size >= limit) break;
+    if (selected.has(document.id)) continue;
+    if (selected.size % 5 === 4) {
+      let next = backlog.next();
+      while (!next.done && selected.has(next.value.id)) next = backlog.next();
+      if (!next.done) selected.set(next.value.id, next.value);
+    }
+    if (selected.size < limit) selected.set(document.id, document);
+  }
+  return [...selected.values()];
 }

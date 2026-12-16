@@ -76,6 +76,8 @@ async function main() {
     for (const name of REQUIRED_RELEASE_FILES) assert.equal(releaseArtifactAllowed(name), true, name);
     for (const name of ["data/imports/political-ads/fec-collection-state.json", "data/imports/political-ads/fec-nevada-independent-expenditures.json", "data/raw/nevada-financials/sitemap.xml", "data/generated/dataops-pipeline-targeted-run.json"]) assert.equal(workerArtifactAllowed(name), true, name);
     assert.equal(releaseArtifactAllowed("data/generated/public-meeting-items.json"), false);
+    assert.equal(workerArtifactAllowed("data/generated/public-meeting-browser-refresh-state.json"), true);
+    assert.equal(releaseArtifactAllowed("data/generated/public-meeting-browser-refresh-state.json"), false);
     assert.equal(workerArtifactAllowed("data/generated/public-meeting-document-cache/source/one.pdf"), true);
     assert.equal(releaseArtifactAllowed("data/generated/public-meeting-document-cache/source/one.pdf"), false);
     assert.equal(releaseArtifactAllowed("data/imports/political-ads/fec-collection-state.json"), false);
@@ -336,6 +338,18 @@ async function main() {
     await writeJson(root, "meetings-pipeline-targeted-run.json", generationReport("failed", at - 30_000));
     assert.throws(() => releaseGateAt(root, { at }), /core_generation_not_verified/);
     await rm(path.join(root, "data/generated/meetings-pipeline-targeted-run.json"));
+    for (const command of [
+      ["npm", "run", "meetings:briefs:audit"],
+      ...["discover-public-meeting-source-documents", "retrieve-public-meeting-documents", "verify-public-meeting-cache-content",
+        "audit-public-meeting-document-cache", "extract-public-meeting-document-text", "run-public-meeting-ocr",
+        "reconcile-reviewed-meeting-document-associations", "audit-public-meeting-documents"].map(name => ["tsx", "scripts/" + name + ".ts"]),
+    ]) {
+      const failed = generationReport();
+      failed.stages[0].commands.push({ command, status: "failed" });
+      await writeJson(root, "meetings-pipeline-run.json", failed);
+      assert.throws(() => releaseGateAt(root, { at }), /release_(core_generation_failed|meeting_briefs_failed)/, command.join(" "));
+      assert.equal(releaseGateAt(root, { at, historical: true }).metrics.meetings, 2, "Historic rollback keeps its original gate");
+    }
     const minutesCommand = ["scripts/reprocess-cached-meeting-items.ts", "--document-type=minutes", "--limit=400"];
     const mixedPass = generationReport();
     mixedPass.stages[0].commands.push(

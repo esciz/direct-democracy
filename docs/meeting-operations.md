@@ -6,6 +6,33 @@ Direct Democracy must follow the complete record: official calendar → dated me
 
 The September 6 daily run failed while collecting financial data, before importing meetings. The last meeting import was August 29. At the start of this repair the local archive contained 1,056 meetings, only one future meeting, and 449 minutes links. The existing importer could replace history with the current source listing. Retrieval permanently skipped cached documents, and a strict coverage audit could prevent recovery work from running. The minutes audit could count agenda or summary text as minutes.
 
+## Document replay and resident briefs
+
+The [December 13 Carson live verification checkpoint](carson-live-verification.md) records the current retrieval sample, collector repairs, remaining source gaps and the first review batch. `npm run carson:coverage:audit` regenerates the pilot's document integrity and coverage report from actual local worker files.
+
+Read-only checks work on the current working directory. The runtime audit uses the same item eligibility and summary logic as the event page. The worker audit also counts original agenda, packet and minutes links, cached files, matching text and partial extraction. Compare the same snapshot in both modes.
+
+```bash
+npm run meetings:refresh -- --dry-run --limit=100
+npm run meetings:briefs:audit
+npm run meetings:briefs:audit -- --runtime
+```
+
+To replay existing evidence, use a separate working copy containing the worker archive. The following commands **rewrite derived files locally**. They leave calendars at their existing dates and do not upload or deploy anything. A fresh calendar import is needed to discover newly posted meeting dates.
+
+```bash
+npm run meetings:refresh -- --offline --from=discover-documents --to=accountability
+npm run meetings:briefs:audit -- --runtime
+```
+
+For a targeted retry, use the source-specific commands below. Poppler preserves physical page boundaries. OCR can resume missing and sparse pages without repeating readable pages. Keep partial scans, mismatched files, ambiguous document owners and changed reviewed items in the worker review queues. Retain page references only when the page count agrees with the text. A PDF viewer may ignore a page fragment or force a download, so the page number also appears on the link.
+
+On a normal 100-document run, the worker reserves 60 additional slots for minutes, uses 80 for the general queue and saves 20 for a second pass after viewer discovery. Staff report links require a matching source, document version, meeting and item. Word files are labeled as links and are outside the PDF text pipeline. A link by itself establishes neither download success nor a decision.
+
+The event page ranks up to three non-routine highlights and links to all eligible topics. Local rules keep stated costs, time periods and caps separate. Any question is a prompt for the reader. Do not infer costs to a household or how a member voted. A decision needs explicit minutes evidence. A named vote additionally requires direct evidence and a reviewed official match. Partial packet sections, OCR-only excerpts and unreviewed results cannot establish an outcome.
+
+The audit counts all eligible highlights before the three-card display limit. Investigate `nearTermGaps` first. For missing links check calendar freshness, then provider discovery. For missing topics check retrieval, content hashes, extraction completeness and document ownership. For missing highlights review the actual passage and its boundaries. Unavailable records stay visible as coverage gaps. A failed eligibility, dollar or page check exits nonzero. A passing audit still needs spot checks against the original documents.
+
 ## Operating loop
 
 ```bash
@@ -32,7 +59,7 @@ npm run meetings:items:reprocess -- --source=carson-city-school-district
 
 The meeting workflow refreshes calendars, imports discovered dates, merges historical records and reviewed manual caches, discovers source documents, retrieves a bounded batch, verifies files, extracts text, attempts OCR, parses numbered agenda/minutes topics, and regenerates civic tracking and audits. OCR keeps a persistent ledger and compares document hashes; source/type filters allow a priority backfill without the statewide queue consuming its batch. Check attempted versus detected pages before treating capped OCR as a complete document. New topics keep document hashes, text paths and source URLs; changes to reviewed items enter `public-meeting-item-review-candidates.json`. Failed commands remain failed in the final report and produce a nonzero exit; remaining recovery work continues. `--meetings-only` excludes independent finance, officials-directory, case, ad, and organization collection.
 
-The cloud workflow in `.github/workflows/civic-data-production.yml` owns scheduled production collection and publication. It checks meetings every six hours and broader civic sources daily, restoring persistent source state and verifying the exact runtime release on the public site. See [launch operations](launch-operations.md) for configuration and recovery. Local commands remain useful for repair, but a desktop collector must not operate as a second independent production writer.
+The cloud workflow in `.github/workflows/civic-data-production.yml` owns scheduled production collection and publication. It runs daily at 06:17 UTC for meetings and broader civic sources, restoring persistent source state and verifying the exact runtime release on the public site. See [launch operations](launch-operations.md) for configuration and recovery. Local commands remain useful for repair, but a desktop collector must not operate as a second independent production writer.
 
 ## Source coverage
 
@@ -55,7 +82,7 @@ Carson City is the first operational priority; all Nevada jurisdictions remain i
 
 The source-discovery queue is `data/generated/nevada-meeting-source-discovery.json`. Each lead preserves the source URL, discovery origin, first/last seen times, source category, and review state. Review the parent body, jurisdiction, official calendar, agenda/minutes archives, timezone, parser support, and a real dated sample before adding a source to the registry. A private PTA calendar needs an authorized organizer-provided calendar or reviewed file; never infer a recurring event from last year's schedule.
 
-The upcoming-coverage audit also emits `bodyCoverage` for configured school-calendar bodies. `no_public_meeting_observed` and `stale_public_visibility` are coverage findings, not claims that the group did not meet. They mean the public channels did not provide enough evidence. The daily production run reports unresolved source coverage once per day; sub-daily meeting checks continue to collect and publish without repeating the same failure email.
+The upcoming-coverage audit also emits `bodyCoverage` for configured school-calendar bodies. `no_public_meeting_observed` and `stale_public_visibility` are coverage findings, not claims that the group did not meet. They mean the public channels did not provide enough evidence. The daily run reports incomplete coverage separately from release integrity.
 
 ## Lifecycle and evidence rules
 

@@ -80,5 +80,39 @@ process.chdir(process.argv[2]);
   await assert.rejects(getPublicMeetingAdminDashboard(), /invalid_installed_civic_release_marker/);
   fs.unlinkSync(base + 'civic-data-release.json');
   assert.equal((await getPublicMeetingAdminDashboard()).meetingItems.length, 3);
+  // A staff report must come from the current verified agenda. Never trust
+  // imported support URLs or carry an older source version into a new item.
+  const digest = value => require('node:crypto').createHash('sha256').update(value).digest('hex');
+  const agenda = 'https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2924';
+  const staff = 'https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/' + 'a'.repeat(33) + '.pdf';
+  const html = '<h3>4.a Park access proposal</h3><a href="' + staff + '">Click Here for Staff Report</a>';
+  const original = { ...input.items[0], source_url: agenda, item_number: '4.a', source_document_hash: digest(html),
+    parser_status: 'source_excerpt', source_document_type: 'agenda', supporting_documents: [{ label: 'Test', url: 'https://example.org/bad.pdf' }] };
+  const meeting = { ...input.meetings[0], agenda_url: agenda };
+  const viewer = base + 'public-meeting-document-cache/viewer.html';
+  fs.mkdirSync(path.dirname(viewer), { recursive: true });
+  fs.writeFileSync(viewer, html);
+  fs.writeFileSync(base + 'public-meeting-document-cache-index.json', JSON.stringify({ records: [{
+    documentId: 'meeting-source-document-' + digest(agenda), meetingId: meeting.id,
+    sourceUrl: agenda, stableLocalPath: viewer, contentHash: digest(html), contentType: 'text/html'
+  }] }));
+  const publish = (items, meetings = [meeting]) => writePublicMeetingRuntimeArtifacts({ ...input, meetings, items });
+  const support = async () => (await getPublicMeetingAdminDashboard()).meetingItems[0].supporting_documents;
+  await publish([original]);
+  const expected = [{ label: 'Staff report', url: staff }];
+  fs.unlinkSync(base + 'public-meeting-items.json');
+  assert.deepEqual(await support(), expected, 'Compact public runtime retains only allowlisted verified item links');
+  fs.writeFileSync(base + 'public-meeting-items.json', JSON.stringify([original]));
+  assert.deepEqual(await support(), expected, 'Full local mode receives the same verified links');
+  fs.writeFileSync(base + 'public-meeting-items.json', JSON.stringify([{ ...original, source_document_hash: digest('changed') }]));
+  assert.equal(await support(), undefined);
+  fs.unlinkSync(base + 'public-meeting-items.json');
+  await publish([original, { ...original, id: 'other-item' }]);
+  assert.equal(await support(), undefined, 'An ambiguous item number is never enough');
+  await publish([original], [meeting, { ...meeting, id: 'other-meeting' }]);
+  assert.equal(await support(), undefined, 'An ambiguous meeting is never enough');
+  fs.writeFileSync(viewer, html + 'changed');
+  await publish([original]);
+  assert.equal(await support(), undefined, 'A mismatched parent hash withholds the link');
   console.log('runtime parity passed');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => boundary.deregister());

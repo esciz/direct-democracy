@@ -1,0 +1,74 @@
+{
+  "2522": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2522&doc_id=06629559-8ce0-11ef-ab4b-005056a89546",
+    "sha256": "deec458f99e11300fd7f38dff02365df7076b05659e3bfab8ac0aff1d3a2d772",
+    "day": "2024-09-19",
+    "board": "Board of Supervisors",
+    "first": 7,
+    "last": 8
+  },
+  "2658": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2658&doc_id=771970c6-4261-11f0-b7f5-005056a89546",
+    "sha256": "2fe8f1c0c910eebfd738e709b5559bfedcf396b073339bf051be097b24066910",
+    "day": "2025-05-01",
+    "board": "Board of Supervisors",
+    "first": 10,
+    "last": 10
+  },
+  "2704": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2704&doc_id=0c2a9473-73e4-11f0-a766-005056a89546",
+    "sha256": "bdbdd57a47f1e0a712b494f5e4045cf65f342f233975bb700bbb945b377a8d83",
+    "day": "2025-07-03",
+    "board": "Board of Supervisors",
+    "first": 2,
+    "last": 3
+  },
+  "2709": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2709&doc_id=7d44c57d-81d8-11f0-a766-005056a89546",
+    "sha256": "9b51e7f9246afc9a66661fe2e50b8a49672ce8558bf3cea0d0826566091e7124",
+    "day": "2025-07-17",
+    "board": "Board of Supervisors",
+    "first": 2,
+    "last": 5
+  },
+  "2717": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2717&doc_id=2b518f10-89e0-11f0-a766-005056a89546",
+    "sha256": "7357a191664201a9889fec7b8f59300e7a8c73e2730c3d0537aed852b81fb862",
+    "day": "2025-08-07",
+    "board": "Board of Supervisors",
+    "first": 2,
+    "last": 5
+  },
+  "2723": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2723&doc_id=b6d2305a-8f63-11f0-8df7-005056a89546",
+    "sha256": "30150d4c1ca799c1fce8b413d2553cb3dc2a2295e8b5267cb8a70daafab35a46",
+    "day": "2025-08-13",
+    "board": "Regional Transportation Commission",
+    "first": 2,
+    "last": 4
+  },
+  "2728": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2728&doc_id=e03416e4-9573-11f0-8df7-005056a89546",
+    "sha256": "efdbba41d3d0faea19c4d864d5e0f22e25f5277724a8e028ad5fabd2bbe31487",
+    "day": "2025-08-21",
+    "board": "Board of Supervisors",
+    "first": 6,
+    "last": 7
+  },
+  "2804": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2804&doc_id=ade9d5b5-08fc-11f1-bb28-005056a89546",
+    "sha256": "f3ff4e745684d35ca95bd83557bf71c95762776598f67689d4384d6b2f703aeb",
+    "day": "2026-01-14",
+    "board": "Regional Transportation Commission",
+    "first": 3,
+    "last": 3
+  },
+  "2818": {
+    "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2818&doc_id=5df96a07-1f0c-11f1-bb28-005056a89546",
+    "sha256": "6774511d22b5c99a2bfe00f075ae4d7e5109a8880047953208ffafd7f7f7b907",
+    "day": "2026-02-11",
+    "board": "Regional Transportation Commission",
+    "first": 2,
+    "last": 3
+  }
+}

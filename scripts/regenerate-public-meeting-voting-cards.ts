@@ -17,6 +17,7 @@ const bodies = readRecords<PublicBodyRecord>("public-meeting-bodies.json");
 const items = readRecords<PublicMeetingItemRecord>("public-meeting-items.json");
 const officialActions = readRecords<OfficialMeetingActionRecord>("public-meeting-official-actions.json");
 const actionResults = readRecords<{
+  meetingId: string;
   meetingItemId: string;
   outcome: string | null;
   voteCount: { yes: number; no: number; abstain: number | null } | null;

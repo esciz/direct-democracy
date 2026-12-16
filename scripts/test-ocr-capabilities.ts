@@ -27,6 +27,9 @@ try {
   assert.equal(audit.capabilities.canExtractNativePdfText, true);
   assert.equal(audit.capabilities.canRunOcrMyPdf, false, "A missing optional binary must remain unavailable");
   assert.equal(audit.tools.find((row: { command: string }) => row.command === "pdftoppm").path, path.join(bin, "pdftoppm"), "Executable paths with spaces remain intact");
+  rmSync(path.join(bin, "pdfinfo"));
+  assert.equal(run().capabilities.canRunPageOcr, false, "OCR cannot assign pages without pdfinfo");
+  writeFileSync(path.join(bin, "pdfinfo"), "#!/bin/sh\nprintf 'fixture version 1.0\\n'\n"); chmodSync(path.join(bin, "pdfinfo"), 0o755);
   rmSync(path.join(bin, "tesseract"));
   audit = run();
   assert.equal(audit.capabilities.canRunPageOcr, false, "Missing OCR engine must fail capability detection");

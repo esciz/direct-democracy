@@ -1,4 +1,5 @@
 import { getCivicJurisdictionContext } from "@/lib/civic/jurisdiction-context";
+import { describeMeetingItem } from "./meeting-brief";
 import { normalizeWhitespace, summarizeText } from "@/lib/public-meetings/shared";
 import type { PublicBodyRecord, PublicMeetingItemRecord } from "@/lib/public-meetings/types";
 
@@ -25,10 +26,6 @@ function stripAgendaPrefixes(value: string) {
     .trim();
 }
 
-function firstDollarAmount(value: string) {
-  return normalizeWhitespace(value).match(/\$[\d,]+(?:\.\d{2})?/)?.[0] ?? null;
-}
-
 function sourceItemNumber(item: PublicMeetingItemRecord) {
   return item.item_number ? `Agenda Item ${item.item_number}` : null;
 }
@@ -47,20 +44,8 @@ function plainPurpose(item: PublicMeetingItemRecord, plainAction: string) {
 }
 
 function plainAction(item: PublicMeetingItemRecord) {
-  const candidate = item.staff_recommendation ?? item.vote_outcome ?? item.one_sentence_summary ?? item.title;
+  const candidate = item.staff_recommendation || item.title || item.one_sentence_summary;
   return summarizeText(stripAgendaPrefixes(candidate), 180).replace(/[?.!]+$/, "");
-}
-
-function actionVerb(item: PublicMeetingItemRecord, action: string) {
-  const text = `${item.staff_recommendation ?? ""} ${item.vote_outcome ?? ""} ${item.title} ${action}`.toLowerCase();
-  if (/\bdonation|donor|donated\b/.test(text)) return "accept";
-  if (/\bdeny|denied|reject|rejected\b/.test(text)) return "reject";
-  if (/\bfund|budget|appropriate|augment|allocate|spend\b/.test(text)) return "fund";
-  if (/\badopt|ordinance|resolution\b/.test(text)) return "adopt";
-  if (/\bauthorize|award|contract|agreement|purchase\b/.test(text)) return "approve";
-  if (/\bapprove|approved|pass|passed|motion carried|motion passed\b/.test(text)) return "approve";
-  if (/\bcontinue|continued|table|tabled|postpone\b/.test(text)) return "continue";
-  return "approve";
 }
 
 export function buildPlainLanguageMeetingVotingCardFields(item: PublicMeetingItemRecord, body: PublicBodyRecord | null) {
@@ -70,8 +55,6 @@ export function buildPlainLanguageMeetingVotingCardFields(item: PublicMeetingIte
   });
   const action = plainAction(item);
   const purpose = plainPurpose(item, action);
-  const amount = firstDollarAmount(`${item.financial_impact ?? ""} ${item.fiscal_impact_summary ?? ""} ${item.source_text ?? ""}`);
-  const verb = actionVerb(item, action);
   const jurisdictionNoun =
     context.civicLayer === "county"
       ? "the county"
@@ -82,15 +65,15 @@ export function buildPlainLanguageMeetingVotingCardFields(item: PublicMeetingIte
           : context.civicLayer === "state"
             ? "the state"
             : "this public body";
-  const publicAction = amount && verb === "fund"
-    ? `${verb} ${amount} for ${purpose}`
-    : amount && verb === "accept" && /\bdonation|donor|donated\b/i.test(`${item.title} ${action}`)
-      ? `accept a ${amount} donation for ${purpose}`
-    : `${verb} ${action}`;
+  // Keep the proposed verb and its object together. A vote outcome and the
+  // first amount in a funding table cannot stand in for the proposal.
+  const verb = action.match(/^(approve|adopt|authorize|award|accept|appoint|amend|deny|reject|continue|defer|table|fund|allocate|increase|reduce|purchase|renew|ratify|repeal|extend|direct|establish|sell|lease|transfer|issue|review|consider|discuss|acknowledge|not approve)\b/i);
+  const publicAction = verb ? verb[1].toLowerCase() + action.slice(verb[1].length) :
+    "consider " + action.replace(/^(?:the |an? )/i, article => article.toLowerCase());
   const publicQuestion = `Should ${jurisdictionNoun} ${publicAction}?`;
   const sourceTitle = summarizeText(item.title, 220);
   const itemNumber = sourceItemNumber(item);
-  const citizenSummary = item.plain_english_explanation || item.one_sentence_summary || `This asks whether ${context.primaryLabel} should ${publicAction}.`;
+  const citizenSummary = describeMeetingItem(item, item.source_document_type)?.summary || item.plain_english_explanation || item.one_sentence_summary || `This asks whether ${context.primaryLabel} should ${publicAction}.`;
 
   return {
     public_title: publicQuestion.replace(/^Should\s+/i, "").replace(/\?$/, ""),

@@ -1,7 +1,7 @@
 name: DataOps Daily
 
 on:
-  # The existing local civic-source automation owns the recurring schedule.
+  # Civic Data Production owns the recurring schedule and persistent archive.
   # Keep this as a recovery runner so two schedulers do not diverge silently.
   workflow_dispatch:
     inputs:
@@ -28,6 +28,7 @@ on:
           - register-sources
           - discover-documents
           - monitor-sources
+          - retrieve-minutes
           - retrieve-documents
           - verify-cache
           - extract-native-text
@@ -53,6 +54,7 @@ on:
           - register-sources
           - discover-documents
           - monitor-sources
+          - retrieve-minutes
           - retrieve-documents
           - verify-cache
           - extract-native-text

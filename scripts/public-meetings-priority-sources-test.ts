@@ -246,3 +246,45 @@ async function verifyPrimeGovCityArchives() {
   console.log("Three PrimeGov city archives: bounded discovery, published minutes, exact document ownership, official bodies, Pacific dates and retained aliases passed.");
 }
 void verifyPrimeGovCityArchives();
+
+async function verifyNsheCurrentAgenda() {
+  const source = seed("nshe-board-of-regents");
+  const url = "https://nshe.nevada.edu/regents/upcoming-meetings/";
+  const title = "Board of Regents Quarterly Meeting";
+  const date = "September 3 - 4, 2026";
+  const listing = `<div class="title-block"><h3>${title}</h3><div class="meeting-date">${date}</div><div class="meeting-location">Reno</div></div>`;
+  const agenda = '<a href="/Agendas/BOR090326rev.pdf">REVISED Board of Regents Agenda</a>';
+  const current = `<div id="active-meeting-7882" class="next-meeting">
+    <div><h2>${title}</h2></div><div class="meeting-date">${date}</div>
+    <div class="meeting-documents"><a href="/schedule.pdf">REVISED Meeting Schedule</a>${agenda}
+    <a href="/other.pdf">Investment Committee Agenda</a><a href="/item.pdf">Board of Regents Item 10</a></div></div>`;
+  const parse = (html: string) => parseNsheMeetings(html, source, url);
+  const expected = "https://nshe.nevada.edu/Agendas/BOR090326rev.pdf";
+  const [board, committee] = parse(current + listing + listing.replace(title, "Investment Committee Meeting"));
+  assert.equal(board.agendaUrl, expected);
+  assert.equal(board.sourceDocumentCount, 1);
+  assert.deepEqual(board.sourceUrls, [url, expected]);
+  assert.equal(committee.agendaUrl, null);
+  assert.equal(parse(current).length, 0, "No new meeting inferred from an agenda card alone");
+  for (const invalid of [
+    current.replace(date, "September 3, 2026"), current.replace(title, "Board of Regents Special Meeting"),
+    current.replace(agenda, ""), current.replace(agenda, "") + agenda,
+    current.replace(agenda, agenda + agenda.replace("rev.pdf", ".pdf")),
+    current.replace("/Agendas/", "https://unrelated.example/"), current.replace(".pdf\">REVISED Board", ".html\">REVISED Board"),
+    current + listing, current.replace("meeting-documents", "comments"),
+  ]) assert.equal(parse(invalid + listing)[0].agendaUrl, null, "Only one scoped, matching current NSHE agenda can be attached");
+  const archive = '<div id="archive-2026"><table><tr><td>September 3</td><td>Board of Regents Quarterly Meeting</td><td></td><td></td></tr></table></div>';
+  for (const fail of [true, false]) {
+    const warnings: string[] = [];
+    const rows = await discoverNevadaPriorityMeetings(source, async location => {
+      if (location === url) return current + listing;
+      if (fail) throw new Error("archive temporarily unavailable");
+      return archive;
+    }, new Date("2026-09-01T12:00:00Z"), message => warnings.push(message));
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].agendaUrl, expected, "An unavailable or incomplete archive must not erase an upcoming agenda");
+    assert.equal(warnings.length, fail ? 1 : 0);
+  }
+  console.log("NSHE current meeting cards, date and title matching, conflicting agenda links and unavailable archive passed.");
+}
+void verifyNsheCurrentAgenda();

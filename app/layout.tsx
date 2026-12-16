@@ -10,7 +10,7 @@ import { MainNav } from "@/components/ui/main-nav";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.directyourdemocracy.com"),
   title: "Direct Democracy",
-  description: "A civic platform for voters, trusted citizens, and officials.",
+  description: "Find local government meetings, understand the agenda, and learn how to take part. Follow decisions and vote on the issues that matter to your community.",
   applicationName: "Direct Democracy",
   manifest: "/manifest.webmanifest",
   robots: {

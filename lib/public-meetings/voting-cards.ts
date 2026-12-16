@@ -3,8 +3,9 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { hasInstalledCivicRelease } from "@/lib/dataops/installed-release";
-import { cachedTopicNeedsEvidenceReview } from "@/lib/public-meetings/evidence-review";
+import { cachedTopicNeedsEvidenceReview, extractRecordedOutcome, recordedItemOutcome } from "@/lib/public-meetings/evidence-review";
 
+import { isMeetingMinutesSource } from "./meeting-text-evidence";
 import { parseMeetingVotingCardFinancialImpact } from "@/lib/public-meetings/financial-impact";
 import { buildPlainLanguageMeetingVotingCardFields } from "@/lib/public-meetings/plain-language";
 import { PUBLIC_MEETING_PATHS, absolutePublicMeetingPath, normalizeWhitespace, slugify, summarizeText } from "@/lib/public-meetings/shared";
@@ -26,6 +27,7 @@ type BuildContext = {
 };
 
 type PublicMeetingActionResultRecord = {
+  meetingId?: string;
   meetingItemId: string;
   outcome: string | null;
   voteCount: { yes: number; no: number; abstain: number | null } | null;
@@ -96,10 +98,6 @@ function hasPublicPolicySignal(item: PublicMeetingItemRecord) {
 }
 
 function outcomeStatus(item: PublicMeetingItemRecord, meeting: PublicMeetingRecord): MeetingVotingCardOutcomeStatus {
-  const text = normalizeWhitespace(`${item.vote_outcome ?? ""} ${item.source_text}`);
-  if (/\b(denied|failed|not approved|motion failed)\b/i.test(text)) return "denied";
-  if (/\b(continued|tabled|no action taken)\b/i.test(text)) return "continued";
-  if (/\b(approved|adopted|passed|motion carried|motion passed)\b/i.test(text)) return "approved";
   const meetingTime = meeting.meeting_date ? Date.parse(meeting.meeting_date) : Number.NaN;
   if (Number.isFinite(meetingTime) && meetingTime > Date.now()) return "proposed";
   if (item.staff_recommendation) return "pending";
@@ -143,7 +141,7 @@ function questionFor(item: PublicMeetingItemRecord, meeting: PublicMeetingRecord
 
 function confidenceFor(item: PublicMeetingItemRecord) {
   let score = item.confidence_score;
-  if (item.vote_outcome) score += 0.08;
+  if (item.vote_outcome && item.source_document_type === "minutes") score += 0.08;
   if (item.staff_recommendation) score += 0.05;
   if (item.fiscal_impact_summary || item.financial_impact) score += 0.04;
   if (item.source_snippet || item.source_url || item.source_local_path) score += 0.04;
@@ -153,7 +151,7 @@ function confidenceFor(item: PublicMeetingItemRecord) {
 }
 
 function reviewStatusFor(item: PublicMeetingItemRecord, confidence: number, effectiveOutcome: string | null, actionResult: PublicMeetingActionResultRecord | undefined): MeetingVotingCardRecord["review_status"] {
-  if (cachedTopicNeedsEvidenceReview(item)) return "needs_review";
+  if (cachedTopicNeedsEvidenceReview(item) || item.parser_status === "needs_review" || !item.source_url) return "needs_review";
   const sourceBacked = Boolean(item.source_snippet || item.source_url || item.source_local_path);
   const actionText = normalizeWhitespace(`${item.title} ${item.source_text}`);
   const sourceBackedCompletedAction =
@@ -167,7 +165,6 @@ function reviewStatusFor(item: PublicMeetingItemRecord, confidence: number, effe
     /\b(?:action item|recommendation|public hearing|ordinance|resolution|approve|adopt|authorize|award|appoint|accept|deny|continue|table)\b/i.test(actionText);
 
   if (actionResult?.outcome && actionResult.confidence >= 0.72 && sourceBacked) return actionResult.needsReview ? "ready" : "approved";
-  if (item.parser_status === "needs_review" && !sourceBackedAgendaAction && !sourceBackedCompletedAction) return "needs_review";
   if (confidence < 0.72 && !sourceBackedCompletedAction) return "needs_review";
   if (!effectiveOutcome && !item.staff_recommendation && !item.financial_impact && !item.fiscal_impact_summary) {
     return sourceBackedAgendaAction ? "ready" : "needs_review";
@@ -199,10 +196,15 @@ export function buildMeetingVotingCards(context: BuildContext): MeetingVotingCar
 
   return context.items.flatMap((item): MeetingVotingCardRecord[] => {
     const meeting = meetingById.get(item.meeting_id);
-    if (!meeting || routineReportingExclusion(item) || !hasPublicPolicySignal(item)) return [];
+    if (!meeting || item.source_method === "manual_fixture" || routineReportingExclusion(item) || !hasPublicPolicySignal(item)) return [];
     const body = bodyById.get(meeting.public_body_id) ?? null;
-    const actionResult = actionResultByItemId.get(item.id);
-    const effectiveOutcome = item.vote_outcome ?? actionResult?.outcome ?? null;
+    const candidate = actionResultByItemId.get(item.id);
+    const actionResult = candidate && candidate.meetingId === meeting.id && !candidate.needsReview && candidate.confidence >= 0.72 &&
+      item.parser_status === "parsed" && candidate.outcome && extractRecordedOutcome(candidate.sourceSnippet) === candidate.outcome &&
+      !cachedTopicNeedsEvidenceReview(item) && candidate.sourceUrl &&
+      (candidate.sourceUrl === meeting.minutes_url || candidate.sourceUrl === item.source_url) &&
+      isMeetingMinutesSource({ source_url: candidate.sourceUrl, source_document_type: candidate.sourceUrl === item.source_url ? item.source_document_type : undefined }, meeting) ? candidate : undefined;
+    const effectiveOutcome = recordedItemOutcome(item, meeting) ?? actionResult?.outcome ?? null;
     const confidence = Math.min(0.98, Number((confidenceFor(item) + (actionResult?.outcome ? 0.08 : 0)).toFixed(2)));
     const now = new Date().toISOString();
     const financialImpact = item.fiscal_impact_summary ?? item.financial_impact;
@@ -252,7 +254,7 @@ export function buildMeetingVotingCards(context: BuildContext): MeetingVotingCar
       plain_language_summary: plainFields.citizen_summary || item.plain_english_explanation || item.one_sentence_summary,
       source_event_href: `/events/${meeting.id}`,
       source_topic_href: `/events/${meeting.id}#${item.id}`,
-      source_url: item.source_url ?? meeting.source_urls[0] ?? null,
+      source_url: actionResult?.sourceUrl ?? item.source_url ?? null,
       source_snippets: [actionResult?.sourceSnippet, item.source_snippet ?? summarizeText(item.source_text, 900)].filter(presentText).slice(0, 2),
       financial_impact: financialImpact,
       financial_impact_context: financialImpactContext,

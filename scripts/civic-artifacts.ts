@@ -31,7 +31,7 @@ function identitySet(rows: RecordData[], label: string) {
   if (ids.some(id => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) throw new Error(`release_invalid_identity:${label}`);
   return new Set(ids as string[]);
 }
-function generationEvidence(directory: string, now: number) {
+function generationEvidence(directory: string, now: number, historical: boolean) {
   const names = ["meetings-pipeline-run.json", "meetings-pipeline-targeted-run.json", "dataops-pipeline-run.json", "dataops-pipeline-targeted-run.json"];
   const reports = names.flatMap(name => {
     if (!existsSync(path.join(directory, "data/generated", name))) return [];
@@ -49,6 +49,10 @@ function generationEvidence(directory: string, now: number) {
     if (!report.complete) continue;
     latestCompleted = Math.max(latestCompleted, report.started);
     for (const stage of report.stages ?? []) for (const command of stage.commands ?? []) {
+      if (!historical && command.command?.join(" ") === "npm run meetings:briefs:audit") {
+        commands.set("meetings:briefs:audit", command.status ?? "unknown");
+        continue;
+      }
       const scriptIndex = command.command?.findIndex(part => /^scripts\/.*\.(?:ts|mjs)$/.test(part)) ?? -1;
       if (scriptIndex < 0 || !command.command) continue;
       const script = command.command[scriptIndex];
@@ -61,6 +65,7 @@ function generationEvidence(directory: string, now: number) {
     }
   }
   if (reports.some(report => report.started > latestCompleted && !report.complete)) throw new Error("release_collection_run_incomplete");
+  if (commands.has("meetings:briefs:audit") && commands.get("meetings:briefs:audit") !== "succeeded") throw new Error("release_meeting_briefs_failed");
   for (const script of ["scripts/publish-public-meeting-runtime.ts", "scripts/generate-voting-cards.ts", "scripts/generate-issue-hubs.ts"]) {
     if (commands.get(script) !== "succeeded") throw new Error(`release_core_generation_not_verified:${path.basename(script)}`);
   }
@@ -91,8 +96,11 @@ function generationEvidence(directory: string, now: number) {
       continue;
     }
     const core = /^scripts\/(?:generate-|regenerate-|publish-|reprocess-|import-|public-meetings-import)/.test(script);
+    // Individual unavailable URLs and unreadable scans are coverage gaps.
+    // A failed ingestion command leaves the generation itself unverified.
+    const documents = !historical && /^scripts\/(?:discover-public-meeting-source-documents|retrieve-public-meeting-documents|verify-public-meeting-cache-content|audit-public-meeting-document-cache|extract-public-meeting-document-text|run-public-meeting-ocr|reconcile-reviewed-meeting-document-associations|audit-public-meeting-documents)\.ts$/.test(script);
     const integrity = /scripts\/audit-nevada-(?:financial-coverage|political-ads)\.ts$/.test(script);
-    if ((core || integrity) && status !== "succeeded") throw new Error(`release_core_generation_failed:${path.basename(script)}`);
+    if ((core || documents || integrity) && status !== "succeeded") throw new Error(`release_core_generation_failed:${path.basename(script)}`);
   }
   return { financeFresh };
 }
@@ -104,7 +112,7 @@ export function releaseGateAt(directory = root, options: { at?: number; historic
   const integrity = json<{ generatedAt: string; launchReady: boolean; totals: { critical: number } }>("public-site-integrity-audit.json", directory);
   const audited = Date.parse(integrity.generatedAt);
   if (!integrity.totals || integrity.totals.critical !== 0 || typeof integrity.launchReady !== "boolean" || !Number.isFinite(audited) || now - audited > 24 * 60 * 60_000 || audited > now + 5 * 60_000) throw new Error("release_integrity_audit_missing_stale_or_critical");
-  const generation = generationEvidence(directory, now);
+  const generation = generationEvidence(directory, now, options.historical ?? false);
   const events = recordArray(json("events-runtime.json", directory), "events");
   const eventIds = identitySet(events, "events");
   const eventCanonical = new Map([...eventIds].map(id => [id, id]));

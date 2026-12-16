@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { legistarMeetingDocuments } from "./document-links";
 import { nevadaMeetingDate, sourceLinks, type NevadaAgencyMeeting } from "./nevada-agency-sources";
 import { normalizeWhitespace, slugify, stripHtml } from "./shared";
 import type { PublicMeetingRecord, PublicMeetingSourceSeed } from "./types";
@@ -71,13 +72,17 @@ export function attachDiligentDocuments(r: PriorityMeeting, payload: { Documents
   // attachments, while their HTML contains the same published minutes directly.
   const rank = new Map([[4, 1], [1, 2], [10, 1], [9, 2], [53, 3], [55, 4]]);
   for (const doc of [...(payload.Documents ?? [])].sort((a, b) => (rank.get(a.DocumentType) ?? 0) - (rank.get(b.DocumentType) ?? 0))) {
-    if (doc.MeetingId !== id || !rank.has(doc.DocumentType)) continue;
+    if (doc.MeetingId !== id || !rank.has(doc.DocumentType) || !Number.isSafeInteger(doc.Id) || doc.Id <= 0) continue;
     const html = [1, 9, 55].includes(doc.DocumentType);
     if (html ? !["docx", "html"].includes(doc.Format) : doc.Format !== "pdf") continue;
-    if (doc.PublicReleaseDelayDateString && Date.parse(doc.PublicReleaseDelayDateString) > Date.now()) continue;
+    if (doc.PublicReleaseDelayDateString && !(Date.parse(doc.PublicReleaseDelayDateString) <= Date.now())) continue;
     const url = new URL(html ? `/document/${doc.Id}` : `/document/${doc.Id}/${encodeURIComponent(`${doc.Name} - ${doc.Type === 2 ? "Minutes" : "Agenda"}.pdf`)}`, base).toString();
     if (doc.Type === 1 && [1, 4].includes(doc.DocumentType)) r.agendaUrl = url;
-    if (doc.Type === 2 && [9, 10, 53, 55].includes(doc.DocumentType)) r.minutesUrl = url;
+    else if (doc.Type === 2 && [9, 10, 53, 55].includes(doc.DocumentType)) r.minutesUrl = url;
+    else continue;
+    // Keep the public PDF available for evidence and as a fallback even when
+    // the smaller accessible HTML version wins the primary link.
+    if (!html && !r.sourceUrls.includes(url)) r.sourceUrls.push(url);
   }
 }
 async function schoolMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now: Date, warn: (message: string) => void) {
@@ -130,18 +135,19 @@ export function parseLegistarCalendar(html: string, seed: PublicMeetingSourceSee
     const cells = [...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => c[1]);
     if (cells.length < 5) continue;
     const links = sourceLinks(m[1], url);
-    const ical = links.find((l) => /View\.ashx\?M=IC&/i.test(l.href));
-    const detail = links.find((l) => /MeetingDetail\.aspx/i.test(l.href));
+    const sameSite = links.filter(l => new URL(l.href).origin === new URL(url).origin);
+    const ical = sameSite.find(l => /\/View\.ashx$/i.test(new URL(l.href).pathname) && new URL(l.href).searchParams.get("M") === "IC");
+    const detail = sameSite.find(l => /\/MeetingDetail\.aspx$/i.test(new URL(l.href).pathname));
     const identity = new URL(ical?.href ?? detail?.href ?? url).searchParams.get("ID");
     const date = nevadaMeetingDate(clean(cells[1])); const body = clean(cells[0]);
-    if (!identity || !date || !body) continue;
+    if (!identity || !/^\d+$/.test(identity) || !date || !body || (detail && new URL(detail.href).searchParams.get("ID") !== identity)) continue;
     const r = record(seed, `legistar-${identity}`, body, date, detail?.href ?? url, body);
     Object.assign(r, priorityMeetingTime(date, cells[3])); r.location = clean(cells[4]) || null;
     if (/cancelled|canceled/i.test(clean(m[1]))) r.meetingStatus = "cancelled";
+    const { accessibleUrl, ...documents } = legistarMeetingDocuments(links, url, identity);
+    Object.assign(r, documents);
+    if (accessibleUrl) r.sourceUrls.push(accessibleUrl);
     for (const l of links) {
-      if (/View\.ashx\?M=A&/i.test(l.href)) r.agendaUrl = l.href;
-      if (/View\.ashx\?M=M&/i.test(l.href)) r.minutesUrl = l.href;
-      if (/View\.ashx\?M=AADA&/i.test(l.href)) r.packetUrl = l.href;
       if (/video|media/i.test(l.label) && !/not available/i.test(l.label)) r.videoUrl = l.href;
     }
     if (ical) r.sourceUrls.push(ical.href);
@@ -183,20 +189,68 @@ export function parseOnBaseMeetings(html: string, seed: PublicMeetingSourceSeed,
 }
 
 function nsheBody(title: string) { return /board of regents/i.test(title) ? "Nevada System of Higher Education Board of Regents" : `NSHE — ${title.replace(/\s+Meeting$/i, "")}`; }
+
+// NSHE publishes the next agenda in a separate card before it appears in the
+// archive. A quarterly card also contains committee documents, comments and
+// exhibits. Only an explicit agenda for the matching schedule entry qualifies.
+function attachNsheCurrentAgendas(html: string, url: string, schedule: Array<{ row: PriorityMeeting; title: string; dates: string }>) {
+  if (url !== "https://nshe.nevada.edu/regents/upcoming-meetings/") return;
+  const candidates = new Map<PriorityMeeting, Set<string>>();
+  const page = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  for (const start of page.matchAll(/<div\b[^>]*\sid=["']active-meeting-\d+["'][^>]*>/gi)) {
+    // Bound all title, date, and link searches to this one balanced card.
+    const fragment = page.slice(start.index! + start[0].length, start.index! + 100_000);
+    let depth = 1;
+    let card = "";
+    for (const tag of fragment.matchAll(/<\/?div\b[^>]*>/gi)) {
+      depth += tag[0].startsWith("</") ? -1 : 1;
+      if (!depth) { card = fragment.slice(0, tag.index); break; }
+    }
+    const headings = [...card.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)];
+    const dates = [...card.matchAll(/<div class="meeting-date">([\s\S]*?)<\/div>/gi)];
+    const documents = [...card.matchAll(/<div class="meeting-documents">([\s\S]*?)<\/div>/gi)];
+    if (headings.length !== 1 || dates.length !== 1 || documents.length !== 1) continue;
+    const title = clean(headings[0][1]).toLowerCase();
+    const printedDates = clean(dates[0][1]);
+    const matches = schedule.filter(entry => entry.title.toLowerCase() === title && entry.dates === printedDates
+      && entry.row.meetingDate === nevadaMeetingDate(printedDates));
+    if (matches.length !== 1 || schedule.filter(entry => entry.row === matches[0].row).length !== 1) continue;
+    const row = matches[0].row;
+    const targets = candidates.get(row) ?? new Set<string>();
+    for (const link of sourceLinks(documents[0][1], url)) {
+      const pdf = new URL(link.href);
+      if (pdf.origin !== "https://nshe.nevada.edu" || pdf.username || pdf.password || !/\.pdf$/i.test(pdf.pathname)) continue;
+      const label = link.label.toLowerCase().replace(/^(?:revised|amended)\s+/, "");
+      if (label === `${title.replace(/\s+meeting$/, "")} agenda` || (/^board of regents (?:quarterly|special|regular) meeting$/.test(title) && label === "board of regents agenda")) targets.add(pdf.href);
+    }
+    candidates.set(row, targets);
+  }
+  for (const [row, targets] of candidates) {
+    const [agenda] = targets;
+    if (targets.size === 1 && ![...candidates].some(([other, links]) => other !== row && links.has(agenda))) row.agendaUrl = agenda;
+  }
+}
+
 export function parseNsheMeetings(html: string, seed: PublicMeetingSourceSeed, url: string): PriorityMeeting[] {
   const map = new Map<string, PriorityMeeting>();
+  const schedule: Array<{ row: PriorityMeeting; title: string; dates: string }> = [];
   const add = (title: string, date: string, source: string, location?: string) => { const body = nsheBody(title); const key = `${date}:${body}:${/quarterly/i.test(title) ? "quarterly" : /board of regents/i.test(title) ? "special" : "committee"}`; const r = map.get(key) ?? record(seed, `${date}-${hash(key)}`, title, date, source, body); r.location = location ?? r.location; map.set(key, r); return r; };
   for (const m of html.matchAll(/<div class="title-block">([\s\S]*?)<\/div>\s*<\/div>/gi)) {
     const title = clean(m[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? ""); const date = nevadaMeetingDate(m[1]);
-    if (title && date) { const r = add(title, date, url, clean(m[1].match(/class="meeting-location">([\s\S]*?)<\/div>/)?.[1] ?? "") || undefined); r.meetingSummary = `Official published schedule: ${clean(m[1])}. Meeting times and individual session notices remain subject to the posted agenda.`; }
+    if (title && date) {
+      const r = add(title, date, url, clean(m[1].match(/class="meeting-location">([\s\S]*?)<\/div>/)?.[1] ?? "") || undefined);
+      r.meetingSummary = `Official published schedule: ${clean(m[1])}. Meeting times and individual session notices remain subject to the posted agenda.`;
+      schedule.push({ row: r, title, dates: clean(m[1].match(/class="meeting-date">([^<]*)/i)?.[1] ?? "") });
+    }
   }
+  attachNsheCurrentAgendas(html, url, schedule);
   for (const yearBlock of html.split(/<div id="archive-(20\d{2})"/).slice(1).reduce<Array<{year: string; html: string}>>((out, value, i, values) => { if (i % 2 === 0) out.push({ year: value, html: values[i + 1] }); return out; }, [])) {
     if (+yearBlock.year < 2024) continue;
     for (const m of yearBlock.html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
       const cells = [...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => c[1]); if (cells.length < 4) continue;
       const date = nevadaMeetingDate(`${clean(cells[0])}, ${yearBlock.year}`); const title = clean(cells[1]); if (!date || !title) continue;
       const r = add(title, date, url);
-      r.agendaUrl = sourceLinks(cells[2], url).find((l) => /^agenda/i.test(l.label))?.href ?? null;
+      r.agendaUrl = sourceLinks(cells[2], url).find((l) => /^agenda/i.test(l.label))?.href ?? r.agendaUrl;
       r.minutesUrl = sourceLinks(cells[3], url).find((l) => /minutes/i.test(l.label))?.href ?? null;
       r.videoUrl = sourceLinks(cells[4] ?? "", url).find((l) => /video/i.test(l.label))?.href ?? null;
     }
@@ -231,8 +285,18 @@ export async function discoverNevadaPriorityMeetings(seed: PublicMeetingSourceSe
   if (seed.id === "eureka-county-commission") return discoverEurekaMeetings(seed, fetchText, now, warn);
   if (seed.id === "nshe-board-of-regents") {
     const calendar = "https://nshe.nevada.edu/regents/upcoming-meetings/"; const archive = "https://nshe.nevada.edu/regents/archive/";
-    const calendars = parseNsheMeetings(await fetchText(calendar), seed, calendar); const archives = parseNsheMeetings(await fetchText(archive), seed, archive);
-    const map = new Map(calendars.map((r) => [r.id, r])); for (const r of archives) { const old = map.get(r.id); map.set(r.id, old ? { ...old, ...r, location: old.location, sourceUrls: [...old.sourceUrls, ...r.sourceUrls] } : r); } return finish([...map.values()]);
+    const calendars = parseNsheMeetings(await fetchText(calendar), seed, calendar);
+    const map = new Map(calendars.map((r) => [r.id, r]));
+    try {
+      for (const r of parseNsheMeetings(await fetchText(archive), seed, archive)) {
+        const old = map.get(r.id);
+        map.set(r.id, old ? { ...old, ...r, agendaUrl: r.agendaUrl ?? old.agendaUrl, location: old.location, sourceUrls: [...old.sourceUrls, ...r.sourceUrls] } : r);
+      }
+    } catch (error) {
+      if (!calendars.length) throw error;
+      warn(`NSHE archive unavailable: ${String(error)}`);
+    }
+    return finish([...map.values()]);
   }
   return [];
 }

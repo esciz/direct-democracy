@@ -89,6 +89,42 @@ async function main() {
     emitJson = true;
     await collectProvider(linkProvider, context, createBootstrapBudget(10000));
     assert.ok(load().entries.some((entry: { fileType?: string; officialSourceUrl?: string }) => entry.fileType === "json" && entry.officialSourceUrl === "https://fixture.gov/api/meetings"), "Pending public JSON responses within budget must be saved before closing their page");
+    // A fresh cloud runner receives only the worker checkpoint, without local
+    // manifests. The first 16 failed links must not monopolize the next pass.
+    const ledgerPath = path.join(root, "data/generated/public-meeting-browser-refresh-state.json");
+    const ledger = readFileSync(ledgerPath, "utf8");
+    assert.doesNotMatch(ledger, /fixture\.gov|reviewed|ETIMEDOUT/, "No URLs, raw errors, or operator notes in rotation state");
+    rmSync(manifestPath);
+    emitJson = false;
+    downloaded.length = 0;
+    links = Array.from({ length: 20 }, (_, i) => ({ href: "https://fixture.gov/minutes-" + i + ".pdf", label: "Minutes document " + i }));
+    links.push({ href: "https://fixture.gov/new-minutes.pdf", label: "New minutes" });
+    await collectProvider(linkProvider, context, createBootstrapBudget(10000));
+    assert.equal(downloaded[0], links.at(-1)!.href, "A new record takes precedence after a fresh checkout");
+    const label = "Agenda " + "board ".repeat(25);
+    links = ["?id=1", "?id=2", "?id=403", "?id=bad"].map(query => ({ href: "https://fixture.gov/agenda.pdf" + query, label }));
+    let revision = "original";
+    const requests: string[] = [];
+    const pdf = { ...context, request: { async get(url: string) {
+      requests.push(url);
+      return { ok: () => !url.endsWith("=403"), status: () => url.endsWith("=403") ? 403 : 200,
+        statusText: () => "Forbidden", headers: () => ({ "content-type": "application/pdf" }),
+        url: () => url, dispose: async () => undefined,
+        body: async () => Buffer.from(url.endsWith("=bad") ? "<title>Sign in</title>" : "%PDF-1.7\n" + revision + "\n%%EOF") };
+    } } } as unknown as BrowserContext;
+    await collectProvider(linkProvider, pdf, createBootstrapBudget(10000));
+    const agendas = () => load().entries.filter((entry: { fileType: string }) => entry.fileType === "pdf");
+    assert.equal(requests.length, 4, "Access failures do not trigger automatic retries");
+    assert.equal(agendas().length, 2, "Reject an error page served as application/pdf");
+    const original = agendas()[0].localPath;
+    assert.notEqual(original, agendas()[1].localPath, "Query IDs distinguish equally titled attachments on one endpoint");
+    revision = "revised";
+    links = links.slice(0, 1);
+    await collectProvider(linkProvider, pdf, createBootstrapBudget(10000));
+    assert.equal(agendas().length, 2);
+    assert.notEqual(agendas()[0].localPath, original);
+    assert.match(readFileSync(path.join(providerRoot, original), "utf8"), /original/);
+    assert.match(readFileSync(path.join(providerRoot, agendas()[0].localPath), "utf8"), /revised/);
     console.log("Browser bootstrap budgets, atomic partial checkpoints, timeout evidence, provider/page/link rotation and retained source records passed; no network or shared data writes.");
   } finally {
     process.chdir(originalCwd);

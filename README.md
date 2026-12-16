@@ -1,6 +1,8 @@
 # Direct Democracy
 
-Direct Democracy is a shareable Next.js civic demo centered on recurring voting, issue exploration, petitions, debates, public profiles, and community accountability.
+Direct Democracy is a shareable Next.js civic prototype helping residents find the local meetings where decisions happen, understand the agenda, and learn how to participate. Recurring voting connects those decisions to a community signal.
+
+The [meeting-first launch plan](docs/meeting-first-launch-plan.md) defines the Carson City pilot, the work required before launch, and a grassroots path from the first 25 residents to a repeat-use audience. The public home and Meetings navigation lead into school board, planning/zoning, committee, and city/county discovery. Browsing public records does not require an account; participation guides link to the host and explicitly identify unconfirmed details. These interface improvements do not certify current coverage or production readiness.
 
 Long term, Direct Democracy is being built as a citizen-first civic platform with a possible future nonprofit public layer and a separate for-profit GovCRM workflow layer. Both may use a shared civic graph, but public civic records must remain source-attributed, reviewable, and protected from government customer manipulation.
 
@@ -14,6 +16,10 @@ This repo is intentionally set up as a seeded prototype:
 Use this build to share the product with early testers by URL, especially on iPhone Safari as a PWA-style experience.
 
 It is not yet a production-grade verified-voter release.
+
+## Carson City interpretation pilot
+
+The [local review pilot](docs/carson-interpretation.md) connects a proposal to its staff report and recorded motion. With the PDF archive present, run `npm run carson:brief -- 2026-03-19 17.a --example` to check a reference brief offline. Scheduled collection, public event pages and the Vote queue do not use model output.
 
 ## Nevada roadmap
 
@@ -62,6 +68,8 @@ npm run start
 ```
 
 ## Browser-assisted meeting source bootstrap
+
+For meeting discovery regression checks, run `npm run events:categories:test` and `npm run events:lifecycle:test`. With the application running locally and the repository's meeting data available, `npm run events:browser-smoke` checks public entry, mobile navigation, community/category persistence, and the official-calendar participation path in Chromium. It defaults to `http://localhost:3000`; override with `CIVIC_SMOKE_BASE_URL` if needed. Screenshots go to the ignored `.local/meeting-first-review/` directory. These checks do not validate current government notices or real-device installation.
 
 For blocked public meeting providers such as Reno PrimeGov or Nevada Legislature pages, use the manual official-source cache workflow:
 
@@ -138,6 +146,8 @@ npm run dataops:offline
 Trust and claims architecture is documented in [docs/trust-foundation.md](docs/trust-foundation.md). Verified Resident and Verified Voter are segmentation concepts with equal participation rights; Direct Democracy does not use hidden vote weighting.
 
 Data Operations architecture is documented in [docs/data-operations.md](docs/data-operations.md).
+
+Event pages show up to three automated highlights, the underlying excerpts, and original document links. A page number appears only when the PDF page can be established. Run `npm run meetings:briefs:audit -- --runtime` to measure coverage in the public snapshot, including specific missing briefs over the next 14 days. See [how to replay and check meeting briefs](docs/meeting-operations.md#document-replay-and-resident-briefs) for an offline check.
 
 Meeting coverage, committee and school/PTA discovery, archive retention, missing-minutes follow-up, and the public launch gate are documented in [docs/meeting-operations.md](docs/meeting-operations.md). Use `npm run meetings:refresh -- --limit=100` for the meeting workflow independently of financial/case collection; inspect `/admin/meeting-health` for gaps.
 

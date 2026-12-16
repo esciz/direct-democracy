@@ -22,14 +22,15 @@ function argValue(name: string) {
 
 if (process.argv.includes("--help")) {
   console.log([
-    "Usage: node --import tsx scripts/run-dataops-pipeline.ts [--limit=N] [--from=stage] [--to=stage] [--offline] [--meetings-only] [--all-source-shards] [--dry-run] [--force]",
+    "Usage: node --import tsx scripts/run-dataops-pipeline.ts [--limit=N] [--minutes-limit=N] [--from=stage] [--to=stage] [--offline] [--meetings-only] [--all-source-shards] [--dry-run] [--force]",
     "",
     "Runs the DataOps refresh pipeline. Use --from/--to for targeted recovery runs.",
+    "Retrieval reserves 60 additional minutes by default. --minutes-limit=0 or an explicit --document-type disables that reservation.",
     "Known stages:",
     ...[
+      "refresh-civic-database",
       "refresh-meeting-calendars",
       "refresh-public-data",
-      "refresh-civic-database",
       "public-records",
       "import-meetings",
       "register-sources",
@@ -84,14 +85,30 @@ function networkSmokeTest() {
   return { available: false, reason: "official_source_connectivity_probes_failed" };
 }
 
+const limit = Number(argValue("limit") ?? 25);
+const minutesLimit = Number(argValue("minutes-limit") ?? 60);
+if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("--limit must be a positive integer");
+if (!Number.isSafeInteger(minutesLimit) || minutesLimit < 0) throw new Error("--minutes-limit must be a nonnegative integer");
 const retrieveArgs = [
-  argValue("limit") ? `--limit=${argValue("limit")}` : null,
   argValue("jurisdiction") ? `--jurisdiction=${argValue("jurisdiction")}` : null,
   argValue("host") ? `--host=${argValue("host")}` : null,
   argValue("document-type") ? `--document-type=${argValue("document-type")}` : null,
   process.argv.includes("--priority-only") ? "--priority-only" : null,
   process.argv.includes("--retry-only") ? "--retry-only" : null,
 ].filter(Boolean) as string[];
+// The last fifth of a normal batch can follow one hop from a viewer fetched
+// during this run. It falls back to other due records within the same budget.
+const followLinks = argValue("document-type") || process.argv.includes("--retry-only") ? 0 : Math.floor(limit / 5);
+const retrieveCommands = [
+  runNodeScript("scripts/retrieve-public-meeting-documents.ts", [
+    ...retrieveArgs, `--limit=${limit - followLinks}`,
+    ...(argValue("document-type") === "minutes" ? ["--max-bytes=250000000"] : []),
+  ]),
+  ...(followLinks ? [
+    runNodeScript("scripts/discover-public-meeting-source-documents.ts"),
+    runNodeScript("scripts/retrieve-public-meeting-documents.ts", [...retrieveArgs, `--limit=${followLinks}`, "--prefer-new-links"]),
+  ] : []),
+];
 // Match the minutes retrieval ceiling so large board minutes can be read after
 // download. Each PDF still runs in an isolated worker with a bounded timeout.
 const nativeExtractArgs = ["--max-pdf-bytes=250000000", "--pdf-timeout-ms=60000", "--max-documents=400", "--max-duration-ms=600000"];
@@ -118,6 +135,7 @@ const stages: Stage[] = [
     description: "Refresh officials and financial data independently of the meeting calendar.",
     network: true,
     commands: [
+      runNodeScript("scripts/nv-sos-reprocess-cache.ts"),
       runNodeScript("scripts/run-officials-refresh.ts"),
       runNodeScript("scripts/collect-nevada-financials.ts", [allSourceShards ? "--full" : "--scheduled"]),
       runNodeScript("scripts/audit-nevada-financial-coverage.ts", ["--strict"]),
@@ -164,10 +182,9 @@ const stages: Stage[] = [
     ],
   },
   { id: "retrieve-minutes", description: "Reserve a retrieval batch for published minutes, including archived meetings.", network: true, commands: [runNodeScript("scripts/retrieve-public-meeting-documents.ts", [
-    ...retrieveArgs.filter(arg => !arg.startsWith("--limit=") && !arg.startsWith("--document-type=")),
-    "--document-type=minutes", `--limit=${argValue("minutes-limit") ?? "60"}`, "--max-bytes=250000000",
+    ...retrieveArgs, "--document-type=minutes", `--limit=${minutesLimit}`, "--max-bytes=250000000",
   ])] },
-  { id: "retrieve-documents", description: "Retrieve/cache queued remote documents.", network: true, commands: [runNodeScript("scripts/retrieve-public-meeting-documents.ts", retrieveArgs)] },
+  { id: "retrieve-documents", description: "Retrieve due records and follow newly discovered viewer links within the same budget.", network: true, commands: retrieveCommands },
   { id: "verify-cache", description: "Verify cached content and reconcile cache counts.", commands: [runNodeScript("scripts/verify-public-meeting-cache-content.ts"), runNodeScript("scripts/audit-public-meeting-document-cache.ts")] },
   { id: "extract-native-text", description: "Extract native text from cached documents.", commands: [runNodeScript("scripts/extract-public-meeting-document-text.ts", nativeExtractArgs)] },
   { id: "ocr", description: "Audit OCR capabilities and reserve a bounded minutes batch before other scans.", commands: [runNodeScript("scripts/audit-ocr-capabilities.ts"), runNodeScript("scripts/run-public-meeting-ocr.ts", ["--document-type=minutes", "--limit=10"]), runNodeScript("scripts/run-public-meeting-ocr.ts"), runNodeScript("scripts/extract-public-meeting-document-text.ts", nativeExtractArgs), runNodeScript("scripts/audit-public-meeting-ocr.ts")] },
@@ -176,7 +193,7 @@ const stages: Stage[] = [
   { id: "meeting-lifecycle", description: "Archive elapsed meetings and report delayed minutes, source freshness, and due follow-ups.", commands: [runNodeScript("scripts/generate-public-meeting-lifecycle.ts")] },
   { id: "attendance", description: "Regenerate rosters and attendance.", commands: [runNodeScript("scripts/generate-governing-body-rosters.ts"), runNodeScript("scripts/generate-public-meeting-attendance.ts"), runNodeScript("scripts/audit-public-meeting-attendance.ts")] },
   { id: "votes", description: "Regenerate votes and attribution readiness.", commands: [runNodeScript("scripts/generate-public-meeting-votes.ts"), runNodeScript("scripts/audit-public-meeting-votes.ts"), runNodeScript("scripts/generate-vote-attribution-readiness.ts")] },
-  { id: "accountability", description: "Regenerate voting cards, projects, and accountability graph.", commands: [runNodeScript("scripts/regenerate-public-meeting-voting-cards.ts"), runNodeScript("scripts/generate-voting-cards.ts"), runNodeScript("scripts/publish-public-meeting-runtime.ts"), runNodeScript("scripts/generate-projects.ts"), runNodeScript("scripts/generate-accountability-graph.ts")] },
+  { id: "accountability", description: "Regenerate voting cards, audit public briefs, projects and the accountability graph.", commands: [runNodeScript("scripts/regenerate-public-meeting-voting-cards.ts"), runNodeScript("scripts/generate-voting-cards.ts"), runNodeScript("scripts/publish-public-meeting-runtime.ts"), ["npm", "run", "meetings:briefs:audit"], runNodeScript("scripts/generate-projects.ts"), runNodeScript("scripts/generate-accountability-graph.ts")] },
   {
     id: "communities",
     description: "Publish source-backed issues, events, and community relationships, then audit the public views.",
@@ -214,14 +231,30 @@ function selectedStages() {
   if (toIndex === -1) throw new Error(`Unknown --to stage: ${to}`);
   if (fromIndex > toIndex) throw new Error("--from must precede --to");
   return stages.slice(fromIndex, toIndex + 1)
+    .filter((stage) => stage.id !== "retrieve-minutes" || (minutesLimit > 0 && !argValue("document-type")))
     .filter((stage) => !meetingsOnly || !["refresh-public-data", "public-records", "refresh-civic-database"].includes(stage.id))
     .map((stage) => meetingsOnly && stage.id === "freshness-audit" ? { ...stage, commands: stage.commands.filter((command) => !/nv-sos|audit-public-site-integrity/.test(command.join(" "))) } : stage);
 }
 
+// Pass-level reports overwrite one another. Capture successful OCR and native
+// work immediately, and never count yesterday's attempts during offline runs.
+type PassAudit = { audit?: { totals?: Record<string, number> } };
+const work = { pagesOcrd: 0, ocrSucceeded: 0, extractionAttempts: 0, documentsParsed: 0 };
+function recordPass(command: string[]) {
+  if (command.includes("scripts/run-public-meeting-ocr.ts")) {
+    const totals = readJson<PassAudit>("public-meeting-ocr-results.json", {}).audit?.totals;
+    work.pagesOcrd += totals?.pagesSucceeded ?? 0;
+    work.ocrSucceeded += totals?.ocrSucceeded ?? 0;
+  } else if (command.includes("scripts/extract-public-meeting-document-text.ts")) {
+    work.extractionAttempts += readJson<PassAudit>("public-meeting-document-text.json", {}).audit?.totals?.documentsProcessed ?? 0;
+  } else if (command.includes("scripts/reprocess-cached-meeting-items.ts")) {
+    work.documentsParsed += readJson<{ totals?: { documentsProcessed: number } }>("public-meeting-item-processing-report.json", {}).totals?.documentsProcessed ?? 0;
+  }
+}
 function artifactMetrics() {
-  const retrieval = readJson<{ audit?: { totals?: Record<string, number> } }>("dataops-retrieval-run.json", {});
+  const retrieval = readJson<PassAudit & { pipelineRunId?: string }>("dataops-retrieval-run.json", {});
+  const fetched = retrieval.pipelineRunId === runId ? retrieval.audit?.totals : undefined;
   const text = readJson<{ audit?: { totals?: Record<string, number> } }>("public-meeting-document-text.json", {});
-  const ocr = readJson<{ audit?: { totals?: Record<string, number> } }>("public-meeting-ocr-results.json", {});
   const source = readJson<{ totals?: Record<string, number> }>("public-meeting-source-completeness.json", {});
   const votes = readJson<{ totals?: Record<string, number> }>("public-meeting-vote-extraction-audit.json", {});
   const meetings = readJson<Array<{ meeting_date?: string | null }>>("public-meetings.json", []);
@@ -249,11 +282,11 @@ function artifactMetrics() {
     meetingProviderSourceFailures: upcomingCoverage.totals?.sourceFailures ?? 0,
     sourceBackedIssues: issueRuntime.records?.filter((issue) => issue.sourceBacked).length ?? 0,
     meetingProviderFailures: meetingImport.errors?.length ?? 0,
-    documentsDownloaded: retrieval.audit?.totals?.downloaded ?? 0,
-    documentsChanged: retrieval.audit?.totals?.updatedContent ?? retrieval.audit?.totals?.changed ?? 0,
+    retrievalAttempts: fetched?.attempts ?? 0,
+    documentsDownloaded: fetched?.downloaded ?? 0,
+    documentsChanged: fetched?.updatedContent ?? fetched?.changed ?? 0,
+    ...work,
     documentsExtracted: text.audit?.totals?.textExtracted ?? 0,
-    pagesOcrd: ocr.audit?.totals?.pagesSucceeded ?? 0,
-    ocrSucceeded: ocr.audit?.totals?.ocrSucceeded ?? 0,
     meetingsReadyForAccountability: source.totals?.meetingsReadyForAccountability ?? 0,
     sourceGapMeetings: source.totals?.meetingsBlockedBySourceGaps ?? 0,
     parserGapMeetings: source.totals?.meetingsBlockedByParserGaps ?? 0,
@@ -308,8 +341,9 @@ try {
     try {
       for (const command of stage.commands) {
         try {
-          execFileSync(command[0], command.slice(1), { stdio: "inherit", env: process.env,
+          execFileSync(command[0], command.slice(1), { stdio: "inherit", env: { ...process.env, DATAOPS_PIPELINE_RUN_ID: runId },
             timeout: Number(process.env.DATAOPS_COMMAND_TIMEOUT_MS ?? 1_200_000) });
+          recordPass(command);
           report.commands.push({ command, status: "succeeded", error: null });
         } catch (error) {
           const message = error instanceof Error ? error.message : "command_failed";

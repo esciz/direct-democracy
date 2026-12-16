@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseFinanceFiling } from "../lib/nv-sos/filing";
 
 import {
   inferReportType,
   NV_SOS_PATHS,
-  parseMoneyNear,
   readJsonFile,
   writeJsonFile,
   type NvSosCampaignFinanceRecord,
@@ -49,37 +50,6 @@ function parseYear(text: string, source: FinanceSource | undefined) {
   return year ? Number(year) : fromSource ?? null;
 }
 
-function parseReportPeriod(text: string) {
-  return firstMatch(text, [
-    /Reporting\s+Period\s*:?\s*([^\n]+)/i,
-    /Report\s+Period\s*:?\s*([^\n]+)/i,
-    /Period\s+Covered\s*:?\s*([^\n]+)/i,
-    /for the period\s+([^\n.]+)/i,
-  ]);
-}
-
-function parseItemizedRows(text: string, kind: "contributor" | "expense") {
-  const marker = kind === "contributor" ? /(contributor|contribution|receipt|donor)/i : /(payee|expense|expenditure|vendor)/i;
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => marker.test(line) && /\$?\s*\d/.test(line))
-    .slice(0, 100)
-    .map((line) => {
-      const amountMatch = line.match(/\$?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})|[0-9]+(?:\.[0-9]{2}))/);
-      const dateMatch = line.match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b20\d{2}-\d{2}-\d{2}\b/);
-      const name = line
-        .replace(marker, "")
-        .replace(amountMatch?.[0] ?? "", "")
-        .replace(dateMatch?.[0] ?? "", "")
-        .replace(/[:\t]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 140);
-      return { name: name || "Unlabeled row", amount: amountMatch ? Number(amountMatch[1].replace(/,/g, "")) : null, date: dateMatch?.[0] ?? null };
-    });
-}
-
 function confidenceFor(record: NvSosCampaignFinanceRecord) {
   let score = 0.2;
   if (record.candidate_name) score += 0.2;
@@ -90,9 +60,8 @@ function confidenceFor(record: NvSosCampaignFinanceRecord) {
   return Math.min(0.95, Number(score.toFixed(2)));
 }
 
-async function main() {
-  const [extracted, seedSources, expandedSources] = await Promise.all([
-    readJsonFile<NvSosExtractedDocument[]>(NV_SOS_PATHS.extractedDocuments, []),
+export async function parseCampaignFinance(extracted: NvSosExtractedDocument[]) {
+  const [seedSources, expandedSources] = await Promise.all([
     readJsonFile<NvSosSource[]>(NV_SOS_PATHS.seedSources, []),
     readJsonFile<NvSosExpandedSource[]>(NV_SOS_PATHS.expandedSources, []),
   ]);
@@ -103,10 +72,14 @@ async function main() {
   const records: NvSosCampaignFinanceRecord[] = [];
 
   for (const document of extracted) {
-    if (document.source_type !== "campaign_finance_report") continue;
-    const source = sourceById.get(document.source_id);
+    if (document.source_type !== "campaign_finance_report" && document.source_type !== "show_document") continue;
+    if (document.needs_ocr || document.source_url.startsWith("local-cache:")) continue;
+    const metadata = sourceById.get(document.source_id);
+    const source = metadata?.source_url === document.source_url ? metadata : undefined;
     const text = await readFile(path.join(process.cwd(), document.text_path), "utf8");
-    const reportName = inferReportType(`${document.title ?? ""}\n${source && "discovery_context" in source ? source.discovery_context.link_text ?? "" : ""}\n${text}`);
+    const filing = parseFinanceFiling(text);
+    if (document.source_type === "show_document" && !filing.heading) continue;
+    const reportName = filing.heading?.report ?? inferReportType(`${document.title ?? ""}\n${source && "discovery_context" in source ? source.discovery_context.link_text ?? "" : ""}\n${text}`);
     const record: NvSosCampaignFinanceRecord = {
       source_id: document.source_id,
       source_url: document.source_url,
@@ -117,13 +90,15 @@ async function main() {
       ),
       office: sourceOfficeName(source) ?? firstMatch(text, [/Office\s+Sought\s*:?\s*([^\n\t]+)/i, /\bOffice\s*:?\s*([^\n\t]+)/i]),
       report_name: reportName,
-      report_year: parseYear(text, source),
-      report_period: parseReportPeriod(text),
-      total_contributions: parseMoneyNear(/total\s+(?:monetary\s+)?contributions?|contributions\s+total|total\s+receipts/i, text),
-      total_expenses: parseMoneyNear(/total\s+(?:monetary\s+)?(?:expenses|expenditures)|expenditures\s+total|total\s+disbursements/i, text),
-      cash_on_hand: parseMoneyNear(/cash\s+on\s+hand|ending\s+cash|ending\s+balance/i, text),
-      itemized_contributors: parseItemizedRows(text, "contributor"),
-      itemized_expenses: parseItemizedRows(text, "expense"),
+      filing_kind: document.filing_kind ?? "unknown",
+      amended: filing.heading?.amended,
+      report_year: filing.heading?.year ?? parseYear(text, source),
+      report_period: filing.period,
+      total_contributions: filing.contributions,
+      total_expenses: filing.expenses,
+      cash_on_hand: filing.cash,
+      itemized_contributors: filing.contributors,
+      itemized_expenses: filing.payees,
       parse_confidence: 0,
       unmatched: false,
     };
@@ -132,11 +107,18 @@ async function main() {
     records.push(record);
   }
 
+  return records;
+}
+
+async function main() {
+  const extracted = await readJsonFile<NvSosExtractedDocument[]>(NV_SOS_PATHS.extractedDocuments, []);
+  if (!extracted.length) return;
+  const records = await parseCampaignFinance(extracted);
   await writeJsonFile(NV_SOS_PATHS.campaignFinanceRecords, records);
   console.log(`Parsed ${records.length} Nevada SoS campaign finance record(s).`);
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

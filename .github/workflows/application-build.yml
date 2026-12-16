@@ -35,6 +35,11 @@ jobs:
       - name: Validate application and source regressions
         run: |
           npm run dataops:release:test
+          node --import tsx scripts/test-accountability-graph-file.ts
+          node --import tsx scripts/test-meeting-document-discovery.ts
+          npm run meetings:documents:test
+          node --import tsx scripts/test-nv-sos-documents.ts
+          npm run meetings:briefs:test
           node --import tsx scripts/test-dataops-freshness.ts
           node --import tsx scripts/test-ocr-capabilities.ts
           node --import tsx scripts/test-public-meeting-ocr.ts
@@ -57,7 +62,7 @@ jobs:
           node --import tsx scripts/test-primegov-retained-identities.ts
           node --import tsx scripts/test-bootstrap-meeting-budget.ts
           node --import tsx scripts/test-meeting-archive-transport.ts
-          node --import tsx scripts/test-carson-public-calendar.ts
+          npm run carson:collection:test
           node --import tsx scripts/test-current-election-questions.ts
           node --import tsx scripts/test-civic-database-refresh.ts
           node --import tsx scripts/test-civic-import-identity.ts

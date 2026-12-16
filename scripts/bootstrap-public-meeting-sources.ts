@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { attemptKey, browserRefreshState, saveBrowserRefresh } from "../lib/public-meetings/browser-refresh";
+import { isDocumentErrorPage, validatedDocumentType } from "../lib/public-meetings/document-download";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -354,15 +357,15 @@ const BLOCKED_RETRY_PROVIDERS: ProviderConfig[] = [
     id: "carson-city-school-district",
     sourceName: "Carson City School District Board",
     governingBody: "Carson City School District Board of Trustees",
-    officialSourceUrl: "https://go.boarddocs.com/nv/carson/Board.nsf/Public",
-    includeHosts: ["go.boarddocs.com"],
+    officialSourceUrl: "https://www.carsoncityschools.com/our-district/school-board",
+    includeHosts: ["www.carsoncityschools.com", "drive.google.com"],
     folderMap: CIVIC_FOLDER_MAP,
     pages: [
       {
-        url: "https://go.boarddocs.com/nv/carson/Board.nsf/Public",
+        url: "https://www.carsoncityschools.com/our-district/school-board",
         sourceKind: "rawHtml",
-        titleHint: "Carson City School District BoardDocs public page",
-        notes: "Rendered public BoardDocs page for board agenda and minutes discovery.",
+        titleHint: "Carson City School District official school board page",
+        notes: "Official dated board calendar and linked public agenda/minutes folders. Legacy BoardDocs is not counted as coverage.",
       },
     ],
   },
@@ -574,12 +577,20 @@ function filenameFor(provider: ProviderConfig, sourceKind: ManifestEntry["source
   return `${year}-${safeFileBase(title)}-${safeFileBase(new URL(url).pathname).slice(0, 32)}.${extension || "html"}`;
 }
 
+export function validateRenderedMeetingPage(html: string, status: number) {
+  if (status >= 400) throw new Error(`official_page_http_${status}`);
+  if (isDocumentErrorPage(Buffer.from(html))) throw new Error("official_page_challenge_or_error; source access needs review");
+}
+
 async function saveRenderedPage(provider: ProviderConfig, page: Page, pageConfig: ProviderConfig["pages"][number], manifest: { entries: ManifestEntry[] }, stats: SavedStats, budget: BootstrapBudget) {
-  await page.goto(pageConfig.url, { waitUntil: "domcontentloaded", timeout: budget.timeout(45000) });
+  const response = await page.goto(pageConfig.url, { waitUntil: "domcontentloaded", timeout: budget.timeout(45000) });
   await page.waitForLoadState("networkidle", { timeout: budget.timeout(15000) }).catch(() => undefined);
   const title = (await budget.run(() => page.title())) || pageConfig.titleHint;
   const text = await page.locator("body").innerText({ timeout: budget.timeout(10000) }).catch(() => "");
   const html = await budget.run(() => page.content());
+  // A challenge may have a long body and even HTTP 200. Never advance source
+  // freshness or save it as public meeting evidence just because it rendered.
+  validateRenderedMeetingPage(html, response?.status() ?? 0);
   const meetingDate = inferDateFromText(`${title} ${text}`);
   const filename = filenameFor(provider, pageConfig.sourceKind, title || pageConfig.titleHint, pageConfig.url, "html");
   const localPath = relativeProviderPath(provider, pageConfig.sourceKind, filename);
@@ -608,7 +619,9 @@ async function saveRenderedPage(provider: ProviderConfig, page: Page, pageConfig
 
 function sameAllowedHost(provider: ProviderConfig, rawUrl: string) {
   try {
-    const host = new URL(rawUrl).host;
+    const parsed = new URL(rawUrl);
+    if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) return false;
+    const host = parsed.host;
     return (
       provider.includeHosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`)) ||
       [
@@ -643,6 +656,7 @@ async function discoverLinks(provider: ProviderConfig, page: Page) {
   );
   const seen = new Set<string>();
   return links
+    .filter((link) => URL.canParse(link.href, provider.officialSourceUrl))
     .map((link) => ({ ...link, href: normalizePublicUrl(provider, link.href) }))
     .filter((link) => link.href && sameAllowedHost(provider, link.href))
     .filter((link) => !isOutOfRequestedDateScope(link.href, link.label))
@@ -675,6 +689,7 @@ async function discoverNavigationLinks(provider: ProviderConfig, page: Page) {
   );
   const seen = new Set<string>();
   return links
+    .filter((link) => URL.canParse(link.href, provider.officialSourceUrl))
     .map((link) => ({ ...link, href: normalizePublicUrl(provider, link.href) }))
     .filter((link) => sameAllowedHost(provider, link.href) && isNavigableMeetingPage(link.href, link.label))
     .filter((link) => !isOutOfRequestedDateScope(link.href, link.label))
@@ -747,34 +762,43 @@ async function fetchPublicLinkedFile(provider: ProviderConfig, context: BrowserC
     timeout: budget.timeout(45000),
   };
   const first = await context.request.get(href, requestOptions);
-  if (first.ok()) return first;
+  if (first.ok() || ![408, 500, 502, 503, 504].includes(first.status())) return first;
+  await first.dispose();
   await budget.run(() => new Promise((resolve) => setTimeout(resolve, 750)));
-  const second = await context.request.get(href, { ...requestOptions, timeout: budget.timeout(45000) });
-  return second.ok() ? second : first;
+  return context.request.get(href, { ...requestOptions, timeout: budget.timeout(45000) });
 }
 
 async function saveLinkedFile(provider: ProviderConfig, context: BrowserContext, link: { href: string; label: string; sourceKind: ManifestEntry["sourceKind"] }, manifest: { entries: ManifestEntry[]; failures?: ManifestFailure[] }, stats: SavedStats, budget: BootstrapBudget) {
   const href = normalizePublicUrl(provider, link.href);
   const response = await fetchPublicLinkedFile(provider, context, { ...link, href }, budget);
-  if (!response.ok()) {
-    stats.failed += 1;
-    recordManifestFailure(manifest, {
-      url: href,
-      label: link.label,
-      sourceKind: link.sourceKind,
-      reason: `HTTP ${response.status()} ${response.statusText()}`.trim(),
-      attemptedAt: new Date().toISOString(),
-    });
-    return;
-  }
-  const contentType = response.headers()["content-type"] ?? "";
-  const fileType = fileTypeFromUrl(href, contentType);
-  const body = await budget.run(() => response.body());
+  let body: Buffer;
+  let contentType: string;
+  try {
+    if (!response.ok() || response.status() === 206) throw new Error("HTTP " + response.status() + " " + response.statusText());
+    if (!sameAllowedHost(provider, response.url())) throw new Error("Unrecognized document host");
+    const limit = Number(process.env.DATAOPS_MAX_DOWNLOAD_BYTES ?? 50_000_000);
+    if (!Number.isSafeInteger(limit) || limit < 1 || Number(response.headers()["content-length"]) > limit) throw new Error("download_size_limit_exceeded");
+    body = await budget.run(() => response.body());
+    if (!body.length || body.length > limit) throw new Error("invalid_document_size");
+    contentType = validatedDocumentType(body, href, response.headers()["content-type"] ?? null) ?? "";
+  } finally { await response.dispose(); }
+  const fileType = contentType === "application/pdf" ? "pdf" : /text\/html/i.test(contentType) ? "html" : fileTypeFromUrl(href, contentType);
   const title = link.label || new URL(href).pathname.split("/").filter(Boolean).at(-1) || provider.sourceName;
-  const filename = filenameFor(provider, link.sourceKind, title, href, fileType === "pdf" ? "pdf" : fileType === "json" ? "json" : fileType === "xml" ? "xml" : fileType === "csv" ? "csv" : "html");
+  // Different query IDs often share a label and endpoint. Preserve each
+  // response immutably so a corrected PDF cannot point at stale bytes.
+  const version = createHash("sha256").update(href).update("\n").update(body).digest("hex").slice(0, 20);
+  const extension = ["pdf", "json", "xml", "csv", "txt"].includes(fileType) ? fileType : "html";
+  const filename = filenameFor(provider, link.sourceKind, title, href, `${version}.${extension}`);
   const localPath = relativeProviderPath(provider, link.sourceKind, filename);
   const saved = await writeIfNeeded(absoluteProviderPath(provider, localPath), body, stats);
   if (saved) stats.filesSaved += 1;
+  const notes = "Downloaded from a public link visible on an official source page.";
+  const meetingDate = inferDateFromText(`${link.label} ${link.href}`);
+  const existing = manifest.entries.find(entry => entry.officialSourceUrl === href && entry.sourceKind === link.sourceKind
+    && entry.meetingDate === meetingDate && entry.notes === notes && ["needs_parser", "cached"].includes(entry.parserStatus));
+  if (existing) existing.localPath = localPath;
+  if (manifest.failures) manifest.failures = manifest.failures.filter(row => row.url !== href || row.sourceKind !== link.sourceKind);
+  if (manifest.entries.some(entry => entry.localPath === localPath && !["needs_parser", "cached"].includes(entry.parserStatus))) return;
   upsertManifestEntry(
     manifest,
     {
@@ -783,12 +807,12 @@ async function saveLinkedFile(provider: ProviderConfig, context: BrowserContext,
       officialSourceUrl: href,
       downloadedAt: new Date().toISOString(),
       fileType,
-      meetingDate: inferDateFromText(`${link.label} ${link.href}`),
+      meetingDate,
       meetingTitle: title,
       governingBody: provider.governingBody,
       sourceKind: link.sourceKind,
       localPath,
-      notes: "Downloaded from a public link visible on an official source page.",
+      notes,
       parserStatus: fileType === "pdf" ? "needs_parser" : "cached",
     },
     stats,
@@ -802,6 +826,8 @@ function shouldCaptureJson(provider: ProviderConfig, url: string, contentType: s
 export async function collectProvider(provider: ProviderConfig, context: BrowserContext, budget: BootstrapBudget) {
   await ensureProviderFolders(provider);
   const manifest = await readManifest(provider.id);
+  const rotation = browserRefreshState(ROOT)[provider.id];
+  const attempts = { ...rotation?.attempts };
   const previousCollection = (manifest.collection ?? {}) as { lastSucceededAt?: string | null };
   const startedAt = new Date().toISOString();
   if (FORCE) {
@@ -823,10 +849,11 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
   const responseTasks = new Set<Promise<void>>();
   const pageAttempts: Record<string, string> = { ...((manifest.collection as { pageAttempts?: Record<string, string> } | undefined)?.pageAttempts ?? {}) };
   const checkpoint = async (status: "running" | "partial" | "completed") => {
+    const lastSucceededAt = successfulPages > 0 ? new Date().toISOString() : previousCollection.lastSucceededAt ?? rotation?.lastSucceededAt ?? null;
     manifest.collection = {
       ...previousCollection,
       lastAttemptedAt: startedAt,
-      lastSucceededAt: successfulPages > 0 ? new Date().toISOString() : previousCollection.lastSucceededAt ?? null,
+      lastSucceededAt,
       updatedAt: new Date().toISOString(), status, budgetReached,
       pagesVisited: visitedPages.size, pagesSucceeded: successfulPages,
       linkedFilesAttempted: downloadedLinks.size, publicJsonResponsesCaptured: capturedJson.size,
@@ -836,6 +863,10 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
       strategy: ["rendered_browser_discovery", "trusted_platform_handoff", "official_link_following", "public_json_capture", "linked_document_download"],
     };
     await writeManifest(provider.id, manifest);
+    await saveBrowserRefresh(ROOT, provider.id, {
+      lastAttemptedAt: startedAt, lastSucceededAt, attempts,
+      pagesVisited: visitedPages.size, pagesSucceeded: successfulPages, failuresThisAttempt: stats.failed,
+    });
   };
   await checkpoint("running");
   const captureResponse = (response: Response) => {
@@ -907,7 +938,8 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
   };
   page.on("response", captureResponse);
 
-  const queue = orderBootstrapWork(provider.pages, (config) => pageAttempts[config.url]).map((pageConfig) => ({ pageConfig, depth: 0 }));
+  const pageAttempt = (url: string) => pageAttempts[url] ?? attempts[attemptKey("page", url)];
+  const queue = orderBootstrapWork(provider.pages, (config) => pageAttempt(config.url)).map((pageConfig) => ({ pageConfig, depth: 0 }));
   while (queue.length && visitedPages.size < MAX_DISCOVERY_PAGES_PER_PROVIDER) {
     if (budget.remaining() <= 0) { budgetReached = true; break; }
     const next = queue.shift();
@@ -915,6 +947,7 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
     const { pageConfig, depth } = next;
     visitedPages.add(pageConfig.url);
     pageAttempts[pageConfig.url] = new Date().toISOString();
+    attempts[attemptKey("page", pageConfig.url)] = pageAttempts[pageConfig.url];
     try {
       await saveRenderedPage(provider, page, pageConfig, manifest, stats, budget);
       successfulPages += 1;
@@ -924,7 +957,7 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
       const links = orderBootstrapWork(await budget.run(() => discoverLinks(provider, page)), (link) => {
         const failure = manifest.failures.find((candidate) => candidate.url === link.href);
         const saved = manifest.entries.find((entry) => entry.officialSourceUrl === link.href);
-        return [failure?.attemptedAt, saved?.downloadedAt].filter(Boolean).sort().at(-1);
+        return [failure?.attemptedAt, saved?.downloadedAt, attempts[attemptKey("link", link.href)]].filter(Boolean).sort().at(-1);
       });
       for (const link of links) {
         if (downloadedLinks.has(link.href)) continue;
@@ -934,6 +967,7 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
           continue;
         }
         downloadedLinks.add(link.href);
+        attempts[attemptKey("link", link.href)] = new Date().toISOString();
         deferredLinks.delete(link.href);
         for (const platform of detectPlatforms(link.href)) discoveredPlatforms.add(platform);
         await saveLinkedFile(provider, context, link, manifest, stats, budget).catch((error) => {
@@ -950,7 +984,7 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
         await checkpoint("running");
       }
       if (depth < MAX_DISCOVERY_DEPTH) {
-        const navigationLinks = orderBootstrapWork(await budget.run(() => discoverNavigationLinks(provider, page)), (link) => pageAttempts[link.href]);
+        const navigationLinks = orderBootstrapWork(await budget.run(() => discoverNavigationLinks(provider, page)), (link) => pageAttempt(link.href));
         for (const link of navigationLinks) {
           if (visitedPages.has(link.href) || queue.some((entry) => entry.pageConfig.url === link.href)) continue;
           queue.push({
@@ -992,20 +1026,24 @@ export async function collectProvider(provider: ProviderConfig, context: Browser
   return stats;
 }
 
-function providersForRun() {
+export function providersForRun(rotation: ReturnType<typeof browserRefreshState>, requestedProvider = providerArg) {
   const includeAllNevada = process.argv.includes("--all-nevada");
   const seeded = includeAllNevada ? seedProviders() : [];
-  if (!BLOCKED_RETRY && !includeAllNevada) return BASE_PROVIDERS;
+  if (!BLOCKED_RETRY && !includeAllNevada && !requestedProvider) return BASE_PROVIDERS;
   const byId = new Map<string, ProviderConfig>();
   for (const provider of [...seeded, ...BLOCKED_RETRY_PROVIDERS, ...BASE_PROVIDERS]) byId.set(provider.id, provider);
   let providers = [...byId.values()];
-  if (providerArg) return providers.filter((provider) => provider.id === providerArg);
+  if (requestedProvider) {
+    const selected = providers.filter((provider) => provider.id === requestedProvider);
+    if (!selected.length) throw new Error(`Unknown public meeting provider: ${requestedProvider}`);
+    return selected;
+  }
   if (PENDING_FIRST_PASS) {
     providers = providers.filter((provider) => {
       const manifest = existsSync(manifestPath(provider.id))
         ? (JSON.parse(readFileSync(manifestPath(provider.id), "utf8")) as { collection?: { lastAttemptedAt?: string | null } })
         : null;
-      return !manifest?.collection?.lastAttemptedAt;
+      return !manifest?.collection?.lastAttemptedAt && !rotation[provider.id]?.lastAttemptedAt;
     });
     console.log(`Pending first advanced collection pass: ${providers.length} providers`);
   }
@@ -1036,7 +1074,9 @@ async function pauseForInteractiveSession(context: BrowserContext, providers: Pr
 }
 
 async function main() {
-  const providers = orderBootstrapWork(providersForRun(), (provider) => {
+  const rotation = browserRefreshState(ROOT);
+  const providers = orderBootstrapWork(providersForRun(rotation), (provider) => {
+    if (rotation[provider.id]) return rotation[provider.id].lastAttemptedAt;
     try {
       return JSON.parse(readFileSync(manifestPath(provider.id), "utf8")).collection?.lastAttemptedAt;
     } catch { return null; }

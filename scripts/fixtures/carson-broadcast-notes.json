@@ -1,0 +1,51 @@
+[
+  {
+    "day": "2026-10-15",
+    "agendaHash": "fd7562c026de2ac320f03348b44fba60179c8d9d55bb145b6d2484aa3089eab8",
+    "clip": "2949",
+    "video": "Tj8Hmy-DzIE",
+    "channel": "Carson TV - Board of Supervisors",
+    "source": "Automatic captions",
+    "from": "25:53",
+    "through": "26:14",
+    "items": ["11.a","11.b"],
+    "note": "The captions include both 11.a and 11.b in the list and describe a unanimous voice vote. The motion on page 3 omits both. Page 5 repeats the result without a new motion. Verify the audio or a clerk correction before attributing either outcome.",
+    "check": "Written motion and captions differ"
+  },
+  {
+    "day": "2026-05-21",
+    "agendaHash": "2173c40e601222b46dba1af1f49683336d4276386fad7de7791fc588e0934f43",
+    "clip": "2882",
+    "video": "922e13ugnmI",
+    "channel": "Carson TV - Board of Supervisors",
+    "source": "Automatic captions",
+    "from": "3:27:26",
+    "through": "3:30:26",
+    "items": ["25.a","26.a","30.a"],
+    "note": "The captions distinguish the Authority budget motion, a recommendation at 3:28:49 and the return to the supervisors at 3:29:21. The supervisors’ own minutes on page 14 support the resolution. The Authority still needs a separate record."
+  },
+  {
+    "day": "2026-05-27",
+    "agendaHash": "393d352ca9774e219c3377a68c7fa5dfa4efb1f546f321031baa42e455d1b335",
+    "clip": "2885",
+    "video": "G7QvXzgMRzI",
+    "channel": "Carson TV - Planning Commission",
+    "source": "Automatic captions",
+    "from": "1:19:07",
+    "through": "1:20:01",
+    "items": ["6.a"],
+    "note": "The Growth Management Commission discusses a recommendation on residential permit allocations. The captions refer back to a proposed motion without repeating all its terms. Check the commission’s own minutes for the wording and tally."
+  },
+  {
+    "day": "2026-12-03",
+    "agendaHash": "f76f6ac2c111984085bcba716bf74288697349fe81b59cbbf5f2ad249fd2e130",
+    "clip": "2979",
+    "video": "9i206PBCZyY",
+    "channel": "Carson TV - Board of Supervisors",
+    "source": "Automatic captions",
+    "from": "1:32:06",
+    "through": "1:32:19",
+    "items": [],
+    "note": "Captions describe a unanimous motion on the September 3 Board of Health minutes. They also refer to November 5 supervisors’ minutes at 9:07. Check the December 3 written minutes when available. The September closing-line conflict remains open."
+  }
+]

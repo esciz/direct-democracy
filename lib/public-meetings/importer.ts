@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { agendaTitleText } from "@/lib/public-meetings/agenda-section";
+import { agendaTitleText, nativeAgendaRange } from "@/lib/public-meetings/agenda-section";
+import { meetingTextConflict, verifiedPdfPageCount } from "@/lib/public-meetings/meeting-text-evidence";
+import { cleanMeetingText, meetingItemSummaryFields } from "@/lib/public-meetings/meeting-brief";
+import { legistarMeetingDocuments } from "@/lib/public-meetings/document-links";
 
 import { reconcileNevadaAgencyMeetingHistory } from "@/lib/public-meetings/nevada-agency-identity";
 import { reconcileCrossProviderMeetingIdentities } from "@/lib/public-meetings/cross-provider-identity";
@@ -25,9 +28,12 @@ import { importPublicMeetingOfficialRosters } from "@/lib/public-meetings/offici
 import { extractOfficialActionsForItem, extractTopicOutcome, itemHasUnnamedVoteOutcome } from "@/lib/public-meetings/official-actions";
 import { buildMeetingVotingCards } from "@/lib/public-meetings/voting-cards";
 import { writePublicMeetingRuntimeArtifacts } from "@/lib/public-meetings/runtime-artifacts";
-import { discoverNevadaAgencyMeetings, isNevadaAgencySource } from "@/lib/public-meetings/nevada-agency-sources";
+import { discoverNevadaAgencyMeetings, isNevadaAgencySource, meetingTime, nevadaMeetingDate } from "@/lib/public-meetings/nevada-agency-sources";
 import { discoverNevadaPriorityMeetings, isNevadaPrioritySource, reconcilePriorityMeetingIdentities, reconcilePriorityRetainedMetadataPaths, removeMisclassifiedSchoolPortalDocuments, type RetainedPrimeGovEvidence } from "@/lib/public-meetings/nevada-priority-sources";
 import { reconcileCarsonGranicusIdentities } from "@/lib/public-meetings/carson-granicus-identity";
+import { civicEventDay } from "@/lib/events/lifecycle";
+import { observedSchoolNotices, type SchoolCalendarObservation } from "@/lib/public-meetings/nevada-agency-sources";
+import { recoverCarsonSchoolDocuments } from "@/lib/public-meetings/carson-school-folders";
 import { discoverCarsonPublicCalendar } from "@/lib/public-meetings/carson-calendar";
 import type {
   CitizenVoteQuestionRecord,
@@ -65,6 +71,7 @@ type ParsedItemDraft = {
   sourceText: string;
   confidence: number;
   validatedHeading?: boolean;
+  sourcePage?: number | null;
 };
 
 const SUPPORTED_EXTENSIONS = new Set([".pdf", ".txt", ".text", ".html", ".htm"]);
@@ -374,12 +381,46 @@ async function discoverCarsonGranicusArchive(seed: PublicMeetingSourceSeed): Pro
   await mkdir(path.dirname(absolutePublicMeetingPath(rawPath)), { recursive: true });
   await writeFile(absolutePublicMeetingPath(rawPath), html, "utf8");
 
+  const mapped = parseCarsonGranicusArchive(html, seed);
+  const previous = await readJsonFile<PublicMeetingRecord[]>(PUBLIC_MEETING_PATHS.meetings, []);
+  return reconcileCarsonGranicusIdentities(mapped, previous, {
+    onAmbiguity: (message) => console.warn(`Carson meeting identity review: ${message}`),
+  });
+}
+
+// Joint sessions publish one file per body in a dropdown. Keep those links
+// as separate sources. Neither is the primary record of the entire session.
+function carsonMinutesOptions(row: string, agendaUrl: string | null) {
+  if (!agendaUrl) return [];
+  const clip = agendaUrl.match(/^https:\/\/carsoncity\.granicus\.com\/AgendaViewer\.php\?view_id=2&clip_id=(\d+)$/)?.[1];
+  if (!clip) return [];
+  const documents = new Set<string>();
+  for (const [, attrs, options] of row.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/gi)) {
+    if (!/\bname=["']multiDocSelect["']/i.test(attrs) || attrs.match(/\bid=["']documentSelector_(\d+)["']/i)?.[1] !== clip) continue;
+    for (const [, value, label] of options.matchAll(/<option\b[^>]*\svalue=["']([^"']+)["'][^>]*>([\s\S]*?)<\/option>/gi)) {
+      if (!/^(?:(?:BOS|BOH|RA|PC|GM|Board of Health|Redevelopment Authority) )?(?:Official )?Minutes(?: and Public Comment)?$/i.test(cellText(label))) continue;
+      const url = absolutizeUrl(value, agendaUrl);
+      const match = url?.match(/^https:\/\/carsoncity\.granicus\.com\/MinutesViewer\.php\?view_id=2&clip_id=(\d+)&doc_id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i);
+      if (url && match?.[1] === clip) documents.add(url);
+    }
+  }
+  return [...documents];
+}
+
+/** Granicus includes screen-reader column labels inside the cell markup.
+ * They are not part of the body's name and must not create new identities. */
+export function parseCarsonGranicusArchive(html: string, seed: PublicMeetingSourceSeed): ArchiveMeetingDraft[] {
+  const archiveUrl = "https://carsoncity.granicus.com/ViewPublisher.php?view_id=2";
+  const visibleCellText = (cell: string) => cellText(cell.replace(/<span\b[^>]*class=["'][^"']*\bvisuallyHidden\b[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, ""));
   const mapped: Array<ArchiveMeetingDraft | null> = [...html.matchAll(/<tr class="listingRow">([\s\S]*?)<\/tr>/gi)]
     .map((match): ArchiveMeetingDraft | null => {
       const cells = parseCells(match[1]);
       if (cells.length < 3) return null;
-      const publicBodyName = cellText(cells[0]);
-      const meetingDate = parseArchiveDate(cellText(cells[1]));
+      const publicBodyName = visibleCellText(cells[0]);
+      const dateText = visibleCellText(cells[1]);
+      const day = nevadaMeetingDate(dateText);
+      const time = day ? meetingTime(day, dateText) : null;
+      const meetingDate = time?.meetingDate ?? null;
       if (!publicBodyName || !isMeetingDateInDiscoveryWindow(meetingDate)) {
         return null;
       }
@@ -392,6 +433,9 @@ async function discoverCarsonGranicusArchive(seed: PublicMeetingSourceSeed): Pro
       const sourceUrls = [...new Set([agendaUrl, minutesUrl, packetUrl, videoUrl, archiveUrl].filter((url): url is string => Boolean(url)))];
       const title = `${publicBodyName} - ${inferMeetingTypeFromTitle(publicBodyName)}`;
       const id = `meeting-${seed.id}-${slugify(publicBodyName)}-${meetingDate.slice(0, 10)}-${hashText(`${publicBodyName}:${meetingDate}:${sourceUrls.join("|")}`).slice(0, 8)}`;
+      // Supplemental publications must not change the historical meeting ID.
+      const alternatives = carsonMinutesOptions(match[1], agendaUrl).filter(url => !sourceUrls.includes(url));
+      sourceUrls.push(...alternatives);
       return {
         id,
         sourceId: seed.id,
@@ -399,6 +443,7 @@ async function discoverCarsonGranicusArchive(seed: PublicMeetingSourceSeed): Pro
         jurisdiction: seed.jurisdiction,
         level: seed.level,
         meetingDate,
+        meetingTimeKnown: time!.meetingTimeKnown,
         meetingType: inferMeetingTypeFromTitle(publicBodyName),
         title,
         agendaUrl,
@@ -407,16 +452,14 @@ async function discoverCarsonGranicusArchive(seed: PublicMeetingSourceSeed): Pro
         videoUrl,
         sourceUrl: agendaUrl ?? minutesUrl ?? packetUrl ?? videoUrl ?? archiveUrl,
         sourceUrls,
-        sourceDocumentCount: [agendaUrl, minutesUrl, packetUrl, videoUrl].filter(Boolean).length,
+        sourceDocumentCount: [agendaUrl, minutesUrl, packetUrl, videoUrl].filter(Boolean).length + alternatives.length,
         meetingSummary: minutesUrl
           ? `${publicBodyName} meeting record discovered from the official Carson City Granicus calendar with minutes available for civic intelligence processing.`
           : `${publicBodyName} meeting record discovered from the official Carson City Granicus calendar.`,
       } satisfies ArchiveMeetingDraft;
     });
-  const previous = await readJsonFile<PublicMeetingRecord[]>(PUBLIC_MEETING_PATHS.meetings, []);
-  return reconcileCarsonGranicusIdentities(mapped.filter((draft): draft is ArchiveMeetingDraft => Boolean(draft)), previous, {
-    onAmbiguity: (message) => console.warn(`Carson meeting identity review: ${message}`),
-  });
+  if (!mapped.length) throw new Error("Carson Granicus archive markup unavailable; access or layout needs review");
+  return mapped.filter((draft): draft is ArchiveMeetingDraft => Boolean(draft));
 }
 
 async function discoverGenericHtmlArchive(seed: PublicMeetingSourceSeed): Promise<ArchiveMeetingDraft[]> {
@@ -512,18 +555,17 @@ async function discoverLegistarArchive(seed: PublicMeetingSourceSeed): Promise<A
       let minutesUrl: string | null = null;
       let videoUrl: string | null = null;
       let detailText = "";
+      let accessibleUrl: string | null = null;
       try {
         const detail = await fetchText(detailUrl);
         detailText = cellText(detail);
         const detailLinks = extractCellLinks(detail, detailUrl);
-        agendaUrl = detailLinks.find((link) => /M=A(?:&|$)|agenda/i.test(`${link.label} ${link.href}`))?.href ?? null;
-        packetUrl = detailLinks.find((link) => /M=AADA|packet|attachment/i.test(`${link.label} ${link.href}`))?.href ?? null;
-        minutesUrl = detailLinks.find((link) => /M=M|minutes/i.test(`${link.label} ${link.href}`))?.href ?? null;
+        ({ agendaUrl, minutesUrl, packetUrl, accessibleUrl } = legistarMeetingDocuments(detailLinks, detailUrl, new URL(detailUrl).searchParams.get("ID") ?? ""));
         videoUrl = detailLinks.find((link) => /video|media/i.test(`${link.label} ${link.href}`))?.href ?? null;
       } catch {
         // Keep the meeting shell with the detail URL as source.
       }
-      const sourceUrls = [...new Set([agendaUrl, minutesUrl, packetUrl, videoUrl, detailUrl].filter((url): url is string => Boolean(url)))];
+      const sourceUrls = [...new Set([agendaUrl, accessibleUrl, minutesUrl, packetUrl, videoUrl, detailUrl].filter((url): url is string => Boolean(url)))];
       const id = `meeting-${seed.id}-${slugify(publicBodyName)}-${meetingDate.slice(0, 10)}-${hashText(`${detailUrl}:${meetingDate}`).slice(0, 8)}`;
       drafts.set(id, {
         id,
@@ -588,12 +630,10 @@ async function discoverWashoeLegistarDetailPages(seed: PublicMeetingSourceSeed):
       const meetingDate = parseMeetingDateFromDetail(text);
       if (!isMeetingDateInDiscoveryWindow(meetingDate)) continue;
       const links = extractCellLinks(html, detailUrl);
-      const agendaUrl = pickDetailLink(links, /^Agenda$/i, /M=A(?:&|$)/i);
-      const minutesUrl = pickDetailLink(links, /^Minutes$/i, /M=M(?:&|$)/i);
-      const packetUrl = pickDetailLink(links, /packet/i, /M=AADA/i);
+      const { agendaUrl, accessibleUrl, minutesUrl, packetUrl } = legistarMeetingDocuments(links, detailUrl, new URL(detailUrl).searchParams.get("ID") ?? "");
       const videoUrl = pickDetailLink(links, /^Video$/i, /video|media/i);
       const itemHints = extractAgendaItemHintsFromDetail(text);
-      const sourceUrls = [...new Set([agendaUrl, minutesUrl, packetUrl, videoUrl, detailUrl].filter((url): url is string => Boolean(url)))];
+      const sourceUrls = [...new Set([agendaUrl, accessibleUrl, minutesUrl, packetUrl, videoUrl, detailUrl].filter((url): url is string => Boolean(url)))];
       const meetingType = /special/i.test(text) ? "Special meeting" : "Regular meeting";
       const draftId = `meeting-${seed.id}-board-of-county-commissioners-${meetingDate.slice(0, 10)}-${hashText(`${detailUrl}:${meetingDate}`).slice(0, 8)}`;
       drafts.set(draftId, {
@@ -1082,31 +1122,48 @@ function buildMeeting(extracted: ExtractedDocument): PublicMeetingRecord {
   };
 }
 
-function splitMeetingItems(text: string, method: PublicMeetingExtractionMethod, titleText = text): ParsedItemDraft[] {
-  const lines = normalizeTextLines(text).split("\n");
-  const titleLines = normalizeTextLines(titleText).split("\n");
+function splitMeetingItems(text: string, method: PublicMeetingExtractionMethod, titleText = text, boundedAgenda = false, firstPage: number | null = null): ParsedItemDraft[] {
+  // Number the original lines before whitespace normalization removes page
+  // breaks. Blank pages still advance the physical PDF page number.
+  const lines: string[] = [];
+  const titleLines: string[] = [];
+  const pages: (number | null)[] = [];
+  const rawLines = (value: string) => value.replace(/\r\n?/g, "\n").replace(/\f/g, "\n\f\n").split("\n");
+  const titles = rawLines(titleText);
+  let page = firstPage;
+  rawLines(text).forEach((raw, index) => {
+    if (raw === "\f" && page !== null) page++;
+    const line = normalizeWhitespace(raw);
+    if (!line && !lines.at(-1)) return;
+    lines.push(line);
+    titleLines.push(cleanMeetingText(titles[index] || line));
+    pages.push(page);
+  });
   const civicHeading = /^(?:public comment|call (?:the meeting )?to order|roll call|adjournment|consideration|consider|discussion|review|approval|adoption|presentation|research|questions for|future meetings|member introduction|transfers of interest|hearing on (?:the )?summary suspension|status check|(?:three|3)[\s\-\u2010-\u2015]month status update|license agreement|consent (?:agenda|calendar)|action items?|staff reports?|board reports?|committee reports?|financial reports?|budget|new business|old business|public hearing|ordinance|resolution|approve|adopt|authorize|appoint|amend|accept|award|receive|recess)\b/i;
-  type Heading = { index: number; number: string | null; family: "roman" | "numeric" | "alpha" | "named"; ordinal: number; title: string; meaningful: boolean };
+  type Heading = { index: number; endIndex?: number; number: string | null; family: "roman" | "numeric" | "alpha" | "named"; ordinal: number; title: string; meaningful: boolean };
   const romanValue = (value: string) => [...value].reduce((sum, letter, index, all) => {
     const values: Record<string, number> = { I: 1, V: 5, X: 10 };
     return sum + (values[letter] < (values[all[index + 1]] ?? 0) ? -values[letter] : values[letter]);
   }, 0);
   const headings: Heading[] = [];
+  const headingPattern = /^(?:[Ii]tem\s+)?(?:(\d{1,3}\.[a-zA-Z])[.)]?|(\d{1,3}[a-z]?|[IVX]{1,6}|[A-Z])[.)])(?:\s+(.+))?$/;
+  const nextHeading = (line: string) => headingPattern.test(line) || /^[A-Za-z]+[.)](?:\s|$)/.test(line);
+  const actionPrefix = /^(?:[A-Z]{2,6}-\d{4}-\d+\s+)?for (?:possible action|discussion only(?: \(no action\))?)\s*(?::\s*|to\s+)/i;
   for (let index = 0; index < lines.length; index += 1) {
     const line = titleLines[index];
-    const numbered = line.match(/^(?:[Ii]tem\s+)?(\d{1,3}[a-z]?|[IVX]{1,6}|[A-Z])[.)](?:\s+(.+))?$/);
+    const numbered = line.match(headingPattern);
     let family: Heading["family"] = "named";
     let number: string | null = null;
     let ordinal = 0;
     let content = line;
     if (numbered) {
-      number = numbered[1]; content = numbered[2] ?? "";
+      number = numbered[1]?.toLowerCase() ?? numbered[2]; content = numbered[3] ?? "";
       family = /^\d/.test(number) ? "numeric" : /^(?:X{0,3})(?:IX|IV|V?I{0,3})$/.test(number) ? "roman" : "alpha";
       ordinal = family === "numeric" ? parseInt(number, 10) : family === "roman" ? romanValue(number) : number.charCodeAt(0) - 64;
     } else if (!/^(?:agenda item|public hearing|ordinance|resolution|consent agenda|new business|old business|action item)\b/i.test(line)) continue;
     let next = index + 1;
     while (!content && next < lines.length && !lines[next]) next += 1;
-    if (!content && next < lines.length && !/^(?:\d{1,3}|[A-Za-z]+)[.)](?:\s|$)/.test(titleLines[next])) content = titleLines[next++];
+    if (!content && next < lines.length && !nextHeading(titleLines[next])) content = titleLines[next++];
     // Agenda headings commonly wrap across a presenter column. A nearby
     // explicit action/discussion marker or list-introducing colon bounds the
     // title; otherwise retain the conservative general wrapping rule below.
@@ -1115,7 +1172,7 @@ function splitMeetingItems(text: string, method: PublicMeetingExtractionMethod, 
       for (let cursor = next; cursor < Math.min(lines.length, next + 7); cursor++) {
         const line = titleLines[cursor];
         if (!line) continue;
-        if (/^(?:[•*]|(?:\d{1,3}|[A-Za-z]+)[.)](?:\s|$))/.test(line) || /^(?:Motion|Moved|Seconded|The board|The committee)\b/i.test(line)) break;
+        if (nextHeading(line) || /^(?:[•*]|Motion\b|Moved\b|Seconded\b|The board\b|The committee\b)/i.test(line)) break;
         continuation.push(line);
         if (/for (?:possible action|discussion only|information only)|:\s*$/i.test(line)) {
           if ([content, ...continuation].join(" ").length <= 420) { content += ` ${continuation.join(" ")}`; next = cursor + 1; }
@@ -1127,32 +1184,60 @@ function splitMeetingItems(text: string, method: PublicMeetingExtractionMethod, 
     for (let count = 0; count < 4 && next < lines.length; next += 1) {
       const following = titleLines[next];
       if (!following) continue;
-      if (/^(?:\d{1,3}|[A-Za-z]+)[.)](?:\s|$)/.test(following) || /^(?:Chair|Commissioner|Member|There|The board|The committee|Motion|Moved|Seconded)\b/i.test(following)) break;
+      if (nextHeading(following) || /^(?:Chair|Commissioner|Member|There|The board|The committee|Motion|Moved|Seconded|Carson City Consolidated Municipality|Notice to the public|Click here)\b/i.test(following)) break;
       const unfinished = /\b(?:of|the|and|on|in|for|to|from|by|with|Meeting)\s*$/i.test(content) || (content.includes("(") && !content.includes(")"));
       if (!unfinished && !/^\(for (?:possible action|discussion only)\)/i.test(following)) break;
       if (content.length + following.length > 360) break;
       content += ` ${following}`; count += 1;
     }
-    if (content.length < 6 || content.length > 420) continue;
-    const meaningful = civicHeading.test(content);
+    // Department headings and long single-line HTML proposals must still
+    // terminate the previous item. An agenda marker alone is not a proposal.
+    if (family !== "numeric" && (content.length < 6 || content.length > 420)) continue;
+    const marked = boundedAgenda && actionPrefix.test(content);
+    // A joint agenda's next board label belongs to neither the departing
+    // board's adjournment nor an action. Keep the original excerpt and ID.
+    const endIndex = marked && /^for possible action:\s*(?:to )?adjourn(?:ment)?\b/i.test(content) ? next : undefined;
+    if (marked && endIndex === undefined) {
+      for (; next < titleLines.length && content.length < 360; next++) {
+        const continuation = titleLines[next];
+        if (!continuation || nextHeading(continuation) || /[.!?)]$/.test(content)
+          || /^(?:click here|--|page \d|notice to the public|staff report|(?:the )?public is invited|\d+$)/i.test(continuation)) break;
+        content += ' ' + continuation;
+      }
+    }
+    const meaningful = civicHeading.test(content) || (marked && content.replace(actionPrefix, "").length >= 12);
     // A person's initial (for example L. Kristopher Rath) is never an agenda heading.
     if (family === "alpha" && !meaningful) continue;
-    headings.push({ index, number, family, ordinal, title: number ? `${number}. ${content}` : content, meaningful });
+    headings.push({ index, endIndex, number, family, ordinal, title: number ? `${number}. ${content}` : content, meaningful });
   }
   const ordered = (family: Heading["family"]) => {
     const rows = headings.filter((heading) => heading.family === family);
     return rows.length >= 2 && rows.some((heading, index) => index > 0 && heading.ordinal === rows[index - 1].ordinal + 1);
   };
   // Top-level Roman sections own their alphabetic/numeric discussion bullets.
-  const family = (["roman", "numeric", "alpha"] as const).find(ordered);
+  const family = boundedAgenda ? "numeric" : (["roman", "numeric", "alpha"] as const).find(ordered);
   const selected = headings.filter((heading) => family ? heading.family === family : heading.family === "named" || heading.meaningful);
-  const duplicateNumbers = new Set(selected.filter((heading, index) => heading.number && selected.some((other, otherIndex) => otherIndex !== index && other.number === heading.number)).map((heading) => heading.number));
+  const seen = new Set<string>();
+  const held = new Set<string>();
+  let parent: string | null = null;
+  let childIndex = 0;
+  for (const { number } of selected) {
+    if (!number) continue;
+    if (seen.has(number)) held.add(number);
+    seen.add(number);
+    if (!number.includes(".")) { parent = number; childIndex = 0; continue; }
+    const [prefix, child] = number.split(".");
+    // Never summarize several proposals as a single department-level action.
+    held.add(prefix);
+    if (!boundedAgenda || parent !== prefix || child.charCodeAt(0) - 97 !== childIndex++) held.add(number);
+  }
   const drafts: ParsedItemDraft[] = selected.slice(0, 120).map((heading, index) => ({
     itemNumber: heading.number,
     title: summarizeText(heading.title, 360),
-    sourceText: lines.slice(heading.index, selected[index + 1]?.index ?? lines.length).join("\n").trim(),
+    sourceText: lines.slice(heading.index, heading.endIndex ?? selected[index + 1]?.index ?? lines.length).join("\n").trim(),
+    sourcePage: pages[heading.index],
     confidence: method === "ocr_needed" ? 0.25 : 0.64,
-    validatedHeading: Boolean(family && heading.meaningful && heading.number && !duplicateNumbers.has(heading.number)),
+    validatedHeading: Boolean(family && heading.meaningful && heading.number && !held.has(heading.number)),
   }));
   if (!drafts.length && normalizeWhitespace(text).length > 120) {
     drafts.push({
@@ -1215,7 +1300,7 @@ function buildItems(meeting: PublicMeetingRecord, extracted: ExtractedDocument, 
       staff_recommendation: extractStaffRecommendation(draft.sourceText),
       fiscal_impact_summary: extractFiscalImpact(draft.sourceText),
       policy_area: inferPolicyArea(draft.sourceText),
-      source_page: null,
+      source_page: draft.sourcePage ?? null,
       source_text: draft.sourceText,
       source_url: extracted.importDocument.source_url ?? meeting.source_urls[0] ?? null,
       source_document_hash: extracted.hash,
@@ -1226,7 +1311,7 @@ function buildItems(meeting: PublicMeetingRecord, extracted: ExtractedDocument, 
 }
 
 /** Parse evidence using its existing meeting identity; never manufacture an event from a document. */
-export const CACHED_MEETING_TOPIC_PARSER_VERSION = 5;
+export const CACHED_MEETING_TOPIC_PARSER_VERSION = 9;
 
 export function isSpecificMeetingDocumentUrl(value: string | null): boolean {
   try {
@@ -1238,7 +1323,12 @@ export function isSpecificMeetingDocumentUrl(value: string | null): boolean {
     if (/\/Documents\/ViewAgenda$/i.test(url.pathname)) return /^\d+$/.test(url.searchParams.get("meetingId") ?? "") && /^[12]$/.test(url.searchParams.get("doctype") ?? "");
     if (/\/AgendaViewer\.php$/i.test(url.pathname)) return ["event_id", "clip_id"].some((key) => /^\d+$/.test(url.searchParams.get(key) ?? ""));
     if (/\/MinutesViewer\.php$/i.test(url.pathname)) return /^\d+$/.test(url.searchParams.get("clip_id") ?? "") && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(url.searchParams.get("doc_id") ?? "");
-    if (/\/View\.ashx$/i.test(url.pathname)) return /^[AMF]$/i.test(url.searchParams.get("M") ?? "") && /^\d+$/.test(url.searchParams.get("ID") ?? "");
+    if (/\/View\.ashx$/i.test(url.pathname)) {
+      if (url.searchParams.getAll("ID").length !== 1 || url.searchParams.getAll("M").length !== 1
+        || !/^\d+$/.test(url.searchParams.get("ID") ?? "")) return false;
+      const mode = url.searchParams.get("M")?.toUpperCase() ?? "";
+      return /^[AMF]$/.test(mode) || (mode === "AADA" && url.hostname.endsWith(".legistar.com"));
+    }
     if (url.hostname === "drive.google.com") return /^\/file\/d\/[\w-]+\//.test(url.pathname) || url.pathname === "/uc" && /^[\w-]+$/.test(url.searchParams.get("id") ?? "");
     return false;
   } catch { return false; }
@@ -1271,6 +1361,7 @@ export function parseCachedPublicMeetingDocument(input: {
   meeting: PublicMeetingRecord; body: PublicBodyRecord | null; documentId: string;
   documentType: "agenda" | "minutes" | "board_packet"; text: string; sourceUrl: string | null;
   sourceHash: string; textPath: string; sourcePath: string | null; ocr: boolean;
+  pdfPageCount?: number | null;
 }): PublicMeetingItemRecord[] {
   const document: PublicMeetingImportDocument = {
     id: input.documentId, source_id: input.body?.seed_source_id ?? null, public_body_id: input.meeting.public_body_id,
@@ -1279,22 +1370,32 @@ export function parseCachedPublicMeetingDocument(input: {
     agenda_url: input.meeting.agenda_url, minutes_url: input.meeting.minutes_url, packet_url: input.meeting.packet_url,
     video_url: input.meeting.video_url, transcript_url: input.meeting.transcript_url, notes: null,
   };
-  const titleText = !input.ocr && input.documentType !== "minutes" ? agendaTitleText(input.text) : input.text;
-  const drafts = splitMeetingItems(input.text, input.ocr ? "ocr_needed" : "plain_text", titleText);
-  const nativeEvidence = !input.ocr && isSpecificMeetingDocumentUrl(input.sourceUrl) && /^[a-f\d]{64}$/i.test(input.sourceHash) && Boolean(input.textPath.trim());
+  const nativeAgenda = !input.ocr && input.documentType !== "minutes";
+  const range = nativeAgenda ? nativeAgendaRange(input.text) : null;
+  const text = range?.text ?? input.text;
+  const titleText = nativeAgenda ? agendaTitleText(text) : text;
+  const firstPage = !input.ocr && verifiedPdfPageCount(input.text, input.pdfPageCount) ? range?.firstPage ?? 1 : null;
+  const drafts = splitMeetingItems(text, input.ocr ? "ocr_needed" : "plain_text", titleText, !!range, firstPage);
+  const nativeEvidence = !input.ocr && (input.documentType !== "board_packet" || !!range)
+    && !meetingTextConflict(input.text, input.meeting.meeting_date, input.documentType)
+    && isSpecificMeetingDocumentUrl(input.sourceUrl) && /^[a-f\d]{64}$/i.test(input.sourceHash) && Boolean(input.textPath.trim());
   return buildItems(input.meeting, { importDocument: document, body: input.body, text: input.text, hash: input.sourceHash,
     cachedTextPath: input.textPath, rawPath: input.sourcePath, method: "plain_text", status: "needs_review", error: null }, drafts)
-    .map((item, index) => ({ ...item, source_method: "automated_archive", source_local_path: input.sourcePath,
-      source_url: input.sourceUrl, source_document_type: input.documentType,
-      parser_status: nativeEvidence && drafts[index].validatedHeading ? "source_excerpt" : "needs_review", roll_call_status: "needs_roll_call_review",
-      // Proposed agenda language, or a sentence mentioning an older approval, is not a new decision.
-      // The evidence review/result parser handles decisions separately; this step creates topics only.
-      vote_outcome: null, related_official_names: [], related_organization_names: [],
-      one_sentence_summary: item.title, plain_english_explanation: item.source_text,
-      why_it_matters: "Source excerpt; any action or outcome requires separate review.", affected_groups: [],
-      financial_impact: null, fiscal_impact_summary: null, staff_recommendation: null,
-      confidence_score: nativeEvidence && drafts[index].validatedHeading ? 0.72 : Math.min(item.confidence_score, input.ocr ? 0.48 : 0.64),
-    }));
+    .map((item, index): PublicMeetingItemRecord => {
+      const eligible = nativeEvidence && drafts[index].validatedHeading;
+      const status = eligible ? "source_excerpt" : "needs_review";
+      return {
+        ...item, source_method: "automated_archive", source_local_path: input.sourcePath,
+        source_url: input.sourceUrl, source_document_type: input.documentType,
+        parser_status: status, roll_call_status: "needs_roll_call_review",
+        // Proposed agenda language, or a sentence mentioning an older approval, is not a new decision.
+        // The evidence review/result parser handles decisions separately; this step creates topics only.
+        vote_outcome: null, related_official_names: [], related_organization_names: [],
+        ...meetingItemSummaryFields({ ...item, parser_status: status }, input.documentType), affected_groups: [],
+        financial_impact: null, fiscal_impact_summary: null, staff_recommendation: null,
+        confidence_score: eligible ? 0.72 : Math.min(item.confidence_score, input.ocr ? 0.48 : 0.64),
+      };
+    });
 }
 
 function buildArchiveItems(meeting: PublicMeetingRecord, draft: ArchiveMeetingDraft): PublicMeetingItemRecord[] {
@@ -1457,6 +1558,23 @@ export async function runPublicMeetingImport(options: { sourceIds?: string[] } =
   ]);
   const archiveDiscovery = await collectHistoricalArchiveMeetings(selectedSeeds, previousItems);
   const checkedAt = new Date().toISOString();
+  let retainedMeetings = previousMeetings;
+  const school = archiveDiscovery.providerReports.find(p => p.source_id === "carson-city-school-district" && p.failures);
+  if (school) {
+    // Preserve the failed calendar attempt and its last successful check. Only
+    // previously indexed district meetings may receive additional document URLs.
+    const recovery = await recoverCarsonSchoolDocuments(previousMeetings, fetchText, new Date(checkedAt));
+    retainedMeetings = recovery.meetings;
+    const evidence = await readJsonFile<SchoolCalendarObservation | null>("data/seed/carson-school-calendar-observations.json", null);
+    const existing = new Set(previousMeetings.flatMap(m => m.public_body_id.startsWith("body-carson-city-school-district-")
+      && m.meeting_date ? [civicEventDay(m.meeting_date) ?? ""] : []));
+    const seed = selectedSeeds.find(seed => seed.id === school.source_id)!;
+    const notices = observedSchoolNotices(seed, evidence, existing, new Date(checkedAt));
+    archiveDiscovery.drafts.push(...notices);
+    if (notices.length) school.notes += ` Added ${notices.length} previously unseen dates from a separate browser observation.`;
+    school.notes = [school.notes, `Public school folders added ${recovery.added} document links to ${recovery.updated} retained meetings.`,
+      ...recovery.warnings].filter(Boolean).join(" ");
+  }
   const discoveryStatePath = "data/generated/public-meeting-discovery-state.json";
   type DiscoveryState = { sourceId: string; lastAttemptAt: string; lastSuccessAt: string | null; failures: number; meetingsDiscovered: number; error: string | null };
   const priorState = await readJsonFile<{ records: DiscoveryState[] }>(discoveryStatePath, { records: [] });
@@ -1545,7 +1663,7 @@ export async function runPublicMeetingImport(options: { sourceIds?: string[] } =
     if (question) questions.push(question);
   }
 
-  const agencyHistory = reconcileNevadaAgencyMeetingHistory(previousMeetings.map(removeMisclassifiedSchoolPortalDocuments), dedupeById([...meetings, ...archiveMeetings]));
+  const agencyHistory = reconcileNevadaAgencyMeetingHistory(retainedMeetings.map(removeMisclassifiedSchoolPortalDocuments), dedupeById([...meetings, ...archiveMeetings]));
   const dedupedMeetings = reconcilePriorityRetainedMetadataPaths(reconcileCrossProviderMeetingIdentities(agencyHistory.meetings), archiveDiscovery.drafts);
   const realMeetingIds = new Set(dedupedMeetings.map((meeting) => meeting.id));
   const canonicalMeetingIds = new Map(dedupedMeetings.flatMap((meeting) => (meeting.meeting_alias_ids ?? []).map((id) => [id, meeting.id] as const)));

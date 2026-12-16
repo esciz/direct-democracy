@@ -1,3 +1,5 @@
+import type { MeetingFiscalPage } from "../public-meetings/types";
+
 export type CivicEventType =
   | "official_meeting"
   | "public_hearing"
@@ -44,6 +46,10 @@ export type CivicEventSourceProvider =
 export type CivicEvent = {
   id: string;
   aliasIds?: string[];
+  listedWithId?: string;
+  companionRecordId?: string;
+  additionalVideoUrl?: string | null;
+  meetingTimeNote?: string;
   title: string;
   description: string;
   searchText?: string;
@@ -60,6 +66,8 @@ export type CivicEvent = {
   hostCalendarUrl?: string | null;
   agendaUrl: string | null;
   minutesUrl: string | null;
+  fiscalPages?: MeetingFiscalPage[];
+  minutesDocuments?: { body: string; url: string; approvalConflict: boolean }[];
   videoUrl: string | null;
   packetUrl: string | null;
   hostName: string;
