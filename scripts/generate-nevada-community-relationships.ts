@@ -107,6 +107,9 @@ type SourceDocumentRecord = {
 };
 
 type CommunityRelationshipBucket = {
+  // Worker-only membership indexes. Only the ordered IDs and previews ship.
+  seen: Set<string>;
+  seenDocuments: Set<string>;
   communityId: string;
   name: string;
   counts: Record<RelationshipDomain | "sourceDocuments", number>;
@@ -936,6 +939,8 @@ function relationshipRecord(
 function makeBucket(communityId: string): CommunityRelationshipBucket {
   const community = canonicalCommunities.find((entry) => entry.id === communityId);
   return {
+    seen: new Set(),
+    seenDocuments: new Set(),
     communityId,
     name: community?.name ?? communityId,
     counts: { ...emptyDomainCounts(), sourceDocuments: 0 },
@@ -978,11 +983,13 @@ function bumpReviewAndConfidence(bucket: CommunityRelationshipBucket, record: Re
 }
 
 function addRecordToBucket(bucket: CommunityRelationshipBucket, domain: RelationshipDomain, record: RelationshipRecord, sourceDocs: string[]) {
-  if (bucket.records[domain].some((entry) => entry.id === record.id && entry.linkType === record.linkType)) {
-    return;
-  }
+  // A record can appear both locally and in an overlay. Preserve both and
+  // retain first-seen order without scanning the full list for each insert.
+  const recordKey = domain + ":" + record.linkType + ":" + record.id;
+  if (bucket.seen.has(recordKey)) return;
+  bucket.seen.add(recordKey);
 
-  bucket.records[domain].push(record);
+  if (bucket.records[domain].length < 8) bucket.records[domain].push(record);
   bucket.recordIds[domain].push(record.id);
   bucket.counts[domain] += 1;
   if (record.linkType === "statewide_overlay") {
@@ -1007,11 +1014,11 @@ function addRecordToBucket(bucket: CommunityRelationshipBucket, domain: Relation
       reviewStatus: record.reviewStatus,
       needsReview: record.needsReview,
     };
-    if (!bucket.records.sourceDocuments.some((entry) => entry.id === sourceDocument.id)) {
-      bucket.records.sourceDocuments.push(sourceDocument);
-      bucket.recordIds.sourceDocuments.push(sourceDocument.id);
-      bucket.counts.sourceDocuments += 1;
-    }
+    if (bucket.seenDocuments.has(sourceDocument.id)) continue;
+    bucket.seenDocuments.add(sourceDocument.id);
+    if (bucket.records.sourceDocuments.length < 25) bucket.records.sourceDocuments.push(sourceDocument);
+    bucket.recordIds.sourceDocuments.push(sourceDocument.id);
+    bucket.counts.sourceDocuments += 1;
   }
 }
 
@@ -1172,18 +1179,7 @@ function main() {
   }
 
   const communities = Object.fromEntries(
-    [...buckets.entries()].map(([communityId, bucket]) => [
-      communityId,
-      {
-        ...bucket,
-        records: Object.fromEntries(
-          Object.entries(bucket.records).map(([domain, records]) => [
-            domain,
-            records.slice(0, domain === "sourceDocuments" ? 25 : 8),
-          ]),
-        ),
-      },
-    ]),
+    [...buckets.entries()].map(([communityId, { seen, seenDocuments, ...bucket }]) => [communityId, bucket]),
   );
 
   const report = {
