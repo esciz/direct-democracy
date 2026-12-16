@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { RecommendedDebatePanel } from "@/components/domain/recommended-debate-panel";
-import { PageIntro } from "@/components/ui/page-intro";
+import { VideoDebates } from "@/components/domain/video-debates";
+import { readVideoFeed } from "@/lib/debates/video/store";
 import { canUserCreateDebate } from "@/lib/auth/guards";
 import { getRecommendedDebatesForUser } from "@/lib/debates/recommendations";
 import { getCurrentUser } from "@/lib/server/auth-session";
@@ -15,34 +16,28 @@ function formatDateLabel(value: string) {
   });
 }
 
-export default async function DebatesPage() {
+export default async function DebatesPage({ searchParams }: { searchParams: Promise<{ round?: string; from?: string }> }) {
+  const params = await searchParams;
   const user = await getCurrentUser();
-  const [debates, recommendedDebates] = await Promise.all([
-    getPhaseOneDebates(),
+  const [debates, recommendedDebates, feed] = await Promise.all([
+    getPhaseOneDebates().catch(() => []),
     getRecommendedDebatesForUser(user.id, { limit: 3 }).catch(() => []),
+    readVideoFeed(),
   ]);
 
+  const from = debates.find(d => d.id === params.from);
   return (
-    <div className="space-y-8 py-8">
-      <PageIntro
-        eyebrow="Debates"
-        title="Structured debates"
-        description="Simple civic debates with two sides and ordered statements. Recommended debates now surface the strongest issue-based invitations instead of pushing random conflict."
-        actions={
-          canUserCreateDebate(user) ? (
-            <Link
-              href="/debates/new"
-              className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              Start debate
-            </Link>
-          ) : undefined
-        }
-      />
-
+    <div className="mx-auto max-w-[66rem] space-y-7 pb-10" data-video-debates>
+      <VideoDebates feed={feed} initialRound={params.round} initialTopic={from && {
+        question: from.title, a: from.sideAName, b: from.sideBName,
+      }} />
+      {(debates.length > 0 || recommendedDebates.length > 0 || canUserCreateDebate(user)) && <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold">Written debates</h2>
+        {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary rounded-full px-4 py-3 text-sm font-semibold">Start written debate</Link>}
+      </div>}
       <RecommendedDebatePanel
         title="Recommended for your civic record"
-        description="These debate invitations prioritize issue overlap, jurisdiction relevance, and higher-quality participants so the platform feels more alive without rewarding noise."
+        description="These invitations reflect issues you follow."
         recommendations={recommendedDebates}
       />
 
@@ -83,11 +78,7 @@ export default async function DebatesPage() {
               </div>
             </article>
           ))
-        ) : (
-          <section className="rounded-[1.75rem] border border-dashed border-slate-300 bg-white/70 p-6 text-sm text-slate-500 shadow-card lg:col-span-2">
-            No debates yet.
-          </section>
-        )}
+        ) : null}
       </section>
     </div>
   );

@@ -29,13 +29,14 @@ function NotificationMenuFallback() {
 
 function BrandActions() {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <Link href="/" className="flex items-center">
-        <Logo size="sm" darkSurface />
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <Link href="/" className="flex min-w-0 items-center" aria-label="Direct Democracy home">
+        <Logo size="sm" darkSurface className="max-w-full" />
       </Link>
+      <Link href="/debates" className="dd-button-secondary ml-auto inline-flex shrink-0 min-h-10 items-center rounded-full px-3 text-sm font-semibold md:hidden">Debates</Link>
       <Link
         href="/voting"
-        className="dd-button-primary inline-flex min-h-10 items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 md:hidden"
+        className="dd-button-primary inline-flex shrink-0 min-h-10 items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 md:hidden"
       >
         Vote
       </Link>
@@ -49,30 +50,30 @@ export async function MainNav() {
   if (!currentSessionUser) {
     return (
       <header className="sticky top-0 z-20 mb-6 pt-1 sm:mb-8 sm:pt-3">
-        <div className="dd-panel flex flex-col gap-4 rounded-[1.75rem] px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-5 lg:py-5">
+        <div className="dd-panel flex flex-col gap-2 md:gap-4 rounded-[1.75rem] px-3 py-2 md:px-4 md:py-4 lg:flex-row lg:items-center lg:justify-between lg:px-5 lg:py-5">
           <BrandActions />
 
           <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
             <NavLinks />
             <div className="flex flex-col gap-3 lg:items-end">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="hidden md:inline-flex rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
                   Browse freely
                 </span>
                 <Link
                   href="/auth"
-                  className="dd-button-primary inline-flex rounded-full px-4 py-3 text-sm font-semibold transition hover:-translate-y-0.5"
+                  className="dd-button-primary inline-flex rounded-full px-4 py-2 md:py-3 text-sm font-semibold transition hover:-translate-y-0.5"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/auth"
-                  className="dd-button-secondary inline-flex rounded-full px-4 py-3 text-sm font-semibold transition hover:border-cyan-300/30 hover:text-white"
+                  className="dd-button-secondary inline-flex rounded-full px-4 py-2 md:py-3 text-sm font-semibold transition hover:border-cyan-300/30 hover:text-white"
                 >
                   Create account
                 </Link>
               </div>
-              <p className="text-xs text-slate-400">Find local meetings and official records without an account.</p>
+              <p className="hidden md:block text-xs text-slate-400">Find local meetings and official records without an account.</p>
             </div>
           </div>
         </div>
@@ -85,30 +86,30 @@ export async function MainNav() {
   if (isGuestUser(currentUser)) {
     return (
       <header className="sticky top-0 z-20 mb-6 pt-1 sm:mb-8 sm:pt-3">
-        <div className="dd-panel flex flex-col gap-4 rounded-[1.75rem] px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-5 lg:py-5">
+        <div className="dd-panel flex flex-col gap-2 md:gap-4 rounded-[1.75rem] px-3 py-2 md:px-4 md:py-4 lg:flex-row lg:items-center lg:justify-between lg:px-5 lg:py-5">
           <BrandActions />
 
           <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
             <NavLinks />
             <div className="flex flex-col gap-3 lg:items-end">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="hidden md:inline-flex rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
                   Browsing as guest
                 </span>
                 <Link
                   href="/auth"
-                  className="dd-button-primary inline-flex rounded-full px-4 py-3 text-sm font-semibold transition hover:-translate-y-0.5"
+                  className="dd-button-primary inline-flex rounded-full px-4 py-2 md:py-3 text-sm font-semibold transition hover:-translate-y-0.5"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/auth"
-                  className="dd-button-secondary inline-flex rounded-full px-4 py-3 text-sm font-semibold transition hover:border-cyan-300/30 hover:text-white"
+                  className="dd-button-secondary inline-flex rounded-full px-4 py-2 md:py-3 text-sm font-semibold transition hover:border-cyan-300/30 hover:text-white"
                 >
                   Create account
                 </Link>
               </div>
-              <p className="text-xs text-slate-400">Explore meetings and agendas. Sign in to join the conversation.</p>
+              <p className="hidden md:block text-xs text-slate-400">Explore meetings and agendas. Sign in to join the conversation.</p>
             </div>
           </div>
         </div>

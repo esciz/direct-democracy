@@ -1,3 +1,4 @@
+import { RecordsAndDebates } from "@/components/domain/records-and-debates";
 import Link from "next/link";
 
 import { ExploreResultCard } from "@/components/domain/explore-result-card";
@@ -601,6 +602,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         </div>
       </section>
 
+      <RecordsAndDebates />
       <section className="dd-panel overflow-hidden rounded-[2rem] p-6 sm:p-8 lg:p-10">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
           <div className="max-w-3xl">

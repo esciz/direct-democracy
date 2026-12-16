@@ -1,17 +1,15 @@
-name: Application Build
+name: Application Build (manual legacy checks)
 
+# The full application-build.yml suite includes these checks and owns push/PR
+# validation. Sharing its automatic triggers and group canceled one of the builds.
 on:
-  push:
-    branches: [main, 'codex/**']
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: application-build-${{ github.ref }}
+  group: application-build-legacy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

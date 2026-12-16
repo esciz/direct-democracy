@@ -1,3 +1,4 @@
+import { RecordsAndDebates } from "@/components/domain/records-and-debates";
 import Link from "next/link";
 
 import { BallotBoxIcon, EventArcIcon } from "@/components/ui/action-icons";
@@ -51,6 +52,7 @@ export function MeetingFirstLanding() {
         }
       />
 
+      <RecordsAndDebates />
       <section className="space-y-5">
         <SectionHeading eyebrow="Local decisions" title="Small meetings. Real consequences." description="You do not need to follow every level of government. Start with the room where your issue is being discussed." />
         <div className="grid gap-4 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import { RecordsAndDebates } from "@/components/domain/records-and-debates";
 import { HomeGuidedActionCard } from "@/components/domain/home-guided-action-card";
 import { MeetingFirstLanding } from "@/components/domain/meeting-first-landing";
 import {
@@ -396,6 +397,7 @@ export default async function HomePage() {
         primaryElectionHref={upcomingElectionItems[0]?.href ?? "/elections"}
         primaryIssueHref={generatedIssues[0] ? `/issues/${slugifyIssueText(generatedIssues[0].issueText)}` : "/issues"}
       />
+      <RecordsAndDebates />
       <HomeTakeActionCard
         communityName={defaultCommunity.name}
         voteQuestions={votePreviewQuestions}

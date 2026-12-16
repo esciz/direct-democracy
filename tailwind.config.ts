@@ -9,6 +9,8 @@ const config: Config = {
     "./lib/**/*.{js,ts,jsx,tsx,mdx}",
     "./types/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+  // Punctuation classes in meeting-parser regular expressions are not CSS properties.
+  blocklist: ["[-:,]", "[-:–]"],
   theme: {
     extend: {
       colors: {

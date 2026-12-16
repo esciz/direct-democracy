@@ -29,6 +29,7 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     label: "Meetings",
     matches: ["/events"],
   },
+  { href: "/debates", label: "Debates", matches: ["/debates"] },
   {
     href: "/explore",
     label: "Explore",
@@ -49,7 +50,6 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
       "/services",
       "/top-issues",
       "/issues",
-      "/debates",
       "/ads",
     ],
   },
@@ -174,7 +174,7 @@ export function NavLinks() {
             key={link.href}
             href={link.href}
             aria-current={isActive ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${
+            className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition ${
               isActive
                 ? "dd-nav-link-active bg-[linear-gradient(135deg,rgba(52,211,153,0.92),rgba(34,211,238,0.82))] text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.75)]"
                 : "dd-nav-link-idle text-slate-300 hover:bg-white/8 hover:text-white"

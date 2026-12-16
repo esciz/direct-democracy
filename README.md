@@ -221,3 +221,13 @@ npm run dev
 ```
 
 If the dev server shows missing chunk or manifest errors, clear `.next` and restart before assuming the source code is broken.
+
+## Video debates and public records
+
+At `/debates`, each round compares two arguments about one question. Visitors can watch or read both and pick the stronger response locally. A signed-in audience member has one changeable pick and one editable comment per round. Speakers cannot score their own exchange. These scores have no effect on civic votes. Example rounds use original illustrations, synthetic narration and scripted fictional speakers. The existing written debates remain available.
+
+Verified Trusted Citizens can open a topic, fill the opposing seat and record rebuttals. Open replies lock the two speakers to their original sides. Each clip needs a transcript. The browser can record for up to 30 seconds. MP4 and WebM uploads are capped at 4 MB. Publishing a clip makes the video, transcript, display label and optional source public. The video itself can identify an anonymous contributor.
+
+Real deployments use durable sessions and the existing private Vercel Blob store. The app serves uploaded clips through the media route. The pilot keeps one version-checked board per environment, limited to 100 community rounds. It fails closed on storage errors. Demo profile switching can exercise the full flow in a local checkout with demo mode turned on. Local changes stay in the ignored `.local/debate-video/local` folder. Hosted demo profiles cannot submit to the public board. Run `node --import tsx scripts/test-video-debates.ts` for permissions and scoring checks.
+
+The public `/records` snapshot covers selected Carson City payments, Washoe County grants and motions, and campaign reports through September 2026. Dates and coverage differ by collection. The December 14 snapshot is independent of the daily civic release. Its allowlist exporter, `scripts/export-nevada-records.py`, reads reviewed local source files and checks the snapshot totals. Research leads, AI drafts, personal contact fields and unsent correspondence stay out of the snapshot.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpenCheck, Handshake, Lightbulb, Scale, Wrench } from "lucide-react";
 
@@ -6,7 +7,6 @@ import { PageIntro } from "@/components/ui/page-intro";
 import { ActionLabel, ThumbsDownIcon, ThumbsUpIcon } from "@/components/ui/action-icons";
 import { canUserCreateDebate } from "@/lib/auth/guards";
 import { PUBLIC_DEMO_DATA_ENABLED } from "@/lib/auth/constants";
-import { getDefaultSeedUser } from "@/lib/auth/mock-users";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import { acknowledgeDebateTurn, reactToDebateTurn, submitPhaseOneDebateStatement } from "@/lib/debates/actions";
 import { getDebateParticipants, getPhaseOneDebateDetail, getStoredDebateTurns } from "@/lib/debates/store";
@@ -75,6 +75,7 @@ export default async function DebateDetailPage({ params, searchParams }: DebateD
 
   return (
     <div className="space-y-6 py-8">
+      <Link className="inline-flex text-sm font-semibold text-cyan-200" href="/debates">← Video debates</Link>
       <PageIntro
         eyebrow="Debate"
         title={debate.title}
@@ -112,10 +113,10 @@ async function DebateDetailBody({
 }) {
   const user = await withSectionTimeout(getCurrentUser(), "debate current user", 1200).catch((error) => {
     console.error(`[debate-detail] current user fallback for ${debateId}`, error);
-    return getDefaultSeedUser();
+    return null;
   });
   const [debate, participants, storedTurns] = await Promise.all([
-    withSectionTimeout(getPhaseOneDebateDetail(debateId, user.id), "debate detail", 1600).catch((error) => {
+    withSectionTimeout(getPhaseOneDebateDetail(debateId, user?.id), "debate detail", 1600).catch((error) => {
       console.error(`[debate-detail] debate detail fallback for ${debateId}`, error);
       return fallbackDebate;
     }),
@@ -133,8 +134,8 @@ async function DebateDetailBody({
     notFound();
   }
 
-  const viewerParticipant = participants.find((participant) => participant.userId === user.id) ?? null;
-  const canSubmitStatement = canUserCreateDebate(user);
+  const viewerParticipant = participants.find((participant) => participant.userId === user?.id) ?? null;
+  const canSubmitStatement = !!user && canUserCreateDebate(user);
   const storedTurnIds = new Set(storedTurns.map((turn) => turn.id));
   const visibleStatements = PUBLIC_DEMO_DATA_ENABLED
     ? debate.statements
@@ -265,7 +266,7 @@ async function DebateDetailBody({
                       const active = statement.viewerAcknowledgment === option.value;
                       const count = statement.acknowledgmentCounts[option.value];
 
-                      if (statement.createdByUserId === user.id) {
+                      if (statement.createdByUserId === user?.id) {
                         return count > 0 ? (
                           <span
                             key={option.value}
@@ -315,6 +316,7 @@ async function DebateDetailBody({
         </div>
       </section>
 
+      {canSubmitStatement && <Link href={"/debates?from=" + encodeURIComponent(debateId)} className="dd-button-secondary inline-flex rounded-full px-4 py-3 text-sm font-semibold">Start a video exchange on this question</Link>}
       {canSubmitStatement ? (
         <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
           <div>
