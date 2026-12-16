@@ -14,7 +14,7 @@ type CurrentOfficialRuntimeRecord = {
   source_url?: string | null;
   source_label?: string | null;
   profile_url?: string | null;
-  confidence?: number | null;
+  last_verified_at?: string | null;
   review_status?: string | null;
 };
 
@@ -78,7 +78,9 @@ function getGeneratedCurrentOfficialById(id: string): OfficialProfileSummary | n
 
     const officeTitle = official.title ?? official.office ?? "Officeholder";
     const jurisdictionName = official.jurisdiction ?? "Nevada";
-    const sourceLabel = official.source_label ?? "Generated Nevada current-officeholder source";
+    const checked = official.last_verified_at && Number.isFinite(Date.parse(official.last_verified_at))
+      ? new Date(official.last_verified_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
+    const sourceLabel = [official.source_label ?? "Nevada officeholder directory", checked && "Directory checked " + checked].filter(Boolean).join(" · ");
     const sourceUrl = official.source_url ?? official.profile_url ?? null;
 
     return {
@@ -88,7 +90,7 @@ function getGeneratedCurrentOfficialById(id: string): OfficialProfileSummary | n
       officeTitle,
       jurisdictionName,
       party: official.party ?? "Nonpartisan",
-      bio: `${official.name} is listed as ${officeTitle} for ${jurisdictionName} in the generated Nevada current-officeholder index.`,
+      bio: `${official.name} is listed as ${officeTitle} for ${jurisdictionName}.`,
       profileImageUrl: null,
       platformSummary: "Source-backed current-officeholder profile. Additional accountability activity appears as meeting, vote, and issue links are reviewed.",
       donationUrl: null,
@@ -100,7 +102,7 @@ function getGeneratedCurrentOfficialById(id: string): OfficialProfileSummary | n
       sourceUrl,
       isClaimed: true,
       followerCount: 0,
-      followThroughScore: official.confidence ?? null,
+      followThroughScore: null,
       truthScore: {
         media: null,
         moderators: null,

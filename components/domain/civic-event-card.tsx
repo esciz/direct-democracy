@@ -18,7 +18,7 @@ type CivicEventCardProps = {
   guestMode?: boolean;
 };
 
-function buildCalendarHref(event: CivicEvent) {
+export function buildCalendarHref(event: CivicEvent) {
   if (!event.startsAt || event.status !== "upcoming") return null;
   const start = new Date(event.startsAt);
   const end = new Date(event.endsAt ?? event.startsAt);

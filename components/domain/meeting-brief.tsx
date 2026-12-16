@@ -1,6 +1,5 @@
 import { meetingCitation, meetingDocumentKind, meetingHighlights, type MeetingBrief } from "@/lib/public-meetings/meeting-brief";
 import type { PublicMeetingItemRecord } from "@/lib/public-meetings/types";
-import { eventMinutesLinks } from "@/lib/events/lifecycle";
 import type { CivicEvent } from "@/lib/events/types";
 
 function Source({ item, event }: { item: PublicMeetingItemRecord; event: CivicEvent }) {
@@ -118,10 +117,6 @@ export function MeetingBriefPanel({ items, event }: { items: PublicMeetingItemRe
               : "We don’t have an agenda or minutes for this meeting yet. Check the host’s calendar for updates."}
         </p>
       )}
-      {!highlights.length && <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-cyan-200">
-        {[[event.agendaUrl, "Open agenda"], [event.packetUrl, "Open packet"], ...eventMinutesLinks(event).map(l => [l.href, l.label]), [event.hostCalendarUrl ?? event.sourceUrl, "Host calendar"]].map(([url, label]) =>
-          url && /^https?:\/\//i.test(url) ? <a href={url} key={label} target="_blank" rel="noreferrer" className="underline">{label}</a> : null)}
-      </div>}
     </section>
   );
 }

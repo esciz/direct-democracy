@@ -23,6 +23,7 @@ type OfficialProfileHeroProps = {
   guestMode?: boolean;
   primaryPromiseCategory?: string | null;
   publicActionCount?: number;
+  showRecordsLinks?: boolean;
   externalLinks?: ExternalLinkSummary[];
   imageSource?: { label: string; url: string } | null;
 };
@@ -38,6 +39,7 @@ export async function OfficialProfileHero({
   guestMode = false,
   primaryPromiseCategory = null,
   publicActionCount = 0,
+  showRecordsLinks = false,
   externalLinks = [],
   imageSource = null,
 }: OfficialProfileHeroProps) {
@@ -75,12 +77,18 @@ export async function OfficialProfileHero({
                       <p className="mt-2 text-xs text-slate-500">Record source: {official.sourceLabel}</p>
                     ) : null}
                   </div>
-                  <p className="max-w-4xl text-sm leading-7 text-slate-300">{official.bio}</p>
-                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                  <p className="max-w-4xl text-sm leading-6 text-slate-300">{official.bio}</p>
+                  {showRecordsLinks && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-cyan-200">
+                      <a href="#official-actions" className="hover:underline">Public actions ↓</a>
+                      <a href="#campaign-finance" className="hover:underline">Campaign funding ↓</a>
+                    </div>
+                  )}
+                  {(!official.sourceLabel || official.followerCount > 0) && <div className="flex flex-wrap gap-2 text-xs font-semibold">
                     <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-slate-200">
                       {official.followerCount.toLocaleString()} followers
                     </span>
-                  </div>
+                  </div>}
                   <div className="flex flex-wrap gap-3">
                     <DonateButton href={official.donationUrl} />
                     {!guestMode && official.viewerCanFollow && official.linkedUserId ? (
@@ -137,7 +145,7 @@ export async function OfficialProfileHero({
               </div>
               <div className="py-3 sm:px-3 xl:px-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-200">Public actions</p>
-                <p className="mt-1 text-sm font-semibold text-slate-100">{publicActionCount}</p>
+                <p className="mt-1 text-sm font-semibold text-slate-100">{publicActionCount || (official.sourceLabel ? "No matched records yet" : 0)}</p>
               </div>
             </div>
           </div>

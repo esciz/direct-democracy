@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DraftLegislationCard } from "@/components/domain/draft-legislation-card";
-import { CampaignFinanceSourceCard } from "@/components/domain/campaign-finance-source-card";
+import { OfficialCampaignHistory } from "@/components/domain/official-campaign-history";
+import { OfficialRollCalls } from "@/components/domain/official-roll-calls";
+import { boardActions, boardMember, boardSources, formatRecordDate } from "@/lib/officials/carson-board";
 import { FavoriteToggleControl } from "@/components/domain/favorite-toggle-control";
 import { FundingBreakdownCard } from "@/components/domain/funding-breakdown-card";
 import { IssuePositionsSection } from "@/components/domain/issue-positions-section";
@@ -35,7 +37,6 @@ import { createEmptyCampaignFinanceDashboard } from "@/lib/nv-sos/finance-dashbo
 import { getOfficialSourceDocumentsForProfile, type OfficialSourceDocumentsCardData } from "@/lib/nv-sos/public";
 import { getOfficialMeetingActionsForProfile } from "@/lib/public-meetings/official-action-store";
 import { getOfficialMeetingRecordSummary } from "@/lib/public-meetings/public";
-import type { OfficialMeetingRecordSummary } from "@/lib/public-meetings/types";
 import { getCurrentFeedViewer, getCurrentSessionUser, getCurrentUser } from "@/lib/server/auth-session";
 import { getOfficialActionCountByOfficialProfileId, getOfficialActionsByOfficialProfileId } from "@/lib/officials/action-store";
 import { getOfficialPromises } from "@/lib/officials/promises";
@@ -190,7 +191,7 @@ function ImportedOfficialPublicModules({
   campaignFinanceCard,
   officialGovernmentEnrichment,
   officialSourceDocuments,
-  officialMeetingRecordSummary,
+  hasBoardRecord,
 }: {
   official: OfficialProfileDetail;
   issuePositions: PublicIssuePositionSummary[];
@@ -199,7 +200,7 @@ function ImportedOfficialPublicModules({
   campaignFinanceCard: CampaignFinanceSourceCardData;
   officialGovernmentEnrichment: ApprovedOfficialGovernmentEnrichment | null;
   officialSourceDocuments: OfficialSourceDocumentsCardData;
-  officialMeetingRecordSummary: OfficialMeetingRecordSummary;
+  hasBoardRecord: boolean;
 }) {
   const contactHref = official.email ? `mailto:${official.email}` : official.phone ? `tel:${official.phone.replace(/[^+\d]/g, "")}` : null;
   const possibleSourceExplorerItems = [
@@ -349,7 +350,7 @@ function ImportedOfficialPublicModules({
         </div>
       </details>
 
-      <CampaignFinanceSourceCard data={campaignFinanceCard} />
+      {!hasBoardRecord && <OfficialCampaignHistory data={campaignFinanceCard} />}
 
       <details className="group dd-panel-muted rounded-lg">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-6">
@@ -461,7 +462,17 @@ async function OfficialProfileBody({
   fallbackOfficial: OfficialProfileDetail;
 }) {
   const fallbackViewer = getDefaultSeedUser();
-  const safeOfficial = fallbackOfficial;
+  const member = fallbackOfficial.sourceLabel && boardMember(fallbackOfficial);
+  const votes = member ? boardActions(member) : [];
+  const safeOfficial = member && officialId === member.id ? {
+    ...fallbackOfficial,
+    bio: member.elected === 2026
+      ? member.name + " won reelection to the Carson City Board of Supervisors in November 2026."
+      : "This seat on the Carson City Board of Supervisors is next up for election in 2028.",
+    sourceLabel: "Carson City Board of Supervisors · Checked " + formatRecordDate(boardSources.checked),
+    sourceUrl: boardSources.roster,
+    websiteUrl: boardSources.roster,
+  } : fallbackOfficial;
   const viewer = await withSectionTimeout(getCurrentFeedViewer(), "official viewer", 1200).catch((error) => {
     console.error(`[official-detail] viewer fallback for ${officialId}`, error);
     return {
@@ -523,7 +534,7 @@ async function OfficialProfileBody({
         lastImportRun: null,
       };
     }),
-    withSectionTimeout(getCampaignFinanceSourceCard("official", officialId), "official campaign finance source", 1800).catch((error) => {
+    withSectionTimeout(getCampaignFinanceSourceCard("official", officialId, safeOfficial), "official campaign finance source", 1800).catch((error): CampaignFinanceSourceCardData => {
       console.error(`[official-detail] campaign finance source fallback for ${officialId}`, error);
       return {
         sourceName: null,
@@ -677,7 +688,10 @@ async function OfficialProfileBody({
       ? `${hydratedOfficial.recentPosts.length} recent platform post${hydratedOfficial.recentPosts.length === 1 ? "" : "s"} add current context beyond the formal action record.`
     : "Recent platform posts are limited, so official actions and promises remain the clearest signals.",
   ].filter((value): value is string => Boolean(value));
-  const officialBriefSummary = `${hydratedOfficial.name}'s page works best as a quick accountability read: ${hydratedOfficial.officeTitle.toLowerCase()} activity is anchored in public actions, promises, and follow-through context for ${hydratedOfficial.jurisdictionName}. ${actionCount ? "The action record below is the strongest place to see what changed recently, while posts and polls add supporting context." : "The clearest next step is to review promises and any recent posts for movement."}`;
+  const publicActionCount = actionCount + votes.length;
+  const officialBriefSummary = votes.length
+    ? "The public actions section lists individual votes, motions and seconds from the city’s published minutes. Each entry links to the agenda and the page recording the vote."
+    : `${hydratedOfficial.name}'s page works best as a quick accountability read: ${hydratedOfficial.officeTitle.toLowerCase()} activity is anchored in public actions, promises, and follow-through context for ${hydratedOfficial.jurisdictionName}. ${actionCount ? "The action record below is the strongest place to see what changed recently, while posts and polls add supporting context." : "The clearest next step is to review promises and any recent posts for movement."}`;
   const sentimentSummary = await getProfileSentimentSummary(comparisonUser, hydratedOfficial.id).catch((error) => {
     console.error(`[official-detail] sentiment tracker fallback for ${officialId}`, error);
     return null;
@@ -697,8 +711,9 @@ async function OfficialProfileBody({
         claimButtonLabel={claimAction.label}
         guestMode={isGuestUserId(viewer.id)}
         primaryPromiseCategory={promises[0]?.category ?? null}
-        publicActionCount={actionCount}
-        externalLinks={externalLinks}
+        publicActionCount={publicActionCount}
+        showRecordsLinks={votes.length > 0}
+        externalLinks={externalLinks.filter(link => link.url !== hydratedOfficial.websiteUrl)}
         imageSource={
           officialGovernmentEnrichment?.headshotUrl
             ? {
@@ -708,6 +723,27 @@ async function OfficialProfileBody({
             : null
         }
       />
+      {member && votes.length > 0 && (
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(20rem,1fr)]">
+          <OfficialRollCalls actions={votes} surname={member.surname} archiveUrl={boardSources.archive} />
+          <div className="grid min-w-0 gap-5">
+            <OfficialCampaignHistory data={campaignFinanceCard} electionYear={member.elected} />
+            <section className="dd-panel-muted rounded-2xl p-4 sm:p-6">
+              <h2 className="text-lg font-semibold text-slate-50">Office and election</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-300">
+                {member.elected === 2026 ? "Voters reelected " + member.name + " on Nov 3, 2026." :
+                  member.name + " won this seat in 2024. In 2026, only Wards 1 and 3 were on the ballot for this board."}
+              </p>
+              <p className="mt-2 text-xs text-slate-400">Checked {formatRecordDate(boardSources.checked)}</p>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-cyan-200">
+                <a href={boardSources.roster} target="_blank" rel="noreferrer" className="hover:underline">City roster ↗</a>
+                {member.elected === 2024 && <a href={boardSources.results2024} target="_blank" rel="noreferrer" className="hover:underline">2024 results ↗</a>}
+                <a href={boardSources.results} target="_blank" rel="noreferrer" className="hover:underline">2026 results ↗</a>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
       {hydratedOfficial.sourceLabel ? (
         <ImportedOfficialPublicModules
           official={hydratedOfficial}
@@ -717,7 +753,7 @@ async function OfficialProfileBody({
           campaignFinanceCard={campaignFinanceCard}
           officialGovernmentEnrichment={officialGovernmentEnrichment}
           officialSourceDocuments={officialSourceDocuments}
-          officialMeetingRecordSummary={officialMeetingRecordSummary}
+          hasBoardRecord={votes.length > 0}
         />
       ) : null}
       <details className="group" open={!hydratedOfficial.sourceLabel}>
@@ -741,7 +777,7 @@ async function OfficialProfileBody({
             bullets={officialBriefBullets}
             signalChips={[
               hydratedOfficial.officeTitle,
-              `${actionCount} public action${actionCount === 1 ? "" : "s"}`,
+              `${publicActionCount} public action${publicActionCount === 1 ? "" : "s"}`,
               `${hydratedOfficial.recentPosts.length} recent post${hydratedOfficial.recentPosts.length === 1 ? "" : "s"}`,
             ]}
             actionLabel="Review actions"
@@ -751,7 +787,7 @@ async function OfficialProfileBody({
               ...(promises.length ? [{ label: "Review promises", href: "#official-promises" }] : []),
             ]}
           />
-          <OfficialMeetingRecordCard summary={officialMeetingRecordSummary} />
+          {!votes.length && <OfficialMeetingRecordCard summary={officialMeetingRecordSummary} />}
           {sentimentSummary ? (
             <ProfileSentimentTracker
               title={`Weekly public vote on ${hydratedOfficial.name}`}
@@ -782,10 +818,11 @@ async function OfficialProfileBody({
             emptyText="No political ads are attached to this official yet."
           />
           <Suspense fallback={<ProfileSectionFallback title="Funding" description="Loading funding and polling context..." />}>
-            <OfficialFundingSection officialId={hydratedOfficial.id} />
+            <OfficialFundingSection officialId={hydratedOfficial.id} hasHistory={Boolean(campaignFinanceCard.coverageSnapshot || campaignFinanceCard.financialSnapshot)} />
           </Suspense>
           <Suspense fallback={<ProfileSectionFallback title="Actions" description="Loading recent official actions..." />}>
             <OfficialActionsSection
+              hasBoardRecord={votes.length > 0}
               officialId={hydratedOfficial.id}
               viewerId={viewer.id}
               officialParty={hydratedOfficial.party}
@@ -793,7 +830,7 @@ async function OfficialProfileBody({
             />
           </Suspense>
           <Suspense fallback={<ProfileSectionFallback title="Actions taken" description="Loading source-backed meeting actions..." />}>
-            <OfficialMeetingActionsTakenSection officialId={hydratedOfficial.id} officialName={hydratedOfficial.name} />
+            <OfficialMeetingActionsTakenSection hasBoardRecord={votes.length > 0} officialId={hydratedOfficial.id} officialName={hydratedOfficial.name} />
           </Suspense>
           <Suspense fallback={<ProfileSectionFallback title="Draft legislation" description="Loading sponsored legislation..." />}>
             <OfficialDraftLegislationSection officialId={hydratedOfficial.id} />
@@ -816,14 +853,14 @@ async function OfficialProfileBody({
   );
 }
 
-async function OfficialFundingSection({ officialId }: { officialId: string }) {
+async function OfficialFundingSection({ officialId, hasHistory }: { officialId: string; hasHistory: boolean }) {
   const official = await withSectionTimeout(getOfficialSummaryById(officialId), "official funding detail", 1500).catch((error) => {
     console.error(`[official-detail] funding fallback for ${officialId}`, error);
     return null;
   });
 
   if (!official) {
-    return <ProfileSectionFallback title="Funding" description="Funding and polling context is unavailable right now." />;
+    return hasHistory ? null : <ProfileSectionFallback title="Funding" description="Funding and polling context is unavailable right now." />;
   }
 
   return (
@@ -832,7 +869,7 @@ async function OfficialFundingSection({ officialId }: { officialId: string }) {
         <FundingBreakdownCard title="Funding breakdown" items={official.fundingBreakdown} industries={official.industryFundingBreakdown} />
       ) : null}
       {official.pollingComparisons?.length ? <PollingComparisonCard comparisons={official.pollingComparisons} /> : null}
-      {!official.fundingBreakdown?.length && !official.pollingComparisons?.length ? (
+      {!hasHistory && !official.fundingBreakdown?.length && !official.pollingComparisons?.length ? (
         <ProfileSectionFallback title="Funding" description="No funding or polling context is available for this official yet." />
       ) : null}
     </>
@@ -840,6 +877,7 @@ async function OfficialFundingSection({ officialId }: { officialId: string }) {
 }
 
 async function OfficialActionsSection({
+  hasBoardRecord,
   officialId,
   viewerId,
   officialParty,
@@ -848,6 +886,7 @@ async function OfficialActionsSection({
   officialId: string;
   viewerId: string;
   officialParty: string;
+  hasBoardRecord: boolean;
   officialJurisdictionName: string;
 }) {
   const officialActions = await withSectionTimeout(getOfficialActionsByOfficialProfileId(officialId, viewerId), "official actions", 1500).catch((error) => {
@@ -856,7 +895,7 @@ async function OfficialActionsSection({
   });
 
   if (!officialActions.length) {
-    return <ProfileSectionFallback title="Actions" description="No recent official actions are visible yet." />;
+    return hasBoardRecord ? null : <ProfileSectionFallback title="Actions" description="No recent official actions are visible yet." />;
   }
 
   const alignment = summarizeOfficialActionAlignment(officialActions);
@@ -936,7 +975,7 @@ async function OfficialActionsSection({
 
   return (
     <section
-      id="official-actions"
+      id={hasBoardRecord ? "other-official-actions" : "official-actions"}
       className="dd-panel-muted rounded-[1.8rem] p-5 sm:p-6"
     >
       <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
@@ -1143,14 +1182,14 @@ async function OfficialDraftLegislationSection({ officialId }: { officialId: str
   );
 }
 
-async function OfficialMeetingActionsTakenSection({ officialId, officialName }: { officialId: string; officialName: string }) {
+async function OfficialMeetingActionsTakenSection({ officialId, officialName, hasBoardRecord }: { officialId: string; officialName: string; hasBoardRecord: boolean }) {
   const actions = await withSectionTimeout(getOfficialMeetingActionsForProfile(officialId, officialName), "official meeting actions", 1600).catch((error) => {
     console.error(`[official-detail] meeting actions fallback for ${officialId}`, error);
     return [];
   });
 
   if (!actions.length) {
-    return <ProfileSectionFallback title="Actions taken" description="No approved source-backed meeting actions are attached to this official yet." />;
+    return hasBoardRecord ? null : <ProfileSectionFallback title="Actions taken" description="No approved source-backed meeting actions are attached to this official yet." />;
   }
 
   const actionTypeCounts = [...new Set(actions.map((action) => action.action_type))].map((type) => ({

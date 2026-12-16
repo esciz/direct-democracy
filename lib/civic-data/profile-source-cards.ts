@@ -4,6 +4,7 @@ import { CivicEntityType } from "@prisma/client";
 import { cache } from "react";
 
 import { getCandidateFundingBreakdown, type CandidateFundingBreakdown } from "@/lib/campaign-finance/breakdown";
+import { resolveFinanceOfficialId, type OfficeIdentity } from "@/lib/officials/office-identity";
 import { prisma } from "@/lib/prisma";
 import { financialSourceFreshness, withoutUnverifiedRetrievalDate } from "@/lib/financials/source-freshness";
 
@@ -82,6 +83,7 @@ export type CampaignFinanceContributorAttribution = {
 };
 
 export type CampaignFinanceSourceCardData = {
+  coverageSnapshot?: boolean;
   freshnessNote?: string | null;
   sourceName: string | null;
   sourceUrl: string | null;
@@ -604,6 +606,7 @@ export function campaignFinanceCardFromCoverage(value: unknown, entityType: "can
     return typeof filing?.name === "string" && typeof filing.url === "string" ? [{ name: filing.name, url: filing.url, filedAt: typeof filing.filedAt === "string" ? filing.filedAt : null }] : [];
   }) : [];
   return {
+    coverageSnapshot: true,
     sourceName, sourceUrl: campaign.primarySourceUrl, filingStatus: snapshot ? snapshot.reportingPeriod : "Source registered; totals not yet available", reviewStatus,
     lastCheckedAt: snapshot?.sourceCheckedAt ?? null,
     // Aggregate snapshots are not individual filing documents or approved contributor records.
@@ -651,8 +654,20 @@ const readFinanceCoverage = cache(async (): Promise<unknown> => {
   catch { return null; }
 });
 
-export async function getCampaignFinanceSourceCard(entityType: "candidate" | "official", entityId: string): Promise<CampaignFinanceSourceCardData> {
+export async function getCampaignFinanceSourceCard(
+  entityType: "candidate" | "official", entityId: string, official?: OfficeIdentity,
+): Promise<CampaignFinanceSourceCardData> {
   const coveragePromise = readFinanceCoverage();
+  // Generated directory IDs are not Prisma profile IDs. Resolve against the
+  // published official inventory even when the database returns an empty card.
+  if (entityType === "official" && official?.id === entityId && entityId.startsWith("current-official-")) {
+    const coverage = await coveragePromise;
+    const records = asFinanceRawData(coverage)?.records;
+    const key = Array.isArray(records) && resolveFinanceOfficialId(records, official);
+    const saved = key && campaignFinanceCardFromCoverage(coverage, entityType, key);
+    if (saved) return applyFinanceSourceHealth(saved, coverage);
+    return getDatabaseCampaignFinanceSourceCard(entityType, entityId);
+  }
   try { return applyFinanceSourceHealth(await getDatabaseCampaignFinanceSourceCard(entityType, entityId), await coveragePromise); }
   catch (error) {
     let fallback: CampaignFinanceSourceCardData | null = null;
