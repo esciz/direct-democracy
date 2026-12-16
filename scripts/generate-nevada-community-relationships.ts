@@ -280,31 +280,19 @@ const aliasesByCommunity = new Map(
   }),
 );
 
-function matchCommunitiesFromText(value: string, includeStatewide: boolean) {
-  const haystack = normalize(value);
-  if (!haystack) {
-    return [];
-  }
-
-  const matches: string[] = [];
-
-  for (const community of canonicalCommunities) {
-    if (!includeStatewide && !localCommunityIdSet.has(community.id)) {
-      continue;
-    }
-
-    const aliases = aliasesByCommunity.get(community.id) ?? [];
-    if (aliases.some((alias) => haystack.includes(alias))) {
-      matches.push(community.id);
-    }
-  }
-
-  return [...new Set(matches)];
-}
-
 function makeLinkResult(evidenceText: string, linkBasis: LinkResult["linkBasis"]): LinkResult {
-  const localCommunityIds = matchCommunitiesFromText(evidenceText, false);
-  const canonicalCommunityIds = matchCommunitiesFromText(evidenceText, true);
+  const haystack = normalize(evidenceText);
+  const localCommunityIds: string[] = [];
+  const canonicalCommunityIds: string[] = [];
+
+  if (haystack) {
+    for (const community of canonicalCommunities) {
+      const aliases = aliasesByCommunity.get(community.id) ?? [];
+      if (!aliases.some((alias) => haystack.includes(alias))) continue;
+      canonicalCommunityIds.push(community.id);
+      if (localCommunityIdSet.has(community.id)) localCommunityIds.push(community.id);
+    }
+  }
 
   return {
     localCommunityIds,
