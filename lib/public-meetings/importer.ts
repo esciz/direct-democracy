@@ -1,3 +1,4 @@
+import { carsonCalendarName } from "./carson-calendar-labels";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
@@ -416,7 +417,7 @@ export function parseCarsonGranicusArchive(html: string, seed: PublicMeetingSour
     .map((match): ArchiveMeetingDraft | null => {
       const cells = parseCells(match[1]);
       if (cells.length < 3) return null;
-      const publicBodyName = visibleCellText(cells[0]);
+      const publicBodyName = carsonCalendarName(visibleCellText(cells[0]));
       const dateText = visibleCellText(cells[1]);
       const day = nevadaMeetingDate(dateText);
       const time = day ? meetingTime(day, dateText) : null;
@@ -454,8 +455,8 @@ export function parseCarsonGranicusArchive(html: string, seed: PublicMeetingSour
         sourceUrls,
         sourceDocumentCount: [agendaUrl, minutesUrl, packetUrl, videoUrl].filter(Boolean).length + alternatives.length,
         meetingSummary: minutesUrl
-          ? `${publicBodyName} meeting record discovered from the official Carson City Granicus calendar with minutes available for civic intelligence processing.`
-          : `${publicBodyName} meeting record discovered from the official Carson City Granicus calendar.`,
+          ? "Listed on Carson City’s official calendar. Meeting minutes are available."
+          : "Listed on Carson City’s official calendar.",
       } satisfies ArchiveMeetingDraft;
     });
   if (!mapped.length) throw new Error("Carson Granicus archive markup unavailable; access or layout needs review");

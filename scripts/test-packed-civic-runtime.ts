@@ -13,6 +13,7 @@ import { getPublicMeetingVotingCards } from "@/lib/public-meetings/voting-cards"
 import { cachedTopicNeedsEvidenceReview } from "@/lib/public-meetings/evidence-review";
 import { compareDecisionTrustThenDate, getDecisionTrustView } from "@/lib/civic/public-decision-trust";
 import { installedPublicArtifactPath } from "@/lib/dataops/installed-release";
+import { calendarPreviews } from "@/lib/public-meetings/carson-calendar-labels";
 import * as meetingShared from "@/lib/public-meetings/shared";
 
 async function compressedVotingCardConsumers(root: string) {
@@ -52,6 +53,7 @@ async function compressedVotingCardConsumers(root: string) {
       if (name === "node:fs/promises") return fsPromises;
       if (name === "@/lib/dataops/packed-runtime") return { civicJsonPath, readCivicJson, readCivicJsonSync };
       if (name === "@/lib/dataops/installed-release") return { installedPublicArtifactPath: (relative: string) => installedPublicArtifactPath(relative, root) };
+      if (name === "@/lib/public-meetings/carson-calendar-labels") return { calendarPreviews };
       if (name === "@/lib/public-meetings/shared") return { ...meetingShared, absolutePublicMeetingPath: (relative: string) => path.join(root, relative) };
       if (name === "@/lib/civic/jurisdiction-context") return {};
       if (name === "@/lib/public-meetings/public-record-eligibility") return { getPublicMeetingItems };

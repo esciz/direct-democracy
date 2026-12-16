@@ -1,10 +1,11 @@
+import { publishedWording, topicLabels } from "./brief-wording";
 import { costContext, meetingMoney } from "./meeting-money";
 import { getPublicMeetingItems } from "./public-record-eligibility";
 import { summarizeText } from "./shared";
 import type { PublicMeetingItemRecord } from "./types";
 
 type DocumentKind = PublicMeetingItemRecord["source_document_type"];
-type Evidence = Pick<PublicMeetingItemRecord, "source_text" | "title" | "item_number" | "item_type"> & Partial<Pick<PublicMeetingItemRecord, "parser_status">>;
+type Evidence = Pick<PublicMeetingItemRecord, "source_text" | "title" | "item_number" | "item_type"> & Partial<Pick<PublicMeetingItemRecord, "parser_status" | "policy_area">>;
 type Links = { agendaUrl?: string | null; minutesUrl?: string | null; packetUrl?: string | null };
 
 const entities: Record<string, string> = {
@@ -126,6 +127,9 @@ function plainSubject(value: string) {
 }
 
 export type MeetingBrief = {
+  category: string;
+  headline: string;
+  simplified: boolean;
   label: "Proposal" | "Discussion only" | "Agenda" | "Minutes" | "Packet" | "Meeting material";
   summary: string;
   detail: string | null;
@@ -136,6 +140,11 @@ export type MeetingBrief = {
   score: number;
 };
 
+export function meetingPassage(source: string) {
+  const window = summarizeText(source, 1200);
+  return cleanMeetingText(window.endsWith("...") ? shorten(window, window.length - 3) : window);
+}
+
 /** Extract a topic from one bounded passage. Never use a meeting-wide summary,
  * a vote result, a neighboring item or a guessed dollar total to fill a gap. */
 export function describeMeetingItem(item: Evidence, kind?: DocumentKind): MeetingBrief | null {
@@ -144,8 +153,7 @@ export function describeMeetingItem(item: Evidence, kind?: DocumentKind): Meetin
   // Only the bounded front agenda or a verified parse can supply a highlight.
   if (kind === "board_packet" && item.parser_status !== "source_excerpt" && item.parser_status !== "parsed") return null;
   if (item.item_type === "public_comment") return null;
-  const window = summarizeText(item.source_text, 1200);
-  const passage = cleanMeetingText(window.endsWith("...") ? shorten(window, window.length - 3) : window);
+  const passage = meetingPassage(item.source_text);
   const text = removeLabel(passage, item.item_number);
   const heading = removeLabel(cleanMeetingText(summarizeText(item.title, 280)), item.item_number);
   if (!text || !heading || item.item_type === "closed_session" || procedural.test(heading) || procedural.test(text)
@@ -156,23 +164,25 @@ export function describeMeetingItem(item: Evidence, kind?: DocumentKind): Meetin
     || multipleItems.test(text) || (kind !== "minutes" && narrative.test(text))
     || /(?:^|\s)(?:[0-9]+[.)]|[A-Z]\.\d+)\s+(?:for possible action|discussion and possible action|approve |authorize )/i.test(text)) return null;
   const minutes = kind === "minutes";
+  const wording = publishedWording(passage, item.item_number, kind);
   // For agendas with a verified presenter column the parser removes that
   // column only in the heading. Do not reinsert those names into the proposal.
   const useHeading = /[-–—]\s*for (?:discussion only|possible action)\b/i.test(passage) &&
     !heading.includes("...") && !heading.includes("…") && heading.length > 25;
   const subject = minutes || useHeading ? heading : text;
-  if (subject.length < 13 || !(substantive.test(subject) || action.test(subject)) || !/[a-z]{3}/i.test(subject)
-    || !/^[A-Z0-9(“"']/i.test(subject) || /^(?:and|but|or|we|I|he|she|that|so|have|because|they|it|this is|you)\s/i.test(subject)) return null;
+  if (!wording && (subject.length < 13 || !(substantive.test(subject) || action.test(subject)) || !/[a-z]{3}/i.test(subject)
+    || !/^[A-Z0-9(“"']/i.test(subject) || /^(?:and|but|or|we|I|he|she|that|so|have|because|they|it|this is|you)\s/i.test(subject))) return null;
   // The first sentence is the topic. Never split decimal amounts, initials,
   // company suffixes or identifiers such as "No. 345" at an internal period.
   const parts = subject.split(/(?<!\b(?:No|Inc|Co|Dr|St|Mr|Ms|Mrs|Jr|Ltd|v|vs|et|[A-Z])\.)(?<=[a-z0-9)]\.)\s+(?=[A-Z])/);
   const topic = minutes ? heading.split(/\s+(?:\(\d+:\d+:\d+\)|MOTION:|[–-] (?:Mr|Ms|Chair|Mayor)\b)/i)[0] : parts[0];
-  if (topic.length < 12 || narrative.test(topic) || /(?:\b(?:a|an|of|and|for|at|by|the|to|in|regarding|from|with)|[-:,])$/i.test(topic)) return null;
+  if (!wording && (topic.length < 12 || narrative.test(topic) || /(?:\b(?:a|an|of|and|for|at|by|the|to|in|regarding|from|with)|[-:,])$/i.test(topic))) return null;
   const plain = minutes ? topic : plainSubject(topic);
   const explicitAction = (action.test(plain) || /^(?:buy|obtain permission)\b/i.test(plain)) && !minutes &&
     !/\b(?:discussion only|no action|information only|non-action)\b/i.test(passage);
-  const discussion = kind === "agenda" && /\b(?:for discussion only|for information only|no action will be taken)\b/i.test(passage);
-  const proposal = kind === "agenda" && explicitAction && !discussion;
+  const discussion = (kind === "agenda" || kind === "board_packet") && /\b(?:for discussion only|for information only|no action will be taken)\b/i.test(passage);
+  const proposal = !discussion && ((kind === "agenda" && explicitAction) ||
+    (wording && (kind === "board_packet" || kind === "agenda") && /for possible action/i.test(passage)));
   const label = minutes ? "Minutes" : discussion ? "Discussion only" : proposal ? "Proposal" : kind === "agenda" ? "Agenda" : kind === "board_packet" ? "Packet" : "Meeting material";
   const prefix = minutes ? "The minutes cover " : proposal ? "The proposal is to " :
     discussion ? "For discussion — " : explicitAction ? "The item asks whether to " : kind === "agenda" ? "On the agenda — " : "The item covers ";
@@ -207,9 +217,13 @@ export function describeMeetingItem(item: Evidence, kind?: DocumentKind): Meetin
   const roles = amounts.length === money.length && money.every((r, i) => amounts[i].includes(r.amount))
     ? money.map(r => r.role) : undefined;
   return {
-    label, summary, detail: detail ?? null, amounts, question,
+    label, ...(wording ? { category: wording.category, headline: wording.headline } : topicLabels(topic, item.policy_area)),
+    simplified: !!wording,
+    summary: wording?.explanation ?? summary,
+    detail: wording ? null : detail ?? null,
+    amounts, question: wording ? null : question,
     ...(amounts.length ? { amountRoles: roles, costNote: costContext(text) } : {}),
-    score: Number(!!question) + Number(!!amounts.length) * 2 + Number(proposal) + Number(/\b(?:voter|election|ballot|public hearing|housing|schools?|zoning|tax|fees?)\b/i.test(topic)) * 2,
+    score: Number(!!wording) + Number(!!question) + Number(!!amounts.length) * 2 + Number(proposal) + Number(/\b(?:voter|election|ballot|public hearing|housing|schools?|zoning|tax|fees?)\b/i.test(topic)) * 2,
   };
 }
 
@@ -234,4 +248,26 @@ export function meetingHighlights(items: PublicMeetingItemRecord[], links: Links
     seen.add(brief.summary);
     return [{ item, brief }];
   }).sort((a, b) => b.brief.score - a.brief.score);
+}
+
+// The same school agenda can be published by both the city and the district.
+// Collapse only verbatim excerpts within one listing. Preserve every source,
+// deep link, and separately parsed action. Minutes remain independent.
+export function groupMeetingExcerpts(items: PublicMeetingItemRecord[], links: Links = {}) {
+  const first = new Map<string, PublicMeetingItemRecord>();
+  const copies = new Map<string, PublicMeetingItemRecord[]>();
+  const topics = items.filter(item => {
+    const kind = meetingDocumentKind(item, links);
+    if (item.parser_status !== "source_excerpt" || !item.item_number || !item.source_text ||
+      (kind !== "agenda" && kind !== "board_packet") || !meetingCitation(item)) return true;
+    const key = JSON.stringify([item.meeting_id, item.item_number, cleanMeetingText(item.source_text)]);
+    const prior = first.get(key);
+    if (!prior) {
+      first.set(key, item);
+      return true;
+    }
+    copies.set(prior.id, [...(copies.get(prior.id) ?? []), item]);
+    return false;
+  });
+  return { topics, copies };
 }

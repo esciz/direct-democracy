@@ -32,6 +32,7 @@ const reports = meetings.filter(m => m.source_method !== "manual_fixture" && m.m
     day: meeting.meeting_date ? civicEventDay(meeting.meeting_date) : null, cancelled: meeting.meeting_status === "cancelled",
     linked: !!(meeting.agenda_url || meeting.minutes_url || meeting.packet_url),
     topics: eligible.length, briefs: highlights.length,
+    simplified: highlights.filter(x => x.brief.simplified).length,
     withMoney: highlights.filter(x => x.brief.amounts.length).length,
     withPage: highlights.filter(x => x.item.source_page).length,
     withQuestion: highlights.filter(x => x.brief.question).length,
@@ -44,6 +45,7 @@ function summarize(rows: typeof reports) {
     linkedWithoutHighlights: rows.filter(r => r.linked && !r.briefs).length,
     topicsWithPage: rows.reduce((n, r) => n + (byMeeting.get(r.id) ?? []).filter(i => i.source_page && i.source_page > 0).length, 0),
     publicTopics: rows.reduce((n,r) => n + r.topics, 0), highlights: rows.reduce((n,r) => n + r.briefs, 0),
+    aiAssistedHighlights: rows.reduce((n,r) => n + r.simplified, 0),
     withAmounts: rows.reduce((n,r) => n + r.withMoney, 0), withPage: rows.reduce((n,r) => n + r.withPage, 0),
     withResidentQuestion: rows.reduce((n,r) => n + r.withQuestion, 0),
   };

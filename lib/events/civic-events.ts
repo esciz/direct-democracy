@@ -348,10 +348,11 @@ function meetingToEvent({
   const parentOrganizationEvent = meeting.meeting_category === "parent_organization" || meeting.meeting_type === "Parent organization meeting";
   const eventType = parentOrganizationEvent ? "community_event" : inferOfficialEventType(meeting, items, bodyName);
   const startsAt = meeting.meeting_time_known === false && meeting.meeting_date ? meeting.meeting_date.slice(0, 10) : meeting.meeting_date;
-  const issueLabels = compactUnique(items.map((item) => item.policy_area)).filter((label) => label !== "Other").slice(0, 5);
   const highlights = parentOrganizationEvent ? [] : meetingHighlights(items, {
     agendaUrl: meeting.agenda_url, minutesUrl: meeting.minutes_url, packetUrl: meeting.packet_url,
   });
+  const issueLabels = compactUnique(highlights.length ? highlights.map(h => h.brief.category)
+    : items.map(item => item.policy_area)).filter(label => label !== "Other").slice(0, 5);
   const lead = highlights[0]?.brief.summary;
   const actionsTaken = votes.slice(0, 6).map((vote) => {
     const item = items.find((entry) => entry.id === vote.meeting_item_id);
@@ -370,7 +371,8 @@ function meetingToEvent({
     description: parentOrganizationEvent ? `${bodyName} gathering listed on the school calendar. Open the host's calendar for attendance and membership details.` : lead ?? (items.length
       ? `${bodyName} · ${items.length} extracted topic${items.length === 1 ? "" : "s"}. Open the meeting to check the source material.`
       : `${bodyName} public meeting record from official source materials.`),
-    searchText: items.map((item) => [item.title, item.one_sentence_summary, item.source_text?.slice(0, 1200), ...(item.related_official_names ?? []), ...(item.department_names ?? [])].join(" ")).join(" "),
+    searchText: [...highlights.map(({ brief }) => [brief.category, brief.headline, brief.summary].join(" ")),
+      ...items.map((item) => [item.title, item.one_sentence_summary, item.source_text?.slice(0, 1200), ...(item.related_official_names ?? []), ...(item.department_names ?? [])].join(" "))].join(" "),
     eventType,
     civicEventKind: parentOrganizationEvent ? "community_event" : inferCivicEventKind(bodyName, meeting.meeting_type, body?.level),
     status: getEventLifecycleStatus({ startsAt, title: meeting.title, sourceStatus: meeting.meeting_status }),

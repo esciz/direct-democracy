@@ -1,3 +1,5 @@
+import { calendarPreviews } from "@/lib/public-meetings/carson-calendar-labels";
+import { formatCivicEventDate, getEventLifecycleStatus } from "@/lib/events/lifecycle";
 import { statSync } from "fs";
 import { civicJsonPath, readCivicJsonSync } from "@/lib/dataops/packed-runtime";
 import path from "path";
@@ -310,10 +312,8 @@ function eventStatusFromStartAt(record: Record<string, unknown>) {
   const currentStatus = asText(record.status).toLowerCase();
   if (currentStatus === "cancelled") return "cancelled";
 
-  const startTime = Date.parse(asText(record.start_at));
-  if (!Number.isFinite(startTime)) return currentStatus || "unknown";
-
-  return startTime >= Date.now() ? "upcoming" : "completed";
+  const status = getEventLifecycleStatus({ startsAt: asText(record.start_at) || null, title: asText(record.title) });
+  return status === "undated" ? currentStatus || "unknown" : status;
 }
 
 function buildCommunitiesPreview({ communityId, query, limit = 8, favoriteIds, filters }: BrowsePreviewOptions): BrowsePreviewData {
@@ -591,27 +591,24 @@ function buildCasesPreview({ communityId, query, limit = 8, favoriteIds, filters
 
 function buildEventsPreview({ communityId, query, limit = 8, favoriteIds, filters }: BrowsePreviewOptions): BrowsePreviewData {
   const runtime = readJsonFile<{ records?: Array<Record<string, unknown>>; generatedAt?: string }>("nevada-community-events.json", {});
-  const records = recordsFrom<Record<string, unknown>>(runtime.data).filter((record) => asText(record.source_url) || asText(record.agenda_url));
+  const records = calendarPreviews(recordsFrom<Record<string, unknown>>(runtime.data)).filter((record) => asText(record.source_url) || asText(record.agenda_url));
   const local = records.filter((record) => matchesCommunity(communityId, record.community, record.jurisdiction, record.body_name));
   const statewide = records.filter((record) => isStatewideNevada(record.community, record.jurisdiction, record.body_name));
   const candidates = local.length ? local : statewide.length ? statewide : records;
-  const now = Date.now();
-  const ordered = [...candidates].sort((a, b) => {
-    const aTime = Date.parse(asText(a.start_at));
-    const bTime = Date.parse(asText(b.start_at));
-    const aUpcoming = Number.isFinite(aTime) && aTime >= now;
-    const bUpcoming = Number.isFinite(bTime) && bTime >= now;
-    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
-    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+  const ordered = candidates.map(record => ({
+    record, status: eventStatusFromStartAt(record), time: Date.parse(asText(record.start_at)) || 0,
+  })).sort((a, b) => {
+    const upcoming = a.status === "upcoming";
+    if (upcoming !== (b.status === "upcoming")) return upcoming ? -1 : 1;
+    return upcoming ? a.time - b.time : b.time - a.time;
   });
 
   const items = filterItems(
-    ordered.map((record) => {
-      const status = eventStatusFromStartAt(record);
+    ordered.map(({ record, status }) => {
       return {
         id: asText(record.meeting_id) || asText(record.id),
         title: asText(record.title),
-        subtitle: `${formatDate(record.start_at) ?? "Date pending"} · ${asText(record.jurisdiction) || "Nevada"}`,
+        subtitle: `${formatCivicEventDate(asText(record.start_at) || null, true)} · ${asText(record.jurisdiction) || "Nevada"}`,
         description: asText(record.summary),
         href: `/events/${asText(record.meeting_id) || asText(record.id)}`,
         ctaLabel: "View event",

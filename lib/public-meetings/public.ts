@@ -1,5 +1,6 @@
 import { routineReportingExclusion } from "@/lib/public-meetings/reporting-policy";
 import "server-only";
+import { calendarBody, calendarMeetings } from "./carson-calendar-labels";
 import { publicNamedVotes } from "./public-votes";
 import { describeMeetingItem } from "./meeting-brief";
 import { withListingEvidence } from "@/lib/events/carson-listings";
@@ -111,7 +112,7 @@ export async function getPublicMeetingAdminDashboard(): Promise<PublicMeetingAdm
     readJsonFile<PublicMeetingIngestionReport | null>(PUBLIC_MEETING_PATHS.ingestionReport, null),
     readJsonFile<PublicMeetingManualProviderReport[]>(PUBLIC_MEETING_PATHS.manualProviderReport, []),
   ]);
-  const meetings = withListingEvidence(fullMeetings, runtimeMeetings);
+  const meetings = calendarMeetings(withListingEvidence(fullMeetings, runtimeMeetings));
   const publicVoteRecords = publicNamedVotes({
     meetingItems, voteRecords,
     officialActions: installedPublicArtifactPath(PUBLIC_MEETING_PATHS.officialActions) && existsSync(absolutePublicMeetingPath(PUBLIC_MEETING_PATHS.officialActions))
@@ -122,7 +123,7 @@ export async function getPublicMeetingAdminDashboard(): Promise<PublicMeetingAdm
 
   return {
     seedSources,
-    publicBodies,
+    publicBodies: publicBodies.map(calendarBody),
     meetings,
     meetingItems,
     voteRecords,

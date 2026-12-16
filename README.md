@@ -147,7 +147,7 @@ Trust and claims architecture is documented in [docs/trust-foundation.md](docs/t
 
 Data Operations architecture is documented in [docs/data-operations.md](docs/data-operations.md).
 
-Event pages show up to three automated highlights, the underlying excerpts, and original document links. A page number appears only when the PDF page can be established. Run `npm run meetings:briefs:audit -- --runtime` to measure coverage in the public snapshot, including specific missing briefs over the next 14 days. See [how to replay and check meeting briefs](docs/meeting-operations.md#document-replay-and-resident-briefs) for an offline check.
+Event pages lead with up to three topics, each with a category, a short explanation and a link to the original wording. Selected agenda and minutes passages have AI-assisted summaries tied to the exact excerpt. Unmatched text uses the local rules. Opening a page never runs a model. A page number appears only when the PDF page can be established. Run `npm run meetings:briefs:audit -- --runtime` to measure coverage in the public snapshot, including specific missing briefs over the next 14 days. See [how to replay and check meeting briefs](docs/meeting-operations.md#document-replay-and-resident-briefs) for an offline check.
 
 Meeting coverage, committee and school/PTA discovery, archive retention, missing-minutes follow-up, and the public launch gate are documented in [docs/meeting-operations.md](docs/meeting-operations.md). Use `npm run meetings:refresh -- --limit=100` for the meeting workflow independently of financial/case collection; inspect `/admin/meeting-health` for gaps.
 

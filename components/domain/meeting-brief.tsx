@@ -41,8 +41,9 @@ export function SupportingDocuments({ item, event }: { item: PublicMeetingItemRe
 }
 
 export function BriefContext({ brief }: { brief: MeetingBrief }) {
-  const showAmounts = Boolean(brief.costNote) || brief.amounts.length > 1 || brief.amounts.some(amount =>
-    !brief.summary.includes(amount.replace(/^(?:total )?(?:amount )?not[- ]to[- ]exceed(?: amount of)? /i, "up to ")));
+  const showAmounts = brief.amounts.length > 1 || brief.amounts.some(amount =>
+    !brief.summary.includes(brief.simplified ? amount.slice(amount.indexOf("$")) :
+      amount.replace(/^(?:total )?(?:amount )?not[- ]to[- ]exceed(?: amount of)? /i, "up to ")));
   return (
     <>
       {brief.detail && <p className="mt-2 text-sm leading-6 text-slate-300">{brief.detail}</p>}
@@ -61,8 +62,18 @@ export function BriefContext({ brief }: { brief: MeetingBrief }) {
           </ul>
         </div>
       )}
-      {brief.costNote && <p className="mt-2 text-sm leading-6 text-slate-300">{brief.costNote}</p>}
+      {brief.costNote && (!brief.simplified || showAmounts) && <p className="mt-2 text-sm leading-6 text-slate-300">{brief.costNote}</p>}
       {brief.question && <p className="mt-3 text-sm leading-6 text-slate-300"><span className="font-semibold text-cyan-200">Worth asking</span> · {brief.question}</p>}
+    </>
+  );
+}
+
+export function TopicHeading({ brief }: { brief: MeetingBrief }) {
+  return (
+    <>
+      {brief.headline !== brief.category && <h3 className="mt-3 text-lg font-semibold leading-6 text-slate-100">{brief.headline}</h3>}
+      <p className="mt-2 text-sm leading-6 text-slate-200">{brief.summary}</p>
+      <BriefContext brief={brief} />
     </>
   );
 }
@@ -75,22 +86,22 @@ export function MeetingBriefPanel({ items, event }: { items: PublicMeetingItemRe
     <section aria-labelledby="brief-heading" className="dd-panel scroll-mt-28 rounded-[1.75rem] p-5 sm:p-6" id="meeting-brief">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="brief-heading" className="text-xl font-semibold text-slate-100">Meeting brief</h2>
-        {items.length > 0 && <a href="#meeting-topics" className="text-sm font-semibold text-cyan-200 hover:underline">All {items.length} extracted {items.length === 1 ? "topic" : "topics"} ↓</a>}
+        {items.length > 0 && <a href="#meeting-topics" className="text-sm font-semibold text-cyan-200 hover:underline">All {items.length} {items.length === 1 ? "topic" : "topics"} ↓</a>}
       </div>
       {highlights.length ? (
         <>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Automatic highlights from the public record. Check the minutes for what passed and how officials voted.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">{highlights.some(h => h.brief.simplified) ? "AI-assisted summaries from the meeting documents." : "Highlights from the meeting documents."} Check the minutes for decisions and votes.</p>
           <div className={`mt-4 grid gap-4 ${highlights.length === 3 ? "lg:grid-cols-3" : highlights.length === 2 ? "md:grid-cols-2" : "max-w-3xl"}`}>
             {highlights.map(({ item, brief }) => (
               <article key={item.id} className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-4 [overflow-wrap:anywhere]">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-cyan-200">
-                  <span>{brief.label}</span>
+                  <span className="rounded-full bg-cyan-400/10 px-2.5 py-1">{brief.category}</span>
+                  <span className="text-slate-300">{brief.label}</span>
                   {item.item_number && <span className="rounded-full bg-white/5 px-2 py-1 text-slate-300">Item {item.item_number}</span>}
                 </div>
-                <h3 className="mt-3 text-base font-semibold leading-6 text-slate-100">{brief.summary}</h3>
-                <BriefContext brief={brief} />
+                <TopicHeading brief={brief} />
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-                  <a href={`#${item.id}`} className="text-sm font-semibold text-slate-200 hover:underline">Read excerpt</a>
+                  <a href={`#${item.id}`} className="text-sm font-semibold text-slate-200 hover:underline">See item ↓</a>
                   <Source item={item} event={event} />
                 </div>
                 <SupportingDocuments item={item} event={event} />

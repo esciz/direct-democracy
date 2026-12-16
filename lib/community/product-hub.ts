@@ -1,4 +1,5 @@
 import "server-only";
+import { calendarPreviews } from "@/lib/public-meetings/carson-calendar-labels";
 
 import { civicJsonPath, readCivicJson } from "@/lib/dataops/packed-runtime";
 import path from "node:path";
@@ -327,7 +328,7 @@ export async function getCommunityHubData(communitySlug: string) {
     readJson<VoteAttributionReadiness | null>("vote-attribution-readiness.json", null),
   ]);
   const coverageRow = coverageReport?.rows.find((row) => row.id === community.id) ?? null;
-  const events = (eventsArtifact.records ?? [])
+  const events = calendarPreviews(eventsArtifact.records ?? [])
     .filter((event) => matchesCommunity(`${event.community} ${event.jurisdiction} ${event.body_name ?? ""}`, needles))
     .map((event) => ({ ...event, status: normalizeEventStatus(event) }));
   const runtimeProjects = (projectsRuntimeArtifact.records ?? []).map(legacyProjectFromRuntime);

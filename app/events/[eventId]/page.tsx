@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { CivicEventCard } from "@/components/domain/civic-event-card";
 import { CommunityEventCard } from "@/components/domain/community-event-card";
-import { BriefContext, MeetingBriefPanel, SupportingDocuments } from "@/components/domain/meeting-brief";
+import { BriefContext, MeetingBriefPanel, SupportingDocuments, TopicHeading } from "@/components/domain/meeting-brief";
 import { MeetingParticipationGuide } from "@/components/domain/meeting-participation-guide";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -24,7 +24,7 @@ import { getCivicEventById, getMeetingEventDashboard, getCivicEventStatusLabel, 
 import type { CivicEvent } from "@/lib/events/types";
 import { eventMinutesLinks, formatCivicEventDate, getEventMinutesStatus } from "@/lib/events/lifecycle";
 import { recordedItemOutcome } from "@/lib/public-meetings/evidence-review";
-import { cleanMeetingText, describeMeetingItem, meetingCitation, meetingDocumentKind } from "@/lib/public-meetings/meeting-brief";
+import { cleanMeetingText, describeMeetingItem, groupMeetingExcerpts, meetingCitation, meetingDocumentKind } from "@/lib/public-meetings/meeting-brief";
 import { getPublicMeetingItems } from "@/lib/public-meetings/public-record-eligibility";
 import { getMeetingVotingCards, getPublicMeetingVotingCards } from "@/lib/public-meetings/voting-cards";
 import type { PostSummary } from "@/types/domain";
@@ -247,7 +247,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
   const publicTopics = getPublicMeetingItems(dashboard?.meetingItems ?? [])
     .filter((item) => item.meeting_id === event.meetingRecordId);
   const excerptDocuments = new Set(publicTopics.filter(item => item.parser_status === "source_excerpt").map(item => item.source_url));
-  const agendaItems = publicTopics
+  const { topics: agendaItems, copies } = groupMeetingExcerpts(publicTopics
     // Prefer exact segmented excerpts over older partial parses of the same
     // document. Stored IDs and separately reviewed actions remain intact.
     .filter(item => item.parser_status !== "partially_parsed" || !excerptDocuments.has(item.source_url))
@@ -264,7 +264,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
       const rightNumber = ordinal(right.item_number ?? "");
       if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber - rightNumber;
       return left.title.localeCompare(right.title);
-    });
+    }), event);
   const meetingVotingCards = event.meetingRecordId
     ? await withSectionTimeout(getMeetingVotingCards(), "meeting voting cards", 1400).catch((error) => {
         console.error(`[event-detail] meeting voting cards fallback for ${event.id}`, error);
@@ -294,7 +294,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
     !/^(?:roll call|pledge|adjourn|approval of agenda|public comment)$/i.test(item.title.trim()),
   );
   const agendaTopicSummary = summarizeList(
-    actionableAgendaItems.map((item) => describeMeetingItem(item, "agenda")?.summary ?? item.title),
+    actionableAgendaItems.flatMap(item => describeMeetingItem(item, "agenda")?.headline ?? []),
     event.agendaUrl ? "The agenda is linked. No reliable summaries are available yet." : "No agenda link is available yet.",
     2,
   );
@@ -480,7 +480,7 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                 {relatedVotingCards.map((card) => (
                   <article key={card.id} className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <IntelligenceBadge tone="blue">{card.policy_area}</IntelligenceBadge>
+                      <IntelligenceBadge tone="blue">{card.brief?.category ?? card.policy_area}</IntelligenceBadge>
                       {card.civic_layer_label ? <IntelligenceBadge tone="blue">{card.civic_layer_label}</IntelligenceBadge> : null}
                       <IntelligenceBadge>{card.outcome_text ? "Outcome in minutes" : "Outcome unconfirmed"}</IntelligenceBadge>
                       {card.needs_roll_call_review ? <IntelligenceBadge tone="amber">Roll call pending</IntelligenceBadge> : null}
@@ -506,14 +506,16 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
           {agendaItems.length ? (
             <section id="meeting-topics" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Meeting topics</p>
-              <h2 className="mt-2 text-2xl font-semibold text-ink">Topics citizens can review</h2>
+              <h2 className="mt-2 text-2xl font-semibold text-ink">All meeting topics</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
-                Review agenda topics, proposed actions, and available recorded outcomes. A proposed action is not a confirmed decision.
+                Open the original wording for each item. Check the minutes to see what the board decided.
               </p>
               <div className="mt-5 space-y-4">
                 {agendaItems.map((item) => {
                   const brief = describeMeetingItem(item, meetingDocumentKind(item, event));
                   const citation = meetingCitation(item);
+                  const otherCopies = copies.get(item.id) ?? [];
+                  const routine = /^\s*(?:\d+\.\s*)?(?:approval of )?(consent agenda|public comment|board reports?)\b/i.exec(item.title)?.[1];
                   const outcome = recordedItemOutcome(item, meetingSources);
                   const sourceExcerpt = item.parser_status === "source_excerpt";
                   const itemVotes = sourceExcerpt ? [] : votesByItemId.get(item.id) ?? [];
@@ -527,20 +529,20 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                           <IntelligenceBadge tone="blue">Source-backed</IntelligenceBadge>
                         ) : null}
                         {sourceExcerpt ? <IntelligenceBadge tone="blue">{item.source_document_type === "minutes" ? "Minutes excerpt" : item.source_document_type === "agenda" ? "Agenda excerpt" : "Source excerpt"}</IntelligenceBadge> : null}
-                        <IntelligenceBadge tone="green">{item.policy_area}</IntelligenceBadge>
-                        <IntelligenceBadge>{item.item_type.replace(/_/g, " ")}</IntelligenceBadge>
+                        {brief ? <IntelligenceBadge tone="green">{brief.category}</IntelligenceBadge>
+                          : !routine && item.policy_area !== "Other" && <IntelligenceBadge tone="green">{item.policy_area}</IntelligenceBadge>}
+                        {brief?.simplified && <IntelligenceBadge>AI-assisted</IntelligenceBadge>}
                         {item.parser_status === "needs_review" ? <IntelligenceBadge tone="amber">Needs review</IntelligenceBadge> : null}
                         {outcome || itemVotes.length ? <IntelligenceBadge tone="green">Vote parsed</IntelligenceBadge> : null}
                         {!sourceExcerpt && (item.roll_call_status === "needs_roll_call_review" || item.roll_call_status === "needs parser") ? <IntelligenceBadge tone="amber">Roll call pending</IntelligenceBadge> : null}
                         {itemVotes.length > 0 && item.roll_call_status === "parsed" ? <IntelligenceBadge tone="green">Roll call parsed</IntelligenceBadge> : null}
                       </div>
-                      <h3 className="mt-3 text-base font-semibold text-ink">{brief?.summary ?? item.title}</h3>
-                      {brief && <BriefContext brief={brief} />}
+                      {brief ? <TopicHeading brief={brief} /> : <h3 className="mt-3 text-base font-semibold text-ink">{routine ?? item.title}</h3>}
                       {sourceExcerpt || brief ? (
-                        <>
+                        <details className="mt-3">
+                          <summary className="cursor-pointer text-sm font-semibold text-slate-300">Original wording</summary>
                           <blockquote className="mt-3 border-l-2 border-civic-300 pl-3 text-sm leading-7 text-slate-700">{cleanMeetingText(item.source_text.length > 1200 ? item.source_text.slice(0, 1197) + "…" : item.source_text)}</blockquote>
-                          <p className="mt-2 text-xs leading-5 text-slate-500">Extracted from the official document. Outcome and individual vote review remain separate.</p>
-                        </>
+                        </details>
                       ) : !brief && item.plain_english_explanation && item.plain_english_explanation !== item.title ? (
                         <p className="mt-2 text-sm leading-6 text-slate-600">{item.plain_english_explanation}</p>
                       ) : null}
@@ -579,6 +581,12 @@ async function OfficialMeetingEventDetail({ event }: { event: CivicEvent }) {
                           View item source{item.source_page ? ` · p. ${item.source_page}` : ""}
                         </Link>
                       ) : null}
+                      {otherCopies.map(copy => (
+                        <a key={copy.id} id={copy.id} href={meetingCitation(copy)!} target="_blank" rel="noreferrer"
+                          className="ml-4 mt-3 inline-flex scroll-mt-60 text-sm font-semibold text-cyan-200 underline">
+                          Other official copy{copy.source_page ? " · p. " + copy.source_page : ""}
+                        </a>
+                      ))}
                       <SupportingDocuments item={item} event={event} />
                       {!brief && !sourceExcerpt && (item.source_snippet || item.source_text) ? (
                         <details className="mt-3 rounded-[1rem] border border-slate-200 bg-white p-3 text-sm text-slate-600">
