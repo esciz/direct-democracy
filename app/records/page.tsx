@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
@@ -136,11 +137,14 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
 export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string }> }) {
   const params = await searchParams;
   const section = (Object.keys(sections) as Section[]).find(k => k === params.section) ?? "trails";
-  const runtime = readRuntime();
+  const release = readRuntime();
+  // Older releases predate this collection. Only a separately reviewed, matching
+  // baseline may fill that gap. Keep its dates and distinguish it in the header.
+  const runtime = release ?? readRuntime(join(process.cwd(), "data/seed/nevada-checkbook-review.json"));
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const list = rows(section, runtime).filter(r => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase()));
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)}>
+    <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
       <div className="flex flex-wrap gap-2">
         {Object.entries(sections).map(([key, tab]) => <Link key={key} href={"/records?section=" + key} aria-current={section === key ? "page" : undefined}
           className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " rounded-full px-4 py-2.5 text-sm font-semibold"}>{tab.label}</Link>)}
@@ -149,6 +153,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Evidence reviewed {snapshot.asOf}</p>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{sections[section].heading}</h1>
         <p className="text-sm leading-6 text-slate-300 sm:text-base">{sections[section].intro}</p>
+        {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
         {["trails", "payments", "invoices", "grants"].includes(section) && <Freshness runtime={runtime} city={section === "payments"} />}
         {section === "trails" && <Watch runtime={runtime} category="roles" />}
         {section === "motions" && <Watch runtime={runtime} category="minutes" />}

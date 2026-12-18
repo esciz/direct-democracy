@@ -28,6 +28,11 @@ for (const impact of records.impacts) {
 }
 
 type Action = typeof records.trails[number]["actions"][number];
+const baseline = readRuntime("data/seed/nevada-checkbook-review.json");
+assert.ok(baseline && baseline.carson.data && baseline.washoe.data, "Checkbook review must match this approved seed");
+assert.deepEqual(Object.values(baseline.washoe.data.grantLinks).map(r => r.doc), ["1927038944", "1927038948", "1927038949"]);
+assert.equal(baseline.carson.data.latest, "2026-09-18");
+assert.equal(baseline.washoe.data.latest, "2026-12-17");
 const projects = records.trails.flatMap<Action>(t => t.actions);
 assert.equal(new Set(projects.map(p => p.ref)).size, 5);
 const receipts = records.trails.flatMap(t => t.receipts);

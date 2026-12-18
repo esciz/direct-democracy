@@ -1,0 +1,87 @@
+{
+  "asOf": "2026-12-18",
+  "carson": {
+    "data": {
+      "added": {
+        "Carmine Street rehabilitation": [],
+        "Landfill lateral expansion · engineering": [],
+        "Solenis · July chemical order": [],
+        "South Carson Street landscaping": [],
+        "Tyler Technologies · annual software support": []
+      },
+      "checkedAt": "2026-12-18T16:56:37+00:00",
+      "grantLinks": {},
+      "latest": "2026-09-18",
+      "pendingGrants": 0,
+      "rows": 168347,
+      "sha256": "641a027090e7e5283dd4904857b95551ebb3b0255cf744620f7fa7843244819f"
+    },
+    "status": "verified"
+  },
+  "probes": {
+    "attemptedAt": "2026-12-18T16:52:09+00:00",
+    "sources": {
+      "2026-12-08": "unavailable",
+      "2026-12-15": "unavailable",
+      "filing-0": "unavailable",
+      "filing-1": "deferred",
+      "filing-10": "deferred",
+      "filing-2": "deferred",
+      "filing-3": "deferred",
+      "filing-4": "deferred",
+      "filing-5": "deferred",
+      "filing-6": "deferred",
+      "filing-7": "deferred",
+      "filing-8": "deferred",
+      "filing-9": "deferred",
+      "lepori-1": "unchanged",
+      "lepori-2": "unchanged",
+      "plenium-1": "unchanged",
+      "plenium-4": "unchanged",
+      "snc-1": "unchanged",
+      "snc-3": "unchanged"
+    }
+  },
+  "schema": 1,
+  "seed": "e2395c7592878580d63c9accc0648e4d0ba14d70396c8e01b641c52520b91604",
+  "washoe": {
+    "data": {
+      "added": {
+        "25-0042": [],
+        "26-0113": [],
+        "26-0349": [],
+        "26-0351": [],
+        "26-0352": []
+      },
+      "checkedAt": "2026-12-18T16:53:04+00:00",
+      "grantLinks": {
+        "0": {
+          "cleared": "2026-12-16",
+          "clearing": "2027021942",
+          "doc": "1927038944",
+          "posted": "2026-12-10",
+          "year": "2027"
+        },
+        "2": {
+          "cleared": "2026-12-16",
+          "clearing": "2027021990",
+          "doc": "1927038948",
+          "posted": "2026-12-10",
+          "year": "2027"
+        },
+        "5": {
+          "cleared": "2026-12-16",
+          "clearing": "2027021977",
+          "doc": "1927038949",
+          "posted": "2026-12-10",
+          "year": "2027"
+        }
+      },
+      "latest": "2026-12-17",
+      "pendingGrants": 0,
+      "rows": 207132,
+      "sha256": "2cab31db16e8b1ccafe71b9755f4cb0a2cccf337cc523bbc14956cec6ebc664d"
+    },
+    "status": "verified"
+  }
+}
