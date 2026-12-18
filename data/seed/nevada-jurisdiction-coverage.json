@@ -685,19 +685,19 @@
       "jurisdiction": "Sparks, NV",
       "level": "city",
       "providerGroup": "city",
-      "website": "https://www.cityofsparks.us/",
+      "website": "https://www.sparksnv.gov/",
       "discoveryUrls": [
-        "https://agendas.cityofsparks.us/OnBaseAgendaOnline/"
+        "https://agendas.sparksnv.gov/OnBaseAgendaOnline/"
       ],
       "scraperType": "html",
-      "agendaArchiveUrl": "https://agendas.cityofsparks.us/OnBaseAgendaOnline/",
-      "minutesArchiveUrl": "https://agendas.cityofsparks.us/OnBaseAgendaOnline/",
-      "packetArchiveUrl": "https://agendas.cityofsparks.us/OnBaseAgendaOnline/",
+      "agendaArchiveUrl": "https://agendas.sparksnv.gov/OnBaseAgendaOnline/",
+      "minutesArchiveUrl": "https://agendas.sparksnv.gov/OnBaseAgendaOnline/",
+      "packetArchiveUrl": "https://agendas.sparksnv.gov/OnBaseAgendaOnline/",
       "platformHints": [
         "onbase_public_calendar"
       ],
       "allowedHosts": [
-        "agendas.cityofsparks.us"
+        "agendas.sparksnv.gov"
       ],
       "notes": "Public calendar and published document adapter verified September 2026. Separate committees retain their own body identities; generic portals are not counted as minutes.",
       "replaceSourceUrls": true

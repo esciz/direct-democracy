@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import hashlib
 from carson_packets import check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
-from refresh import recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
+from refresh import secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
 stamp = "2026-12-18T00:00:00+00:00"
@@ -190,6 +190,26 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["carson-agendas"], "unavailable")
         result = monitor(self.path.parent, lambda url, path: path.write_text("<html>challenge</html>"))
         self.assertTrue(all(state == "unavailable" for state in result.values()))
+
+    def test_link_comparison_keeps_state_health_separate(self):
+        base = "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn="
+        report = dict(candidate="Example", period="Apr to Jun 2026 (Report 2)", filed="7/15/2026",
+                      url=base + "A%2BB", amended=True)
+        def entry(code, label="Report 2", filed="7/15/2026"):
+            return f'<a href="{base}{code}">{label}<small>filed {filed}</small></a>'
+        form = entry("A%252BB", "Report 2 (Amended)")
+        def probe(links, indexes=()):
+            card = '<div class="reps">' + links + '</div>'
+            return secondary_filing_checks(card, [report], indexes)["secondary-0"]
+        self.assertEqual(probe("challenge"), "unavailable")
+        self.assertEqual(probe(form.replace("www.nvsos.gov", "example.org")), "unavailable")
+        self.assertEqual(probe(entry("wrong")), "unavailable")
+        self.assertEqual(probe(form + entry("X", "Financial disclosure 2026")), "matched")
+        self.assertEqual(probe(form + entry("old")), "review")
+        self.assertEqual(probe(form + entry("old"), [{"forms": [report["url"], base + "old"]}]), "matched")
+        self.assertEqual(probe(form + entry("new", "Report 4", "1/15/2027")), "review")
+        self.assertEqual(probe(form.replace("Report 2", "Report 1")), "review")
+        self.assertEqual(probe(form + entry("new", "Report 2 (Amended)", "9/15/2026")), "review")
 
     def test_state_indexes_and_cents(self):
         idx = seed["indexes"][0]

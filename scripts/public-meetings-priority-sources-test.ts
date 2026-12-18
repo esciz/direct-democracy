@@ -288,3 +288,59 @@ async function verifyNsheCurrentAgenda() {
   console.log("NSHE current meeting cards, date and title matching, conflicting agenda links and unavailable archive passed.");
 }
 void verifyNsheCurrentAgenda();
+
+async function verifyWashoeAccessRecovery() {
+  const date = new Date("2026-12-18T20:00:00Z");
+  const county = seed("washoe-county-commission");
+  const notices: string[] = [];
+  const blocked = async () => { throw new Error("denied"); };
+  const plans = await discoverNevadaPriorityMeetings(county, async u => u.includes("ordinance-changes")
+    ? "BCC Second Reading: January 12, 2027" : blocked(), date, m => notices.push(m));
+  assert.equal(plans.length, 23);
+  assert.equal(new Set(plans.map(r => r.id)).size, 23);
+  assert.ok(notices[0].includes("denied"));
+  assert.deepEqual(plans.filter(r => r.meetingDate.startsWith("2027-01-26")).map(r => r.meetingDate),
+    ["2027-01-26T18:00:00.000Z", "2027-01-26T23:00:00.000Z"]);
+  assert.ok(plans.every(r => r.meetingSummary?.includes("2026-12-18") && !r.agendaUrl && !r.minutesUrl &&
+    r.sourceUrls.some(s => s.includes("M=IC&ID=" + r.id.split("-").at(-1) + "&GUID="))));
+  assert.equal(plans.filter(r => r.sourceUrls.some(s => s.includes("ordinance-changes"))).length, 1);
+  assert.equal((await discoverNevadaPriorityMeetings(county, blocked, new Date("2027-01-26T22:00:00Z")))[0].meetingType, "Special Workshop");
+  await assert.rejects(discoverNevadaPriorityMeetings(county, blocked, new Date("2028-01-01")));
+  await assert.rejects(discoverNevadaPriorityMeetings(seed("clark-county-commission"), blocked, date));
+  const live = await discoverNevadaPriorityMeetings(county, async () => `<tr><td>Board of County Commissioners</td><td>1/12/2027</td><td><a href="View.ashx?M=IC&amp;ID=1463288">Calendar</a></td><td>9:00 AM</td><td>Cancelled</td></tr>`, date);
+  assert.equal(live.length, 1);
+  assert.equal(live[0].meetingStatus, "cancelled");
+  const cancelled = { id: live[0].id, meeting_status: "cancelled", source_urls: [] } as unknown as PublicMeetingRecord;
+  assert.ok(!reconcilePriorityMeetingIdentities(plans, [cancelled]).some(r => r.id === cancelled.id));
+
+  const schoolPage = async (u: string, text = "Next Meeting Announcement - January 12, 2027") => {
+    if (u.includes("washoeschools.net")) return blocked();
+    if (u.includes("MeetingInformation.aspx")) return `<button onclick="meetingClick(this, 1499,0,0)"><span>Dec 08 2026</span><span class="meeting-list-item-button-name">Board of Trustees Regular Meeting</span></button>`;
+    const Name = "Board of Trustees Regular Meeting - Dec 08 2026";
+    if (u.endsWith("meetingData")) return JSON.stringify({ Id: 1499, Name, Time: "2:00 PM" });
+    return JSON.stringify({ Documents: [{ Id: 77927, MeetingId: 1499, Type: 2, DocumentType: 9, Format: "html", Name, Html: `<h3><span>${text}</span></h3>` }] });
+  };
+  const restored = await discoverNevadaPriorityMeetings(school, schoolPage, date);
+  assert.equal(restored.length, 2);
+  assert.match(restored[0].minutesUrl!, /77927$/);
+  assert.equal(restored[1].meetingDate, "2027-01-12T22:00:00Z");
+  assert.equal(restored[1].minutesUrl, null);
+  assert.ok(restored[1].sourceUrls.includes(restored[0].minutesUrl!));
+  const afterCalendar = new Date("2027-01-19T16:00:00Z");
+  const future = await discoverNevadaPriorityMeetings(school, u => schoolPage(u, "Next Meeting Announcement - January 26, 2027"), afterCalendar);
+  assert.equal(future[1].meetingDate, "2027-01-26");
+  assert.equal(future[1].meetingTimeKnown, false);
+  assert.equal(future[1].minutesUrl, null);
+  const unrelated = await discoverNevadaPriorityMeetings(school, u => schoolPage(u, "Budget review on January 26, 2027"), afterCalendar);
+  assert.equal(unrelated.length, 1);
+  await assert.rejects(discoverNevadaPriorityMeetings(school, blocked, afterCalendar));
+  const sparks = await discoverNevadaPriorityMeetings(seed("sparks-city-council"), async u => {
+    assert.equal(new URL(u).hostname, "agendas.sparksnv.gov");
+    return ["Test Meeting 1", "Sparks City Council Meeting"].map((t,i) =>
+      `<tr data-meeting-id="${i+1}"><td>${t}</td><td>Sparks City Council</td><td>1/11/2027 2:00:00 PM</td></tr>`).join("");
+  }, date);
+  assert.equal(sparks.length, 1);
+  assert.equal(sparks[0].meetingDate, "2027-01-11T22:00:00.000Z");
+  console.log("Washoe reviewed events, live overrides, independent minutes, date-only notices and Sparks source passed.");
+}
+void verifyWashoeAccessRecovery();

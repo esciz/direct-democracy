@@ -1,3 +1,4 @@
+import observations from "../../data/seed/washoe-calendar-observations.json";
 import { createHash } from "node:crypto";
 import { legistarMeetingDocuments } from "./document-links";
 import { nevadaMeetingDate, sourceLinks, type NevadaAgencyMeeting } from "./nevada-agency-sources";
@@ -63,7 +64,7 @@ export function parseDiligentListing(html: string, base: string): DiligentListin
   return [...new Map(rows.map((r) => [r.id, r])).values()];
 }
 
-type DiligentDocument = { Id: number; MeetingId: number; DocumentType: number; Format: string; Type: number; Name: string; PublicReleaseDelayDateString?: string };
+type DiligentDocument = { Html?: string; Id: number; MeetingId: number; DocumentType: number; Format: string; Type: number; Name: string; PublicReleaseDelayDateString?: string };
 export function attachDiligentDocuments(r: PriorityMeeting, payload: { Documents?: DiligentDocument[] }, id: number, base: string) {
   // These are the explicitly published OPEN document types in the vendor's public viewer.
   // Closed-session types and drafts are never selected. The API's IsPublic field is false
@@ -85,16 +86,62 @@ export function attachDiligentDocuments(r: PriorityMeeting, payload: { Documents
     if (!html && !r.sourceUrls.includes(url)) r.sourceUrls.push(url);
   }
 }
+// WCSD also publishes a dated next-meeting heading in the preceding board
+// documents. Only use the open, released HTML selected for that same meeting.
+function nextTrusteeDate(row: PriorityMeeting, documents: DiligentDocument[], today: string) {
+  const dates = new Map<string, string>();
+  for (const d of documents) {
+    if (!d.Html || ![1, 9, 55].includes(d.DocumentType)) continue;
+    const link = d.Type === 2 ? row.minutesUrl : row.agendaUrl;
+    if (!link?.endsWith("/document/" + d.Id) || nevadaMeetingDate(d.Name) !== day(row.meetingDate)) continue;
+    for (const heading of d.Html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)) {
+      const text = clean(heading[1]);
+      if (!/^Next Meeting Announcement\s*[-–—:]\s*[a-z]+ \d{1,2}, 20\d\d$/i.test(text)) continue;
+      const date = nevadaMeetingDate(text);
+      if (date) dates.set(date, link);
+    }
+  }
+  if (dates.size !== 1) return;
+  const [[date, link]] = dates;
+  if (date <= day(row.meetingDate) || date < today || Date.parse(date) - Date.parse(today) > 90 * 86400000) return;
+  return { date, link };
+}
+
 async function schoolMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now: Date, warn: (message: string) => void) {
   const calendar = seed.id.startsWith("clark") ? "https://www.ccsd.net/about/school-board" : seed.meetingIndexUrl!;
-  const html = await fetchText(calendar);
-  const calendars = parsePrioritySchoolCalendar(html, seed, calendar);
+  const calendars: PriorityMeeting[] = [];
+  const { district, observedOn } = observations;
+  const washoe = seed.id === "washoe-county-school-district";
+  const today = day(now.toISOString());
+  for (const page of new Set(washoe ? [calendar, district.calendar] : [calendar])) {
+    try {
+      const entries = parsePrioritySchoolCalendar(await fetchText(page), seed, page);
+      if (!entries.length) warn(`No dated school calendar entries at ${page}.`);
+      const existing = new Set(calendars.map(c => c.id));
+      calendars.push(...entries.filter(c => !existing.has(c.id)));
+      if (calendars.some(c => c.publicBodyName === seed.name && day(c.meetingDate) >= today)) break;
+    } catch (error) { warn(`School calendar unavailable at ${page}. ${String(error)}`); }
+  }
   const host = seed.id.startsWith("clark") ? "https://ccsd.community.diligentoneplatform.com" : "https://washoeschools.community.diligentoneplatform.com";
   const listingUrl = `${host}/Portal/MeetingInformation.aspx`;
   let list: DiligentListing[] = [];
   try { list = parseDiligentListing(await fetchText(listingUrl), listingUrl); } catch (e) { warn(`Meeting archive listing failed: ${String(e)}`); }
   const earliest = `${now.getUTCFullYear() - 1}-01-01`;
   const listings = list.filter((r) => r.date >= earliest).sort((a, b) => b.date.localeCompare(a.date));
+  if (washoe && today >= observedOn) {
+    const [id, start] = district.occurrence.split("_");
+    const date = day(start);
+    const liveBoard = calendars.some(c => c.publicBodyName === seed.name && day(c.meetingDate) >= today);
+    const posted = listings.some(r => r.date === date && schoolBody(seed, r.title) === seed.name);
+    if (!liveBoard && !posted && Date.parse(start) > now.getTime()) {
+      const r = record(seed, `finalsite-${id}-${date}`, district.title, start, district.calendar);
+      r.meetingTimeKnown = true;
+      r.location = district.location;
+      calendars.push(reviewedPlan(r, "The district considers arrangements tentative until the agenda is posted."));
+      warn(`Using one future trustee meeting checked on ${observedOn}. The live calendar has not verified this date.`);
+    }
+  }
+  if (!listings.length && !calendars.length) throw new Error("No dated district calendar or meeting archive entries");
   const result: PriorityMeeting[] = [];
   const recentCutoff = now.getTime() - 120 * 86400000;
   const recent = listings.filter((r) => Date.parse(r.date) >= recentCutoff).slice(0, 80);
@@ -102,6 +149,8 @@ async function schoolMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchTex
   const rotation = historical.length ? (Math.floor(now.getTime() / 86400000) * 12) % historical.length : 0;
   const backfill = Array.from({ length: Math.min(12, historical.length) }, (_, i) => historical[(rotation + i) % historical.length]);
   const detailIds = new Set([...recent, ...backfill].map((r) => r.id));
+  const latestBoard = washoe && listings.find(l => l.date < today && /^(?:AMENDED\s+)?Board of Trustees Regular Meeting$/i.test(l.title));
+  let announced: ReturnType<typeof nextTrusteeDate>;
   for (const listing of listings) {
     const r = record(seed, `diligent-${listing.id}`, listing.title, listing.date, listing.url, schoolBody(seed, listing.title));
     const matches = calendars.filter((c) => day(c.meetingDate) === listing.date && c.publicBodyName === r.publicBodyName && matchTitle(c.meetingType ?? "") === matchTitle(listing.title));
@@ -116,7 +165,9 @@ async function schoolMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchTex
         const data = JSON.parse(await fetchText(`${host}/Services/MeetingsService.svc/meetings/${listing.id}/meetingData`));
         if (data.Id !== +listing.id || nevadaMeetingDate(data.Name ?? "") !== listing.date) throw new Error("Meeting detail identity/date differs from its public listing");
         Object.assign(r, priorityMeetingTime(listing.date, data.Time ?? "")); r.location = data.Location || r.location;
-        attachDiligentDocuments(r, JSON.parse(await fetchText(`${host}/Services/MeetingsService.svc/meetings/${listing.id}/meetingDocuments`)), +listing.id, host);
+        const documents = JSON.parse(await fetchText(`${host}/Services/MeetingsService.svc/meetings/${listing.id}/meetingDocuments`));
+        attachDiligentDocuments(r, documents, +listing.id, host);
+        if (listing === latestBoard) announced = nextTrusteeDate(r, documents.Documents ?? [], today);
       } catch (e) { warn(`${seed.id} meeting ${listing.id}: ${String(e)}`); }
     }
     if (r.aliasMeetingIds?.length && matches[0] && Date.parse(r.meetingDate) !== Date.parse(matches[0].meetingDate)) {
@@ -125,7 +176,83 @@ async function schoolMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchTex
     result.push(r);
   }
   const aliases = new Set(result.flatMap((r) => r.aliasMeetingIds ?? []));
-  return finish([...result, ...calendars.filter((c) => !aliases.has(c.id))]);
+  const rows = [...result, ...calendars.filter((c) => !aliases.has(c.id))];
+  if (announced) {
+    const { date, link } = announced;
+    const board = rows.filter(r => r.publicBodyName === seed.name && day(r.meetingDate) >= today);
+    // A posted notice, including a cancellation or changed time, takes priority.
+    const match = board.find(r => day(r.meetingDate) === date && r.meetingSummary?.startsWith("Schedule checked on "));
+    if (match) {
+      match.sourceUrls.push(link);
+      match.sourceIdentityEvidence?.push(`The district also announced ${date} in ${link}.`);
+    } else if (!board.length) {
+      const r = record(seed, `announcement-${date}`, "Announced board meeting", date, link);
+      r.meetingSummary = "The board announced its next meeting in an earlier meeting document. Confirm the time and arrangements on the district calendar.";
+      r.sourceIdentityEvidence = [`The preceding regular meeting expressly announced ${date} in ${link}.`];
+      r.sourceUrls.push(calendar);
+      rows.push(r);
+    }
+  }
+  return finish(rows);
+}
+
+// On some networks the public browser calendar is reachable but the scheduled
+// reader is denied. Preserve the observed identities, never generate recurrence
+// dates, and never let a saved plan override a live cancellation or a new time.
+function reviewedPlan(row: PriorityMeeting, detail: string) {
+  row.meetingSummary = `Schedule checked on ${observations.observedOn}. ${detail} Confirm the current notice before attending.`;
+  row.sourceIdentityEvidence = [`Calendar observed ${observations.observedOn} at ${row.sourceUrl}`];
+  return row;
+}
+
+async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now: Date, warn: (message: string) => void) {
+  const url = new URL("Calendar.aspx", seed.meetingIndexUrl!).toString();
+  const { commission, observedOn } = observations;
+  let rows: PriorityMeeting[] = [];
+  try {
+    rows = parseLegistarCalendar(await fetchText(url), seed, url);
+    if (!rows.length) throw new Error("No identifiable calendar entries");
+  } catch (error) {
+    if (seed.id !== "washoe-county-commission" || url !== commission.calendar) throw error;
+    warn(`Live commission calendar unavailable. ${String(error)}`);
+  }
+  // Legistar's default view may be a prior year. Do not append any saved
+  // events once its live view covers that year, even if a row disappeared.
+  if (url !== commission.calendar || seed.id !== "washoe-county-commission" || day(now.toISOString()) < observedOn ||
+      rows.some(r => day(r.meetingDate).startsWith(commission.range + "-"))) {
+    if (!rows.length) throw new Error("No current commission calendar available");
+    return rows;
+  }
+  const planned: PriorityMeeting[] = [];
+  for (const event of commission.events) {
+    const date = nevadaMeetingDate(event.date);
+    if (!date?.startsWith(commission.range + "-")) continue;
+    const start = priorityMeetingTime(date, event.time);
+    if (!start.meetingTimeKnown || Date.parse(start.meetingDate) <= now.getTime()) continue;
+    const r = record(seed, `legistar-${event.id}`, event.note || commission.body, date, url, commission.body);
+    if (rows.some(live => live.id === r.id)) continue;
+    Object.assign(r, start);
+    r.sourceUrls.push(new URL(`View.ashx?M=IC&ID=${event.id}&GUID=${event.guid}`, url).href);
+    planned.push(reviewedPlan(r, `Select ${commission.range} on the county calendar.`));
+  }
+  if (!planned.length && !rows.length) throw new Error("No remaining reviewed events or live commission calendar");
+  if (planned.length) {
+    warn(`Using ${planned.length} future county events checked on ${observedOn}. The live calendar has not verified this year.`);
+    // An advertised reading can corroborate a date. It cannot establish a
+    // start time, create a meeting, confirm attendance or establish a vote.
+    const notice = "https://washoecounty.gov/bcc/ordinance-changes.php";
+    try {
+      const html = clean(await fetchText(notice));
+      const dates = new Set([...html.matchAll(/\bBCC (?:First|Second) Reading:\s*([A-Za-z]+ \d{1,2}, 20\d{2})\b/gi)].map(m => nevadaMeetingDate(m[1])));
+      for (const r of planned) {
+        const date = day(r.meetingDate);
+        if (!dates.has(date) || planned.filter(other => day(other.meetingDate) === date).length !== 1) continue;
+        r.sourceUrls.push(notice);
+        r.sourceIdentityEvidence?.push(`The county ordinance page separately lists a reading on ${date}.`);
+      }
+    } catch (error) { warn(`Ordinance date check unavailable. ${String(error)}`); }
+  }
+  return finish([...rows, ...planned]);
 }
 
 /** Numeric dates and scheduled rows without a public detail link are legitimate calendar records. */
@@ -267,8 +394,8 @@ const primeGovHosts: Record<string, string> = {
 export function isNevadaPrioritySource(seed: PublicMeetingSourceSeed) { return Object.hasOwn(primeGovHosts, seed.id) || ["clark-county-school-district", "washoe-county-school-district", "clark-county-commission", "washoe-county-commission", "sparks-city-council", "nshe-board-of-regents", "elko-city-council", "henderson-city-council", "elko-county-commission", "eureka-county-commission"].includes(seed.id); }
 export async function discoverNevadaPriorityMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now = new Date(), warn = (_message: string) => {}): Promise<PriorityMeeting[]> {
   if (/^(clark|washoe)-county-school-district$/.test(seed.id)) return schoolMeetings(seed, fetchText, now, warn);
-  if (seed.scraperType === "legistar") { const url = new URL("Calendar.aspx", seed.meetingIndexUrl!).toString(); return parseLegistarCalendar(await fetchText(url), seed, url); }
-  const onbaseUrls: Record<string, string> = { "sparks-city-council": "https://agendas.cityofsparks.us/OnBaseAgendaOnline/", "elko-city-council": "https://ob.elkocitynv.gov/onbaseagendaonline/", "henderson-city-council": "https://henderson.hylandcloud.com/231agendaonline/" };
+  if (seed.scraperType === "legistar") return legistarMeetings(seed, fetchText, now, warn);
+  const onbaseUrls: Record<string, string> = { "sparks-city-council": seed.meetingIndexUrl!, "elko-city-council": "https://ob.elkocitynv.gov/onbaseagendaonline/", "henderson-city-council": "https://henderson.hylandcloud.com/231agendaonline/" };
   if (onbaseUrls[seed.id]) { const url = onbaseUrls[seed.id]; return parseOnBaseMeetings(await fetchText(url), seed, url); }
   if (primeGovHosts[seed.id]) {
     const host = primeGovHosts[seed.id];
@@ -355,6 +482,36 @@ function retainedPrimeGovMatch(row: PriorityMeeting, old: PublicMeetingRecord, e
 }
 
 export function reconcilePriorityMeetingIdentities(incoming: PriorityMeeting[], previous: PublicMeetingRecord[], retainedEvidence: RetainedPrimeGovEvidence[] = []): PriorityMeeting[] {
+  const official = new Set(previous.filter(r => r.id.startsWith("meeting-washoe-") &&
+    (!r.meeting_summary?.startsWith("Schedule checked on ") || r.meeting_status === "cancelled" || r.meeting_status === "rescheduled"))
+    .flatMap(r => [r.id, ...(r.meeting_alias_ids ?? [])]));
+  incoming = incoming.filter(row => !row.meetingSummary?.startsWith("Schedule checked on ") || !official.has(row.id));
+  // A reviewed Finalsite event can be superseded by a posted agenda even
+  // while the Finalsite host remains inaccessible.
+  const [event, start] = observations.district.occurrence.split("_");
+  const calendarId = `meeting-washoe-county-school-district-finalsite-${event}-${day(start)}`;
+  if (previous.some(r => r.id === calendarId && r.meeting_summary?.startsWith("Schedule checked on ")) &&
+      !incoming.some(r => r.id === calendarId || r.aliasMeetingIds?.includes(calendarId))) {
+    const notices = incoming.filter(r => r.id.startsWith("meeting-washoe-county-school-district-diligent-") &&
+      day(r.meetingDate) === day(start) && matchTitle(r.meetingType ?? "") === matchTitle(observations.district.title));
+    if (notices.length === 1) {
+      const [r] = notices;
+      r.aliasMeetingIds = [...(r.aliasMeetingIds ?? []), calendarId];
+      r.sourceIdentityEvidence = [...(r.sourceIdentityEvidence ?? []), "A unique district notice for the same board, meeting type and day supersedes the reviewed schedule."];
+    }
+  }
+  // Retire only one date-only announcement when a unique board notice
+  // supersedes it. Never collapse two dated native meetings into one.
+  for (const old of previous.filter(r => r.id.startsWith("meeting-washoe-county-school-district-announcement-"))) {
+    const owners = incoming.filter(r => r.sourceId === "washoe-county-school-district" &&
+      !r.id.includes("-announcement-") && old.id.endsWith(day(r.meetingDate)) &&
+      old.public_body_id === `body-${r.sourceId}-${slugify(r.publicBodyName)}`);
+    if (owners.length === 1) {
+      const [r] = owners;
+      r.aliasMeetingIds = [...new Set([...(r.aliasMeetingIds ?? []), old.id])];
+      r.sourceIdentityEvidence = [...(r.sourceIdentityEvidence ?? []), "A single board posting supersedes the earlier date-only announcement."];
+    }
+  }
   function identity(url: string) {
     try {
       const u = new URL(url); const params = new Map([...u.searchParams].map(([k,v]) => [k.toLowerCase(), v]));

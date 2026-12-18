@@ -245,6 +245,65 @@ def filing_status(body, index):
     return "unchanged" if found == known else "review"
 
 
+def secondary_filing_checks(markup, reports, indexes=()):
+    """Compare links only. This index can prompt review, never supply transactions."""
+    cards = []
+    for block in re.findall(r'<div\s+class="reps"\s*>(.*?)</div>', markup, re.I | re.S):
+        card = []
+        for href, inner in re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>', block, re.I | re.S):
+            u = urlparse(html.unescape(href))
+            if u.scheme != "https" or u.netloc.lower() not in ("www.nvsos.gov", "nvsos.gov") or \
+                    u.path.lower() != "/soscandidateservices/anonymousaccess/viewccereport.aspx" or \
+                    not re.fullmatch(r"syn=[\w%+/=-]+", u.query):
+                continue
+            text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", inner)).split())
+            if re.match("Financial disclosure", text, re.I):
+                continue
+            m = re.fullmatch(r"(Report [1-4]|20\d\d Annual report)(?: \(Amended\))? filed (\d{1,2}/\d{1,2}/20\d\d)", text, re.I)
+            try:
+                filed = datetime.strptime(m[2], "%m/%d/%Y").date() if m else None
+            except ValueError:
+                filed = None
+            card.append((token(href), m[1].lower() if m else "", filed))
+        if card:
+            cards.append(card)
+
+    result = {}
+    for i, name in enumerate(dict.fromkeys(r["candidate"] for r in reports)):
+        selected = [r for r in reports if r["candidate"] == name]
+        expected = {token(r["url"]): (r["period"].split("(")[-1].rstrip(")").lower()
+                     if "(Report " in r["period"] else r["period"][:4] + " annual report",
+                     datetime.strptime(r["filed"], "%m/%d/%Y").date()) for r in selected}
+        # Some amendments and originals have the same filing date. Allow
+        # only the exact prior links already reviewed on this person's index.
+        versions = [{token(u) for u in idx["forms"]} for idx in indexes]
+        versions = [group for group in versions if set(expected) & group]
+        excluded = versions[0] - set(expected) if len(versions) == 1 else set()
+        hits = [card for card in cards if any(code in expected for code, _, _ in card)]
+        key = "secondary-" + str(i)
+        if not hits:
+            result[key] = "unavailable"
+            continue
+        # Even when names coincide we require an exact state report ID. An
+        # added or replaced link requires inspection. Ignore a superseded form
+        # only if an explicitly reviewed amendment for that period is later.
+        card = hits[0]
+        matched = {code for code, period, filed in card if expected.get(code) == (period, filed)}
+        different = len(hits) != 1 or matched != set(expected)
+        for code, period, filed in card:
+            if not filed or not period:
+                different = True
+            elif code in expected:
+                different |= (period, filed) != expected[code]
+            elif filed.year >= 2026 and code not in excluded:
+                superseded = any(r.get("amended") and expected[token(r["url"])][0] == period and
+                                 filed < expected[token(r["url"])][1] and filed.year == expected[token(r["url"])][1].year
+                                 for r in selected)
+                different |= not superseded
+        result[key] = "review" if different else "matched"
+    return result
+
+
 def recording_minutes(markup, day):
     # A recording can be posted before its minutes. Empty cells or a blocked
     # calendar say nothing about whether an official document exists elsewhere.
@@ -307,6 +366,15 @@ def monitors(seed, tmp):
             for j in range(i + 1, len(seed["indexes"])):
                 result["filing-" + str(j)] = "deferred"
             break
+    # One separately published list provides partial change detection even
+    # during an origin-wide state outage. Never promote it to a state check.
+    secondary = tmp / "county-report-links"
+    try:
+        fetch("https://www.gopwatchnv.com/county", secondary)
+        markup = secondary.read_text(errors="replace")
+    except (ValueError, OSError, subprocess.SubprocessError):
+        markup = ""
+    result.update(secondary_filing_checks(markup, seed["reports"], seed["indexes"]))
     return result
 
 

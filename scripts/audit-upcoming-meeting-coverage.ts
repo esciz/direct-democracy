@@ -29,6 +29,7 @@ type Meeting = {
   title: string;
   source_urls: string[];
   meeting_status?: string | null;
+  meeting_summary?: string | null;
 };
 
 type DirectProvider = {
@@ -170,7 +171,12 @@ const rows = [...providerIds].map((providerId) => {
   const newestKnownTime = parseTime(newestKnownMeetingAt);
   const staleCutoff = now - maxStaleDays * 86_400_000;
   const isAutomatedDailySource = Boolean(source && source.scraperType !== "manual" && (source.directCollectionCadenceDays ?? 1) <= 1);
-  const freshnessStatus = upcomingMeetings.length
+  const reviewed = upcomingMeetings.flatMap(m => m.meeting_summary?.match(/^Schedule checked on (20\d\d-\d\d-\d\d)\./)?.[1] ?? []);
+  const checkedOn = reviewed.sort().at(-1);
+  const reviewedOnly = !!checkedOn && reviewed.length === upcomingMeetings.length;
+  const freshnessStatus = reviewedOnly
+    ? Date.parse(checkedOn) < staleCutoff ? "stale_calendar_review" : "reviewed_calendar"
+    : upcomingMeetings.length
     ? "current"
     : !hasParsedProvider
       ? "not_parsed"
@@ -195,6 +201,7 @@ const rows = [...providerIds].map((providerId) => {
         status === "source_gap" ||
         status === "adapter_gap" ||
         freshnessStatus === "stale_latest_meeting" ||
+        freshnessStatus === "stale_calendar_review" ||
         freshnessStatus === "unknown_latest_meeting" ||
         bodyVisibilityGaps.length > 0
       ),
@@ -234,6 +241,8 @@ const rows = [...providerIds].map((providerId) => {
     manualProviderStatus: manual?.status ?? null,
     totalDatedMeetings: providerMeetings.length,
     upcomingMeetings: upcomingMeetings.length,
+    reviewedCalendarEntries: reviewed.length,
+    calendarReviewDate: checkedOn ?? null,
     nextUpcomingAt: upcomingMeetings[0]?.meeting_date ?? null,
     newestKnownMeetingAt,
     upcomingExamples: upcomingMeetings.slice(0, 5).map((meeting) => ({
@@ -243,7 +252,9 @@ const rows = [...providerIds].map((providerId) => {
       sourceUrl: meeting.source_urls[0] ?? null,
     })),
     nextAction:
-      status === "upcoming_found"
+      reviewedOnly
+        ? `Recheck the linked official calendar. The saved schedule was last confirmed on ${checkedOn}.`
+        : status === "upcoming_found"
         ? bodyVisibilityGaps.length
           ? `Review ${bodyVisibilityGaps.length} expected school calendar channel${bodyVisibilityGaps.length === 1 ? "" : "s"} with no recent public parent-organization meeting evidence.`
           : "Continue daily monitoring."

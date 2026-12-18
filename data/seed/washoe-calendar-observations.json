@@ -1,0 +1,157 @@
+{
+  "observedOn": "2026-12-18",
+  "commission": {
+    "calendar": "https://washoe-nv.legistar.com/Calendar.aspx",
+    "range": "2027",
+    "body": "Board of County Commissioners",
+    "events": [
+      {
+        "date": "1/4/2027",
+        "time": "10:00 AM",
+        "note": "Swearing in ceremony",
+        "id": "1456347",
+        "guid": "BE9F41DA-2263-4069-8E0E-D4FAFCF1E029"
+      },
+      {
+        "date": "1/5/2027",
+        "time": "5:00 PM",
+        "note": "Special Meeting",
+        "id": "1478791",
+        "guid": "ED908057-6B0D-4F1D-96FA-B1A62055B1B8"
+      },
+      {
+        "date": "1/12/2027",
+        "time": "10:00 AM",
+        "id": "1463288",
+        "guid": "67D183BB-7ED0-4A54-B3BA-B9F5E6AA5983"
+      },
+      {
+        "date": "1/26/2027",
+        "time": "10:00 AM",
+        "id": "1463289",
+        "guid": "40971B13-A2BB-4437-9C5B-3F62F2806ACB"
+      },
+      {
+        "date": "1/26/2027",
+        "time": "3:00 PM",
+        "note": "Special Workshop",
+        "id": "1478792",
+        "guid": "9528AF0F-940F-41C7-BE2F-0E7079865A62"
+      },
+      {
+        "date": "2/9/2027",
+        "time": "10:00 AM",
+        "id": "1463290",
+        "guid": "2714187C-7839-493D-BD4E-908C11C49062"
+      },
+      {
+        "date": "2/23/2027",
+        "time": "10:00 AM",
+        "id": "1460773",
+        "guid": "5DA8A3F1-76E6-44C7-84B7-5142B751A459"
+      },
+      {
+        "date": "3/9/2027",
+        "time": "10:00 AM",
+        "id": "1463291",
+        "guid": "5D2B974D-3B74-420E-8873-46B76594BCD4"
+      },
+      {
+        "date": "3/23/2027",
+        "time": "10:00 AM",
+        "id": "1463295",
+        "guid": "F643A80E-0E1B-4279-94CC-FE730CC13DA2"
+      },
+      {
+        "date": "4/13/2027",
+        "time": "10:00 AM",
+        "id": "1463296",
+        "guid": "2A76AB9E-645A-4F41-A898-DFC3DDCA3BD0"
+      },
+      {
+        "date": "4/27/2027",
+        "time": "10:00 AM",
+        "id": "1463297",
+        "guid": "C77B6A59-0F5A-4754-BD98-EB67601742AA"
+      },
+      {
+        "date": "5/11/2027",
+        "time": "10:00 AM",
+        "id": "1463298",
+        "guid": "20B03565-D8F4-46D6-B33D-E3D905B47E1B"
+      },
+      {
+        "date": "5/25/2027",
+        "time": "10:00 AM",
+        "id": "1463299",
+        "guid": "8CC9CEB3-635B-4797-836C-778418C6C7DE"
+      },
+      {
+        "date": "6/8/2027",
+        "time": "10:00 AM",
+        "id": "1463300",
+        "guid": "6F4C2763-E5C4-4250-99DA-E78E0337D9D0"
+      },
+      {
+        "date": "6/22/2027",
+        "time": "10:00 AM",
+        "id": "1463301",
+        "guid": "FD03BA21-9BC5-4602-BA54-E8B086AC0053"
+      },
+      {
+        "date": "7/13/2027",
+        "time": "10:00 AM",
+        "id": "1463302",
+        "guid": "FD7951A5-38AF-4909-8F7E-FD4655CE2764"
+      },
+      {
+        "date": "8/24/2027",
+        "time": "10:00 AM",
+        "id": "1463303",
+        "guid": "0F649094-D7F9-4DB6-A69D-5D731EF20057"
+      },
+      {
+        "date": "9/14/2027",
+        "time": "10:00 AM",
+        "id": "1463304",
+        "guid": "E2A37401-2DDF-4E0F-BBC9-C78C05660D8D"
+      },
+      {
+        "date": "9/28/2027",
+        "time": "10:00 AM",
+        "id": "1463305",
+        "guid": "D7ACDE9A-97A5-4891-AF3A-D0E52AB018EE"
+      },
+      {
+        "date": "10/12/2027",
+        "time": "10:00 AM",
+        "id": "1463306",
+        "guid": "DDFC45A5-8967-45BC-AD2D-D55F76269DD9"
+      },
+      {
+        "date": "10/26/2027",
+        "time": "10:00 AM",
+        "id": "1463309",
+        "guid": "EF3DD686-F99B-4DF2-97EC-A95C8522F8E4"
+      },
+      {
+        "date": "11/9/2027",
+        "time": "10:00 AM",
+        "id": "1463307",
+        "guid": "E807CF67-4C25-4A39-93F5-B180CD524D61"
+      },
+      {
+        "date": "12/14/2027",
+        "time": "10:00 AM",
+        "id": "1463308",
+        "guid": "85572997-B147-4775-9D53-3835A558B66F"
+      }
+    ]
+  },
+  "district": {
+    "calendar": "https://www.washoeschools.net/trustees/board-of-trustees",
+    "occurrence": "44776192_2027-01-12T22:00:00Z_2027-01-13T02:00:00Z",
+    "title": "Regular Meeting of the Board of Trustees",
+    "location": "Central Administration Building, Board Room; 425 East Ninth Street; Reno, Nevada"
+  }
+}
