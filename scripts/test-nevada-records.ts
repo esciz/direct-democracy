@@ -26,14 +26,27 @@ assert.equal(new Set(records.reports.map(r => r.url)).size, records.reports.leng
 assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
 assert.equal(evidence.asOf, records.asOf);
-assert.equal(new Set(businessRecords.map(r => r.key)).size, 5);
-assert.equal(new Set(businessRecords.map(r => r.name)).size, 5);
+assert.deepEqual(businessRecords.map(r => r.key).sort(),
+  ["circus", "insulation", "mei", "merlion", "nextera", "nugget", "steffen", "tamarack"]);
+assert.equal(new Set(businessRecords.map(r => r.name)).size, businessRecords.length);
+const otherPrimary = new Map([
+  ["nextera", "https://www.ndic.nd.gov/sites/www/files/documents/Clean-Sustainable-Energy-Authority/Grant-Rounds--Final-Reports/Proposals/Grant-Rounds-9-1/C-5-B-Spiritwood-Fertilizer-Project.pdf#page=3"],
+  ["steffen", "https://hutchlegal.com/wp-content/uploads/2025/06/26-HUT-Bio-JOHN-STEFFEN.pdf#page=1"],
+]);
 for (const r of businessRecords) {
   assert.ok(records.gifts.some(g => g.name === r.name));
   assert.match(r.key, /^[a-z]+$/);
   assert.match(r.sha256, /^[a-f0-9]{64}$/);
-  assert.match(r.url, /^https:\/\/www\.(gaming\.nv\.gov|nvcontractorsboard\.com)\/[^?#]+\.pdf#page=\d+$/);
-  for (const other of r.sources) assert.match(other.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//);
+  if (otherPrimary.has(r.key)) assert.equal(r.url, otherPrimary.get(r.key));
+  else assert.match(r.url, /^https:\/\/www\.(gaming\.nv\.gov|nvcontractorsboard\.com)\/[^?#]+\.pdf#page=\d+$/);
+  if (r.key === "tamarack") {
+    assert.deepEqual(r.sources.map(s => s.url), [
+      r.url.replace("#page=8", "#page=6"),
+      "https://www.gaming.nv.gov/siteassets/content/about/agenda-disposition/prior-years/history-disposition-13322.pdf#page=6",
+    ]);
+  } else {
+    for (const other of r.sources) assert.match(other.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//);
+  }
 }
 assert.doesNotMatch(JSON.stringify(businessRecords), /@|\.local\/|file:\/\/|needs_human_review|"address"/i);
 assert.equal(new Set(evidence.profiles.map(p => p.id)).size, 21);

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
 import { Freshness, Source, Watch, trails } from "./trails";
 
-import { companyEvidence, FilingCoverage, minutesIntro, minutesRows, scheduleEvidence, voteEvidence } from "./evidence";
+import { companyEvidence, companyNoteCount, FilingCoverage, minutesIntro, minutesRows, scheduleEvidence, voteEvidence } from "./evidence";
 
 const wash = snapshot.gifts.filter(g => snapshot.reports[g.report].scope === "Washoe");
 const minutesPending = snapshot.votes.filter(v => v.minutesStatus === "Minutes pending").length;
@@ -23,7 +23,7 @@ const sections = {
   },
   businesses: {
     label: "LLC contributions", heading: "Who contributed under an LLC name?",
-    intro: new Set(snapshot.gifts.map(g => g.name)).size + " distinct LLC and PLLC names appear on " + snapshot.gifts.length + " entries. " + wash.length + " entries totaling " + money(sum(wash)) + " relate to Washoe offices, including " + money(sum(wash.filter(g => g.type === "In-kind"))) + " in kind. Spelling variants stay separate. A manager listed in a registry may have no ownership interest.",
+    intro: new Set(snapshot.gifts.map(g => g.name)).size + " distinct LLC and PLLC names appear on " + snapshot.gifts.length + " entries. " + wash.length + " entries totaling " + money(sum(wash)) + " relate to Washoe offices, including " + money(sum(wash.filter(g => g.type === "In-kind"))) + " in kind. Source notes cover " + companyNoteCount + " names, including unresolved matches. Spelling variants stay separate. A manager listed in a registry may have no ownership interest.",
   },
   grants: {
     label: "County grants", heading: "Washoe County grant payments",
@@ -130,7 +130,8 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
       meta: r.candidate + " · " + scope(r.scope) + " · " + g.date,
       note: r.office + " · Contributions, row " + g.row + ", entry " + g.entry + ".",
       sources: <><Source url={r.url} label="State filing" />{registry.map((url, i) =>
-        <Source key={url} url={url} label={registry.length === 1 ? "Related registry record" : "Registry record " + (i + 1)} />)}</>,
+        <Source key={url} url={url} label={g.name === "SWD INVESTMENTS LLC" ? "Unverified name match" :
+            registry.length === 1 ? "Related registry record" : "Registry record " + (i + 1)} />)}</>,
     };
   });
   return snapshot.reports.map((r,i) => ({

@@ -57,5 +57,46 @@
     "url": "https://www.gaming.nv.gov/contentassets/aa7619241e334b1cb1d9ad662d0945d1/june-2026-ngc-disposition.pdf#page=10",
     "sha256": "ac009a03e791366bdd6643fe689f4d44660a6150ae2e422eecf2c01d4cbecc6f",
     "sources": []
+  },
+  {
+    "key": "tamarack",
+    "name": "Tamarack Crossing, LLC",
+    "facts": "In June 2018 Nevada approved a 26.25% transfer from the Donald L. Carano Family Trust to G PEG I, LLC. In January 2022 regulators conditionally approved G PEG I as Tamarack’s sole manager and Gene Robert Carano as a manager of G PEG I. These decisions leave the transfer’s completion and ownership on the contribution date unverified.",
+    "label": "Gaming decision · p. 8",
+    "url": "https://www.gaming.nv.gov/siteassets/content/about/agenda-disposition/prior-years/history-disposition-18365.pdf#page=8",
+    "sha256": "3e1f9c9a4ce16582211eab06fe3cff5abd17da4beba900d77d9fcc7a8acc0e84",
+    "sources": [
+      {
+        "label": "Manager application · p. 6",
+        "url": "https://www.gaming.nv.gov/siteassets/content/about/agenda-disposition/prior-years/history-disposition-18365.pdf#page=6"
+      },
+      {
+        "label": "2018 transfer approval · p. 6",
+        "url": "https://www.gaming.nv.gov/siteassets/content/about/agenda-disposition/prior-years/history-disposition-13322.pdf#page=6"
+      }
+    ]
+  },
+  {
+    "key": "nextera",
+    "name": "NextEra Energy Resources Development LLC",
+    "facts": "In a November 2023 application, the company reported that NextEra Energy Resources, LLC indirectly owned it in full. The application traces that ownership to NextEra Energy, Inc. The parent’s 2026 proxy lists John W. Ketchum among its shareholders as of March 23, after this contribution.",
+    "label": "Corporate structure · p. 3",
+    "url": "https://www.ndic.nd.gov/sites/www/files/documents/Clean-Sustainable-Energy-Authority/Grant-Rounds--Final-Reports/Proposals/Grant-Rounds-9-1/C-5-B-Spiritwood-Fertilizer-Project.pdf#page=3",
+    "sha256": "49118ed965da7da3fd8b3b0a5c0cda47313696129f78843836f224a405869001",
+    "sources": [
+      {
+        "label": "2026 parent proxy",
+        "url": "https://www.sec.gov/Archives/edgar/data/753308/000110465926038551/tm261592-1_def14a.htm"
+      }
+    ]
+  },
+  {
+    "key": "steffen",
+    "name": "Hutchison & Steffen PLLC",
+    "facts": "The firm lists John T. Steffen as a co-founder, shareholder and managing partner. The biography gives no ownership percentage or complete list of shareholders. This receipt appears on a Sparks filing and stays outside the Washoe office totals.",
+    "label": "Firm biography · p. 1",
+    "url": "https://hutchlegal.com/wp-content/uploads/2025/06/26-HUT-Bio-JOHN-STEFFEN.pdf#page=1",
+    "sha256": "85e8fe658fe2747c8204716680ea07980bb74caf1af1d21d156ca7b903bfc44b",
+    "sources": []
   }
 ]

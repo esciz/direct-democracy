@@ -111,7 +111,21 @@ export function voteEvidence(event: string) {
   };
 }
 
+const locus = {
+  facts: "The Reno-Tahoe Airport Authority identifies Joel Grace as CEO of Locus Development Group. Its biography gives no ownership share. Both spellings on the filings are shown separately.",
+  url: "https://www.renoairport.com/airport-authority/board-of-trustees/", label: "Airport authority biography",
+};
 const companies: Record<string, { facts: string; url: string; label: string }> = {
+  "Locus Development Group, LLC": locus,
+  "Locus Development Group LLC": locus,
+  "NevDex Properties LLC Holding Account": {
+    facts: "NevDex Properties names Chad Clemetson as managing partner and Cory Clemetson as a partner. The company page leaves control of the holding account named in this filing unresolved.",
+    url: "https://nevdexproperties.com/our-team/", label: "Company partners",
+  },
+  "SWD INVESTMENTS LLC": {
+    facts: "Nevada Campaign Contributions lists Louisville, Kentucky for the April 15, 2026 entry of $10,000. The Nevada registry has the same name. The available records do not establish that the two refer to the same company.",
+    url: "https://nevadacampaigncontributions.com/candidates/21673-wesley-duncan.html", label: "Contribution compilation",
+  },
   "Q&D Construction LLC": {
     facts: "Q&D lists Lance Semenko, Jeff Bean, Duane Boreham, Kevin Linderman, Brett Amesbury, Chris Dianda and Mike Dianda as owners. Their shares and dates of ownership remain unclear.",
     url: "https://qdconstruction.com/leaders/", label: "Company leadership",
@@ -129,6 +143,10 @@ const companies: Record<string, { facts: string; url: string; label: string }> =
     url: "https://www.simplicx.com/legal/privacy/", label: "Company disclosure",
   },
 };
+export const companyNoteCount = new Set(records.gifts.map(g => g.name).filter(name =>
+  Object.hasOwn(companies, name) || businessRecords.some(doc => doc.name === name)
+)).size;
+
 export function companyEvidence(name: string, runtime: Runtime | null) {
   const documents = businessRecords.find(r => r.name === name);
   const source = documents ?? companies[name];
@@ -136,6 +154,7 @@ export function companyEvidence(name: string, runtime: Runtime | null) {
   if (!source) return {};
   return { search: source.facts, content: <div className="border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
     <p>{source.facts}</p><p className="text-slate-400">Who authorized this contribution remains unverified.</p>
+    {documents && !status && <p className="text-slate-400">This PDF is awaiting its first automated check in a public release.</p>}
     {status === "review" && <p className="text-amber-200">The source document has changed. Review is pending.</p>}
     {status === "unavailable" && <p className="text-amber-200">The latest check could not verify the source document.</p>}
     <div className="flex flex-wrap gap-x-3">
