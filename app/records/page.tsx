@@ -125,7 +125,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
     const r = snapshot.reports[g.report];
     const registry: string[] = (snapshot.filings as Record<string, string[]>)[g.name] ?? [];
     return {
-      ...companyEvidence(g.name),
+      ...companyEvidence(g.name, runtime),
       title: g.name, value: money(g.cents) + " · " + g.type,
       meta: r.candidate + " · " + scope(r.scope) + " · " + g.date,
       note: r.office + " · Contributions, row " + g.row + ", entry " + g.entry + ".",
@@ -163,6 +163,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
         {["trails", "payments", "invoices", "grants"].includes(section) && <Freshness runtime={runtime} city={section === "payments"} />}
         {section === "trails" && <Watch runtime={runtime} category="roles" />}
+        {section === "businesses" && <Watch runtime={runtime} category="business" />}
         {["minutes","motions"].includes(section) && <Watch runtime={runtime} category="minutes" />}
         {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}

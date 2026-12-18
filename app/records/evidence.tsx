@@ -1,5 +1,6 @@
 import Link from "next/link";
 import city from "@/data/seed/carson-draft-minutes.json";
+import businessRecords from "@/data/seed/nevada-business-evidence.json";
 import coverage from "@/data/seed/nevada-records-coverage.json";
 import { records, money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
@@ -123,18 +124,24 @@ const companies: Record<string, { facts: string; url: string; label: string }> =
     facts: "Giornico identifies Donald A. Pattalock as a managing member and general partner. The full membership remains unverified.",
     url: "https://www.giornicoholdings.com/who-we-are", label: "Company biography",
   },
-  "MEI-GSR HOLDINGS LLC": {
-    facts: "The June 2026 Nevada Gaming Commission record names Alex Meruelo and Luis Alberto Armona as applicants to pledge membership interests. Current shares remain unverified.",
-    url: "https://www.gaming.nv.gov/contentassets/aa7619241e334b1cb1d9ad662d0945d1/june-2026-ngc-disposition.pdf#page=10",
-    label: "Gaming Commission · p. 10",
+  "AI Employee Agency, LLC": {
+    facts: "The company identifies SimpliCX as its operating name. Its disclosure does not identify the members or their ownership shares.",
+    url: "https://www.simplicx.com/legal/privacy/", label: "Company disclosure",
   },
 };
-export function companyEvidence(name: string) {
-  const source = companies[name];
+export function companyEvidence(name: string, runtime: Runtime | null) {
+  const documents = businessRecords.find(r => r.name === name);
+  const source = documents ?? companies[name];
+  const status = documents && runtime?.probes.sources?.["business-" + documents.key];
   if (!source) return {};
   return { search: source.facts, content: <div className="border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
     <p>{source.facts}</p><p className="text-slate-400">Who authorized this contribution remains unverified.</p>
-    <Source url={source.url} label={source.label} />
+    {status === "review" && <p className="text-amber-200">The source document has changed. Review is pending.</p>}
+    {status === "unavailable" && <p className="text-amber-200">The latest check could not verify the source document.</p>}
+    <div className="flex flex-wrap gap-x-3">
+      <Source url={source.url} label={source.label} />
+      {documents?.sources.map(s => <Source key={s.url} url={s.url} label={s.label} />)}
+    </div>
   </div> };
 }
 

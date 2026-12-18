@@ -1,0 +1,61 @@
+[
+  {
+    "key": "merlion",
+    "name": "Merlion Development Group, LLC",
+    "facts": "The January 2020 Nevada Contractors Board agenda identifies Allyson Sloan Rameker as a member and Victor Parry Rameker as managing member. It lists Desert Wind Homes under license 0075651. Current ownership shares remain unverified.",
+    "label": "Contractors Board · p. 69",
+    "url": "https://www.nvcontractorsboard.com/wp-content/uploads/2023/09/01-16-20-Board-Meeting-Agenda.pdf#page=69",
+    "sha256": "3837217fc8fda1be3f43bc2a57d0709f10ae81c847442192db4764aa2966826f",
+    "sources": []
+  },
+  {
+    "key": "insulation",
+    "name": "silver state insulation, LLC",
+    "facts": "The April 2025 Contractors Board agenda lists Jessica Lucil Seitz and Donald John Seitz as managing members. It records the March 10 name change from Silver State Firestop & Insulation LLC. The record gives no ownership percentages.",
+    "label": "Name change · p. 141",
+    "url": "https://www.nvcontractorsboard.com/wp-content/uploads/2025/04/04-17-25-Board-Meeting-Agenda.pdf#page=141",
+    "sha256": "8c467d17ee03b6f00537c319f8b27eddbaeeb9d6fa6b661cd1f1451ad129d916",
+    "sources": []
+  },
+  {
+    "key": "nugget",
+    "name": "Nugget Sparks, LLC",
+    "facts": "Century Nevada Acquisition, Inc., a subsidiary wholly owned by Century Casinos, acquired all of Nugget Sparks in April 2023. Century Casinos reported Erwin Haitzmann at 6.4% and Peter Hoetzinger at 6.5% beneficial ownership on April 27, 2026. Those percentages include eligible options and apply to the parent company. The filing postdates this contribution.",
+    "label": "Gaming approval · p. 11",
+    "url": "https://www.gaming.nv.gov/siteassets/content/about/agenda-disposition/prior-years/history-disposition-19553.pdf#page=11",
+    "sha256": "ac9ff77c6159e38a89a6e631d110fd50db475ae7449f235eb174def04810c136",
+    "sources": [
+      {
+        "label": "Acquisition filing",
+        "url": "https://www.sec.gov/Archives/edgar/data/911147/000091114725000010/cnty-20241231x10k.htm"
+      },
+      {
+        "label": "2026 parent proxy",
+        "url": "https://www.sec.gov/Archives/edgar/data/911147/000091114726000012/cnty-20251231xdef14a.htm"
+      }
+    ]
+  },
+  {
+    "key": "circus",
+    "name": "Circus and Eldorado Joint Venture LLC",
+    "facts": "Nevada’s September 2024 order names Eldorado HoldCo LLC as the sole member and Caesars Entertainment as the manager of the joint venture. It finds Caesars suitable as HoldCo’s sole member and manager. Caesars’ April 2026 proxy lists Gary L. Carano, Anthony L. Carano and Thomas R. Reeg among its shareholders. Each held less than 1% of the parent under the proxy’s ownership rules.",
+    "label": "Gaming order · p. 6",
+    "url": "https://www.gaming.nv.gov/uploadedFiles/gamingnvgov/content/about/orders-of-registration/Caesars%20Entertainment%20%20Inc%20-%205th%20-%209-26-24.pdf#page=6",
+    "sha256": "d9c5214877f752b41d253107235d95bb5974c2fe0584ac54a7b714f0fc3b176c",
+    "sources": [
+      {
+        "label": "2026 parent proxy",
+        "url": "https://www.sec.gov/Archives/edgar/data/1590895/000119312526174058/d140199ddef14a.htm"
+      }
+    ]
+  },
+  {
+    "key": "mei",
+    "name": "MEI-GSR HOLDINGS LLC",
+    "facts": "The June 2026 Nevada Gaming Commission record names Alex Meruelo and Luis Alberto Armona as applicants to pledge membership interests. Current shares remain unverified.",
+    "label": "Gaming Commission · p. 10",
+    "url": "https://www.gaming.nv.gov/contentassets/aa7619241e334b1cb1d9ad662d0945d1/june-2026-ngc-disposition.pdf#page=10",
+    "sha256": "ac009a03e791366bdd6643fe689f4d44660a6150ae2e422eecf2c01d4cbecc6f",
+    "sources": []
+  }
+]

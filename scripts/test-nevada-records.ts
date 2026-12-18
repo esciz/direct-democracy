@@ -6,6 +6,7 @@ import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/ar
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
 import { reviewedFilings } from "../lib/financials/reviewed-filings";
+import businessRecords from "../data/seed/nevada-business-evidence.json";
 import city from "../data/seed/carson-draft-minutes.json";
 import evidence from "../data/seed/nevada-records-coverage.json";
 
@@ -25,6 +26,16 @@ assert.equal(new Set(records.reports.map(r => r.url)).size, records.reports.leng
 assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
 assert.equal(evidence.asOf, records.asOf);
+assert.equal(new Set(businessRecords.map(r => r.key)).size, 5);
+assert.equal(new Set(businessRecords.map(r => r.name)).size, 5);
+for (const r of businessRecords) {
+  assert.ok(records.gifts.some(g => g.name === r.name));
+  assert.match(r.key, /^[a-z]+$/);
+  assert.match(r.sha256, /^[a-f0-9]{64}$/);
+  assert.match(r.url, /^https:\/\/www\.(gaming\.nv\.gov|nvcontractorsboard\.com)\/[^?#]+\.pdf#page=\d+$/);
+  for (const other of r.sources) assert.match(other.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//);
+}
+assert.doesNotMatch(JSON.stringify(businessRecords), /@|\.local\/|file:\/\/|needs_human_review|"address"/i);
 assert.equal(new Set(evidence.profiles.map(p => p.id)).size, 21);
 assert.deepEqual(new Set(evidence.profiles.map(p => p.candidate)), new Set(records.reports.map(r => r.candidate)));
 const linked = evidence.profiles.flatMap(p => {

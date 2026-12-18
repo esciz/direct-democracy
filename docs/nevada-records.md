@@ -49,6 +49,8 @@ The nightly job checks the Carson City archive, the source agendas and the lates
 
 To reproduce the supplement after local review, run `python3 -B scripts/records/export_coverage.py --check`. It validates the approved source hashes, all schedule totals, index attribution, 15 written actions and 89 agenda references. To change the evidence, review the source and public fields, update the pins and run the exporter without `--check`. The supplement has no payment overlay and must remain aligned with the original seed. Run the regression tests above before publishing. No personal contact data or unverified ownership claims belong in the supplement.
 
+The LLC view separates state licensing roles and parent-company ownership from the identity of the filer. The five state PDFs in `data/seed/nevada-business-evidence.json` have dated, reviewed claims and SHA-256 checks. A different PDF triggers review. The linked SEC filings and company biographies are dated sources for manual review. A parent shareholder or manager cannot be assumed to have authorized a particular contribution.
+
 ## Candidate links and unavailable sources
 
 The reviewed profiles use the public 2026 candidate inventory. The exporter requires an exact ballot name, office, year and Washoe jurisdiction with one match. The public page also checks the candidate ID at render time. Never link by surname alone or reuse a candidate link for an official profile. The quarterly panel links to 61 selected 2026 forms. It shows figures only for forms identifying the Washoe office. The full schedule view retains earlier periods and office exceptions separately.

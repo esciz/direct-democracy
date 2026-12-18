@@ -256,6 +256,8 @@ def recording_minutes(markup, day):
 
 def monitors(seed, tmp):
     jobs = [("roles", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
+    for company in json.loads((ROOT / "data/seed/nevada-business-evidence.json").read_bytes()):
+        jobs.append(("roles", "business-" + company["key"], company["url"].split("#")[0], company["sha256"]))
     pending = {v["day"]: v["agenda"] for v in seed["votes"] if v["minutesStatus"] == "Minutes pending"}
     jobs.extend(("minutes", day, url.replace("M=A&", "M=M&"), "") for day, url in pending.items())
 

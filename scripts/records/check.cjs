@@ -82,6 +82,10 @@ async function check() {
         }
         if (section === "businesses") {
           assert.match(text, /Donald A. Pattalock/);
+          assert.match(text, /Jessica Lucil Seitz/);
+          assert.match(text, /Victor Parry Rameker/);
+          assert.match(text, /Century Nevada Acquisition/);
+          assert.match(text, /Eldorado HoldCo/);
           assert.match(text, /Who authorized this contribution remains unverified/);
         }
         if (section === "trails") {
