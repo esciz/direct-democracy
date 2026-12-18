@@ -50,3 +50,6 @@ data/generated/*.unknown.json
 data/generated/* 2.json
 data/generated/.*.lock
 data/generated/*.json.gz
+
+# Reviewed seed is versioned. Generated comparisons travel with civic releases.
+data/generated/nevada-financial-records-runtime.json

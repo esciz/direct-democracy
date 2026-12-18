@@ -81,6 +81,8 @@ jobs:
           node --import tsx scripts/test-historical-identity-test-resolution.ts
           node --import tsx scripts/test-reporting-policy.ts
           node --import tsx scripts/test-civic-workflows.ts
+          python3 -B scripts/records/test_refresh.py
+          node --import tsx scripts/test-nevada-records.ts
           node --import tsx scripts/test-civic-archive-store.ts
       - name: Typecheck application
         run: npm run typecheck

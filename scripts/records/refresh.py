@@ -1,0 +1,358 @@
+"""Refresh narrow public comparisons. Never ingest the private research directory."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import csv
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from urllib.parse import unquote, urlparse
+
+ROOT = Path(__file__).resolve().parents[2]
+SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
+RUNTIME = ROOT / "data/generated/nevada-financial-records-runtime.json"
+LEDGERS = {"washoe": "https://washoecounty.spending.socrata.com/api/ledger.csv",
+           "carson": "https://carsoncity.spending.socrata.com/api/ledger.csv"}
+FLOORS = {"washoe": 207132, "carson": 168347}
+COUNTY = "year vendor doc posted clearing cleared docType code account cents".split()
+CITY = "id day invoice doc account cents".split()
+COLUMNS = {
+    "washoe": dict(zip(COUNTY, ["Year", "Vendor Number", "Payment Doc No", "Posting Date",
+                                "Clearing Doc", "Clearing Date", "Doc Type", "Funds Ctr",
+                                "Commitment Item", "Payment Budget"]), supplier="Vendor Name"),
+    "carson": dict(id="uniqueid", day="date", invoice="invoiceid", doc="paymentchecknumber",
+                   vendor="vendorid", supplier="vendorname", status="invoicestatus",
+                   org="organizationcode", obj="objectcode", description="description",
+                   entry="entrytype", cents="actual", employee="employee", entity="entity"),
+}
+
+
+def check(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        h = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+        return h.hexdigest()
+
+
+def atomic(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as f:
+        json.dump(value, f, indent=2, sort_keys=True, allow_nan=False)
+        f.write("\n")
+    os.replace(f.name, path)
+
+
+def cents(value):
+    check(re.fullmatch(r"-?\d{1,12}(?:\.\d{1,2})?", value), "invalid currency")
+    return int(Decimal(value) * 100)
+
+
+def day(value):
+    try:
+        parsed = date.fromisoformat(value[:10])
+    except ValueError:
+        raise ValueError("invalid ledger date") from None
+    check(parsed.isoformat() == value[:10], "invalid ledger date")
+    return value[:10]
+
+
+def fields(row, names):
+    return tuple(row[k] for k in names)
+
+
+def scan(source, path, seed, previous, stamp, floor=None):
+    """Compare multisets, including split distributions, reversals and clearing numbers."""
+    county = source == "washoe"
+    projects = {}
+    anchors = Counter()
+    grant_docs = set()
+    invoice_docs = set()
+    id_map = {}
+    vendors = {}
+    names = COUNTY if county else CITY
+    if county:
+        for group in seed["trails"]:
+            for a in group["actions"]:
+                projects[a["ref"]] = a
+                vendors.setdefault(a["vendor"], []).append(a["ref"])
+                anchors.update(fields(r, COUNTY) for r in a["lines"])
+        for invoice in seed["invoices"]:
+            for r in invoice["lines"]:
+                invoice_docs.add((r["vendor"], r["year"], r["doc"]))
+                anchors[fields(r, COUNTY)] += 1
+        for g in seed["grants"]:
+            grant_docs.add((g["year"], g["doc"]))
+            anchors[fields(dict(g, code=g["cost"]), [k for k in COUNTY if k != "docType"])] += 1
+    else:
+        for p in seed["payments"]:
+            projects[p["project"]] = p
+            vendors.setdefault(p["vendor"], []).append(p["project"])
+            for r in p["evidence"]:
+                check(r["id"] not in id_map, "reused distribution")
+                id_map[r["id"]] = p["project"]
+                anchors[fields(r, CITY)] += 1
+
+    added = {key: [] for key in projects}
+    seen = set()
+    grants = set()
+    candidates = {}
+    doc_counts = Counter()
+    latest = ""
+    count = 0
+    cutoff = stamp[:10]
+    with path.open(encoding="utf-8-sig", newline="") as fp:
+        reader = csv.reader(fp, strict=True)
+        header = [h.strip() for h in next(reader, [])]
+        check(len(header) == len(set(header)) and set(COLUMNS[source].values()) <= set(header),
+              "ledger header changed")
+        pos = {k: header.index(v) for k, v in COLUMNS[source].items()}
+        for values in reader:
+            check(len(values) == len(header), "incomplete ledger row")
+            count += 1
+            posted = values[pos["posted" if county else "day"]][:10]
+            check(posted and posted <= cutoff, "missing or future posting")
+            latest = max(latest, posted)
+            vendor = values[pos["vendor"]]
+            grant = special = False
+            if county:
+                doc = values[pos["doc"]].strip()
+                year = values[pos["year"]]
+                doc_counts[(year, doc)] += 1
+                special = (vendor, year, doc) in invoice_docs
+                grant = (year, doc) in grant_docs or (posted >= "2026-01-01" and
+                         values[pos["account"]] == "710400" and re.fullmatch(r"C10010[1-5]", values[pos["code"]]))
+                if not special and not grant and vendor not in vendors:
+                    continue
+            else:
+                vendor = vendor.zfill(6)
+                if vendor not in vendors:
+                    continue
+            v = {k: values[i].strip() for k, i in pos.items()}
+            if county:
+                matches = [k for k in vendors.get(vendor, []) if v["code"] in projects[k]["codes"]
+                           and v["account"] == projects[k]["account"] and posted >= projects[k]["day"]]
+                if not (special or grant or matches):
+                    continue
+                v.update(posted=day(v["posted"]), cleared=day(v["cleared"]) if v["cleared"] else "",
+                         cents=cents(v["cents"]))
+                if grant or special:
+                    key = fields(v, [k for k in COUNTY if k != "docType"] if grant else COUNTY)
+                    if grant and (year, doc) not in grant_docs:
+                        grants.add((year, doc))
+                        for i, a in enumerate(seed["followups"]):
+                            if (a["vendor"] and vendor == a["vendor"] and v["supplier"] == a["supplier"]
+                                    and v["code"] == "C10010" + str(a["district"])
+                                    and a["approved"] == v["cents"] and a["day"] < posted
+                                    and (date.fromisoformat(posted) - date.fromisoformat(a["day"])).days <= 90
+                                    and v["docType"] == "KR" and re.fullmatch(r"\d{1,18}", doc)
+                                    and v["clearing"].isdigit() and posted <= v["cleared"] <= cutoff):
+                                candidates.setdefault(str(i), []).append(
+                                    dict(year=year, doc=doc, posted=posted, cleared=v["cleared"], clearing=v["clearing"]))
+                    else:
+                        check(anchors[key] > 0, "invoice or grant changed")
+                        anchors[key] -= 1
+                    continue
+            else:
+                identified = id_map.get(v["id"])
+                matches = [k for k in vendors[vendor] if k == identified or
+                           (projects[k]["contract"] and projects[k]["contract"] in v["description"])]
+                if not matches:
+                    continue
+                check(v["entity"] == "City" and v["employee"].lower() == "false" and v["entry"] in ("C", "D")
+                      and v["status"] == "Paid", "city distribution status changed")
+                check(v["id"] and v["id"] not in seen, "duplicate city distribution")
+                seen.add(v["id"])
+                v.update(day=day(v["day"]), account=v["org"] + "-" + v["obj"],
+                         cents=cents(v["cents"]) * (1 if v["entry"] == "D" else -1))
+            if not matches:
+                continue
+            check(len(matches) == 1, "ambiguous project")
+            key = matches[0]
+            project = projects[key]
+            check(v["supplier"] == project["supplier"], "supplier changed")
+            if not county:
+                check(v["account"] in project["accounts"] and project["contract"] in v["description"],
+                      "city project scope changed")
+            token = fields(v, names)
+            if token in anchors:
+                check(anchors[token] > 0, "duplicate reviewed line")
+                anchors[token] -= 1
+                continue
+            # Never infer an invoice, supplier, owner or award from a new row.
+            check(v["cents"] > 0 and re.fullmatch(r"\d{1,18}", v["doc"]), "review adjustment or invalid document")
+            if county:
+                check(posted > project["day"] and v["docType"] == "RE" and v["clearing"].isdigit()
+                      and posted <= v["cleared"] <= cutoff, "review unresolved or same-day posting")
+            else:
+                check(not identified and bool(v["invoice"]) and
+                      re.search(r"(?<!\d)" + project["contract"] + r"(?!\d)", v["description"]),
+                      "review changed city payment")
+            line = dict(day=posted, doc=v["doc"], cents=v["cents"],
+                        fingerprint=hashlib.sha256(json.dumps(token).encode()).hexdigest())
+            check(line not in added[key] and len(added[key]) < 500, "duplicate or excess new postings")
+            added[key].append(line)
+    check(not any(anchors.values()), "reviewed evidence missing or changed")
+    check(count >= max(previous.get("rows", 0), FLOORS[source] if floor is None else floor), "ledger row loss")
+    check(day(latest) >= previous.get("latest", ""), "ledger date regressed")
+    for key, lines in added.items():
+        lines.sort(key=lambda x: (x["day"], x["doc"], x["fingerprint"]))
+        check(all(r in lines for r in previous.get("added", {}).get(key, [])), "previous posting missing or changed")
+    # Do not assign the same document to multiple awards or select among ties.
+    counts = Counter((r["year"], r["doc"]) for rows in candidates.values() for r in rows)
+    links = {k: rs[0] for k, rs in candidates.items() if len(rs) == 1 and
+             counts[rs[0]["year"], rs[0]["doc"]] == doc_counts[rs[0]["year"], rs[0]["doc"]] == 1}
+    return dict(checkedAt=stamp, latest=latest, rows=count, sha256=digest(path), added=added,
+                grantLinks=links, pendingGrants=len(grants) - len(links))
+
+
+def fetch(url, target, ledger=False):
+    size = 300_000_000 if ledger else 80_000_000
+    result = subprocess.run(
+        ["curl", "-q", "--fail", "--silent", "--location", "--proto", "=https", "--proto-redir", "=https",
+         "--max-redirs", "4", "--connect-timeout", "8", "--max-time", "300" if ledger else "24",
+         "--max-filesize", str(size), "--output", str(target), url], check=False)
+    check(result.returncode == 0 and target.is_file() and 0 < target.stat().st_size <= size,
+          "download unavailable or over limit")
+
+
+def token(url):
+    return unquote(unquote(url.split("syn=", 1)[-1]))
+
+
+def filing_status(body, index):
+    # State indexes can return a browser challenge with HTTP 200. An empty page
+    # never establishes that the filing schedule is current.
+    found = {token(url) for url in re.findall(
+        r"""ViewCCEReport\.aspx\?syn=[^"'\s<>&]+""", html.unescape(body), re.I)}
+    known = {token(url) for url in index["forms"]}
+    if not found or not known.intersection(found):
+        return "unavailable"
+    return "unchanged" if found == known else "review"
+
+
+def monitors(seed, tmp):
+    jobs = [("roles", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
+    pending = {v["day"]: v["agenda"] for v in seed["votes"] if v["minutesStatus"] == "Minutes pending"}
+    jobs.extend(("minutes", day, url.replace("M=A&", "M=M&"), "") for day, url in pending.items())
+
+    def probe(job):
+        kind, key, url, expected = job
+        dest = tmp / key
+        try:
+            fetch(url, dest)
+            with dest.open("rb") as fp:
+                check(fp.read(5) == b"%PDF-", "expected a PDF")
+            if kind == "roles":
+                return key, "unchanged" if digest(dest) == expected else "review"
+            # A candidate document is a prompt to verify the written minutes.
+            # Only editorial review can replace the provisional recording.
+            text = subprocess.run(["pdftotext", "-f", "1", "-l", "2", str(dest), "-"],
+                                  capture_output=True, timeout=15, check=True).stdout
+            text = " ".join(text.decode("utf-8", errors="replace").lower().split())
+            meeting = date.fromisoformat(key)
+            phrase = f"{meeting:%B} {meeting.day}, {meeting.year}".lower()
+            return key, "review" if phrase in text and "commissioners" in text else "unavailable"
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return key, "unavailable"
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        result = dict(pool.map(probe, jobs))
+    for i, index in enumerate(seed["indexes"]):
+        dest = tmp / ("filing-" + str(i))
+        try:
+            fetch(index["url"], dest)
+            status = filing_status(dest.read_text(errors="replace"), index)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            status = "unavailable"
+        result["filing-" + str(i)] = status
+        if status == "unavailable":
+            # Back off for the entire origin on a block. No repeated challenges.
+            for j in range(i + 1, len(seed["indexes"])):
+                result["filing-" + str(j)] = "deferred"
+            break
+    return result
+
+
+def refresh(source, path, seed, previous, live, floor=None):
+    good = previous.get("data") or {}
+    try:
+        if live:
+            fetch(LEDGERS[source], path, ledger=True)
+        # A replay of a cached download is never presented as today's live check.
+        stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+        check(stamp >= good.get("checkedAt", "") and stamp <= datetime.now(timezone.utc).isoformat(),
+              "stale or future input")
+        data = scan(source, path, seed, good, stamp, floor)
+        return dict(status="verified" if live else "replayed", data=data)
+    except (ValueError, OSError, csv.Error, InvalidOperation, subprocess.SubprocessError) as error:
+        reason = str(error) if type(error) is ValueError else type(error).__name__
+        return dict(status="held", reason=reason, data=good or None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replay", type=Path, help="Offline directory containing washoe.csv and carson.csv")
+    parser.add_argument("--only", choices=tuple(LEDGERS),
+                        help="Retry just one ledger against the current review, retaining other checks")
+    parser.add_argument("--output", type=Path, default=RUNTIME)
+    parser.add_argument("--report", type=Path, default=ROOT / ".local/nevada-records-status.json")
+    options = parser.parse_args()
+    seed = json.loads(SEED.read_bytes())
+    seed_hash = digest(SEED)
+    old = json.loads(options.output.read_text()) if options.output.exists() else {}
+    if old.get("seed") != seed_hash:
+        old = {}
+    now = datetime.now(timezone.utc)
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        if options.only and not all(key in old for key in LEDGERS):
+            parser.error("Run a full refresh first for the current evidence version")
+        results = {}
+        for key in LEDGERS:
+            if options.only and key != options.only:
+                results[key] = old[key]
+                continue
+            results[key] = refresh(key, (options.replay or tmp) / (key + ".csv"), seed, old.get(key, {}),
+                                   not options.replay)
+        probes = old.get("probes", {})
+        if not options.replay and not options.only:
+            probes = dict(attemptedAt=now.isoformat(timespec="seconds"), sources=monitors(seed, tmp))
+    runtime = dict(schema=1, seed=seed_hash, asOf=seed["asOf"], probes=probes, **results)
+    report = {"seed": seed_hash, "probes": probes, "ledgers": {}}
+    for key, state in results.items():
+        data = state["data"] or {}
+        summary = {k: data.get(k) for k in ("checkedAt", "rows", "latest", "sha256", "pendingGrants")}
+        summary.update(status=state["status"], reason=state.get("reason"),
+                       possibleGrantMatches=len(data.get("grantLinks", {})),
+                       newLines=sum(map(len, data.get("added", {}).values())),
+                       stale=not data or (now.date() - date.fromisoformat(data["latest"])).days > 14)
+        report["ledgers"][key] = summary
+        print(key, json.dumps(summary))
+        if summary["stale"] or summary["status"] == "held":
+            print("::warning::" + key + " records are stale or held. Review ledger coverage.")
+    counts = Counter(probes.get("sources", {}).values())
+    print("Source checks", json.dumps(counts))
+    if counts.get("review") or counts.get("unavailable"):
+        print("::warning::Review the Nevada records source checks before expanding the reviewed evidence.")
+    atomic(options.report, report)
+    atomic(options.output, runtime)
+    if options.replay and any(state["status"] == "held" for key, state in results.items()
+                              if not options.only or key == options.only):
+        raise SystemExit("Replay incomplete. Retained the previous verified data.")
+
+
+if __name__ == "__main__":
+    main()

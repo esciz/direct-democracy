@@ -26,6 +26,9 @@ on:
       - 'scripts/civic-artifacts.ts'
       - 'scripts/compact-civic-runtime.ts'
       - 'scripts/collect-nevada-financials.ts'
+      - 'scripts/records/**'
+      - 'scripts/export-nevada-records.py'
+      - 'data/seed/nevada-records-dec-2026.json'
       - 'scripts/audit-nevada-financial-coverage.ts'
       - 'scripts/run-dataops-pipeline.ts'
       - '.github/workflows/civic-data-production.yml'
@@ -143,6 +146,11 @@ jobs:
           npm run dataops:pipeline -- "${args[@]}"
       - name: Compact web runtime without discarding evidence
         run: npm run dataops:runtime:compact
+      - name: Refresh reviewed Nevada financial comparisons
+        run: |
+          python3 -B scripts/records/test_refresh.py
+          python3 -B scripts/records/refresh.py --report data/generated/nevada-records-status.json
+          node --import tsx scripts/test-nevada-records.ts --runtime
       - name: Save collection state even when a provider is incomplete
         if: always() && (steps.collection.outcome == 'success' || steps.collection.outcome == 'failure')
         run: npm run dataops:checkpoint
@@ -188,6 +196,7 @@ jobs:
             data/generated/public-meeting-document-cache-audit.json
             data/generated/public-meeting-item-processing-report.json
             data/generated/nevada-financial-coverage-audit.json
+            data/generated/nevada-records-status.json
             data/generated/nevada-political-ad-coverage-audit.json
             data/generated/meetings-pipeline-run.json
             data/generated/dataops-pipeline-run.json
@@ -266,7 +275,7 @@ jobs:
       - name: Verify the actual live release
         run: |
           for attempt in $(seq 1 90); do
-            if npm run dataops:release:verify; then exit 0; fi
+            if npm run dataops:release:verify && node --import tsx scripts/records/verify-live.ts; then exit 0; fi
             sleep 30
           done
           exit 1

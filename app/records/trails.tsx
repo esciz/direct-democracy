@@ -1,0 +1,101 @@
+import { ExternalLink } from "lucide-react";
+import { checkbooks, compare, money, records, sum, type Runtime } from "@/lib/financials/nevada-records";
+
+export function Source({ url, label }: { url?: string; label: string }) {
+  return url?.startsWith("https://") ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-cyan-200 hover:underline">
+    {label}<ExternalLink size={13} aria-hidden />
+  </a> : null;
+}
+
+export function Freshness({ runtime, city = false }: { runtime: Runtime | null; city?: boolean }) {
+  const ledger = runtime?.[city ? "carson" : "washoe"];
+  const data = ledger?.data;
+  const stale = data && (Date.now() - Date.parse(data.latest) > 15 * 86400000 ||
+    Date.now() - Date.parse(data.checkedAt) > 2 * 86400000);
+  return <div className="flex flex-wrap items-center gap-x-3 text-sm text-slate-300">
+    <Source url={city ? checkbooks.carson : checkbooks.washoe} label={city ? "City checkbook (CSV)" : "County checkbook (CSV)"} />
+    {data ? <span>{ledger?.status === "replayed" ? "Saved copy from" : "Last verified"} {data.checkedAt.slice(0, 10)} · Latest posting in file {data.latest}</span>
+      : <span>Showing the reviewed snapshot. No verified refresh available.</span>}
+    {ledger?.status === "held" && <span className="text-amber-200">Latest check failed. Prior figures retained.</span>}
+    {stale && <span className="text-amber-200">Coverage is stale. Later activity may be missing.</span>}
+  </div>;
+}
+
+export function Watch({ runtime, category }: { runtime: Runtime | null; category: "roles" | "filing" | "minutes" }) {
+  const watch = runtime?.probes;
+  const entries = Object.entries(watch?.sources ?? {}).filter(([id]) => category === "minutes"
+    ? /^\d{4}-/.test(id) : category === "filing" ? id.startsWith("filing-") : /^(snc|lepori|plenium)-/.test(id));
+  if (!entries.length) return null;
+  const label = { roles: "Business documents", filing: "Commission filing indexes", minutes: "Pending minutes" }[category];
+  const pending = entries.filter(([,status]) => status === "review").length;
+  const incomplete = entries.filter(([,status]) => status === "unavailable" || status === "deferred").length;
+  return <p className="text-xs leading-5 text-slate-400">{label} · Check attempted {watch?.attemptedAt?.slice(0,10)}
+    {pending > 0 && <span className="text-amber-200"> · {pending} awaiting review</span>}
+    {incomplete > 0 && <span className="text-amber-200"> · {incomplete} of {entries.length} unverified</span>}
+    {!incomplete && !pending && " · " + entries.length + " unchanged"}</p>;
+}
+
+export function trails(runtime: Runtime | null) {
+  return records.trails.map(t => {
+    const receipts = t.receipts.filter(g => g.exact);
+    const rows = t.actions.map(action => ({ action, ...compare(action, runtime) }));
+    return {
+      title: t.company,
+      value: money(sum(receipts)) + " reported under this name",
+      meta: receipts.length + " exact-name " + (receipts.length === 1 ? "entry" : "entries") + " · " +
+        rows.length + (rows.length === 1 ? " board action" : " board actions"),
+      note: t.roles.map(role => role.text).join(" "),
+      search: [t.po, ...t.receipts.flatMap(g => [g.name, records.reports[g.report].candidate, g.date]),
+        ...rows.flatMap(({action:a, docs}) => [a.ref, a.title, a.day, a.vendor, a.mover, a.seconder, ...a.codes, ...docs])].join(" "),
+      content: <div className="space-y-5 text-sm leading-6">
+        <section>
+          <h3 className="font-bold text-slate-100">Campaign filings</h3>
+          {t.receipts.map(g => {
+            const report = records.reports[g.report];
+            return <div key={[g.report, g.row, g.entry].join("-")} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-white/10 py-1">
+              <div><span className="font-semibold text-slate-100">{report.candidate} · {money(g.cents)}</span>
+                <span className="text-slate-300"> · {g.type} · {g.date}</span>
+                {!g.exact && <p className="text-amber-200">Filed as “{g.name}”. Excluded from the exact-name total.</p>}</div>
+              <Source url={report.url} label={"State filing · row " + g.row + ", entry " + g.entry} />
+            </div>;
+          })}
+        </section>
+        <section>
+          <h3 className="font-bold text-slate-100">What the business records establish</h3>
+          {t.roles.map(r => <div className="mt-2" key={r.id}>
+            <p className="text-slate-300">{r.text}</p>
+            <Source url={r.url} label={r.date + " · page " + r.page} />
+            {runtime?.probes.sources?.[r.id] === "review" && <span className="text-amber-200"> · Source changed since review</span>}
+          </div>)}
+        </section>
+        <section>
+          <h3 className="font-bold text-slate-100">Board decisions and possible spending</h3>
+          {rows.map(({ action:a, total, docs, detail, additional, lines }) => <div key={a.ref} className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-slate-950/35 p-4">
+            <div><h4 className="font-semibold text-white">{a.title}</h4>
+              <p className="text-slate-400">{a.day} · {a.ref} · Passed {a.tally}{a.mover && " · Moved by " + a.mover + " · Seconded by " + a.seconder}</p></div>
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <div><dt className="text-slate-400">{a.kind}</dt><dd className="text-lg font-bold tabular-nums">{money(a.amount)}</dd></div>
+              <div><dt className="text-slate-400">Later checkbook postings</dt><dd className="text-lg font-bold tabular-nums">{money(total)}</dd></div>
+            </dl>
+            <p className="text-amber-200">{detail}</p>
+            <p className="text-slate-300">{a.note}</p>
+            <p className="text-slate-300">Payment against this specific approval remains unconfirmed.</p>
+            <details>
+              <summary className="cursor-pointer font-semibold text-cyan-200">{docs.length} documents · {lines.length} accounting lines{additional ? " · " + additional + " new" : ""}</summary>
+              <p className="mt-2 break-words text-xs text-slate-400">Vendor {a.vendor} · Account {a.account} · {a.codes.join(", ")}</p>
+              <ol className="mt-2 divide-y divide-white/10 tabular-nums">
+                {lines.map((l, i) => <li className="flex flex-wrap justify-between gap-x-2 py-1" key={i}>
+                  <span>{l.day} · {l.doc}</span><span>{money(l.cents)}</span></li>)}
+              </ol>
+              <Source url={checkbooks.washoe} label="County checkbook (CSV)" />
+            </details>
+            <div className="flex flex-wrap gap-x-4"><Source url={a.minutes} label="Minutes" />
+              {a.sources.map(s => <Source key={s.url} {...s} />)}</div>
+          </div>)}
+          <Source url={t.contract} label={t.contractTitle + (t.po ? " · PO " + t.po : " · Contract")} />
+        </section>
+      </div>,
+      sources: null,
+    };
+  });
+}

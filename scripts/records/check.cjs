@@ -1,0 +1,90 @@
+// Exercise the actual production page with a populated runtime, on loopback only.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { mkdirSync, writeFileSync } = require("node:fs");
+const { pathToFileURL } = require("node:url");
+const { resolve } = require("node:path");
+
+async function check() {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const base = "http://127.0.0.1:" + Number(process.argv[2] || 3000);
+  const preview = process.argv.includes("--preview");
+  const parts = [];
+  let css = "";
+  const expected = {
+    trails: "From campaign filings", grants: "December allocations", invoices: "INUS359703",
+    campaigns: "70 reports", businesses: "65 entries", motions: "15 still rely", payments: "Solenis",
+  };
+  try {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 960 } });
+      page.setDefaultTimeout(7000);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+      const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        width + " overflow on " + page.url());
+      for (const [section, term] of Object.entries(expected)) {
+        const response = await page.goto(base + "/records?section=" + section, { waitUntil: "domcontentloaded" });
+        assert.equal(response.status(), 200);
+        await page.locator('a[aria-current=page][href="/records?section=' + section + '"]').first().waitFor();
+        const text = await page.locator("body").innerText();
+        assert.ok(text.includes(term), section + " missing " + term + " " + page.url() + " " + text.slice(0, 520));
+        await fits();
+        if (preview && width === 1280) {
+          // Export the tested public components only, without application scripts,
+          // browser state, navigation to localhost or the private research data.
+          if (!css) css = await page.evaluate(() => Array.from(document.styleSheets)
+            .flatMap(s => Array.from(s.cssRules, rule => rule.cssText)).join("\n"));
+          parts.push(await page.locator('form[action="/records"]').evaluate((form, section) => {
+            const copy = form.parentElement.cloneNode(true);
+            copy.id = section;
+            copy.classList.add("collection");
+            copy.querySelector("form").remove();
+            for (const a of copy.querySelectorAll("a")) {
+              if (a.pathname === "/records") a.setAttribute("href", "#" + new URL(a.href).searchParams.get("section"));
+              else if (!a.href.startsWith("https://")) a.remove();
+            }
+            return copy.outerHTML;
+          }, section));
+        }
+        if (section === "trails") {
+          assert.ok(text.includes("$29,080.14 above") && text.includes("$26,421.82 below"));
+          assert.ok(text.includes("Excluded from the exact-name total"));
+          await page.locator("article summary").first().click();
+          await fits();
+          await page.locator('input[name="q"]').fill("6500006463");
+          await page.locator('form[action="/records"] button').filter({ hasText: "Search" }).click();
+          await page.waitForURL(/q=6500006463/);
+          assert.equal(await page.locator("article").count(), 1);
+          assert.match(await page.locator("article").first().innerText(), /Riverbend/);
+        }
+      }
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(width + "px records search, links and layouts passed");
+    }
+    if (preview) {
+      const path = resolve(".local/nevada-records.html");
+      mkdirSync(".local", { recursive: true });
+      const style = css.replace(/url\([^)]+\)/g, "none") +
+        "body{padding:1rem} .collection{display:none} .collection:target,body:not(:has(.collection:target)) #trails{display:block}";
+      const html = '<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Nevada records · Offline review</title>' +
+        "<style>" + style + "</style><body>" + parts.join("\n") + "</body></html>";
+      assert.doesNotMatch(html, /<script|<iframe|127\.0\.0\.1|file:\/\/|\.local\//i);
+      writeFileSync(path, html);
+      const offline = await browser.newPage({ viewport: { width: 390, height: 900 } });
+      await offline.goto(pathToFileURL(path).href);
+      await offline.locator("#trails h1").waitFor();
+      await offline.locator('#trails a[href="#grants"]').click();
+      await offline.locator("#grants h1").waitFor();
+      assert.equal(await offline.locator(".collection:visible").count(), 1);
+      await offline.close();
+      console.log("Offline review saved to", path);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+check().catch(error => { console.error(error); process.exitCode = 1; });

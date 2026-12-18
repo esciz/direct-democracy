@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
+    "/records": ["./data/seed/nevada-records-dec-2026.json", "./data/generated/nevada-financial-records-runtime.json"],
     "/*": ["./data/seed/public-meeting-sources.json", "./data/generated/civic-data-release.json", ...PACKED_CIVIC_FILES.map(name => `./data/generated/${packedCivicPath(name)}`)],
   },
   outputFileTracingExcludes: {

@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
+import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
+
+const file = "data/generated/nevada-financial-records-runtime.json";
+assert.ok(workerArtifactAllowed(file) && releaseArtifactAllowed(file));
+const workflow = readFileSync(".github/workflows/civic-data-production.yml", "utf8");
+const commands = ["dataops:checkpoint:restore", "dataops:runtime:compact", "python3 -B scripts/records/refresh.py",
+  "scripts/test-nevada-records.ts --runtime", "npm run dataops:checkpoint\n", "dataops:release:prepare"];
+assert.ok(workflow.includes("npm run dataops:release:verify && node --import tsx scripts/records/verify-live.ts"));
+let previous = -1;
+for (const command of commands) {
+  const at = workflow.indexOf(command);
+  assert.ok(at > previous, "Missing or out-of-order stage " + command);
+  previous = at;
+}
+assert.equal(new Set(records.reports.map(r => r.url)).size, records.reports.length);
+assert.equal(records.reports.length, 70);
+assert.equal(records.indexes.length, 11);
+assert.equal(sum(records.gifts.filter(g => records.reports[g.report].scope === "Washoe")), 9927800);
+assert.equal(sum(records.grants), 14230000);
+assert.equal(records.votes.filter(v => v.minutesStatus === "Minutes pending" && !v.minutes && !v.minutesTally).length, 15);
+for (const impact of records.impacts) {
+  assert.equal(records.votes.filter(v => v.event === impact.event && v.day === impact.day).length, 1);
+}
+
+type Action = typeof records.trails[number]["actions"][number];
+const projects = records.trails.flatMap<Action>(t => t.actions);
+assert.equal(new Set(projects.map(p => p.ref)).size, 5);
+const receipts = records.trails.flatMap(t => t.receipts);
+assert.equal(receipts.length, 7);
+assert.equal(new Set(receipts.map(g => [g.report, g.row, g.entry].join("/"))).size, 7);
+assert.ok(receipts.every(g => records.reports[g.report].scope === "Washoe"));
+assert.deepEqual(records.trails.map(t => sum(t.receipts.filter(g => g.exact))), [300000, 100000, 125000]);
+for (const p of projects) {
+  assert.ok(p.lines.every(r => r.posted > p.day && r.vendor === p.vendor &&
+    p.codes.includes(r.code) && p.account === r.account && r.clearing && r.cleared));
+}
+const byRef = (ref: string) => projects.find(p => p.ref === ref)!;
+assert.equal(compare(byRef("26-0113"), null).docs.length, 18);
+assert.equal(compare(byRef("26-0351"), null).total, 2307500);
+assert.match(compare(byRef("26-0351"), null).detail, /8,675\.00 below the amendment/);
+assert.match(compare(byRef("25-0042"), null).detail, /29,080\.14 above.*26,421\.82 below/);
+assert.equal(sum(records.invoices.find(i => i.invoice === "INUS359703")!.lines), 0);
+assert.equal(records.payments.find(p => p.project.startsWith("Solenis"))!.limit, 2255298);
+for (const p of records.payments) assert.equal(sum(p.evidence), p.paid);
+const projection = JSON.stringify(records);
+assert.doesNotMatch(projection, /\.local\/|@|file:\/\/|needs_human_review|"address"|"terms"|"reading":.*draft interpretation/i);
+
+const tmp = mkdtempSync(join(tmpdir(), "records-read-"));
+try {
+  const path = join(tmp, "runtime.json");
+  const ledger = { status: "verified" as const, data: { sha256: "0".repeat(64), checkedAt: "2026-12-18T01:30:00Z",
+    rows: 207132, latest: "2026-12-17", grantLinks: {}, added: { "26-0351": [
+      { day: "2026-12-17", doc: "123", cents: 45000, fingerprint: "a".repeat(64) }] } } };
+  const runtime: Runtime = { schema: 1, seed: seedDigest, probes: {}, washoe: ledger, carson: { status: "held", data: null } };
+  writeFileSync(path, JSON.stringify(runtime));
+  assert.ok(readRuntime(path));
+  assert.equal(compare(byRef("26-0351"), readRuntime(path)).total, 2352500);
+  writeFileSync(path, JSON.stringify({ ...runtime, seed: "other" }));
+  assert.equal(readRuntime(path), null);
+  ledger.data.added["26-0351"].push(ledger.data.added["26-0351"][0]);
+  writeFileSync(path, JSON.stringify(runtime));
+  assert.equal(readRuntime(path), null);
+  writeFileSync(path, "{");
+  assert.equal(readRuntime(path), null);
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}
+if (process.argv.includes("--runtime")) assert.ok(readRuntime(), "Generated comparison does not match this review");
+console.log("Nevada funding, board actions, payments, source boundaries and runtime checks passed.");

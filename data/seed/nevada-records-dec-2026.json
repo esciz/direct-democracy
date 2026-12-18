@@ -1,4 +1,189 @@
 {
+  "followups": [
+    {
+      "title": "Empowerment Center",
+      "district": 2,
+      "day": "2026-12-08",
+      "approved": 500000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-40/",
+      "item": "7.C.3",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337399&GUID=352EB497-E6D9-4130-8A82-FD2BC34A357E&Options=&Search=",
+      "event": "302947",
+      "vendor": "106639",
+      "supplier": "Empowerment Center"
+    },
+    {
+      "title": "Lifestyle Homes Foundation",
+      "district": 2,
+      "day": "2026-12-08",
+      "approved": 250000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-40/",
+      "item": "7.C.3",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337399&GUID=352EB497-E6D9-4130-8A82-FD2BC34A357E&Options=&Search=",
+      "event": "302947",
+      "vendor": "307685",
+      "supplier": "Lifestyle Homes Foundation"
+    },
+    {
+      "title": "Reno Toy Run",
+      "district": 2,
+      "day": "2026-12-08",
+      "approved": 250000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-40/",
+      "item": "7.C.3",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337399&GUID=352EB497-E6D9-4130-8A82-FD2BC34A357E&Options=&Search=",
+      "event": "302947",
+      "vendor": "113442",
+      "supplier": "Reno Toy Run"
+    },
+    {
+      "title": "Sun Valley General Improvement District · movie screen",
+      "district": 3,
+      "day": "2026-12-15",
+      "approved": 370000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-41/",
+      "item": "8.F.2",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347596&GUID=0BE294EA-D7AE-4C51-8F88-17A18C44266C&Options=&Search=",
+      "event": "303666",
+      "vendor": "103063",
+      "supplier": "Sun Valley General Improvement"
+    },
+    {
+      "title": "Washoe County Regional Parks and Open Space · 288 wristbands for Dragon Lights",
+      "district": 1,
+      "day": "2026-12-15",
+      "approved": 518400,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-41/",
+      "item": "8.F.3",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347597&GUID=25C7D5FD-06E1-44A8-A44F-142900371D08&Options=&Search=",
+      "event": "303666",
+      "vendor": "",
+      "supplier": ""
+    },
+    {
+      "title": "Truckee Meadows Fire Protection District · Gerlach",
+      "district": 5,
+      "day": "2026-12-08",
+      "approved": 2000000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-40/",
+      "item": "7.C.1",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337387&GUID=80FD4E61-983E-4817-A299-FC29F2DE0AB3&Options=&Search=",
+      "event": "302947",
+      "vendor": "112249",
+      "supplier": "Truckee Meadows Fire Protection"
+    },
+    {
+      "title": "Washoe County Commissioner Support · Gerlach printer",
+      "district": 5,
+      "day": "2026-12-08",
+      "approved": 100000,
+      "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-40/",
+      "item": "7.C.1",
+      "agenda": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337387&GUID=80FD4E61-983E-4817-A299-FC29F2DE0AB3&Options=&Search=",
+      "event": "302947",
+      "vendor": "",
+      "supplier": ""
+    }
+  ],
+  "indexes": [
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=JKE2rNtUDSXelEuqBgcoQw%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=qIZzjh9%252fP0BBFKKoB8t2wg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=t1ZLL2p0SquS0m3aXZQrVg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=enYzJPKzSGojZPwfRGC%252fZg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=CmS0F1upSI6LMkd1SKjFeQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=4xVEkez3yla%252bYVd6ByZheg%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=JZKX36eAOGqc4%252bnXsAJ0JQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=Tu8%252bPSiuB%252fyrhLqt4JZbEA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=cUqRmDkGqvIZ7bVmn3XfnQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=9ZUArh2KuZyw7Xj5sWdsuQ%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=NBejGXrxMNa2L%252fNCfa3q0w%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=VJs7wjNPUFzpgEGBik8eXQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=WfFe0EYPaMb%252bpyu4vck1CA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=AzTdZ1nNRs1KQfACEpE1PA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=w9002X%252frd3zukVgLQEN%252bBw%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=hdBRbMHgaOLAuhRq4RF8cw%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=s67XmnAfJMnhDLaZYg1%252beQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=Mjpg%252bVbnKakijmlFTnw5bw%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=ROrxdN8imKlOsLV404MxmA%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=%252fHe3EDksabquoBmQizop%252fQ%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=fvX%252fXFR%252bdwCYe0nejtpZTQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=bJW5UFjl59K%252bK3fb5n%252brrA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=hkaQdycVBF0e653INRdq2g%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=j%252f3EzYSVeex%252flFq740%252ft7w%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=8UJllSpbssXDClieiSP7Ng%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=v%252fI7emwXsMBLmbAOgTxuBA%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=78u%252bg6Tk1AQTDTP5BwPXBA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=7sgwh18y9A0NyMzciB6HCA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=VCZZ%252bunnOchFILf9ChzsQg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=TMdfDm66Ifo1ogB%252bwg38Ow%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=mLj6G%252b9q2H4gny7F23UeDQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=zCZg5auIdSas4rv7rLzqlg%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=C1dvPLpR9b7U%252f%252fnQA6fXyQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=i16sW5IjgZAtuq7lJeIkNg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=i7fzxyirfcxUnVDqesA2dQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=1SwkiYfL70cYR4m3LonHLw%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=gpqn01icnFmZeBgOm47G2Q%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=4c9kHHvw4RIyrHjI35kASA%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=Ak1LMkzMuurd0unOpm5m%252fA%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=M8sDnHL0MTV9l5vUVV42Gg%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=CSBrmpi0Yt79jIxEQctzdQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=yx0B15vqVQabhtQBl50sXg%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=gvgXDxk6ZP0Wfis0UOsIVQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=5IrgaRHtfYyTuZ8T3n6Eqg%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=z1aaLUIB4sRqa50VPzR%252fqQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=2XvaWBxy2rdcaIn%252buAlbYQ%253d%253d"
+      ]
+    },
+    {
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=XrYlsSCBrrX8ATnII32MsA%253d%253d",
+      "forms": [
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=36zGYs7g9G0XK7EuWBU8wQ%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=CLbbuz%252bMFCE7GCfSAP9U0w%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=zK8kOq0piYldw4tn2hEWAw%253d%253d",
+        "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=2rZKSHmaAhcRLGC1w3lGhg%253d%253d"
+      ]
+    }
+  ],
+  "asOf": "2026-12-18",
+  "through": "2026-09-30",
   "reports": [
     {
       "candidate": "Chris Sarman",
@@ -695,6 +880,150 @@
       "url": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=o%2FU8NXBd3hf9X1V0YovrQA%3D%3D",
       "amended": false,
       "refund": 0
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "period": "Jan to Mar 2026 (Report 1)",
+      "filed": "4/11/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 0,
+      "spent": 0,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=Ak1LMkzMuurd0unOpm5m%252fA%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "period": "Apr to Jun 2026 (Report 2)",
+      "filed": "7/3/2026",
+      "scope": "Unspecified",
+      "office": "Office Not Specified",
+      "raised": 0,
+      "spent": 0,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=4c9kHHvw4RIyrHjI35kASA%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "period": "Jul to Sep 2026 (Report 3)",
+      "filed": "10/11/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 0,
+      "spent": 0,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=gpqn01icnFmZeBgOm47G2Q%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "period": "2025 (Annual)",
+      "filed": "1/13/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 635000,
+      "spent": 0,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=2rZKSHmaAhcRLGC1w3lGhg%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "period": "Jan to Mar 2026 (Report 1)",
+      "filed": "4/15/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 655000,
+      "spent": 588150,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=zK8kOq0piYldw4tn2hEWAw%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "period": "Apr to Jun 2026 (Report 2)",
+      "filed": "7/14/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 3330794,
+      "spent": 3341648,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=CLbbuz%252bMFCE7GCfSAP9U0w%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "period": "Jul to Sep 2026 (Report 3)",
+      "filed": "10/15/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 2",
+      "raised": 0,
+      "spent": 0,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=36zGYs7g9G0XK7EuWBU8wQ%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Tammy Holt-Still",
+      "period": "Jan to Mar 2026 (Report 1)",
+      "filed": "7/13/2026",
+      "scope": "Unspecified",
+      "office": "Office Not Specified",
+      "raised": 664807,
+      "spent": 664807,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=2XvaWBxy2rdcaIn%252buAlbYQ%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Tammy Holt-Still",
+      "period": "Apr to Jun 2026 (Report 2)",
+      "filed": "7/13/2026",
+      "scope": "Unspecified",
+      "office": "Office Not Specified",
+      "raised": 916299,
+      "spent": 916299,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=z1aaLUIB4sRqa50VPzR%252fqQ%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "period": "2025 (Annual)",
+      "filed": "1/14/2026",
+      "scope": "Washoe",
+      "office": "Washoe County Commissioner, District 5",
+      "raised": 142176,
+      "spent": 60909,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=gvgXDxk6ZP0Wfis0UOsIVQ%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "period": "Jan to Mar 2026 (Report 1)",
+      "filed": "4/13/2026",
+      "scope": "Unspecified",
+      "office": "Office Not Specified",
+      "raised": 866424,
+      "spent": 180081,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=yx0B15vqVQabhtQBl50sXg%253d%253d",
+      "amended": false,
+      "refund": 0
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "period": "Apr to Jun 2026 (Report 2)",
+      "filed": "7/11/2026",
+      "scope": "Unspecified",
+      "office": "Office Not Specified",
+      "raised": 549015,
+      "spent": 730009,
+      "url": "https://www.nvsos.gov/SoSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=CSBrmpi0Yt79jIxEQctzdQ%253d%253d",
+      "amended": false,
+      "refund": 0
     }
   ],
   "grants": [
@@ -705,6 +1034,11 @@
       "cents": 250000,
       "supplier": "Bees4vets",
       "district": 2,
+      "vendor": "310164",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024845",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -719,6 +1053,11 @@
       "cents": 250000,
       "supplier": "Boosted Diplomas",
       "district": 2,
+      "vendor": "111817",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024763",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -733,6 +1072,11 @@
       "cents": 250000,
       "supplier": "Blue Star Mothers of America",
       "district": 2,
+      "vendor": "310170",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025575",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -747,6 +1091,11 @@
       "cents": 250000,
       "supplier": "Katie Weingartner Foundation",
       "district": 2,
+      "vendor": "113707",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025520",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -761,6 +1110,11 @@
       "cents": 250000,
       "supplier": "The Life Change Center",
       "district": 2,
+      "vendor": "108898",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024734",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -775,6 +1129,11 @@
       "cents": 250000,
       "supplier": "Nevadans 4 Vets",
       "district": 2,
+      "vendor": "310167",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024846",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -789,6 +1148,11 @@
       "cents": 250000,
       "supplier": "Northern Nevada Legal Aid",
       "district": 2,
+      "vendor": "103076",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024673",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -803,6 +1167,11 @@
       "cents": 250000,
       "supplier": "Seniors in Service",
       "district": 2,
+      "vendor": "103914",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024717",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -817,6 +1186,11 @@
       "cents": 250000,
       "supplier": "Lizzy Hammond Foundation",
       "district": 2,
+      "vendor": "310168",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025574",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -831,6 +1205,11 @@
       "cents": 250000,
       "supplier": "Nevada Veterans Coalition",
       "district": 2,
+      "vendor": "113632",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025517",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -845,6 +1224,11 @@
       "cents": 250000,
       "supplier": "Palomino Valley Pet Rescue, Inc.",
       "district": 2,
+      "vendor": "113104",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025509",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -859,6 +1243,11 @@
       "cents": 250000,
       "supplier": "Spca of Northern Nevada",
       "district": 2,
+      "vendor": "111961",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026025482",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -873,6 +1262,11 @@
       "cents": 250000,
       "supplier": "Senior Resq",
       "district": 2,
+      "vendor": "113452",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2026024806",
       "day": "2025-12-09",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-18/",
       "minutes": "",
@@ -887,6 +1281,11 @@
       "cents": 500000,
       "supplier": "Grassroots Educational Forum",
       "district": 3,
+      "vendor": "310188",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100103",
+      "clearing": "2026025576",
       "day": null,
       "source": "",
       "minutes": "",
@@ -901,6 +1300,11 @@
       "cents": 500000,
       "supplier": "Reno Elks Charitable Fund",
       "district": 5,
+      "vendor": "310186",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2026027635",
       "day": "2026-01-13",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-20/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347899&GUID=E98BF38B-5DA7-4965-B680-F5D00FFF3A89",
@@ -915,6 +1319,11 @@
       "cents": 250000,
       "supplier": "Greenvibe World",
       "district": 3,
+      "vendor": "310185",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100103",
+      "clearing": "2026027634",
       "day": "2026-01-13",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-20/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347899&GUID=E98BF38B-5DA7-4965-B680-F5D00FFF3A89",
@@ -929,6 +1338,11 @@
       "cents": 2050000,
       "supplier": "Sun Valley General Improvement",
       "district": 3,
+      "vendor": "103063",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100103",
+      "clearing": "2026029467",
       "day": "2026-02-10",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-22/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347902&GUID=6321D792-3090-4065-AEBC-B4806E69F81C",
@@ -943,6 +1357,11 @@
       "cents": 500000,
       "supplier": "Honor the Earth",
       "district": 3,
+      "vendor": "310286",
+      "year": "2026",
+      "account": "710400",
+      "cost": "C100103",
+      "clearing": "2026036966",
       "day": "2026-03-10",
       "source": "",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347906&GUID=EB6DB141-B084-420B-9186-5A6367985A28",
@@ -957,6 +1376,11 @@
       "cents": 280000,
       "supplier": "Rennervation Foundation",
       "district": 1,
+      "vendor": "114111",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100101",
+      "clearing": "2027009514",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -971,6 +1395,11 @@
       "cents": 1000000,
       "supplier": "Reno Toy Run",
       "district": 2,
+      "vendor": "113442",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2027009511",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -985,6 +1414,11 @@
       "cents": 1000000,
       "supplier": "Lifestyle Homes Foundation",
       "district": 2,
+      "vendor": "307685",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2027009519",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -999,6 +1433,11 @@
       "cents": 1000000,
       "supplier": "Jewish Federation of Las Vegas",
       "district": 2,
+      "vendor": "113125",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2027010334",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1013,6 +1452,11 @@
       "cents": 500000,
       "supplier": "Washoe Storey Conservation District",
       "district": 5,
+      "vendor": "103119",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2027010935",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1027,6 +1471,11 @@
       "cents": 500000,
       "supplier": "University of Nevada",
       "district": 5,
+      "vendor": "103755",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2027008333",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1041,6 +1490,11 @@
       "cents": 500000,
       "supplier": "Vya Conservation District",
       "district": 5,
+      "vendor": "308289",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2027009520",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1055,6 +1509,11 @@
       "cents": 200000,
       "supplier": "Salvation Army",
       "district": 5,
+      "vendor": "102702",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2027010928",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1069,6 +1528,11 @@
       "cents": 200000,
       "supplier": "Adopt a Vet Dental Program Inc",
       "district": 5,
+      "vendor": "112530",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100105",
+      "clearing": "2027010735",
       "day": "2026-08-25",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-33/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
@@ -1083,6 +1547,11 @@
       "cents": 1000000,
       "supplier": "Baby's Bounty",
       "district": 1,
+      "vendor": "114167",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100101",
+      "clearing": "2027014508",
       "day": "2026-10-13",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-36/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347922&GUID=A23BE870-0670-4502-844D-7648883ABBED",
@@ -1097,6 +1566,11 @@
       "cents": 1000000,
       "supplier": "Katie Weingartner Foundation",
       "district": 2,
+      "vendor": "113707",
+      "year": "2027",
+      "account": "710400",
+      "cost": "C100102",
+      "clearing": "2027014219",
       "day": "2026-10-13",
       "source": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-36/",
       "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347922&GUID=A23BE870-0670-4502-844D-7648883ABBED",
@@ -1809,6 +2283,15 @@
       "row": 4,
       "entry": 1,
       "report": 43
+    },
+    {
+      "name": "Merlion Development Group, LLC",
+      "date": "2026-05-20",
+      "cents": 50000,
+      "type": "Monetary",
+      "row": 4,
+      "entry": 1,
+      "report": 69
     }
   ],
   "filings": {
@@ -1913,14 +2396,14 @@
     "JC Ladera Ranch LLC": [
       "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=27174734-9fee-4544-938a-40087dfb2f59"
     ],
+    "Merlion Development Group, LLC": [
+      "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=b37d7125-4a94-4eac-8d23-6d3d5349ced5"
+    ],
     "Jim Demartini, LLC": [
       "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=9c4cbfe8-276d-4e6b-9ac7-0ab84b2f8e49"
     ],
     "Giornico Holdings and Advisory, LLC": [],
     "L/P Insurance Services LLC": [],
-    "Merlion Development Group, LLC": [
-      "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=b37d7125-4a94-4eac-8d23-6d3d5349ced5"
-    ],
     "Epic Talent LLC": [],
     "GND Consulting LLC": [],
     "Mke & Associates LLC": [
@@ -1941,6 +2424,31 @@
       "detail": "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6fbaa7b6-2f84-11f1-bb28-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1775766165.pdf#page=150",
       "checks": [
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/66f16a38-4af4-11f1-9b4d-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1778803921.pdf#page=49"
+      ],
+      "contract": "",
+      "supplier": "TYLER TECHNOLOGIES INC",
+      "vendor": "002057",
+      "accounts": [
+        "101-143000",
+        "1010710-500433"
+      ],
+      "evidence": [
+        {
+          "id": "106070-3543054-238-1177-1177-270426",
+          "day": "2026-04-21",
+          "invoice": "1940280828",
+          "doc": "911115961",
+          "account": "101-143000",
+          "cents": 17066336
+        },
+        {
+          "id": "106070-3543055-3962-1177-1177-270426",
+          "day": "2026-04-21",
+          "invoice": "1940280828",
+          "doc": "911115961",
+          "account": "1010710-500433",
+          "cents": 8051457
+        }
       ]
     },
     {
@@ -1958,6 +2466,207 @@
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6fbaa7b6-2f84-11f1-bb28-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1775766165.pdf#page=54",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/72daeb24-c3e1-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1770928634.pdf#page=91",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/7cecc3f7-c3e3-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1781221001.pdf#page=56"
+      ],
+      "contract": "25300205",
+      "supplier": "LUMOS & ASSOCIATES, INC",
+      "vendor": "001131",
+      "accounts": [
+        "2503035-507010",
+        "5053705-507010"
+      ],
+      "evidence": [
+        {
+          "id": "83665-2736849-5536-149-149-216470",
+          "day": "2024-11-27",
+          "invoice": "1940223612",
+          "doc": "903118484",
+          "account": "5053705-507010",
+          "cents": 1414700
+        },
+        {
+          "id": "84612-2767245-5517-149-149-219122",
+          "day": "2024-12-18",
+          "invoice": "1940226286",
+          "doc": "903118990",
+          "account": "2503035-507010",
+          "cents": 630050
+        },
+        {
+          "id": "84612-2767246-5536-149-149-219122",
+          "day": "2024-12-18",
+          "invoice": "1940226286",
+          "doc": "903118990",
+          "account": "5053705-507010",
+          "cents": 800000
+        },
+        {
+          "id": "86638-2840547-5536-149-149-222681",
+          "day": "2025-02-05",
+          "invoice": "1940229919",
+          "doc": "903120018",
+          "account": "5053705-507010",
+          "cents": 285300
+        },
+        {
+          "id": "86638-2840548-5517-149-149-222681",
+          "day": "2025-02-05",
+          "invoice": "1940229919",
+          "doc": "903120018",
+          "account": "2503035-507010",
+          "cents": 706800
+        },
+        {
+          "id": "87562-2901318-5517-149-149-226355",
+          "day": "2025-02-26",
+          "invoice": "1940236057",
+          "doc": "903120515",
+          "account": "2503035-507010",
+          "cents": 1585650
+        },
+        {
+          "id": "89649-2967107-5517-149-149-231891",
+          "day": "2025-04-16",
+          "invoice": "1940241674",
+          "doc": "903121782",
+          "account": "2503035-507010",
+          "cents": 1542800
+        },
+        {
+          "id": "89958-2979783-5517-149-149-232162",
+          "day": "2025-04-22",
+          "invoice": "1940241955",
+          "doc": "903121916",
+          "account": "2503035-507010",
+          "cents": 2078700
+        },
+        {
+          "id": "91619-3027018-5517-149-149-236137",
+          "day": "2025-06-04",
+          "invoice": "1940245999",
+          "doc": "903122924",
+          "account": "2503035-507010",
+          "cents": 2367500
+        },
+        {
+          "id": "93889-3118981-5517-149-149-240716",
+          "day": "2025-06-30",
+          "invoice": "1940250688",
+          "doc": "903124186",
+          "account": "2503035-507010",
+          "cents": 766600
+        },
+        {
+          "id": "93889-3118986-5517-149-149-240744",
+          "day": "2025-06-30",
+          "invoice": "1940250716",
+          "doc": "903124186",
+          "account": "2503035-507010",
+          "cents": 1399500
+        },
+        {
+          "id": "96030-3174862-5517-149-149-246638",
+          "day": "2025-09-03",
+          "invoice": "1940256684",
+          "doc": "903125349",
+          "account": "2503035-507010",
+          "cents": 876200
+        },
+        {
+          "id": "97590-3217804-5517-149-149-249532",
+          "day": "2025-10-01",
+          "invoice": "1940259632",
+          "doc": "903126042",
+          "account": "2503035-507010",
+          "cents": 3087658
+        },
+        {
+          "id": "100331-3330894-5517-149-149-256052",
+          "day": "2025-12-03",
+          "invoice": "1940266259",
+          "doc": "911112436",
+          "account": "2503035-507010",
+          "cents": 507500
+        },
+        {
+          "id": "101055-3363962-5536-149-149-256050",
+          "day": "2025-12-03",
+          "invoice": "1940266258",
+          "doc": "911113015",
+          "account": "5053705-507010",
+          "cents": 831908
+        },
+        {
+          "id": "101055-3363963-5536-149-149-256050",
+          "day": "2025-12-03",
+          "invoice": "1940266258",
+          "doc": "911113015",
+          "account": "5053705-507010",
+          "cents": 328542
+        },
+        {
+          "id": "101986-3393647-5536-149-149-259928",
+          "day": "2026-01-15",
+          "invoice": "1940270199",
+          "doc": "911113480",
+          "account": "5053705-507010",
+          "cents": 12850
+        },
+        {
+          "id": "103158-3436695-5536-149-149-262286",
+          "day": "2026-02-04",
+          "invoice": "1940272576",
+          "doc": "911114195",
+          "account": "5053705-507010",
+          "cents": 251858
+        },
+        {
+          "id": "103158-3436696-5536-149-149-262286",
+          "day": "2026-02-04",
+          "invoice": "1940272576",
+          "doc": "911114195",
+          "account": "5053705-507010",
+          "cents": 328542
+        },
+        {
+          "id": "104305-3484031-5517-149-149-265932",
+          "day": "2026-03-11",
+          "invoice": "1940276287",
+          "doc": "911114837",
+          "account": "2503035-507010",
+          "cents": 88000
+        },
+        {
+          "id": "104305-3484032-5536-149-149-265932",
+          "day": "2026-03-11",
+          "invoice": "1940276287",
+          "doc": "911114837",
+          "account": "5053705-507010",
+          "cents": 50000
+        },
+        {
+          "id": "106579-3558701-5517-149-149-272074",
+          "day": "2026-04-29",
+          "invoice": "1940282484",
+          "doc": "911116187",
+          "account": "2503035-507010",
+          "cents": 785908
+        },
+        {
+          "id": "106579-3558702-5517-149-149-272074",
+          "day": "2026-04-29",
+          "invoice": "1940282484",
+          "doc": "911116187",
+          "account": "2503035-507010",
+          "cents": 240542
+        },
+        {
+          "id": "106579-3558703-5536-149-149-272074",
+          "day": "2026-04-29",
+          "invoice": "1940282484",
+          "doc": "911116187",
+          "account": "5053705-507010",
+          "cents": 56892
+        }
       ]
     },
     {
@@ -1979,6 +2688,150 @@
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/7cecc3f7-c3e3-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1781221001.pdf#page=62",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/e0d96e0c-c3e3-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1783625967.pdf#page=31",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/fd955b95-c3e4-11f0-a7da-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1791558948.pdf#page=28"
+      ],
+      "contract": "25300120",
+      "supplier": "STEARNS, CONRAD AND SCHMIDT CONSULTING",
+      "vendor": "004204",
+      "accounts": [
+        "2103939-506503"
+      ],
+      "evidence": [
+        {
+          "id": "84742-2775554-5471-4216-4599-219130",
+          "day": "2024-12-18",
+          "invoice": "1940226294",
+          "doc": "903119048",
+          "account": "2103939-506503",
+          "cents": 856750
+        },
+        {
+          "id": "85828-2815398-5471-4216-4599-221752",
+          "day": "2025-01-15",
+          "invoice": "1940228957",
+          "doc": "903119626",
+          "account": "2103939-506503",
+          "cents": 171350
+        },
+        {
+          "id": "92948-3087266-5471-4216-4599-239401",
+          "day": "2025-06-30",
+          "invoice": "1940249309",
+          "doc": "903123712",
+          "account": "2103939-506503",
+          "cents": 165200
+        },
+        {
+          "id": "92948-3087268-5471-4216-4599-239406",
+          "day": "2025-06-30",
+          "invoice": "1940249313",
+          "doc": "903123712",
+          "account": "2103939-506503",
+          "cents": 452405
+        },
+        {
+          "id": "96814-3197774-5471-4216-4599-248910",
+          "day": "2025-09-17",
+          "invoice": "1940258987",
+          "doc": "903125788",
+          "account": "2103939-506503",
+          "cents": 3435995
+        },
+        {
+          "id": "98153-3231983-5471-4216-4599-250116",
+          "day": "2025-10-08",
+          "invoice": "1940260230",
+          "doc": "911111211",
+          "account": "2103939-506503",
+          "cents": 1781350
+        },
+        {
+          "id": "98695-3264096-5471-4216-4599-252386",
+          "day": "2025-10-22",
+          "invoice": "1940262536",
+          "doc": "911111546",
+          "account": "2103939-506503",
+          "cents": 15234306
+        },
+        {
+          "id": "100331-3330928-5471-4216-4599-256053",
+          "day": "2025-12-03",
+          "invoice": "1940266260",
+          "doc": "911112524",
+          "account": "2103939-506503",
+          "cents": 2403450
+        },
+        {
+          "id": "101453-3375391-5471-4216-4599-258953",
+          "day": "2025-12-31",
+          "invoice": "1940269204",
+          "doc": "911113179",
+          "account": "2103939-506503",
+          "cents": 1166534
+        },
+        {
+          "id": "102615-3420777-5471-4216-4599-261938",
+          "day": "2026-01-29",
+          "invoice": "1940272220",
+          "doc": "911113843",
+          "account": "2103939-506503",
+          "cents": 14980018
+        },
+        {
+          "id": "104318-3484166-5471-4216-4599-265931",
+          "day": "2026-03-11",
+          "invoice": "1940276286",
+          "doc": "911114917",
+          "account": "2103939-506503",
+          "cents": 2523100
+        },
+        {
+          "id": "105297-3511312-5471-4216-4599-269538",
+          "day": "2026-04-08",
+          "invoice": "1940279931",
+          "doc": "911115543",
+          "account": "2103939-506503",
+          "cents": 1739850
+        },
+        {
+          "id": "106762-3569827-5471-4216-4599-273087",
+          "day": "2026-05-13",
+          "invoice": "1940283517",
+          "doc": "911116478",
+          "account": "2103939-506503",
+          "cents": 1610000
+        },
+        {
+          "id": "107641-3615147-5471-4216-4599-275618",
+          "day": "2026-06-03",
+          "invoice": "1940286073",
+          "doc": "911116900",
+          "account": "2103939-506503",
+          "cents": 2714700
+        },
+        {
+          "id": "109811-3687271-5471-4216-4599-279939",
+          "day": "2026-06-30",
+          "invoice": "1940290480",
+          "doc": "911118052",
+          "account": "2103939-506503",
+          "cents": 1442300
+        },
+        {
+          "id": "110303-3702586-5471-4216-4599-282121",
+          "day": "2026-06-30",
+          "invoice": "1940292687",
+          "doc": "911118388",
+          "account": "2103939-506503",
+          "cents": 1952342
+        },
+        {
+          "id": "112183-3757956-5471-4216-4599-286058",
+          "day": "2026-09-02",
+          "invoice": "1940296713",
+          "doc": "911119364",
+          "account": "2103939-506503",
+          "cents": 1846000
+        }
       ]
     },
     {
@@ -1994,6 +2847,262 @@
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6e1bc94a-c3e4-11f0-a7da-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1786728877.pdf#page=49",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6fbaa7b6-2f84-11f1-bb28-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1775766165.pdf#page=56",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/72daeb24-c3e1-11f0-a7da-005056a89546-395ad23b-967a-4108-90e3-d31ee6d342b3-1770928634.pdf#page=92"
+      ],
+      "contract": "25300016",
+      "supplier": "SUNSTATE COMPANIES, LLC",
+      "vendor": "006235",
+      "accounts": [
+        "2373050-500349"
+      ],
+      "evidence": [
+        {
+          "id": "79051-2592349-6954-6225-7060-206357",
+          "day": "2024-08-21",
+          "invoice": "1940213346",
+          "doc": "903116128",
+          "account": "2373050-500349",
+          "cents": 156500
+        },
+        {
+          "id": "80598-2629775-6954-6225-7060-209496",
+          "day": "2024-09-18",
+          "invoice": "1940216543",
+          "doc": "903116766",
+          "account": "2373050-500349",
+          "cents": 1108758
+        },
+        {
+          "id": "80598-2629777-6954-6225-7060-209497",
+          "day": "2024-09-18",
+          "invoice": "1940216544",
+          "doc": "903116766",
+          "account": "2373050-500349",
+          "cents": 1183958
+        },
+        {
+          "id": "81423-2652903-6954-6225-7060-210175",
+          "day": "2024-10-02",
+          "invoice": "1940217237",
+          "doc": "903117144",
+          "account": "2373050-500349",
+          "cents": 628933
+        },
+        {
+          "id": "82400-2685517-6954-6225-7060-212937",
+          "day": "2024-10-23",
+          "invoice": "1940220033",
+          "doc": "903117725",
+          "account": "2373050-500349",
+          "cents": 78000
+        },
+        {
+          "id": "82400-2685519-6954-6225-7060-212942",
+          "day": "2024-10-23",
+          "invoice": "1940220037",
+          "doc": "903117725",
+          "account": "2373050-500349",
+          "cents": 1159433
+        },
+        {
+          "id": "82843-2695282-6954-6225-7060-213666",
+          "day": "2024-11-06",
+          "invoice": "1940220780",
+          "doc": "903118032",
+          "account": "2373050-500349",
+          "cents": 200600
+        },
+        {
+          "id": "84918-2779316-6954-6225-7060-219287",
+          "day": "2024-12-23",
+          "invoice": "1940226454",
+          "doc": "903119158",
+          "account": "2373050-500349",
+          "cents": 200600
+        },
+        {
+          "id": "85841-2815525-6954-6225-7060-221747",
+          "day": "2025-01-15",
+          "invoice": "1940228952",
+          "doc": "903119636",
+          "account": "2373050-500349",
+          "cents": 200600
+        },
+        {
+          "id": "87322-2892230-6954-6225-7060-226012",
+          "day": "2025-02-19",
+          "invoice": "1940235691",
+          "doc": "903120421",
+          "account": "2373050-500349",
+          "cents": 200600
+        },
+        {
+          "id": "88088-2916095-6954-6225-7060-227347",
+          "day": "2025-03-12",
+          "invoice": "1940237070",
+          "doc": "903120974",
+          "account": "2373050-500349",
+          "cents": 433933
+        },
+        {
+          "id": "88088-2916097-6954-6225-7060-227348",
+          "day": "2025-03-12",
+          "invoice": "1940237071",
+          "doc": "903120974",
+          "account": "2373050-500349",
+          "cents": 157500
+        },
+        {
+          "id": "89649-2967132-6954-6225-7060-231897",
+          "day": "2025-04-16",
+          "invoice": "1940241680",
+          "doc": "903121822",
+          "account": "2373050-500349",
+          "cents": 957933
+        },
+        {
+          "id": "90790-2999641-6954-6225-7060-235150",
+          "day": "2025-05-14",
+          "invoice": "1940244984",
+          "doc": "903122567",
+          "account": "2373050-500349",
+          "cents": 1721983
+        },
+        {
+          "id": "91619-3027067-6954-6225-7060-236136",
+          "day": "2025-06-04",
+          "invoice": "1940245998",
+          "doc": "903123031",
+          "account": "2373050-500349",
+          "cents": 675433
+        },
+        {
+          "id": "93284-3095507-6954-6225-7060-239775",
+          "day": "2025-06-30",
+          "invoice": "1940249703",
+          "doc": "903123934",
+          "account": "2373050-500349",
+          "cents": 110129
+        },
+        {
+          "id": "93284-3095509-6954-6225-7060-239776",
+          "day": "2025-06-30",
+          "invoice": "1940249704",
+          "doc": "903123934",
+          "account": "2373050-500349",
+          "cents": 423536
+        },
+        {
+          "id": "96030-3174896-6954-6225-7060-246639",
+          "day": "2025-09-03",
+          "invoice": "1940256685",
+          "doc": "903125404",
+          "account": "2373050-500349",
+          "cents": 933333
+        },
+        {
+          "id": "96030-3174898-6954-6225-7060-246641",
+          "day": "2025-09-03",
+          "invoice": "1940256687",
+          "doc": "903125404",
+          "account": "2373050-500349",
+          "cents": 670833
+        },
+        {
+          "id": "96030-3174900-6954-6225-7060-246642",
+          "day": "2025-09-03",
+          "invoice": "1940256688",
+          "doc": "903125404",
+          "account": "2373050-500349",
+          "cents": 100158
+        },
+        {
+          "id": "96030-3174902-6954-6225-7060-246643",
+          "day": "2025-09-03",
+          "invoice": "1940256689",
+          "doc": "903125404",
+          "account": "2373050-500349",
+          "cents": 276639
+        },
+        {
+          "id": "96544-3188667-6954-6225-7060-247168",
+          "day": "2025-09-10",
+          "invoice": "1940257228",
+          "doc": "903125593",
+          "account": "2373050-500349",
+          "cents": 733333
+        },
+        {
+          "id": "96814-3197786-6954-6225-7060-248899",
+          "day": "2025-09-17",
+          "invoice": "1940258975",
+          "doc": "903125799",
+          "account": "2373050-500349",
+          "cents": 139379
+        },
+        {
+          "id": "98424-3244621-6954-6225-7060-250534",
+          "day": "2025-10-15",
+          "invoice": "1940260670",
+          "doc": "911111415",
+          "account": "2373050-500349",
+          "cents": 18462
+        },
+        {
+          "id": "98424-3244622-6954-6225-7060-250534",
+          "day": "2025-10-15",
+          "invoice": "1940260670",
+          "doc": "911111415",
+          "account": "2373050-500349",
+          "cents": 1022871
+        },
+        {
+          "id": "100331-3330939-6954-6225-7060-256054",
+          "day": "2025-12-03",
+          "invoice": "1940266261",
+          "doc": "911112532",
+          "account": "2373050-500349",
+          "cents": 218333
+        },
+        {
+          "id": "100331-3330941-6954-6225-7060-256056",
+          "day": "2025-12-03",
+          "invoice": "1940266263",
+          "doc": "911112532",
+          "account": "2373050-500349",
+          "cents": 1683307
+        },
+        {
+          "id": "101965-3393376-6954-6225-7060-259937",
+          "day": "2026-01-15",
+          "invoice": "1940270245",
+          "doc": "911113540",
+          "account": "2373050-500349",
+          "cents": 218333
+        },
+        {
+          "id": "104285-3478429-6954-6225-7060-265944",
+          "day": "2026-03-11",
+          "invoice": "1940276301",
+          "doc": "911114929",
+          "account": "2373050-500349",
+          "cents": 477000
+        },
+        {
+          "id": "104285-3478431-6954-6225-7060-265945",
+          "day": "2026-03-11",
+          "invoice": "1940276302",
+          "doc": "911114929",
+          "account": "2373050-500349",
+          "cents": 218333
+        },
+        {
+          "id": "109952-3692955-6954-6225-7060-281631",
+          "day": "2026-06-30",
+          "invoice": "1940292184",
+          "doc": "911118259",
+          "account": "2373050-500349",
+          "cents": 1153518
+        }
       ]
     },
     {
@@ -2007,7 +3116,1740 @@
       "checks": [
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6e1bc94a-c3e4-11f0-a7da-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1786728877.pdf#page=41",
         "https://d3n9y02raazwpg.cloudfront.net/carsoncity/6e1bc94a-c3e4-11f0-a7da-005056a89546-9eacd081-8cb0-4b77-8ee9-9db9b8d926b3-1786728877.pdf#page=49"
+      ],
+      "contract": "",
+      "supplier": "SOLENIS LLC",
+      "vendor": "001896",
+      "accounts": [
+        "5103201-500637"
+      ],
+      "evidence": [
+        {
+          "id": "109274-3668838-4652-997-997-279465",
+          "day": "2026-07-08",
+          "invoice": "1940289988",
+          "doc": "911117849",
+          "account": "5103201-500637",
+          "cents": 1277649
+        },
+        {
+          "id": "110003-3697834-4652-997-997-281750",
+          "day": "2026-07-23",
+          "invoice": "1940292307",
+          "doc": "911118252",
+          "account": "5103201-500637",
+          "cents": 1277649
+        }
       ]
+    }
+  ],
+  "trails": [
+    {
+      "id": "plenium",
+      "company": "Plenium Builders",
+      "roles": [
+        {
+          "id": "plenium-1",
+          "date": "2023-02-09",
+          "url": "https://media-assets-eng.zencity.io/builder-documents/ea66ebe3-71ee-478e-bdd7-930c3c1fa3c1-1773103085544-478e-bdd7-930c3c1fa3c1-1773103081746-Plenium_Courthouse_Proposal.pdf#page=12",
+          "sha256": "2e6faeb72b8c04a8e7f42671e2b1675753b0f90644a48bfb95d85da99e4b70e9",
+          "page": 12,
+          "text": "In a 2023 proposal, Plenium identified Tobin Basta as president and described his position as carrying partial ownership. Current shares are unknown."
+        },
+        {
+          "id": "plenium-4",
+          "date": "2024-05-16",
+          "url": "https://www.nvcontractorsboard.com/wp-content/uploads/2024/06/05-16-24-Board-Meeting-AGENDA.pdf#page=79",
+          "sha256": "4909cb394eb689ab2586d25eec1c37f4dc04703e22088562d607c105f94ce5d5",
+          "page": 79,
+          "text": "A 2024 state licensing agenda listed Tobin Daniel Basta as president."
+        }
+      ],
+      "receipts": [
+        {
+          "name": "Plenium Builders",
+          "date": "2026-06-05",
+          "cents": 100000,
+          "type": "Monetary",
+          "row": 42,
+          "entry": 1,
+          "report": 12,
+          "exact": true
+        },
+        {
+          "name": "Plenium Builders",
+          "date": "2026-08-28",
+          "cents": 100000,
+          "type": "Monetary",
+          "row": 20,
+          "entry": 1,
+          "report": 20,
+          "exact": true
+        },
+        {
+          "name": "Plenium Builders",
+          "date": "2026-09-22",
+          "cents": 100000,
+          "type": "Monetary",
+          "row": 50,
+          "entry": 1,
+          "report": 26,
+          "exact": true
+        }
+      ],
+      "actions": [
+        {
+          "ref": "26-0113",
+          "day": "2026-02-10",
+          "item": "12",
+          "title": "Behavioral health center remodel · phase 2",
+          "kind": "Construction ceiling",
+          "tally": "4-0",
+          "vendor": "112463",
+          "amount": 2032515800,
+          "codes": [
+            "PW920609",
+            "PW920610",
+            "PW920611",
+            "PW920612"
+          ],
+          "account": "781080",
+          "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347902&GUID=6321D792-3090-4065-AEBC-B4806E69F81C",
+          "note": "County records connect West Hills and WBHC to the remodel. The December packet identifies PW920610. The other codes share payment documents with this code or the project name. Construction started under an earlier agreement. A phase breakdown is missing.",
+          "mover": "Vice Chair Garcia",
+          "seconder": "Commissioner Hill",
+          "revised": null,
+          "ceiling": null,
+          "sources": [
+            {
+              "label": "Board file",
+              "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?GUID=0B31709E-4C42-4F82-935C-6BFFC650AAF1&ID=7869123&Options=&Search="
+            },
+            {
+              "label": "Supporting record",
+              "url": "https://washoelife.washoecounty.gov/washoe-county/top-headlines-from-the-board-of-county-commissioners-meeting-20-10/"
+            },
+            {
+              "label": "Packet",
+              "url": "https://www.washoecounty.gov/bcc/board_committees/2026/files/12.8.26%20BCC%20AGENDA%20PACKET.pdf#page=85"
+            }
+          ],
+          "lines": [
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126013232",
+              "posted": "2026-02-17",
+              "clearing": "0126044826",
+              "cleared": "2026-02-17",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 50501149
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126016049",
+              "posted": "2026-03-26",
+              "clearing": "0126053239",
+              "cleared": "2026-03-26",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 117079862
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126016077",
+              "posted": "2026-03-26",
+              "clearing": "0126053253",
+              "cleared": "2026-03-26",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 41995932
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126018104",
+              "posted": "2026-04-27",
+              "clearing": "0126059308",
+              "cleared": "2026-04-27",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 34810634
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126018105",
+              "posted": "2026-04-27",
+              "clearing": "0126059309",
+              "cleared": "2026-04-27",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 25337232
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126020939",
+              "posted": "2026-06-12",
+              "clearing": "0126068443",
+              "cleared": "2026-06-12",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 8752390
+            },
+            {
+              "year": "2026",
+              "vendor": "112463",
+              "doc": "5126022197",
+              "posted": "2026-06-29",
+              "clearing": "0126071358",
+              "cleared": "2026-06-29",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 91883595
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127000904",
+              "posted": "2026-07-30",
+              "clearing": "0127005096",
+              "cleared": "2026-07-30",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 204948368
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127000906",
+              "posted": "2026-07-30",
+              "clearing": "0127005098",
+              "cleared": "2026-07-30",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 16916846
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127003017",
+              "posted": "2026-09-04",
+              "clearing": "0127011784",
+              "cleared": "2026-09-04",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 1674503
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127003021",
+              "posted": "2026-09-04",
+              "clearing": "0127011786",
+              "cleared": "2026-09-04",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 50142747
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127003021",
+              "posted": "2026-09-04",
+              "clearing": "0127011786",
+              "cleared": "2026-09-04",
+              "docType": "RE",
+              "code": "PW920610",
+              "account": "781080",
+              "cents": 98981141
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127005220",
+              "posted": "2026-10-05",
+              "clearing": "2027012047",
+              "cleared": "2026-10-08",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 147753292
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127005686",
+              "posted": "2026-10-13",
+              "clearing": "0127020498",
+              "cleared": "2026-10-13",
+              "docType": "RE",
+              "code": "PW920610",
+              "account": "781080",
+              "cents": 166821578
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127006701",
+              "posted": "2026-10-29",
+              "clearing": "0127024022",
+              "cleared": "2026-10-29",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 28193673
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127006707",
+              "posted": "2026-10-29",
+              "clearing": "0127024023",
+              "cleared": "2026-10-29",
+              "docType": "RE",
+              "code": "PW920610",
+              "account": "781080",
+              "cents": 139517571
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127006707",
+              "posted": "2026-10-29",
+              "clearing": "0127024023",
+              "cleared": "2026-10-29",
+              "docType": "RE",
+              "code": "PW920611",
+              "account": "781080",
+              "cents": 74904212
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127006707",
+              "posted": "2026-10-29",
+              "clearing": "0127024023",
+              "cleared": "2026-10-29",
+              "docType": "RE",
+              "code": "PW920612",
+              "account": "781080",
+              "cents": 12742143
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127007747",
+              "posted": "2026-11-16",
+              "clearing": "0127026720",
+              "cleared": "2026-11-16",
+              "docType": "RE",
+              "code": "PW920609",
+              "account": "781080",
+              "cents": 82487191
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127007748",
+              "posted": "2026-11-16",
+              "clearing": "0127026721",
+              "cleared": "2026-11-16",
+              "docType": "RE",
+              "code": "PW920612",
+              "account": "781080",
+              "cents": 206598832
+            },
+            {
+              "year": "2027",
+              "vendor": "112463",
+              "doc": "5127009802",
+              "posted": "2026-12-15",
+              "clearing": "0127032480",
+              "cleared": "2026-12-15",
+              "docType": "RE",
+              "code": "PW920612",
+              "account": "781080",
+              "cents": 152663722
+            }
+          ],
+          "supplier": "Plenium Builders"
+        }
+      ],
+      "contract": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=3283",
+      "po": "",
+      "contractTitle": "Children’s Behavioral Health Center"
+    },
+    {
+      "id": "snc",
+      "company": "Sierra Nevada Construction, Inc.",
+      "roles": [
+        {
+          "id": "snc-3",
+          "date": "2015-02-04",
+          "url": "https://archive.leg.state.nv.us/Session/78th2015/Minutes/Senate/GA/Final/54.pdf#page=33",
+          "sha256": "146ba66aacfef2c6a9abec3fb813cdd154c4b6ca0ed6b7c046478c9f5e816971",
+          "page": 33,
+          "text": "In 2015, Craig Holt told the Nevada Senate he had acquired an ownership interest in 2001. The testimony does not establish his current stake."
+        },
+        {
+          "id": "snc-1",
+          "date": "2025-05-28",
+          "url": "https://ob.elkocitynv.gov/OnBaseAgendaOnline/Documents/DownloadFileBytes/Regular_Meeting_688_Agenda_Packet_6_10_2025_4_00_00_PM.pdf?documentType=5&isAttachment=True&meetingId=688#page=116",
+          "sha256": "029bf670bfde3fd6dc63b04e1d07d50b5500730deac8e5b59b38deb2bcc28f02",
+          "page": 116,
+          "text": "A 2025 license record lists Kevin Leland Robertson as president, Craig Daniel Holt as vice president and Marc Terry Markwell as CFO."
+        }
+      ],
+      "receipts": [
+        {
+          "name": "Sierra Nevada Construction, Inc.",
+          "date": "2026-05-15",
+          "cents": 100000,
+          "type": "Monetary",
+          "row": 33,
+          "entry": 1,
+          "report": 12,
+          "exact": true
+        }
+      ],
+      "actions": [
+        {
+          "ref": "26-0349",
+          "day": "2026-05-26",
+          "item": "12",
+          "title": "Slurry seal for selected streets",
+          "kind": "Construction award",
+          "tally": "5-0",
+          "vendor": "103372",
+          "amount": 300298200,
+          "codes": [
+            "C216003"
+          ],
+          "account": "781080",
+          "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7",
+          "note": "The cost center identifies slurry seal work across multiple years. The ledger omits the bid number. Check the final pay application and any change orders before attributing the difference to this award.",
+          "mover": "Commissioner Herman",
+          "seconder": "Commissioner Hill",
+          "revised": null,
+          "ceiling": 320298200,
+          "sources": [],
+          "lines": [
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127002638",
+              "posted": "2026-08-31",
+              "clearing": "0127011114",
+              "cleared": "2026-08-31",
+              "docType": "RE",
+              "code": "C216003",
+              "account": "781080",
+              "cents": 176496935
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127003483",
+              "posted": "2026-09-14",
+              "clearing": "0127013903",
+              "cleared": "2026-09-14",
+              "docType": "RE",
+              "code": "C216003",
+              "account": "781080",
+              "cents": 5765250
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004108",
+              "posted": "2026-09-21",
+              "clearing": "0127015549",
+              "cleared": "2026-09-21",
+              "docType": "RE",
+              "code": "C216003",
+              "account": "781080",
+              "cents": 1914020
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004824",
+              "posted": "2026-09-28",
+              "clearing": "0127017640",
+              "cleared": "2026-09-28",
+              "docType": "RE",
+              "code": "C216003",
+              "account": "781080",
+              "cents": 95041650
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127006560",
+              "posted": "2026-10-26",
+              "clearing": "0127023344",
+              "cleared": "2026-10-26",
+              "docType": "RE",
+              "code": "C216003",
+              "account": "781080",
+              "cents": 26565440
+            }
+          ],
+          "supplier": "Sierra Nevada Construction Inc"
+        },
+        {
+          "ref": "26-0351",
+          "day": "2026-05-26",
+          "item": "14",
+          "title": "Pleasant Valley Interceptor · consulting",
+          "kind": "Amendment",
+          "tally": "5-0",
+          "vendor": "103372",
+          "amount": 3175000,
+          "codes": [
+            "WR842017"
+          ],
+          "account": "710100",
+          "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7",
+          "note": "The earlier consulting postings equal the amount implied by the revised total less the amendment. Compare later professional services to the increase. The ledger cannot identify the specific contract.",
+          "mover": "Commissioner Herman",
+          "seconder": "Commissioner Hill",
+          "revised": 33063100,
+          "ceiling": null,
+          "sources": [
+            {
+              "label": "Supporting record",
+              "url": "https://washoe-nv.legistar.com/View.ashx?GUID=09D729E8-C700-4327-8F38-C160B98B1FAA&ID=12089038&M=F#page=3"
+            }
+          ],
+          "lines": [
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004717",
+              "posted": "2026-09-28",
+              "clearing": "2027011438",
+              "cleared": "2026-10-01",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "710100",
+              "cents": 2307500
+            }
+          ],
+          "supplier": "Sierra Nevada Construction Inc"
+        },
+        {
+          "ref": "26-0352",
+          "day": "2026-05-26",
+          "item": "15",
+          "title": "Pleasant Valley Interceptor · dewatering",
+          "kind": "Construction ceiling",
+          "tally": "5-0",
+          "vendor": "103372",
+          "amount": 511186186,
+          "codes": [
+            "WR842017"
+          ],
+          "account": "781080",
+          "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7",
+          "note": "Both construction packages use this accounting scope. An August change order increased the first package to $7,697,515.50. These postings cannot be divided between the two packages without the applications for payment.",
+          "mover": "Commissioner Herman",
+          "seconder": "Commissioner Hill",
+          "revised": null,
+          "ceiling": null,
+          "sources": [
+            {
+              "label": "Supporting record",
+              "url": "https://washoe-nv.legistar.com/gateway.aspx?ID=cc64a03c-bcb0-4d26-b6d6-9e9da92268e2.doc&M=F#page=3"
+            }
+          ],
+          "lines": [
+            {
+              "year": "2026",
+              "vendor": "103372",
+              "doc": "5126020952",
+              "posted": "2026-06-12",
+              "clearing": "0126068446",
+              "cleared": "2026-06-12",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 12252935
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004078",
+              "posted": "2026-09-21",
+              "clearing": "0127015543",
+              "cleared": "2026-09-21",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 77297745
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004079",
+              "posted": "2026-09-21",
+              "clearing": "0127015544",
+              "cleared": "2026-09-21",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 43791381
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127004100",
+              "posted": "2026-09-21",
+              "clearing": "0127015548",
+              "cleared": "2026-09-21",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 76620272
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127006559",
+              "posted": "2026-10-26",
+              "clearing": "0127023343",
+              "cleared": "2026-10-26",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 125958495
+            },
+            {
+              "year": "2027",
+              "vendor": "103372",
+              "doc": "5127009655",
+              "posted": "2026-12-14",
+              "clearing": "0127032184",
+              "cleared": "2026-12-14",
+              "docType": "RE",
+              "code": "WR842017",
+              "account": "781080",
+              "cents": 60632999
+            }
+          ],
+          "supplier": "Sierra Nevada Construction Inc"
+        }
+      ],
+      "contract": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=2782",
+      "po": "65-6927",
+      "contractTitle": "Pleasant Valley Interceptor · Reach 3"
+    },
+    {
+      "id": "lepori",
+      "company": "Frank Lepori Construction, LLC",
+      "roles": [
+        {
+          "id": "lepori-1",
+          "date": "2025-02-07",
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3215&cid=2302#page=1",
+          "sha256": "92e6335bd2b3cc685b4da723f4513f8ba2fb0009853056a25e898ee71baa910c",
+          "page": 1,
+          "text": "An amendment to purchase order 6500006463 corrected the contractor’s suffix from Inc. to LLC."
+        },
+        {
+          "id": "lepori-2",
+          "date": "2025-10-16",
+          "url": "https://www.nvcontractorsboard.com/wp-content/uploads/2025/10/10-16-25-Board-Meeting-Agenda.pdf#page=138",
+          "sha256": "a28d3a474165b108ce858cbd5f79473b478f99e78d7155ee34c4957fc2aeb097",
+          "page": 138,
+          "text": "The 2025 licensing agenda names FLC Holdco Inc. as manager and Frank Martin Lepori as president. LLC membership remains unverified."
+        }
+      ],
+      "receipts": [
+        {
+          "name": "Frank Lepori Construction, LLC",
+          "date": "2026-08-21",
+          "cents": 75000,
+          "type": "Monetary",
+          "row": 6,
+          "entry": 1,
+          "report": 13,
+          "exact": true
+        },
+        {
+          "name": "Frank Lepori Construction, LLC",
+          "date": "2026-08-21",
+          "cents": 50000,
+          "type": "Monetary",
+          "row": 18,
+          "entry": 1,
+          "report": 20,
+          "exact": true
+        },
+        {
+          "name": "Frank Lepori Construction",
+          "date": "2026-09-30",
+          "cents": 26025,
+          "type": "Monetary",
+          "row": 52,
+          "entry": 1,
+          "report": 26,
+          "exact": false
+        }
+      ],
+      "actions": [
+        {
+          "ref": "25-0042",
+          "day": "2025-01-21",
+          "item": "",
+          "title": "Riverbend Trailhead",
+          "kind": "Price after change order 1",
+          "tally": "4-0",
+          "vendor": "113666",
+          "amount": 40378589,
+          "ceiling": 45928785,
+          "revised": null,
+          "codes": [
+            "PK052320",
+            "PK052321"
+          ],
+          "account": "781080",
+          "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1245059&GUID=CD166527-F410-4C1E-9C5C-D0C246E1BDE5",
+          "note": "The portal dates the award January 14. The minutes put it on January 21. The checkbook omits the purchase order, so the difference could include other work or further changes.",
+          "mover": "",
+          "seconder": "",
+          "sources": [
+            {
+              "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=7093175&GUID=0CF8FEFD-7A14-4AE8-9751-353288884BD9&Options=&Search=",
+              "label": "Board file"
+            },
+            {
+              "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3214&cid=2302#page=1",
+              "label": "Change order 1"
+            },
+            {
+              "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3215&cid=2302#page=1",
+              "label": "Name correction and PO"
+            }
+          ],
+          "lines": [
+            {
+              "year": "2025",
+              "vendor": "113666",
+              "doc": "5125015365",
+              "posted": "2025-03-13",
+              "clearing": "0125054947",
+              "cleared": "2025-03-13",
+              "docType": "RE",
+              "code": "PK052321",
+              "account": "781080",
+              "cents": 7434815
+            },
+            {
+              "year": "2025",
+              "vendor": "113666",
+              "doc": "5125017728",
+              "posted": "2025-04-21",
+              "clearing": "0125062205",
+              "cleared": "2025-04-21",
+              "docType": "RE",
+              "code": "PK052320",
+              "account": "781080",
+              "cents": 11594671
+            },
+            {
+              "year": "2025",
+              "vendor": "113666",
+              "doc": "5125017728",
+              "posted": "2025-04-21",
+              "clearing": "0125062205",
+              "cleared": "2025-04-21",
+              "docType": "RE",
+              "code": "PK052321",
+              "account": "781080",
+              "cents": 3665875
+            },
+            {
+              "year": "2025",
+              "vendor": "113666",
+              "doc": "5125019940",
+              "posted": "2025-05-28",
+              "clearing": "0125070533",
+              "cleared": "2025-05-28",
+              "docType": "RE",
+              "code": "PK052320",
+              "account": "781080",
+              "cents": 11709661
+            },
+            {
+              "year": "2025",
+              "vendor": "113666",
+              "doc": "5125021190",
+              "posted": "2025-06-11",
+              "clearing": "0125073881",
+              "cleared": "2025-06-11",
+              "docType": "RE",
+              "code": "PK052320",
+              "account": "781080",
+              "cents": 8881581
+            }
+          ],
+          "supplier": "Frank Lepori Construction Llc"
+        }
+      ],
+      "contract": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=2302",
+      "po": "6500006463",
+      "contractTitle": "Riverbend Trailhead"
+    }
+  ],
+  "invoices": [
+    {
+      "company": "Axon Enterprise",
+      "title": "Alternative Public Defender licenses",
+      "portal": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=2739",
+      "status": "Offset found",
+      "invoice": "INUS359703",
+      "invoiceCents": 1484554,
+      "reading": "The 2024 agreement covered four offices for up to $32,243,367.44 over 120 months. The portal and handwritten invoice reference identify the positive document. A matching negative entry shares its clearing number. The pair nets to zero. A separate settlement remains possible.",
+      "sources": [
+        {
+          "url": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1134991&GUID=AEDDA8BC-D21E-49F1-A52D-2CAF00679D0D",
+          "label": "2024 minutes · 24-0783"
+        },
+        {
+          "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=7021776&GUID=AD389CA0-A42B-4CB1-A07B-98B7C2B493FD&Options=&Search=",
+          "label": "Board file"
+        },
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3790&cid=2739#page=1",
+          "label": "Invoice and document number"
+        },
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3790&cid=2739#page=7",
+          "label": "Cost schedule"
+        }
+      ],
+      "lines": [
+        {
+          "year": "2026",
+          "vendor": "111336",
+          "doc": "1926002526",
+          "posted": "2025-07-09",
+          "clearing": "1726000020",
+          "cleared": "2025-07-09",
+          "docType": "KR",
+          "code": "C128010",
+          "account": "710212",
+          "cents": 1484554
+        },
+        {
+          "year": "2026",
+          "vendor": "111336",
+          "doc": "1726000020",
+          "posted": "2025-07-09",
+          "clearing": "1726000020",
+          "cleared": "2025-07-09",
+          "docType": "KA",
+          "code": "C128010",
+          "account": "710212",
+          "cents": -1484554
+        }
+      ]
+    },
+    {
+      "company": "Axon Enterprise",
+      "title": "District Attorney annual licenses",
+      "portal": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=3644",
+      "status": "Invoice differs from estimate",
+      "invoice": "INUS418084",
+      "invoiceCents": 18593800,
+      "reading": "The portal assigns this invoice to the DA under the November 2024 agreement. It bills the Sheriff and lists an amendment credit with a positive balance due. No individual Axon entry matches that balance. The difference from the estimate alone cannot establish an overrun.",
+      "sources": [
+        {
+          "url": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1134991&GUID=AEDDA8BC-D21E-49F1-A52D-2CAF00679D0D",
+          "label": "2024 minutes · 24-0783"
+        },
+        {
+          "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=7021776&GUID=AD389CA0-A42B-4CB1-A07B-98B7C2B493FD&Options=&Search=",
+          "label": "Board file"
+        },
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=5192&cid=3644#page=1",
+          "label": "Invoice"
+        },
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=5193&cid=3644#page=5",
+          "label": "Staff estimate"
+        }
+      ],
+      "lines": []
+    },
+    {
+      "company": "Kone",
+      "title": "July elevator maintenance",
+      "portal": "https://washoe.cobblestone.software/public/ContractDetails.aspx?cid=2909",
+      "status": "Two possible documents",
+      "invoice": "871729997",
+      "invoiceCents": 864558,
+      "reading": "All 12 charges on the July 2025 allocation sheet roll up to the same five account distributions in both documents. July is closer in time. This recurring service is separate from the 2026 Parr modernization.",
+      "sources": [
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3990&cid=2909#page=1",
+          "label": "Contract 41474350 and invoice"
+        },
+        {
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3990&cid=2909#page=2",
+          "label": "Allocation sheet"
+        }
+      ],
+      "lines": [
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126000317",
+          "posted": "2025-07-21",
+          "clearing": "2026003119",
+          "cleared": "2025-07-24",
+          "docType": "RE",
+          "code": "C209000",
+          "account": "710200",
+          "cents": 22068
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126000317",
+          "posted": "2025-07-21",
+          "clearing": "2026003119",
+          "cleared": "2025-07-24",
+          "docType": "RE",
+          "code": "C105306",
+          "account": "710200",
+          "cents": 591296
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126000317",
+          "posted": "2025-07-21",
+          "clearing": "2026003119",
+          "cleared": "2025-07-24",
+          "docType": "RE",
+          "code": "IN20383",
+          "account": "710200",
+          "cents": 217923
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126000317",
+          "posted": "2025-07-21",
+          "clearing": "2026003119",
+          "cleared": "2025-07-24",
+          "docType": "RE",
+          "code": "IN20384",
+          "account": "710200",
+          "cents": 22068
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126000317",
+          "posted": "2025-07-21",
+          "clearing": "2026003119",
+          "cleared": "2025-07-24",
+          "docType": "RE",
+          "code": "C223240",
+          "account": "710200",
+          "cents": 11203
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126001719",
+          "posted": "2025-08-13",
+          "clearing": "2026007261",
+          "cleared": "2025-08-28",
+          "docType": "RE",
+          "code": "C209000",
+          "account": "710200",
+          "cents": 22068
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126001719",
+          "posted": "2025-08-13",
+          "clearing": "2026007261",
+          "cleared": "2025-08-28",
+          "docType": "RE",
+          "code": "C105306",
+          "account": "710200",
+          "cents": 591296
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126001719",
+          "posted": "2025-08-13",
+          "clearing": "2026007261",
+          "cleared": "2025-08-28",
+          "docType": "RE",
+          "code": "IN20383",
+          "account": "710200",
+          "cents": 217923
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126001719",
+          "posted": "2025-08-13",
+          "clearing": "2026007261",
+          "cleared": "2025-08-28",
+          "docType": "RE",
+          "code": "IN20384",
+          "account": "710200",
+          "cents": 22068
+        },
+        {
+          "year": "2026",
+          "vendor": "109405",
+          "doc": "5126001719",
+          "posted": "2025-08-13",
+          "clearing": "2026007261",
+          "cleared": "2025-08-28",
+          "docType": "RE",
+          "code": "C223240",
+          "account": "710200",
+          "cents": 11203
+        }
+      ]
+    }
+  ],
+  "votes": [
+    {
+      "event": "301273",
+      "day": "2026-11-10",
+      "item": "5",
+      "block": "",
+      "subject": "Donations",
+      "mover": "Vice-Chair Garcia",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5121&starttime=1549",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutesTally": "4-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "301265",
+      "day": "2026-11-10",
+      "item": "6",
+      "block": "",
+      "subject": "Consent agenda",
+      "mover": "Commissioner Hill",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5121&starttime=1605",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutesTally": "4-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "301329",
+      "day": "2026-11-10",
+      "item": "7",
+      "block": "",
+      "subject": "Lemmon Drive land use and zoning",
+      "mover": "Commissioner Hill",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5121&starttime=2124",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "minutesTally": "4-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "301871",
+      "day": "2026-11-13",
+      "item": "5",
+      "block": "",
+      "subject": "General election canvass",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "3–2",
+      "namedOpposition": "Clark and Herman",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5122&starttime=4815",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347927&GUID=BC2217E0-74C8-48C3-B48A-281CD306FB39",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347927&GUID=BC2217E0-74C8-48C3-B48A-281CD306FB39",
+      "minutesTally": "3-2",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302313",
+      "day": "2026-11-17",
+      "item": "7.A.1",
+      "block": "",
+      "subject": "Youth homelessness proclamation",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=1729",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302317",
+      "day": "2026-11-17",
+      "item": "8",
+      "block": "",
+      "subject": "Consent agenda",
+      "mover": "Commissioner Hill",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=1779",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302385",
+      "day": "2026-11-17",
+      "item": "12",
+      "block": "9–12",
+      "subject": "Behavioral health, solar sponsorship and 911 costs",
+      "mover": "Commissioner Herman",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=1973",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302394",
+      "day": "2026-11-17",
+      "item": "16",
+      "block": "",
+      "subject": "Pet handling training",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=4066",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302402",
+      "day": "2026-11-17",
+      "item": "17",
+      "block": "",
+      "subject": "Code enforcement remedies",
+      "mover": "Vice-Chair Garcia",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=4141",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302410",
+      "day": "2026-11-17",
+      "item": "18",
+      "block": "",
+      "subject": "Blight and obstruction rules",
+      "mover": "Vice-Chair Garcia",
+      "seconder": "Chair Andriola",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=4250",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302418",
+      "day": "2026-11-17",
+      "item": "19",
+      "block": "",
+      "subject": "Spanish Springs SXS festival license",
+      "mover": "Chair Andriola",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Count unavailable",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129&starttime=4957",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutes": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "minutesTally": "5-0",
+      "minutesStatus": "Published"
+    },
+    {
+      "event": "302954",
+      "day": "2026-12-08",
+      "item": "5.A.1",
+      "block": "",
+      "subject": "Emergency management accreditation",
+      "mover": "Commissioner Hill",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=2147",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "302960",
+      "day": "2026-12-08",
+      "item": "6",
+      "block": "",
+      "subject": "Donations",
+      "mover": "Vice-Chair Garcia",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=2212",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "302947",
+      "day": "2026-12-08",
+      "item": "7",
+      "block": "",
+      "subject": "Consent agenda",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=2284",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303048",
+      "day": "2026-12-08",
+      "item": "11",
+      "block": "8–11",
+      "subject": "Recycled water and emergency reimbursements",
+      "mover": "Commissioner Herman",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=2619",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303057",
+      "day": "2026-12-08",
+      "item": "13",
+      "block": "",
+      "subject": "Stadium Authority meetings",
+      "mover": "Vice-Chair Garcia",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=11091",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303064",
+      "day": "2026-12-08",
+      "item": "14",
+      "block": "",
+      "subject": "Food and entertainment expenses",
+      "mover": "Commissioner Hill",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=11161",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303081",
+      "day": "2026-12-08",
+      "item": "15",
+      "block": "",
+      "subject": "Mt. Rose Highway and Fawn Lane appeal",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139&starttime=15151",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303671",
+      "day": "2026-12-15",
+      "item": "4",
+      "block": "",
+      "subject": "Recognition of Commissioners Herman and Clark",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=893",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303689",
+      "day": "2026-12-15",
+      "item": "7",
+      "block": "",
+      "subject": "Fire permits and service fees",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=4974",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303666",
+      "day": "2026-12-15",
+      "item": "8",
+      "block": "",
+      "subject": "Consent agenda",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=5051",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303775",
+      "day": "2026-12-15",
+      "item": "18",
+      "block": "10–12, 14–18",
+      "subject": "Court lease, grants and budget transfers",
+      "mover": "Commissioner Herman",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=5360",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303785",
+      "day": "2026-12-15",
+      "item": "9",
+      "block": "",
+      "subject": "Axon Enterprise contract amendment",
+      "mover": "Chair Andriola",
+      "seconder": "Commissioner Herman",
+      "result": "Passed",
+      "tally": "3–1",
+      "namedOpposition": "Hill",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=10637",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303805",
+      "day": "2026-12-15",
+      "item": "13",
+      "block": "",
+      "subject": "Convention center bond authorization",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=11598",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303844",
+      "day": "2026-12-15",
+      "item": "20",
+      "block": "",
+      "subject": "School uses and permit review",
+      "mover": "Commissioner Hill",
+      "seconder": "Vice-Chair Garcia",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=14884",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    },
+    {
+      "event": "303853",
+      "day": "2026-12-15",
+      "item": "21",
+      "block": "",
+      "subject": "County manager evaluation",
+      "mover": "Chair Andriola",
+      "seconder": "Commissioner Hill",
+      "result": "Passed",
+      "tally": "Unanimous",
+      "namedOpposition": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143&starttime=16187",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "minutes": "",
+      "minutesTally": "",
+      "minutesStatus": "Minutes pending"
+    }
+  ],
+  "impacts": [
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "item": "9",
+      "purpose": "Title XX subgrant accepted",
+      "cents": 66380700,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317835&GUID=3FF8E67C-A619-459C-ACFA-AF4132C0011D&Options=&Search="
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "item": "10",
+      "purpose": "SAMHSA allocation",
+      "cents": 45326400,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317832&GUID=2729B34E-7F6D-4713-99C4-A48DC597F3AA&Options=&Search="
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "item": "11",
+      "purpose": "Google solar sponsorship accepted",
+      "cents": 375000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317828&GUID=221D446C-B819-4A86-AF63-2C99A58D6D03&Options=&Search="
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "item": "12",
+      "purpose": "911 cost reimbursements authorized",
+      "cents": 70801644,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317839&GUID=EE7F662F-A8C7-45E9-A6E9-F4124921DFEA&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "item": "9",
+      "purpose": "Carollo Phase 2 increase",
+      "cents": 115106300,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337386&GUID=652FC3D2-E4FB-4A02-8295-03409CDAFD32&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "item": "9",
+      "purpose": "Carollo revised total",
+      "cents": 145085200,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337386&GUID=652FC3D2-E4FB-4A02-8295-03409CDAFD32&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "item": "10",
+      "purpose": "Sierra Controls SCADA amendment",
+      "cents": 163897600,
+      "source": "https://www.washoecounty.gov/bcc/board_committees/2026/files/12.8.26%20BCC%20AGENDA%20PACKET.pdf#page=14"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "item": "11",
+      "purpose": "Contingency for emergency reimbursement",
+      "cents": 82651500,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337391&GUID=E9EE44A5-FCA3-44D9-B5E3-985D1833A8BB&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303689",
+      "item": "7",
+      "purpose": "Prior operational permit fee",
+      "cents": 8000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347595&GUID=8359AC2B-CF4E-4AF3-B543-5C378B43947F&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303689",
+      "item": "7",
+      "purpose": "Revised operational permit fee",
+      "cents": 10900,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347595&GUID=8359AC2B-CF4E-4AF3-B543-5C378B43947F&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "item": "7.C.1",
+      "purpose": "District 5 · Gerlach equipment and supplies",
+      "cents": 2000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337387&GUID=80FD4E61-983E-4817-A299-FC29F2DE0AB3&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "item": "7.C.1",
+      "purpose": "District 5 · printer and accessories",
+      "cents": 100000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337387&GUID=80FD4E61-983E-4817-A299-FC29F2DE0AB3&Options=&Search="
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "item": "7.C.3",
+      "purpose": "District 2 · three community grants",
+      "cents": 1000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337399&GUID=352EB497-E6D9-4130-8A82-FD2BC34A357E&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "item": "8.F.2",
+      "purpose": "District 3 · outdoor movie screen",
+      "cents": 370000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347596&GUID=0BE294EA-D7AE-4C51-8F88-17A18C44266C&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "item": "8.F.3",
+      "purpose": "District 1 · parks wristbands",
+      "cents": 518400,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347597&GUID=25C7D5FD-06E1-44A8-A44F-142900371D08&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "item": "8.I.1",
+      "purpose": "L3Harris final milestone reduction",
+      "cents": 8749373,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347586&GUID=1DDA819E-7C40-4D0D-AE5F-105AB624EF81&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "10",
+      "purpose": "Sparks Justice Court base rent over 126 months",
+      "cents": 528250704,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347580&GUID=44208BCB-4FAD-4636-9B89-C9CE3A286D8F&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "10",
+      "purpose": "Estimated triple net fees",
+      "cents": 78304176,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347580&GUID=44208BCB-4FAD-4636-9B89-C9CE3A286D8F&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "10",
+      "purpose": "Tenant improvement allowance limit",
+      "cents": 11254400,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347580&GUID=44208BCB-4FAD-4636-9B89-C9CE3A286D8F&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "11",
+      "purpose": "General fund contingency authorization",
+      "cents": 212750000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347601&GUID=0903F2EB-0681-420E-B521-91F637961D7A&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "12",
+      "purpose": "RSCVA reserve floor or 50% of maximum annual debt service, if higher",
+      "cents": 470000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347592&GUID=7A54698E-D869-4F4A-B4F1-5A5FA8E0B580&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "14",
+      "purpose": "Estimated value of 10 housing vouchers over 20 years",
+      "cents": 283440000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347600&GUID=D38CF165-3C2E-45DA-9AA7-A262F9D90164&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "15",
+      "purpose": "Title IV-E subgrant",
+      "cents": 1997265400,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347607&GUID=C1EE297A-93D5-4F75-BC4C-2CAD216917C1&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "15",
+      "purpose": "County match for Title IV-E",
+      "cents": 969746000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347607&GUID=C1EE297A-93D5-4F75-BC4C-2CAD216917C1&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "16",
+      "purpose": "Attainable housing reimbursement award",
+      "cents": 89553905,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347605&GUID=E9B3513B-1BDC-41A8-8D43-FFC5BB5C2EF8&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "17",
+      "purpose": "Transfer redirected to capital projects",
+      "cents": 37487700,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347608&GUID=72F9F144-37AC-4FC9-B681-037BA5FD075C&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "item": "18",
+      "purpose": "ARPA transfer limit",
+      "cents": 50000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347609&GUID=44DDA734-B7C6-4E49-867E-25BBBB750B97&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "item": "9",
+      "purpose": "Forward contract value",
+      "cents": 3488062722,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "item": "9",
+      "purpose": "Increase over remaining agreement",
+      "cents": 842782522,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "item": "9",
+      "purpose": "Private funding included in increase",
+      "cents": 757138212,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "item": "9",
+      "purpose": "Existing obligations included in increase",
+      "cents": 16140860,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303805",
+      "item": "13",
+      "purpose": "RSCVA bond principal limit",
+      "cents": 2500000000,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347593&GUID=E87044CB-BDE2-4398-81F9-FF96BA18AEF3&Options=&Search="
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303853",
+      "item": "21",
+      "purpose": "Base salary used for comparison",
+      "cents": 35085400,
+      "source": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347602&GUID=C479A199-6059-4FE5-AD66-EE5B2B8FBB5E&Options=&Search="
     }
   ]
 }
