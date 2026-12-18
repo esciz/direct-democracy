@@ -1,3 +1,4 @@
+import { checkReleaseContinuity, reconcileQuestions } from "@/lib/dataops/voting-transition";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, statfs, symlink, writeFile } from "node:fs/promises";
@@ -59,7 +60,58 @@ async function releaseFixture(root: string) {
   return datasets;
 }
 
+async function testQuestionContinuity() {
+  const question = (id: string) => ({ id, meeting_id: "m", topic_item_id: id + "-item", source_url: "https://example.gov/a.pdf",
+    review_status: "approved", confidence_score: 0.91, outcome_text: id === "held" ? "Approved as to form" : null, outcome_status: id === "held" ? "approved" : "unknown" });
+  const questions = [question("kept"), question("held")];
+  const topics = questions.map(q => ({ id: q.topic_item_id, meeting_id: q.meeting_id,
+    source_url: q.source_url, title: q.id, source_text: "Source passage " + q.id,
+    parser_status: "partially_parsed", source_method: "manual_cache", vote_outcome: q.outcome_text }));
+  const decisions = questions.map(q => ({ sourceVotingCardId: q.id, agendaItemId: q.topic_item_id, meetingId: "m",
+    reviewStatus: "needs_review", voteOutcome: "unknown", relatedOfficials: [] as string[],
+    sourceReferences: [{ url: q.source_url }], voteCount: { totalKnown: 0, yes: 0, no: 0, abstain: 0, absent: 0, unknown: 0 } }));
+  const old = { topics, questions };
+  const next = { topics, questions: [questions[0], question("new")], decisions };
+  assert.deepEqual(reconcileQuestions(old, next), { retained: 1, held: 1, active: 2, added: 1 });
+  for (const mutate of [
+    (c: typeof next) => c.questions.shift(),
+    (c: typeof next) => c.topics.pop(),
+    (c: typeof next) => { c.topics[1].vote_outcome = null; },
+    (c: typeof next) => { c.questions[1].topic_item_id = "held-item"; },
+    (c: typeof next) => c.decisions.pop(),
+    (c: typeof next) => c.decisions.push(decisions[1]),
+    (c: typeof next) => { c.topics[1].source_text = "Different"; },
+    (c: typeof next) => { c.topics[1].source_url = "https://example.gov/other.pdf"; },
+    (c: typeof next) => { c.decisions[1].meetingId = "different"; },
+    (c: typeof next) => { c.decisions[1].sourceReferences = []; },
+    (c: typeof next) => { c.decisions[1].reviewStatus = "approved"; },
+    (c: typeof next) => { c.decisions[1].voteOutcome = "denied"; },
+    (c: typeof next) => { c.decisions[1].voteCount.yes = 1; },
+    (c: typeof next) => { c.decisions[1].relatedOfficials.push("unverified"); },
+    (c: typeof next) => { c.questions[0].confidence_score = 0.1; },
+  ]) {
+    const changed = structuredClone(next);
+    mutate(changed);
+    assert.throws(() => reconcileQuestions(old, changed), /release_unexpected_record_loss/);
+  }
+  const parsed = structuredClone(old);
+  parsed.topics[1].parser_status = "parsed";
+  assert.throws(() => reconcileQuestions(parsed, { ...next, topics: parsed.topics }), /unexplained_outcome_change/);
+  const prior = manifest([], { kind: "release", metrics: { votingQuestions: 100, meetings: 100 } });
+  const metrics = { votingQuestions: 80, meetings: 80 };
+  assert.equal(await checkReleaseContinuity(prior, metrics, ""), null);
+  await assert.rejects(checkReleaseContinuity(prior, { ...metrics, votingQuestions: 79 }, ""), /loss:votingQuestions/);
+  const pinned = { ...prior, id: "4d1da58ff9761108179a94e622d0ea240b6793a49b3aba934d2777382ab9dcfc" };
+  await assert.rejects(checkReleaseContinuity(pinned, { votingQuestions: 20, meetings: 70 }, ""), /loss:votingQuestions,meetings/);
+  await assert.rejects(checkReleaseContinuity(pinned, { ...metrics, votingQuestions: 20 }, ""), /unrecognized_previous_evidence/);
+  const wrong = entry("voting-cards-runtime.json", "wrong");
+  wrong.sha256 = "8413dc92a28c2c944cc622fde9781215b387a585573d60d96708e56ba794e139";
+  await assert.rejects(checkReleaseContinuity({ ...pinned, files: [wrong] }, { ...metrics, votingQuestions: 20 }, "",
+    async () => Buffer.from("wrong")), /previous_evidence_hash_mismatch/);
+}
+
 async function main() {
+  await testQuestionContinuity();
   for (const event of ["push", "schedule", "workflow_dispatch"]) {
     const env = { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/heads/main", GITHUB_EVENT_NAME: event };
     assert.equal(trustedCivicAutomation(env, ["--automation"]), true, "Trusted main refresh can publish its validated candidate");

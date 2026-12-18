@@ -1,4 +1,5 @@
 import "@/lib/env/load-local-env";
+import { checkReleaseContinuity } from "@/lib/dataops/voting-transition";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -268,7 +269,10 @@ async function main() {
     if (JSON.stringify(verified.metrics) !== JSON.stringify(manifest.metrics) || verified.coverageComplete !== manifest.coverageComplete) throw new Error("prepared_release_metadata_changed");
     if (process.argv.includes("--trigger-deploy")) requireDeployHook();
     const previous = await readManifest("release");
-    if (previous) for (const [name, value] of Object.entries(previous.metrics)) if (value > 0 && (manifest.metrics[name] ?? 0) < value * 0.8) throw new Error(`release_unexpected_record_loss:${name}`);
+    if (previous) {
+      const report = await checkReleaseContinuity(previous, manifest.metrics, root);
+      if (report) console.log(JSON.stringify({ status: "verified_question_reclassification", ...report }));
+    }
     const stored = await upload(manifest);
     await writeLocalManifest(stored);
     console.log(JSON.stringify({ status: "release_published_to_storage", id: stored.id, metrics: stored.metrics, coverageComplete: stored.coverageComplete }));
