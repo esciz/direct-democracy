@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import hashlib
 from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
-from refresh import district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
+from refresh import monitors, district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
 stamp = "2026-12-18T00:00:00+00:00"
@@ -122,6 +122,26 @@ class Tests(unittest.TestCase):
         self.assertFalse(recording_minutes(cell.format(link), "2026-12-15"))
         self.assertFalse(recording_minutes(cell.replace("County", "Fire").format(link), "2026-12-08"))
         self.assertTrue(recording_minutes(cell.format(link), "2026-12-08"))
+
+    def test_plateau_documents(self):
+        baseline = b"%PDF-1.7 unchanged"
+        expected = hashlib.sha256(baseline).hexdigest()
+        inputs = {"documents": {key: {"url": key, "sha256": expected}
+                                for key in ("agreement", "easement", "register")}}
+
+        def fetched(url, path):
+            if url == "agreement":
+                path.write_bytes(baseline)
+            elif url == "easement":
+                path.write_bytes(b"%PDF-1.7 changed")
+            else:
+                raise OSError("unavailable")
+
+        with patch("refresh.fetch", side_effect=fetched), patch("refresh.packet_monitor", return_value={}), \
+                patch("refresh.json.loads", side_effect=[inputs, []]):
+            checks = monitors(dict(trails=[], votes=[], reports=[], indexes=[]), self.path.parent)
+        self.assertEqual([checks["carson-plateau-" + k] for k in inputs["documents"]],
+                         ["unchanged", "review", "unavailable"])
 
     def test_packet_scope(self):
         d = json.loads(DRAFTS.read_bytes())[0]

@@ -63,5 +63,19 @@
       "forms": 4,
       "digest": "d1872ccd8f22292a5e738c5af1bef6ac6f3b9b0090284af1a3117c321bc92e2b"
     }
-  ]
+  ],
+  "contentCheck": {
+    "checkedOn": "2026-12-18",
+    "reports": 70,
+    "candidates": 21,
+    "amended": 9,
+    "lines": 910,
+    "entries": {
+      "contributions": 1305,
+      "inKindContributions": 49,
+      "expenses": 1693,
+      "inKindExpenses": 8
+    },
+    "publicDigest": "eaa06e27314f13f284562d53f1d979ac7b4f5c5ec8d7c126ad1f793ee883d20a"
+  }
 }

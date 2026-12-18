@@ -50,7 +50,13 @@ async function check() {
         }
         if (section === "minutes") {
           assert.equal(await page.locator("article").count(), 45);
-          assert.equal(await page.locator("article a[href*='download/pdf/']").count(), 3);
+          assert.equal(await page.locator("article a[href*='_Draft_Minutes']").count(), 3);
+          const plateau = page.locator("article").filter({ hasText: "Carson City · 2026-12-03" });
+          await plateau.locator("summary").click();
+          assert.equal(await plateau.locator("a[href*='download/pdf/']").count(), 5);
+          const project = await plateau.innerText();
+          for (const term of ["$81,342.50", "$8,657.50", "$5,400.00", "$203.10", "uncleared", "excluded"]) assert.ok(project.includes(term), term);
+          await fits();
           assert.equal(await page.locator("article a").filter({ hasText: "Official vote table" }).count(), 4);
           assert.equal(await page.locator("article a").filter({ hasText: "Signed approval" }).count(), 2);
           assert.match(text, /4 votes. 1 vote remains provisional/);
@@ -66,6 +72,10 @@ async function check() {
           assert.match(text, /26-0807 through 26-0810/);
         }
         if (section === "campaigns") {
+          assert.match(text, /910 summary figures and 3,055 itemized entries/);
+          await page.getByText("What this check covered").click();
+          assert.match(await page.locator("body").innerText(), /13 summary lines/);
+          await fits();
           assert.match(text, /19 of 21/);
           assert.match(text, /matched all 40 reviewed campaign report links/);
           assert.equal(await page.locator("article").count(), 70);
@@ -88,6 +98,13 @@ async function check() {
         if (section === "businesses") {
           assert.match(text, /Donald A. Pattalock/);
           assert.match(text, /John Thayer/);
+          assert.match(text, /Source notes cover 40 names/);
+          assert.match(text, /Troy McWhinney/);
+          assert.match(text, /Frances Lepori/);
+          assert.equal(await page.locator("article").filter({ hasText: "Christopher Jones" }).count(), 2);
+          await page.getByText("See all 19 registered managing members").click();
+          assert.match(await page.locator("body").innerText(), /James C DeVolid/);
+          await fits();
           assert.match(text, /State contributor record/);
           assert.match(text, /National Financial Services Wire/);
           assert.doesNotMatch(text, /Witt III/);

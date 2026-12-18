@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import contributorReview from "../data/seed/nevada-contributor-notes.json";
+import plateau from "../data/seed/carson-plateau-review.json";
 import roleReview from "../data/seed/nevada-company-roles.json";
 import indexReview from "../data/seed/nevada-filing-review.json";
 import watch from "../data/seed/carson-minutes-watch.json";
@@ -32,9 +34,10 @@ assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
 assert.equal(evidence.asOf, records.asOf);
 assert.deepEqual(businessRecords.map(r => r.key).sort(),
-  ["circus", "insulation", "mei", "merlion", "nextera", "nugget", "steffen", "tamarack", "tripartners"]);
+  ["circus", "insulation", "mcwhinney", "mei", "merlion", "nextera", "nugget", "steffen", "tamarack", "tripartners"]);
 assert.equal(new Set(businessRecords.map(r => r.name)).size, businessRecords.length);
 const otherPrimary = new Map([
+  ["mcwhinney", "https://cilovelandco.civicweb.net/document/480845/#page=6"],
   ["tripartners", "https://www.epa.gov/system/files/documents/2025-05/cwa-09-2025-0059-nv-tri-partners-damonte-ranch-commerce-center-cafo-2025-05-14.pdf#page=9"],
   ["nextera", "https://www.ndic.nd.gov/sites/www/files/documents/Clean-Sustainable-Energy-Authority/Grant-Rounds--Final-Reports/Proposals/Grant-Rounds-9-1/C-5-B-Spiritwood-Fertilizer-Project.pdf#page=3"],
   ["steffen", "https://hutchlegal.com/wp-content/uploads/2025/06/26-HUT-Bio-JOHN-STEFFEN.pdf#page=1"],
@@ -126,6 +129,48 @@ for (const [i, reviewed] of indexReview.commission.entries()) {
   assert.equal(evidence.versions[i].candidate, reviewed.candidate);
   assert.equal(forms.length, reviewed.forms);
   assert.equal(createHash("sha256").update(forms.join("|")).digest("hex"), reviewed.digest);
+}
+const contentCheck = indexReview.contentCheck;
+assert.equal(contentCheck.reports, records.reports.length);
+assert.equal(contentCheck.amended, records.reports.filter(r => r.amended).length);
+assert.equal(contentCheck.candidates, new Set(records.reports.map(r => r.candidate)).size);
+assert.equal(contentCheck.lines, 13 * records.reports.length);
+assert.equal(Object.values(contentCheck.entries).reduce((a, b) => a + b, 0), 3055);
+assert.equal(createHash("sha256").update(JSON.stringify([records.reports, evidence.schedules, records.gifts])).digest("hex"),
+  contentCheck.publicDigest, "Recheck the selected filings before using the review date");
+assert.equal(new Set(contributorReview.notes.map(n => n.name)).size, contributorReview.notes.length);
+const companyDomains = new Set(["orion.nv.gov", "www.nvsos.gov", "search.sunbiz.org",
+  "www.lpins.net", "washoe.cobblestone.software", "www.nvcontractorsboard.com"]);
+for (const note of contributorReview.notes) {
+  const receipts = records.gifts.filter(g => g.name === note.name);
+  assert.ok(receipts.length && note.sources.length);
+  assert.ok(!businessRecords.some(c => c.name === note.name));
+  assert.ok(!roleReview.companies.some(c => c.labels.includes(note.name)));
+  for (const link of note.sources) {
+    const u = new URL(link.url);
+    assert.ok(companyDomains.has(u.hostname) && u.protocol === "https:" && link.label.trim());
+  }
+  if (note.members) assert.equal(new Set(note.members).size, 19);
+  if (note.reportHash) {
+    assert.match(note.reportHash, /^[a-f0-9]{64}$/);
+    assert.equal(receipts.length, 1);
+    assert.equal(records.reports[receipts[0].report].office, "City of Sparks, Attorney");
+    assert.ok(note.sources.some(s => s.url.startsWith("https://search.sunbiz.org/Inquiry/CorporationSearch/GetDocument?")));
+  }
+}
+assert.equal(contributorReview.notes.filter(r => r.reportHash).length, 2);
+assert.doesNotMatch(JSON.stringify(contributorReview), /@|\.local\/|file:\/\/|Witt|SWD INVESTMENTS|"address"/i);
+assert.deepEqual(records.gifts.filter(g=>g.cents === 1_000_000).map(g =>
+  [g.name, g.date, records.reports[g.report].scope]).sort(), [
+  ["ResortStay Intl LLC", "2025-08-29", "Other office"], ["SWD INVESTMENTS LLC", "2026-04-15", "Washoe"]]);
+assert.ok(watch.pending.some(r => r.clip === plateau.clip && r.day === plateau.meeting));
+assert.equal(plateau.bid10 - plateau.bid8, 8134250);
+assert.equal(plateau.limit - (plateau.bid10 - plateau.bid8), 865750);
+assert.ok(plateau.possibleCheck.date < plateau.meeting && !plateau.possibleCheck.cleared);
+assert.ok(plateau.sources.every(s => Object.hasOwn(plateau.documents, s.doc) && s.page > 0));
+for (const doc of Object.values(plateau.documents)) {
+  assert.ok(doc.url.startsWith("https://carsoncity.granicus.com/services/legistar/download/pdf/"));
+  assert.match(doc.sha256, /^[a-f0-9]{64}$/);
 }
 const swd = records.gifts.filter(g => g.name === "SWD INVESTMENTS LLC");
 assert.equal(swd.length, 1);

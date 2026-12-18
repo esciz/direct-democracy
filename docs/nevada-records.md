@@ -67,3 +67,16 @@ Use `npm run financials:nevada:test` and `node --import tsx scripts/test-nevada-
 - The county directory cross-check compares exact state report identifiers, filing dates and periods in one request. It can flag a changed list. It never supplies donations, resolves a missing quarter or replaces the state check.
 - `data/seed/nevada-company-roles.json` lists roles observed in Nevada. Check the numbered registry links in order and compare the entity name, business ID, role, update date and active status. A date on an officer row is the registry update date. Ownership shares and control over the payment require separate evidence.
 - Use `node --import tsx scripts/public-meetings-priority-sources-test.ts` to test Washoe county notices, the school portal, cancellations, dates and Sparks. The coverage audit reports when the only future dates come from a saved calendar. Once the review exceeds the audit’s age limit the check blocks again. Keep checking the live feeds.
+
+## Checking the selected campaign reports
+
+The state’s public report viewer can return an access challenge to the cloud collector. The dated contents check, automated state index check and comparison directory each answer different questions. Leave the automated status unchanged after a browser review.
+
+1. Follow the state filing link on each report in the campaigns section, in report order. Exclude earlier versions from this comparison. Verify one unique state identifier per form. Stop at an incomplete page, a challenge, or a changed table layout.
+2. Compare the filer, office, selected period, amendment flag and 13 summary amounts for each report. Expand every date and amount in multi-entry rows. Compare the listed names, date, value and applicable category or description for each monetary or in-kind receipt and expense. Check for new commitment rows. Do not export addresses, contact details, bank information or loan guarantees.
+3. The December 18 comparison matched 70 selected reports, 910 summary amounts and 3,055 entries. The separate index check covered 11 commission candidates. It included five earlier versions. A matching form does not exclude a new version elsewhere.
+4. The regression test ties the dated check to the public reports, schedule totals and LLC receipts. Review changes before updating the digest in `data/seed/nevada-filing-review.json`. Keep the original and amended SWD receipt together. The 2025 ResortStay receipt belongs to a different filing and office.
+
+`data/seed/nevada-contributor-notes.json` holds dated comparisons with registry pages and browser-only filings. Only documents in `nevada-business-evidence.json` enter the company PDF polling count. The two Florida annual reports were read in the public viewer. Recheck their signature pages and file hashes before updating those notes.
+
+For Carson City meeting 2979, review the signed city copy, approved changes, project P350506001 and an itemized invoice before matching a payment. The proposed difference between pipe sizes is included in the proposed cap. Keep the easements and check 911121130 separate. The meeting monitor tracks the appearance of minutes and compares each of the three packet PDFs against the reviewed copy. A change flags the source for review. Only a payment document with a project reference can confirm spending here.

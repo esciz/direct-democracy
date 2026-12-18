@@ -1,7 +1,8 @@
 import watch from "@/data/seed/carson-minutes-watch.json";
 import roles from "@/data/seed/nevada-company-roles.json";
 import review from "@/data/seed/nevada-filing-review.json";
-import type { Runtime } from "@/lib/financials/nevada-records";
+import plateau from "@/data/seed/carson-plateau-review.json";
+import { money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
 
 export const registry = new Map(roles.companies.flatMap(c => c.labels.map(label => [label, c] as const)));
@@ -51,12 +52,20 @@ export function SwdSources() {
 }
 
 export function IndexReview({ runtime }: { runtime: Runtime | null }) {
+  const check = review.contentCheck;
+  const entries = Object.values(check.entries).reduce((n, value) => n + value, 0);
   const comparisons = Object.entries(runtime?.probes.sources ?? {}).filter(([key]) => key.startsWith("secondary-"));
   const matched = comparisons.filter(([, value]) => value === "matched").length;
   const changed = comparisons.filter(([, value]) => value === "review").length;
   const missing = comparisons.length - matched - changed;
   const n = review.commission.reduce((sum, row) => sum + row.forms, 0);
   return <div className="my-2 space-y-1 border-l-2 border-teal-300/50 pl-3">
+    <p>On {check.checkedOn} we compared {check.reports} state reports for {check.candidates} candidates with our saved copies.
+      All {check.lines} summary figures and {entries.toLocaleString("en-US")} itemized entries matched. The selection includes {check.amended} amended reports.</p>
+    <details>
+      <summary className="cursor-pointer text-cyan-200">What this check covered</summary>
+      <p>We compared each report’s ID, filer, office, period, amendment flag and 13 summary lines. We checked names, dates, amounts and any category or description in the itemized schedules. The comparison excludes addresses and loan guarantees. It cannot detect a newer report with a different link.</p>
+    </details>
     <p>On {review.checkedOn} a direct check of {review.commission.length} Nevada commission indexes matched all {n} reviewed campaign report links, including earlier versions. The state listed Q1 and Q2 for Tammy Holt-Still and Katherine Yriarte. Neither index listed Q3 at that check.</p>
     {comparisons.length > 0 && <p>On {runtime?.probes.attemptedAt?.slice(0, 10)}, a separate directory matched state links and filing dates for {matched} of {comparisons.length} candidates.
       {missing > 0 && " " + missing + " could not be checked."}{changed > 0 && " " + changed + " need review."} This comparison cannot verify the contents of a filing. <Source url="https://www.gopwatchnv.com/county" label="Directory used for comparison" /></p>}
@@ -95,16 +104,38 @@ export function districtMinutes(runtime: Runtime | null) {
   };
 }
 
+function PlateauEvidence({ runtime }: { runtime: Runtime | null }) {
+  const docs: Record<string, { url: string }> = plateau.documents;
+  const checks = Object.keys(docs).map(key => runtime?.probes.sources?.["carson-plateau-" + key]);
+  const difference = plateau.bid10 - plateau.bid8;
+  const check = plateau.possibleCheck;
+  return <details className="mt-2 space-y-2 text-sm">
+    <summary className="cursor-pointer text-cyan-200">Plateau water main · {money(difference)} proposed reimbursement</summary>
+    <p>Item {plateau.agenda} · Project {plateau.project}. Campbell’s quote increases from {money(plateau.bid8)} for an 8-inch pipe to {money(plateau.bid10)} for a 10-inch pipe. The proposed reimbursement covers the difference.</p>
+    <p>The proposed {money(plateau.limit)} cap leaves {money(plateau.limit - difference)} for eligible changes. The agreement requires written approval of changes before installation and an itemized invoice within 90 days of completion.</p>
+    <p>Item 9.b proposes a separate {money(plateau.easement)} for easements. The city signature lines are blank in both packet copies. The board’s final actions and the amounts paid remain unverified.</p>
+    <p>The {check.asOf} register lists check {check.number} to JC Plateau for {money(check.cents)} as uncleared. Its {check.date} issue date precedes this meeting and the line gives no project ID. We excluded it from project spending.</p>
+    {checks.includes("review") && <p className="text-amber-200">A packet attachment changed. Review the current version before relying on these figures.</p>}
+    {checks.includes("unavailable") && <p className="text-amber-200">The latest check could not retrieve every attachment.</p>}
+    <div className="flex flex-wrap gap-x-3">{plateau.sources.map(s => <Source key={s.label} url={docs[s.doc].url + "#page=" + s.page} label={s.label} />)}</div>
+  </details>;
+}
+
 export function carsonOpenRecords(runtime: Runtime | null) {
   return watch.pending.map(r => {
     const status = runtime?.probes.sources?.["carson-watch-" + r.day];
     const city = "https://carsoncity.granicus.com/";
     const clip = "?view_id=2&clip_id=" + r.clip;
+    const water = r.clip === plateau.clip;
     const document = r.doc === undefined ? undefined : r.documents[r.doc];
     return {
       title: "Carson City · " + r.day, value: r.status, meta: r.body + " · Checked " + watch.checkedOn, note: r.note,
-      content: status === "review" ? <p className="text-sm text-amber-200">The archive changed. The new record needs review before it can confirm a vote.</p> :
-        status === "unavailable" ? <p className="text-sm text-amber-200">The latest automated check could not verify this listing.</p> : null,
+      search: water ? ["Plateau water main", plateau.project, plateau.possibleCheck.number, "Campbell", "easements", money(plateau.limit), money(plateau.bid10 - plateau.bid8)].join(" ") : "",
+      content: <>
+        {water && <PlateauEvidence runtime={runtime} />}
+        {status === "review" ? <p className="text-sm text-amber-200">The archive changed. The new record needs review before it can confirm a vote.</p> :
+        status === "unavailable" ? <p className="text-sm text-amber-200">The latest automated check could not verify this listing.</p> : null}
+      </>,
       sources: <>
         {document && <Source url={document + "#page=" + r.page} label={r.documents.length === 2 ? "Conflicting approval" : "Available minutes"} />}
         <Source url={r.agenda ?? city + "AgendaViewer.php" + clip} label="Agenda" />

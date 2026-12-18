@@ -338,9 +338,12 @@ def district_minutes_status(markup):
 
 
 def monitors(seed, tmp):
-    jobs = [("roles", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
+    evidence = json.loads((ROOT / "data/seed/carson-plateau-review.json").read_bytes())
+    jobs = [("document", "carson-plateau-" + name, spec["url"], spec["sha256"])
+            for name, spec in evidence["documents"].items()]
+    jobs += [("document", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
     for company in json.loads((ROOT / "data/seed/nevada-business-evidence.json").read_bytes()):
-        jobs.append(("roles", "business-" + company["key"], company["url"].split("#")[0], company["sha256"]))
+        jobs.append(("document", "business-" + company["key"], company["url"].split("#")[0], company["sha256"]))
     pending = {v["day"]: v["agenda"] for v in seed["votes"] if v["minutesStatus"] == "Minutes pending"}
     jobs.extend(("minutes", day, url.replace("M=A&", "M=M&"), "") for day, url in pending.items())
 
@@ -351,7 +354,7 @@ def monitors(seed, tmp):
             fetch(url, dest)
             with dest.open("rb") as fp:
                 check(fp.read(5) == b"%PDF-", "expected a PDF")
-            if kind == "roles":
+            if kind == "document":
                 return key, "unchanged" if digest(dest) == expected else "review"
             # A candidate document is a prompt to verify the written minutes.
             # Only editorial review can replace the provisional recording.

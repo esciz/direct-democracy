@@ -3,6 +3,7 @@ import review from "@/data/seed/nevada-filing-review.json";
 import summaries from "@/data/seed/washoe-county-summaries.json";
 import { carsonOpenRecords, districtMinutes, IndexReview, registry, registryDetails, swdName, swdFacts, wireFacts, SwdSources } from "./reviewed-sources";
 import city from "@/data/seed/carson-draft-minutes.json";
+import notes from "@/data/seed/nevada-contributor-notes.json";
 import businessRecords from "@/data/seed/nevada-business-evidence.json";
 import coverage from "@/data/seed/nevada-records-coverage.json";
 import { records, money, type Runtime } from "@/lib/financials/nevada-records";
@@ -153,20 +154,30 @@ const companies: Record<string, { facts: string; url: string; label: string }> =
     url: "https://www.simplicx.com/legal/privacy/", label: "Company disclosure",
   },
 };
+const contributorNotes = new Map(notes.notes.map(note => [note.name, note]));
 export const companyNoteCount = new Set(records.gifts.map(g => g.name).filter(name =>
-  Object.hasOwn(companies, name) || registry.has(name) || businessRecords.some(doc => doc.name === name)
+  Object.hasOwn(companies, name) || registry.has(name) || contributorNotes.has(name) || businessRecords.some(doc => doc.name === name)
 )).size;
 
 export function companyEvidence(name: string, runtime: Runtime | null, receiptDate: string) {
   const details = registryDetails(name, receiptDate);
   const documents = businessRecords.find(r => r.name === name);
+  const datedNote = contributorNotes.get(name);
   const source = documents ?? companies[name];
   const status = documents && runtime?.probes.sources?.["business-" + documents.key];
-  if (!source && !details) return {};
-  return { search: [source?.facts, details?.search, name === swdName ? wireFacts : ""].join(" "),
+  if (!source && !details && !datedNote) return {};
+  return { search: [source?.facts, details?.search, datedNote?.facts, datedNote?.members?.join(" "), name === swdName ? wireFacts : ""].join(" "),
     content: <div className="space-y-2 border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
     {source && <p>{source.facts}</p>}
     {details?.content}
+    {datedNote && <>
+      <p className="text-xs font-semibold uppercase tracking-wide text-teal-200">Possible company match · reviewed {notes.checkedOn}</p>
+      <p>{datedNote.facts}</p>
+      {datedNote.members && <details>
+        <summary className="cursor-pointer text-cyan-200">See all {datedNote.members.length} registered managing members</summary>
+        <p className="mt-1">{datedNote.members.join(", ")}</p>
+      </details>}
+    </>}
     {name === swdName && <SwdSources />}
     <p className="text-slate-400">Who authorized this contribution remains unverified.</p>
     {documents && !status && <p className="text-slate-400">This PDF is awaiting its first automated check in a public release.</p>}
@@ -174,6 +185,7 @@ export function companyEvidence(name: string, runtime: Runtime | null, receiptDa
     {status === "unavailable" && <p className="text-amber-200">The latest check could not verify the source document.</p>}
     <div className="flex flex-wrap gap-x-3">
       {source && <Source url={source.url} label={source.label} />}
+      {datedNote?.sources.map(s => <Source key={s.url} url={s.url} label={s.label} />)}
       {documents?.sources.map(s => <Source key={s.url} url={s.url} label={s.label} />)}
     </div>
   </div> };

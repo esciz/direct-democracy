@@ -1,0 +1,158 @@
+{
+  "checkedOn": "2026-12-18",
+  "notes": [
+    {
+      "name": "ResortStay Intl LLC",
+      "facts": "This $10,000 receipt appears in Duncan’s 2025 Sparks report. ResortStay International, LLC is a possible match. Its March 5, 2025 Florida report names Christopher Jones as secretary and Meath Holdings and BQ Resorts as managers. The Nevada filings point back to each other. Meath lists ResortStay as its own manager. This leaves the ownership chain unresolved.",
+      "sources": [
+        {
+          "label": "State contributor",
+          "url": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/ContributorDetails.aspx?o=ofuhGcW127PAbiRrPVpomw%253d%253d"
+        },
+        {
+          "label": "Florida annual report · 2025",
+          "url": "https://search.sunbiz.org/Inquiry/CorporationSearch/GetDocument?aggregateId=forl-m19000000755-92de2a04-8739-45f3-a529-acd4c85dbab3&transactionId=m19000000755-d99c5bd9-dc15-4d0b-bcea-ae4db629f6f6&formatType=PDF"
+        }
+      ],
+      "reportHash": "55357c209f9bf9ce5ac217a4d2a086466b2916f2bc374b69729cf9ebd7a06364"
+    },
+    {
+      "name": "Getaways Resort Mngmt LLC",
+      "facts": "A state search by the Las Vegas contact also returned the full name Getaways Resort Management, LLC. The April 28, 2025 Florida report lists Christopher Jones and BQ Resorts as managers. Both also appear in ResortStay’s report. The two campaign receipts remain separate. Neither filing identifies the person who decided to contribute.",
+      "sources": [
+        {
+          "label": "State contributor",
+          "url": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/ContributorDetails.aspx?o=SWkO7BZVg0e8ppd%252bvwpwuQ%253d%253d"
+        },
+        {
+          "label": "Florida annual report · 2025",
+          "url": "https://search.sunbiz.org/Inquiry/CorporationSearch/GetDocument?aggregateId=forl-m18000004575-cc393d84-b59d-40c0-ad56-acb5e334291b&transactionId=m18000004575-a5956145-6f44-41e9-a02d-f113bf6c2c30&formatType=PDF"
+        },
+        {
+          "label": "Nevada · NV20131389526",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=1aa21444-237c-4ca1-aaff-35565ddd3391"
+        }
+      ],
+      "reportHash": "171f8f12715ac04756bf1e3f8a71edf1aed35d166ec1af7fea2bc53fcb9390ff"
+    },
+    {
+      "name": "Marnell Gaming Mngmt LLC",
+      "facts": "The abbreviated name and reported business contact match Marnell Gaming Management, LLC. The Nevada listing names Anthony A. Marnell III as manager. The row was updated November 9, 2026, after this contribution. The listing alone cannot establish his role on the payment date.",
+      "sources": [
+        {
+          "label": "State contributor",
+          "url": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/ContributorDetails.aspx?o=rBAuGGhnZrJCoPJ1VzG9Gw%253d%253d"
+        },
+        {
+          "label": "Nevada · NV20111716889",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=8c0cc9de-6e48-42a5-8088-672e4e93f2f6"
+        }
+      ]
+    },
+    {
+      "name": "El Dorado Cantina 55 LLC",
+      "facts": "The Nevada company with this name lists Red Global, LLC as managing member. Red Global lists Darin Feinstein under “Other.” That label leaves the role and any ownership share unspecified.",
+      "sources": [
+        {
+          "label": "Cantina · NV20131594641",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=60a02570-da2e-4724-b9e9-ceea6d22ed55"
+        },
+        {
+          "label": "Red Global · NV20101824471",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=d596e146-1d47-4a88-972e-d3856d407415"
+        }
+      ]
+    },
+    {
+      "name": "Ahmad Law PLLC",
+      "facts": "Nevada lists Hawah Ahmad as managing member of the firm with this name. The registry row was updated March 19, 2025. The records give no share percentage. The Sparks and Washoe filings remain separate.",
+      "sources": [
+        {
+          "label": "Nevada · NV20243184735",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=b21a73c3-07e7-476c-a2bf-40a52e545542"
+        }
+      ]
+    },
+    {
+      "name": "Wallace & Millsap LLC",
+      "facts": "Nevada lists Patrick Millsap and McClure Wallace as managers of the company with this name. Both entries were updated February 6, 2019. The registry gives no ownership percentages.",
+      "sources": [
+        {
+          "label": "Nevada · NV20171270956",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=c4ac2a72-2aa4-4177-a038-d3f636f3215b"
+        }
+      ]
+    },
+    {
+      "name": "5 Ridges Dev. Co., LLC",
+      "facts": "The exact LLC registration lists GBS Advisors, Inc. as manager. GBS lists G. Blake Smith as president and director, and G. Blake Smith, Jr. as secretary and treasurer. These are the names as filed. The similarly named development corporation has its own registration.",
+      "sources": [
+        {
+          "label": "5 Ridges · NV20253501900",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=971b104c-a489-448f-bbe1-a23031edae19"
+        },
+        {
+          "label": "GBS · NV20101049707",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=c7b8932c-331d-450b-9771-781e9bb415ba"
+        }
+      ]
+    },
+    {
+      "name": "Frank Lepori Construction, LLC",
+      "facts": "The Nevada conversion took effect December 31, 2024. The LLC lists FLC Holdco, Inc. as manager. That corporation lists Frank Lepori as president and director, and Frances Lepori as secretary and treasurer. Washoe corrected the suffix on purchase order 6500006463 in February 2025. This identifies the contracting name. Ownership shares remain open.",
+      "sources": [
+        {
+          "label": "Contractor · NV20243257207",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=771b5484-9ceb-4283-8004-2bf9825377a8"
+        },
+        {
+          "label": "FLC Holdco · NV20243255341",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=fbd9c569-1844-4a77-b7c0-44c471f153b1"
+        },
+        {
+          "label": "County correction · p. 1",
+          "url": "https://washoe.cobblestone.software/public/ViewFile.aspx?fid=3215&cid=2302#page=1"
+        },
+        {
+          "label": "Licensing record · p. 138",
+          "url": "https://www.nvcontractorsboard.com/wp-content/uploads/2025/10/10-16-25-Board-Meeting-Agenda.pdf#page=138"
+        }
+      ]
+    },
+    {
+      "name": "L/P Insurance Services LLC",
+      "facts": "The Nevada registration with this name lists 19 managing members with updates dated May 11, 2026. The company’s 2021 ownership announcement describes a different date and group. These sources do not establish individual shares or who controlled this receipt.",
+      "sources": [
+        {
+          "label": "Nevada · NV20101538062",
+          "url": "https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id=67925dc8-9f4e-427e-a4a7-51186d6c910a"
+        },
+        {
+          "label": "Company announcement · 2021",
+          "url": "https://www.lpins.net/news/lp-insurance-services-llc-welcomes-new-members-cantlon-ennis-garcia-rossi/"
+        }
+      ],
+      "members": [
+        "Vincent Barrett",
+        "Timothy N Holland",
+        "Joseph Kulilowski",
+        "John Bolce",
+        "John Smales",
+        "Jared J Banes",
+        "Lloyd A Barnes",
+        "Lindsay K Minor",
+        "John J Malamphy",
+        "Trinity A Steelman",
+        "Joseph P Kreutzian",
+        "Jean Morris",
+        "Joseph E Wyatt",
+        "Gregory K Pike",
+        "John C DeRicco",
+        "Kevin R Monaghan",
+        "Randell L House",
+        "Michael J Talbott",
+        "James C DeVolid"
+      ]
+    }
+  ]
+}

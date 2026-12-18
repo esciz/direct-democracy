@@ -26,7 +26,7 @@ export function Watch({ runtime, category }: { runtime: Runtime | null; category
   const entries = Object.entries(watch?.sources ?? {}).filter(([id]) => category === "minutes"
     ? /^\d{4}-/.test(id) : category === "business" ? id.startsWith("business-") : category === "carson" ? id.startsWith("carson-") : category === "filing" ? id.startsWith("filing-") : /^(snc|lepori|plenium)-/.test(id));
   if (!entries.length) return null;
-  const label = { business: "Company evidence PDFs", roles: "Business documents", filing: "Automated state index checks", minutes: "Washoe pending minutes", carson: "Carson City agendas and minutes" }[category];
+  const label = { business: "Company evidence PDFs", roles: "Business documents", filing: "Automated state index checks", minutes: "Washoe pending minutes", carson: "Carson City agendas, minutes and attachments" }[category];
   const pending = entries.filter(([,status]) => status === "review").length;
   const incomplete = entries.filter(([,status]) => status === "unavailable" || status === "deferred").length;
   return <p className="text-xs leading-5 text-slate-400">{label} · Check attempted {watch?.attemptedAt?.slice(0,10)}
