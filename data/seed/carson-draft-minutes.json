@@ -1,0 +1,121 @@
+[
+  {
+    "day": "2026-11-19",
+    "body": "Board of Supervisors",
+    "clip": 2974,
+    "agendaClip": 2988,
+    "agendaDay": "2026-12-17",
+    "item": "6.b",
+    "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4549079/11-19-2026_Draft_Minutes__BOS_.pdf",
+    "sha256": "d9c22d5072896c9af6e8127210e84e8e863bff91170ce6533ad4a221438c65bb",
+    "ayes": [
+      "Giomi",
+      "White",
+      "Horton",
+      "Schuette",
+      "Bagwell"
+    ],
+    "absent": [],
+    "actions": [
+      {
+        "page": 2,
+        "items": [
+          "6.a"
+        ],
+        "title": "Approve the October 15 meeting minutes",
+        "mover": "Giomi",
+        "second": "White"
+      },
+      {
+        "page": 3,
+        "items": [
+          "8.a",
+          "8.b",
+          "8.c",
+          "9.a",
+          "9.b",
+          "10.a",
+          "11.a",
+          "12.a",
+          "13.a",
+          "13.b",
+          "14.a"
+        ],
+        "title": "Approve the 11 consent items together",
+        "mover": "Giomi",
+        "second": "White"
+      },
+      {
+        "page": 11,
+        "items": [
+          "16.b"
+        ],
+        "title": "Adopt revisions to the public art policy with changes discussed at the meeting",
+        "mover": "Bagwell",
+        "second": "Giomi"
+      }
+    ]
+  },
+  {
+    "day": "2026-11-13",
+    "body": "Board of Supervisors",
+    "clip": 2967,
+    "agendaClip": 2988,
+    "agendaDay": "2026-12-17",
+    "item": "6.a",
+    "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4549075/11-13-2026_Draft_Minutes__BOS_-_Special_Meeting_.pdf",
+    "sha256": "83b78d9c95d548c410b2bad924ac66e9dcbd14c2d27311af28b1dfbb1b126b15",
+    "ayes": [
+      "Giomi",
+      "Horton",
+      "Schuette",
+      "White"
+    ],
+    "absent": [
+      "Bagwell"
+    ],
+    "actions": [
+      {
+        "page": 3,
+        "items": [
+          "5.a"
+        ],
+        "title": "Accept the November 3 general election canvass",
+        "mover": "Schuette",
+        "second": "White"
+      }
+    ]
+  },
+  {
+    "day": "2026-11-02",
+    "body": "Planning Commission",
+    "clip": 2960,
+    "agendaClip": 2987,
+    "agendaDay": "2026-12-15",
+    "item": "5.B",
+    "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4550035/11-02-2026_Draft_Minutes__PC_.pdf",
+    "sha256": "c8493bb8f0a5da5a542c650e53d83523168e99fe2b38746ba3ef4ce942bcc929",
+    "ayes": [
+      "Borders",
+      "Krahn",
+      "DeChristopher",
+      "Petersen",
+      "Pyzel"
+    ],
+    "absent": [
+      "Brooks",
+      "Preston"
+    ],
+    "actions": [
+      {
+        "page": 3,
+        "items": [
+          "6.A"
+        ],
+        "title": "Recommend conditional approval of the easement abandonment at 801 N. Lompa Lane (AB-2026-0174)",
+        "mover": "Pyzel",
+        "second": "Krahn"
+      }
+    ]
+  }
+]

@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
+import city from "../data/seed/carson-draft-minutes.json";
+import evidence from "../data/seed/nevada-records-coverage.json";
+
 const file = "data/generated/nevada-financial-records-runtime.json";
 assert.ok(workerArtifactAllowed(file) && releaseArtifactAllowed(file));
 const workflow = readFileSync(".github/workflows/civic-data-production.yml", "utf8");
@@ -20,6 +23,46 @@ for (const command of commands) {
 assert.equal(new Set(records.reports.map(r => r.url)).size, records.reports.length);
 assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
+assert.equal(evidence.asOf, records.asOf);
+assert.equal(evidence.schedules.length, records.reports.length);
+assert.equal(evidence.meetings.filter(m => m.published).length, 27);
+assert.equal(evidence.meetings.filter(m => m.statements === null).length, 3);
+assert.equal(evidence.meetings.reduce((a,m) => a + (m.statements || 0), 0), 263);
+assert.equal(evidence.agenda.length, 89);
+assert.equal(evidence.agenda.filter(a => a.event).length, 80);
+assert.equal(evidence.votes.flatMap(v => v.references).length, 15);
+for (const vote of records.votes) {
+  const rows = evidence.votes.filter(v => v.event === vote.event && v.day === vote.day);
+  assert.equal(rows.length, 1);
+  assert.equal(!!vote.minutesTally, !!rows[0].references.length);
+  assert.equal(rows[0].panel, "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=" + vote.event);
+}
+assert.equal(city.length, 3);
+assert.equal(city.flatMap(m => m.actions).length, 5);
+for (const m of city) {
+  assert.ok(m.day < m.agendaDay && m.clip !== m.agendaClip && m.url.includes("_Draft_Minutes__"));
+  assert.match(m.sha256, /^[a-f0-9]{64}$/);
+  assert.ok(m.actions.every(a => m.ayes.includes(a.mover) && m.ayes.includes(a.second)));
+  assert.ok(m.absent.every(person => !m.ayes.includes(person)));
+}
+const code = (url: string) => decodeURIComponent(decodeURIComponent(url.split("syn=")[1]));
+assert.equal(evidence.versions.length, records.indexes.length);
+assert.equal(evidence.versions.flatMap(v => v.excluded).length, 5);
+for (const [i, item] of evidence.versions.entries()) {
+  const chosen = records.indexes[i].forms.filter((_, j) => !item.excluded.includes(j)).map(code);
+  const reports = records.reports.filter(r => r.candidate === item.candidate);
+  assert.deepEqual(chosen.sort(), reports.map(r => code(r.url)).sort());
+}
+for (const side of ["receipt", "expense"]) {
+  const overlaps = evidence.schedules.map((s,i) => {
+    const r = records.reports[i];
+    const [total, listed, small] = side === "receipt" ? [r.raised,s.scheduled,s.small] : [r.spent,s.scheduledExpense,s.smallExpense];
+    assert.ok(total === listed || total === listed + small);
+    return listed + small - total;
+  }).filter(n => n > 0);
+  assert.deepEqual([overlaps.length, overlaps.reduce((a,b) => a + b,0)], side === "receipt" ? [13,1565437] : [16,370187]);
+}
+assert.doesNotMatch(JSON.stringify([evidence, city]), /@|\.local\/|file:\/\/|needs_human_review|"address"|"description"/i);
 assert.equal(sum(records.gifts.filter(g => records.reports[g.report].scope === "Washoe")), 9927800);
 assert.equal(sum(records.grants), 14230000);
 assert.equal(records.votes.filter(v => v.minutesStatus === "Minutes pending" && !v.minutes && !v.minutesTally).length, 15);

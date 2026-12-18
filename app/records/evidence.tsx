@@ -1,0 +1,178 @@
+import Link from "next/link";
+import city from "@/data/seed/carson-draft-minutes.json";
+import coverage from "@/data/seed/nevada-records-coverage.json";
+import { records, money, type Runtime } from "@/lib/financials/nevada-records";
+import { Source } from "./trails";
+
+const cityAgenda = (clip: number) => "https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=" + clip;
+const countyCalendar = "https://washoe-nv.legistar.com/Calendar.aspx";
+const stateCalendar = "https://nvsos.gov/index.aspx?page=1532";
+const published = coverage.meetings.filter(m => m.published);
+const statements = published.reduce((n, m) => n + (m.statements ?? 0), 0);
+const tables = city.flatMap(d => d.actions).length;
+export const minutesIntro = city.length + " Carson City drafts contain " + tables + " vote tables. Washoe has " +
+  published.length + " sets of published minutes with " + statements + " written vote statements. A single vote may cover several statements. Canceled meetings and the test entry are excluded.";
+
+export function minutesRows(runtime: Runtime | null) {
+  const drafts = city.map(d => {
+    const state = runtime?.probes.sources?.["carson-" + d.day];
+    return {
+      title: "Carson City · " + d.day, value: "Draft minutes · " + d.actions.length + (d.actions.length === 1 ? " vote" : " votes"),
+      meta: d.body + " · Attached to " + d.agendaDay + " item " + d.item,
+      note: "These results come from a draft submitted for approval. Final minutes remain unverified." +
+        (state === "review" ? " The city archive has a change awaiting review." : ""),
+      search: [d.ayes.join(" "), d.absent.join(" "), ...d.actions.flatMap(a => [a.title, ...a.items])].join(" "),
+      content: <div className="space-y-3 text-sm leading-6">
+        {d.actions.map(a => <div key={a.page} className="border-t border-white/10 pt-2">
+          <p className="font-semibold">{a.title}</p>
+          <p className="text-slate-300">{a.items.join(", ")} · {d.ayes.length}–0 · Moved by {a.mover} · Seconded by {a.second}</p>
+          <Source url={d.url + "#page=" + a.page} label={"Draft vote table · p. " + a.page} />
+        </div>)}
+        <p className="text-slate-300">Voting yes on {d.actions.length === 1 ? "this motion" : "all three motions"} · {d.ayes.join(", ")}
+          {d.absent.length > 0 && " · Absent " + d.absent.join(", ")}. No abstentions recorded.</p>
+      </div>,
+      sources: <><Source url={cityAgenda(d.clip)} label="Original agenda" /><Source url={cityAgenda(d.agendaClip)} label="Later agenda" /></>,
+    };
+  });
+  const calendar = coverage.meetings.map(m => {
+    const indexed = records.votes.filter(v => v.day === m.date);
+    const pending = m.status === "Minutes pending";
+    const unpaired = coverage.agenda.filter(a => a.day === m.date && !a.event);
+    const count = m.date === "2026-10-27" ? records.motions.length : indexed.length;
+    const note = pending ? "Recording results remain provisional until the written minutes are checked."
+      : m.statements === null ? "The calendar entry has no linked agenda, minutes or recording. Whether the meeting took place is unverified."
+      : m.statements === 0 ? "Workshop minutes are available. The extractor found no standard tally statements."
+      : m.date === "2026-11-10" ? "The Lemmon Drive item contains two written actions under one recorded result."
+      : m.date === "2026-11-17" ? "One recorded vote covers four written actions, 26-0807 through 26-0810."
+      : "The count reflects written tally statements. One statement may cover several agenda items.";
+    return {
+      title: "Washoe County · " + m.date,
+      value: m.statements === null ? m.status : m.statements + (m.statements === 1 ? " written statement" : " written statements"),
+      meta: "Board of County Commissioners · " + m.status + (count ? " · " + count + (count === 1 ? " selected vote" : " selected votes") : ""),
+      note, search: [...indexed.map(v => v.subject), ...unpaired.flatMap(a => [a.file, a.status])].join(" "),
+      content: unpaired.length > 0 && <details className="text-sm">
+        <summary className="cursor-pointer text-cyan-200">Files without a separate result ({unpaired.length})</summary>
+        <p className="mt-2 text-slate-300">A presentation or first reading may have no vote. An unmatched file gives no evidence of rejection.</p>
+        {unpaired.map(a => <p key={a.file}><Source url={a.url} label={a.item + " · " + a.file} /> · {a.status}</p>)}
+      </details>,
+      sources: <><Source url={m.published} label="Minutes" /><Source url={m.recording} label="Recording" />
+        <Source url={m.detail || countyCalendar} label={m.detail ? "Meeting file" : "County calendar"} />
+        {count > 0 && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline"
+          href={"/records?section=motions&q=" + m.date}>See votes</Link>}</>,
+    };
+  });
+  return [...drafts, ...calendar];
+}
+
+export function voteEvidence(event: string) {
+  const record = coverage.votes.find(v => v.event === event)!;
+  const files = coverage.agenda.filter(a => a.event === event);
+  const refs = [...new Set(record.references)];
+  return {
+    panel: record.panel,
+    search: [...refs, ...files.flatMap(f => [f.item, f.file]), record.absent].join(" "),
+    content: <div className="text-sm leading-6">
+      {refs.length > 0 && <p className="text-slate-300">Minutes · {refs.join(", ")}
+        {record.references.length > 1 && " · " + record.references.length + " written actions under one result"}
+        {record.absent && " · Absent " + record.absent}</p>}
+      {files.length > 0 && <details>
+        <summary className="cursor-pointer py-1 text-cyan-200">Agenda files ({files.length})</summary>
+        <div className="flex flex-wrap gap-x-3">{files.map(f => <Source key={f.file} url={f.url} label={f.item + " · " + f.file} />)}</div>
+      </details>}
+    </div>,
+  };
+}
+
+const companies: Record<string, { facts: string; url: string; label: string }> = {
+  "Q&D Construction LLC": {
+    facts: "Q&D lists Lance Semenko, Jeff Bean, Duane Boreham, Kevin Linderman, Brett Amesbury, Chris Dianda and Mike Dianda as owners. Their shares and dates of ownership remain unclear.",
+    url: "https://qdconstruction.com/leaders/", label: "Company leadership",
+  },
+  "Heinz Ranch Land Company LLC": {
+    facts: "Donald A. Pattalock’s company biography identifies him as a member and general manager of Heinz Ranch Land Company. It gives no ownership percentage.",
+    url: "https://www.giornicoholdings.com/who-we-are", label: "Member biography",
+  },
+  "Giornico Holdings and Advisory, LLC": {
+    facts: "Giornico identifies Donald A. Pattalock as a managing member and general partner. The full membership remains unverified.",
+    url: "https://www.giornicoholdings.com/who-we-are", label: "Company biography",
+  },
+  "MEI-GSR HOLDINGS LLC": {
+    facts: "The June 2026 Nevada Gaming Commission record names Alex Meruelo and Luis Alberto Armona as applicants to pledge membership interests. Current shares remain unverified.",
+    url: "https://www.gaming.nv.gov/contentassets/aa7619241e334b1cb1d9ad662d0945d1/june-2026-ngc-disposition.pdf#page=10",
+    label: "Gaming Commission · p. 10",
+  },
+};
+export function companyEvidence(name: string) {
+  const source = companies[name];
+  if (!source) return {};
+  return { search: source.facts, content: <div className="border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
+    <p>{source.facts}</p><p className="text-slate-400">Who authorized this contribution remains unverified.</p>
+    <Source url={source.url} label={source.label} />
+  </div> };
+}
+
+const histories = [...new Set(records.reports.map(r => r.candidate))].map(name => {
+  const forms = records.reports.filter(r => r.candidate === name);
+  const index = coverage.versions.findIndex(v => v.candidate === name);
+  const periods = [1, 2, 3].map(n => forms.find(r => r.period.endsWith("(Report " + n + ")")));
+  return { name, forms, periods, index };
+});
+const missing = histories.filter(c => c.periods.some(p => !p));
+const overlaps = (expenses: boolean) => coverage.schedules.map((s, i) => expenses
+  ? s.scheduledExpense + s.smallExpense - records.reports[i].spent
+  : s.scheduled + s.small - records.reports[i].raised).filter(v => v > 0);
+const total = (values: number[]) => money(values.reduce((a,b) => a + b, 0));
+
+export function FilingCoverage({ runtime }: { runtime: Runtime | null }) {
+  const receipts = overlaps(false), expenses = overlaps(true);
+  return <div className="space-y-2 rounded-2xl border border-white/10 p-4 text-sm leading-6 text-slate-300">
+    <h2 className="font-bold text-slate-100">Which filings are covered?</h2>
+    <p>{histories.length - missing.length} of {histories.length} histories include all three 2026 quarters through September.
+      {missing.map(c => <span key={c.name}> {c.name} has no verified {c.periods.map((r,i) => r ? "" : "Q" + (i + 1)).filter(Boolean).join(", ")} form in this review.</span>)}
+      {" "}A gap here does not establish a missed filing.</p>
+    <p>Nevada lists January 15, 2027 for the fourth-quarter report. <Source url={stateCalendar} label="Filing calendar" /></p>
+    <p>{records.reports.filter(r => r.scope === "Washoe").length} forms identify a Washoe office, 14 leave it unspecified and one identifies a Sparks office. Only the selected versions appear below.</p>
+    <details>
+      <summary className="cursor-pointer py-1 text-cyan-200">Quarterly links, amendments and earlier versions</summary>
+      <p className="py-2">The links use the latest reviewed form per period. The 2025 annual reports appear separately below. Five earlier versions from the 11 commission indexes are excluded.</p>
+      {histories.map(c => {
+        const index = records.indexes[c.index];
+        const state = runtime?.probes.sources?.["filing-" + c.index];
+        return <div className="border-t border-white/10 py-2" key={c.name}>
+          <p className="font-semibold text-slate-100">{c.name}</p>
+          <div className="flex flex-wrap items-center gap-x-4">
+            {c.periods.map((r,i) => r ? <Source key={i} label={"Q" + (i+1) + (r.amended ? " amended" : "")} url={r.url} />
+              : <span key={i} className="text-amber-200">Q{i+1} unverified</span>)}
+            {index && <Source url={index.url} label="State index" />}
+            {index && coverage.versions[c.index].excluded.map((n,i) =>
+              <Source key={n} url={index.forms[n]} label={"Earlier version " + (i+1)} />)}
+          </div>
+          {state === "review" && <p className="text-amber-200">The index changed. Review pending.</p>}
+        </div>;
+      })}
+    </details>
+    <details>
+      <summary className="cursor-pointer py-1 text-cyan-200">How the schedules compare with the totals</summary>
+      <p>On {receipts.length} forms the listed receipts already equal line 8. Adding the nonzero small amounts again would overstate them by {total(receipts)}. The same pattern affects {expenses.length} expense schedules and {total(expenses)}. Elsewhere the small amounts explain the remaining difference. These comparisons span all offices and periods shown.</p>
+    </details>
+  </div>;
+}
+
+export function scheduleEvidence(i: number) {
+  const r = records.reports[i], s = coverage.schedules[i];
+  function line(label: string, filed: number, listed: number, small: number, n: number) {
+    return <div className="pt-2">
+      <p className="font-semibold">{label} · {money(filed)} on line {n}</p>
+      <p>{money(listed)} itemized · {money(small)} on line {n - 1} for small amounts</p>
+      <p className="text-slate-400">{filed !== listed ? "Small amounts explain the " + money(filed - listed) + " difference."
+        : small > 0 ? "The schedule already equals the total. Adding the small amounts again would double count them."
+        : "The schedule equals the total."}</p>
+    </div>;
+  }
+  const overlap = (s.scheduled === r.raised && s.small > 0) || (s.scheduledExpense === r.spent && s.smallExpense > 0);
+  return { search: (overlap ? "overlap " : "") + r.scope, content: <details className="text-sm leading-6 text-slate-300">
+    <summary className="cursor-pointer py-1 text-cyan-200">Check the schedules{overlap && " · totals already match"}</summary>
+    {line("Receipts", r.raised, s.scheduled, s.small, 8)}
+    {line("Expenses", r.spent, s.scheduledExpense, s.smallExpense, 12)}
+  </details> };
+}

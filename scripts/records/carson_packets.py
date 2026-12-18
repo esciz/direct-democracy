@@ -1,0 +1,185 @@
+"""Check agenda attachments for minutes before the city posts standalone copies."""
+from datetime import date, datetime
+import hashlib
+import html
+import json
+from pathlib import Path
+import re
+import subprocess
+
+DRAFTS = Path(__file__).resolve().parents[2] / "data/seed/carson-draft-minutes.json"
+CITY = "https://carsoncity.granicus.com"
+ARCHIVE = CITY + "/ViewPublisher.php?view_id=2"
+STAFF = re.compile(r'https://d2kbkoa27fdvtw\.cloudfront\.net/carsoncity/[a-f0-9]{25,48}\.html')
+ATTACHMENT = re.compile(r'https://carsoncity\.granicus\.com/services/legistar/download/pdf/\d+/[\w.-]+\.pdf')
+BODIES = ("Board of Supervisors", "Planning Commission")
+ERRORS = (ValueError, OSError, subprocess.SubprocessError)
+
+
+def plain(s):
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", s)).split())
+
+
+def printed(day):
+    d = date.fromisoformat(day)
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("Check the agenda, attachment identity or recorded vote")
+
+
+def archive_rows(markup):
+    rows = {}
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", markup, re.I | re.S):
+        m = re.search(r'AgendaViewer\.php\?view_id=2&clip_id=(\d+)"', html.unescape(row))
+        identity = re.search(r"Name, (.*?) Date, (\w{3} \d{1,2}, \d{4})", plain(row))
+        if not m or not identity:
+            continue
+        body = identity[1].split(" and ", 1)[0]
+        if body not in BODIES:
+            continue
+        day = datetime.strptime(identity[2], "%b %d, %Y").date().isoformat()
+        clip = int(m[1])
+        result = (day, body, bool(re.search(r"MinutesViewer\.php\?", row, re.I)))
+        require(clip not in rows or rows[clip] == result)
+        rows[clip] = result
+    require(rows)
+    return rows
+
+
+def approval_links(agenda, day, body):
+    header = plain(agenda)[:1000].lower()
+    require(printed(day).lower() in header and body.lower() in header)
+    # Only follow a dated minutes item under the approval heading. Ignore all
+    # other staff documents, even if the agenda mentions an earlier meeting.
+    previous = 0
+    active = False
+    for link in re.finditer(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>Click Here for Staff Report</a>', agenda, re.I):
+        section = plain(agenda[previous:link.start()])
+        previous = link.end()
+        active = active or bool(re.search(r"approval of (the )?minutes\b", section, re.I))
+        if not active:
+            continue
+        title = re.search(r"\b(\d+\.[A-Za-z]) (\w+ \d{1,2}, \d{4})$", section)
+        if not title:
+            active = False
+            continue
+        source_day = datetime.strptime(title[2], "%B %d, %Y").date().isoformat()
+        require(source_day < day and STAFF.fullmatch(link[1]))
+        yield source_day, title[1], link[1]
+
+
+def attachment(staff, item, day, source_day):
+    text = plain(staff)
+    require("Agenda Item No: " + item + " " in text and "Meeting Date: " + printed(day) in text
+            and "Agenda Title: " + printed(source_day) in text)
+    urls = [x for x in re.findall(r'href="([^"]+)"', staff)
+            if ATTACHMENT.fullmatch(x) and "minutes" in x.lower()]
+    require(len(urls) == 1)
+    return urls[0]
+
+
+def extract(path, body, day):
+    require(path.read_bytes()[:5] == b"%PDF-")
+    data = subprocess.run(["pdftotext", "-layout", "-l", "60", str(path), "-"], check=True,
+                          timeout=20, capture_output=True).stdout.decode(errors="replace")
+    header = " ".join(data.split())[:242].lower()
+    require(body.lower() in header and "minutes" in header and printed(day).lower() in header)
+    return data.split("\f")
+
+
+def check_tables(pages, doc):
+    # This projection covers only the enumerated unanimous votes. Another
+    # result, abstention or changed attribution requires a new review.
+    require(sum(page.count("RESULT:") for page in pages) == len(doc["actions"]))
+    for action in doc["actions"]:
+        require(1 <= action["page"] <= len(pages))
+        page = pages[action["page"] - 1]
+        table = dict(re.findall(r"(?m)^ *(RESULT|MOVER|SECONDER|AYES|NAYS|ABSTENTIONS|ABSENT):[ \t]+(.+?) *$", page))
+        require(table.get("RESULT") == f'APPROVED ({len(doc["ayes"])}-0-0)'
+                and table.get("NAYS") == table.get("ABSTENTIONS") == "None")
+        for key, expected in [("MOVER", [action["mover"]]), ("SECONDER", [action["second"]]),
+                              ("AYES", doc["ayes"]), ("ABSENT", doc["absent"] or ["None"])]:
+            require([w for w in re.findall("[a-zA-Z]+", table.get(key, ""))
+                     if w not in ("Supervisors", "Supervisor", "and", "Mayor")] == expected)
+
+
+def monitor(tmp, fetch, discoveries=None):
+    docs = json.loads(DRAFTS.read_bytes())
+    status = {"carson-" + d["day"]: "unavailable" for d in docs}
+    if any(state == "unavailable" for key, state in status.items() if key != "carson-agendas"):
+        complete = False
+    status["carson-agendas"] = "unavailable"
+    known = {(d["day"], d["body"]): d for d in docs}
+    first = min(d["agendaDay"] for d in docs)
+    archive = tmp / "carson-archive"
+    try:
+        fetch(ARCHIVE, archive)
+        rows = archive_rows(archive.read_text(errors="replace"))
+    except ERRORS:
+        return status
+    for doc in docs:
+        row = rows.get(doc["clip"])
+        if row and (row[:2] != (doc["day"], doc["body"]) or row[2]):
+            status["carson-" + doc["day"]] = "review"
+    # Always recheck the source agendas and scan the latest eight regular
+    # meetings. Keep the network budget bounded even as the archive grows.
+    recent = sorted((day, clip) for clip, (day, _, _) in rows.items() if day >= first)
+    clips = {d["agendaClip"] for d in docs} | {clip for _, clip in recent[-8:]}
+    complete, changed = True, False
+    for clip in sorted(clips):
+        if clip not in rows:
+            complete = False
+            continue
+        day, body, _ = rows[clip]
+        agenda = tmp / f"carson-agenda-{clip}"
+        try:
+            fetch(CITY + f"/AgendaViewer.php?view_id=2&clip_id={clip}", agenda)
+            items = list(approval_links(agenda.read_text(errors="replace"), day, body))
+            require(len(items) <= 5)
+        except ERRORS:
+            complete = False
+            continue
+        for source_day, item, url in items:
+            doc = known.get((source_day, body))
+            if not doc and (source_day, body, True) in rows.values():
+                continue
+            if not doc and source_day < min(d["day"] for d in docs):
+                continue
+            key = "carson-" + source_day
+            staff, pdf = tmp / "carson-staff", tmp / "carson-minutes.pdf"
+            try:
+                fetch(url, staff)
+                link = attachment(staff.read_text(errors="replace"), item, day, source_day)
+                fetch(link, pdf)
+                pages = extract(pdf, body, source_day)
+                digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+                if discoveries is not None:
+                    discoveries.append(dict(day=source_day, body=body, agendaClip=clip, item=item, url=link, sha256=digest))
+                if not doc:
+                    changed = True
+                    continue
+                if (link, clip, day, item, digest) != (doc["url"], doc["agendaClip"], doc["agendaDay"], doc["item"], doc["sha256"]):
+                    status[key] = "review"
+                    continue
+                check_tables(pages, doc)
+                if rows.get(doc["clip"]) == (source_day, body, False) and status[key] != "review":
+                    status[key] = "unchanged"
+            except ERRORS:
+                complete = False
+    status["carson-agendas"] = "review" if changed else ("unchanged" if complete else "unavailable")
+    return status
+
+
+if __name__ == "__main__":
+    from tempfile import TemporaryDirectory
+    from refresh import fetch
+
+    with TemporaryDirectory() as directory:
+        found = []
+        checks = monitor(Path(directory), fetch, found)
+        print(json.dumps(dict(sources=checks, attachments=found), indent=2))
+        if not all(value == "unchanged" for value in checks.values()):
+            raise SystemExit("Review the changed or unverified attachments.")

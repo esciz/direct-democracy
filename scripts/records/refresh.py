@@ -15,6 +15,8 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlparse
 
+from carson_packets import monitor as packet_monitor
+
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
 RUNTIME = ROOT / "data/generated/nevada-financial-records-runtime.json"
@@ -243,6 +245,15 @@ def filing_status(body, index):
     return "unchanged" if found == known else "review"
 
 
+def recording_minutes(markup, day):
+    # A recording can be posted before its minutes. Empty cells or a blocked
+    # calendar say nothing about whether an official document exists elsewhere.
+    pattern = (r'headers="Minutes Board-of-County-Commissioners-on-' + re.escape(day)
+               + r'-[^"]*"\s*>(.*?)</div>')
+    return any(re.search(r'<a\b[^>]*\bhref=', cell, re.I)
+               for cell in re.findall(pattern, markup, re.I | re.S))
+
+
 def monitors(seed, tmp):
     jobs = [("roles", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
     pending = {v["day"]: v["agenda"] for v in seed["votes"] if v["minutesStatus"] == "Minutes pending"}
@@ -270,6 +281,17 @@ def monitors(seed, tmp):
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         result = dict(pool.map(probe, jobs))
+    if pending:
+        try:
+            archive = tmp / "washoe-recordings"
+            fetch("https://washoe-nv.granicus.com/ViewPublisher.php?view_id=6", archive)
+            markup = archive.read_text(errors="replace")
+            for day in pending:
+                if recording_minutes(markup, day):
+                    result[day] = "review"
+        except (ValueError, OSError, subprocess.SubprocessError):
+            pass  # Preserve each direct PDF check.
+    result.update(packet_monitor(tmp, fetch))
     for i, index in enumerate(seed["indexes"]):
         dest = tmp / ("filing-" + str(i))
         try:

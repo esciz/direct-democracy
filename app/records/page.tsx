@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
 import { Freshness, Source, Watch, trails } from "./trails";
 
+import { companyEvidence, FilingCoverage, minutesIntro, minutesRows, scheduleEvidence, voteEvidence } from "./evidence";
+
 const wash = snapshot.gifts.filter(g => snapshot.reports[g.report].scope === "Washoe");
 const minutesPending = snapshot.votes.filter(v => v.minutesStatus === "Minutes pending").length;
 const sections = {
@@ -27,6 +29,7 @@ const sections = {
     label: "County grants", heading: "Washoe County grant payments",
     intro: snapshot.grants.length + " reviewed postings total " + money(sum(snapshot.grants)) + ". We also track " + snapshot.followups.length + " December allocations separately. The ledger lacks award IDs. Search the download by document number.",
   },
+  minutes: { label: "Meeting minutes", heading: "Carson City and Washoe minutes", intro: minutesIntro },
   motions: {
     label: "Commission votes", heading: "What the Washoe commission decided",
     intro: (snapshot.motions.length + snapshot.votes.length) + " selected votes. " + minutesPending + " still rely on recordings. Items voted on together share a tally. The figures include limits, transfers and overlapping amounts. Adding them would overstate spending.",
@@ -42,6 +45,7 @@ const scope = (value: string) => value === "Washoe" ? "Washoe office" : value ==
 type Row = { title: string; value: string; meta: string; note: string; sources: ReactNode; search?: string; content?: ReactNode };
 function rows(section: Section, runtime: Runtime | null): Row[] {
   if (section === "trails") return trails(runtime);
+  if (section === "minutes") return minutesRows(runtime);
   if (section === "invoices") return snapshot.invoices.map(p => ({
     title: p.title, value: money(p.invoiceCents) + " invoiced",
     meta: p.company + " · Invoice " + p.invoice + " · " + p.status,
@@ -96,6 +100,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
   ];
   if (section === "motions") return [
     ...snapshot.votes.map(v => {
+      const evidence = voteEvidence(v.event);
       const impacts = snapshot.impacts.filter(i => i.event === v.event && i.day === v.day);
       const status = v.minutesTally ? "Written minutes" : "Recording · Minutes pending";
       return {
@@ -103,11 +108,11 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
         meta: v.day + " · " + (v.block ? "Items " + v.block : "Item " + v.item) + " · " + status,
         note: "Moved by " + v.mover + " · Seconded by " + v.seconder + (v.namedOpposition ? " · Opposed by " + v.namedOpposition : "") +
           (v.event === "303853" ? ". The chair estimated the 10% bonus at $35,590. The listed base yields $35,085.40, a $504.60 difference. Payroll remains unverified." : ""),
-        search: impacts.map(i => i.purpose + " " + i.item).join(" "),
-        content: impacts.length > 0 && <ul className="space-y-2 border-t border-white/10 pt-2 text-sm">
+        search: [evidence.search, ...impacts.map(i => i.purpose + " " + i.item)].join(" "),
+        content: <>{evidence.content}{impacts.length > 0 && <ul className="space-y-2 border-t border-white/10 pt-2 text-sm">
           {impacts.map((i, n) => <li key={n}>{i.purpose} · {money(i.cents)} <Source url={i.source} label={"Item " + i.item} /></li>)}
-        </ul>,
-        sources: <><Source url={v.recording} label="Recording" /><Source url={v.minutes} label="Minutes" /><Source url={v.agenda} label="Agenda" /></>,
+        </ul>}</>,
+        sources: <><Source url={evidence.panel} label="Vote panel" /><Source url={v.recording} label="Recording" /><Source url={v.minutes} label="Minutes" /><Source url={v.agenda} label="Agenda" /></>,
       };
     }).reverse(),
     ...snapshot.motions.map(m => ({
@@ -120,6 +125,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
     const r = snapshot.reports[g.report];
     const registry: string[] = (snapshot.filings as Record<string, string[]>)[g.name] ?? [];
     return {
+      ...companyEvidence(g.name),
       title: g.name, value: money(g.cents) + " · " + g.type,
       meta: r.candidate + " · " + scope(r.scope) + " · " + g.date,
       note: r.office + " · Contributions, row " + g.row + ", entry " + g.entry + ".",
@@ -127,7 +133,8 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
         <Source key={url} url={url} label={registry.length === 1 ? "Related registry record" : "Registry record " + (i + 1)} />)}</>,
     };
   });
-  return snapshot.reports.map(r => ({
+  return snapshot.reports.map((r,i) => ({
+    ...scheduleEvidence(i),
     title: r.candidate, value: money(r.raised) + " receipts", meta: r.office + " · " + r.period + (r.amended ? " · Amended" : ""),
     note: [money(r.spent) + " in expenses.", "Filed " + r.filed + ".", r.refund ? "Receipts include a " + money(r.refund) + " vendor refund." : ""].join(" "),
     sources: <Source url={r.url} label="State filing" />,
@@ -156,9 +163,11 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
         {["trails", "payments", "invoices", "grants"].includes(section) && <Freshness runtime={runtime} city={section === "payments"} />}
         {section === "trails" && <Watch runtime={runtime} category="roles" />}
-        {section === "motions" && <Watch runtime={runtime} category="minutes" />}
+        {["minutes","motions"].includes(section) && <Watch runtime={runtime} category="minutes" />}
+        {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
+      {section === "campaigns" && <FilingCoverage runtime={runtime} />}
       <form action="/records" className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="section" value={section}/>
         <input className="dd-input min-w-0 flex-1 rounded-xl px-4 py-3" aria-label="Search this collection" name="q" maxLength={100} defaultValue={query} placeholder="Search this collection" />

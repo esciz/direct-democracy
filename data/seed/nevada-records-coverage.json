@@ -1,0 +1,1675 @@
+{
+  "asOf": "2026-12-18",
+  "schedules": [
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 34651,
+      "scheduledExpense": 34651,
+      "small": 0,
+      "smallExpense": 16663
+    },
+    {
+      "scheduled": 117349,
+      "scheduledExpense": 59189,
+      "small": 2000,
+      "smallExpense": 3015
+    },
+    {
+      "scheduled": 750000,
+      "scheduledExpense": 266183,
+      "small": 30000,
+      "smallExpense": 8673
+    },
+    {
+      "scheduled": 145000,
+      "scheduledExpense": 0,
+      "small": 10000,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 172500,
+      "scheduledExpense": 215632,
+      "small": 45000,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 100000,
+      "scheduledExpense": 120677,
+      "small": 53900,
+      "smallExpense": 2740
+    },
+    {
+      "scheduled": 4508021,
+      "scheduledExpense": 202819,
+      "small": 20000,
+      "smallExpense": 4710
+    },
+    {
+      "scheduled": 1348307,
+      "scheduledExpense": 2419103,
+      "small": 80000,
+      "smallExpense": 52075
+    },
+    {
+      "scheduled": 5318552,
+      "scheduledExpense": 7808735,
+      "small": 101000,
+      "smallExpense": 32273
+    },
+    {
+      "scheduled": 3798144,
+      "scheduledExpense": 1763303,
+      "small": 60000,
+      "smallExpense": 18746
+    },
+    {
+      "scheduled": 264983,
+      "scheduledExpense": 58938,
+      "small": 10000,
+      "smallExpense": 1438
+    },
+    {
+      "scheduled": 203777,
+      "scheduledExpense": 160000,
+      "small": 37500,
+      "smallExpense": 9717
+    },
+    {
+      "scheduled": 1002658,
+      "scheduledExpense": 322987,
+      "small": 212500,
+      "smallExpense": 29264
+    },
+    {
+      "scheduled": 9249000,
+      "scheduledExpense": 1409051,
+      "small": 600500,
+      "smallExpense": 5000
+    },
+    {
+      "scheduled": 4245938,
+      "scheduledExpense": 1370983,
+      "small": 383400,
+      "smallExpense": 14296
+    },
+    {
+      "scheduled": 3041144,
+      "scheduledExpense": 2323671,
+      "small": 222000,
+      "smallExpense": 11200
+    },
+    {
+      "scheduled": 5507224,
+      "scheduledExpense": 2782748,
+      "small": 164254,
+      "smallExpense": 19049
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 1430000,
+      "scheduledExpense": 1495775,
+      "small": 86100,
+      "smallExpense": 30674
+    },
+    {
+      "scheduled": 174000,
+      "scheduledExpense": 109550,
+      "small": 29000,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 2906127,
+      "scheduledExpense": 1151532,
+      "small": 61000,
+      "smallExpense": 60019
+    },
+    {
+      "scheduled": 5943740,
+      "scheduledExpense": 6923637,
+      "small": 17603,
+      "smallExpense": 29423
+    },
+    {
+      "scheduled": 5914438,
+      "scheduledExpense": 1818047,
+      "small": 61034,
+      "smallExpense": 26527
+    },
+    {
+      "scheduled": 625081,
+      "scheduledExpense": 273921,
+      "small": 83500,
+      "smallExpense": 23496
+    },
+    {
+      "scheduled": 652000,
+      "scheduledExpense": 475842,
+      "small": 123800,
+      "smallExpense": 57939
+    },
+    {
+      "scheduled": 1095900,
+      "scheduledExpense": 1401419,
+      "small": 145694,
+      "smallExpense": 70337
+    },
+    {
+      "scheduled": 23000,
+      "scheduledExpense": 23000,
+      "small": 0,
+      "smallExpense": 10000
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 27287845,
+      "scheduledExpense": 599640,
+      "small": 180000,
+      "smallExpense": 10356
+    },
+    {
+      "scheduled": 4655500,
+      "scheduledExpense": 16539252,
+      "small": 135500,
+      "smallExpense": 24946
+    },
+    {
+      "scheduled": 6563900,
+      "scheduledExpense": 42411805,
+      "small": 195400,
+      "smallExpense": 95161
+    },
+    {
+      "scheduled": 3844245,
+      "scheduledExpense": 2537720,
+      "small": 0,
+      "smallExpense": 1720
+    },
+    {
+      "scheduled": 209300,
+      "scheduledExpense": 0,
+      "small": 10000,
+      "smallExpense": 6776
+    },
+    {
+      "scheduled": 375000,
+      "scheduledExpense": 108471,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 1031000,
+      "scheduledExpense": 644555,
+      "small": 10000,
+      "smallExpense": 10000
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 75000,
+      "scheduledExpense": 32500,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 804120,
+      "scheduledExpense": 229020,
+      "small": 232370,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 415000,
+      "scheduledExpense": 513485,
+      "small": 10000,
+      "smallExpense": 5037
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 43000,
+      "scheduledExpense": 43000,
+      "small": 0,
+      "smallExpense": 10000
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 14200,
+      "scheduledExpense": 14200,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 1354837,
+      "scheduledExpense": 962010,
+      "small": 980500,
+      "smallExpense": 2740
+    },
+    {
+      "scheduled": 1945000,
+      "scheduledExpense": 2587207,
+      "small": 753000,
+      "smallExpense": 6600
+    },
+    {
+      "scheduled": 2732000,
+      "scheduledExpense": 967288,
+      "small": 486000,
+      "smallExpense": 8518
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 59356,
+      "small": 0,
+      "smallExpense": 3000
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 23168,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 706800,
+      "scheduledExpense": 628989,
+      "small": 107900,
+      "smallExpense": 26920
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 595000,
+      "scheduledExpense": 0,
+      "small": 40000,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 625000,
+      "scheduledExpense": 588150,
+      "small": 30000,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 3330794,
+      "scheduledExpense": 3341648,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 0,
+      "scheduledExpense": 0,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 664807,
+      "scheduledExpense": 664807,
+      "small": 0,
+      "smallExpense": 0
+    },
+    {
+      "scheduled": 916299,
+      "scheduledExpense": 916299,
+      "small": 30000,
+      "smallExpense": 31274
+    },
+    {
+      "scheduled": 142176,
+      "scheduledExpense": 60909,
+      "small": 30000,
+      "smallExpense": 30705
+    },
+    {
+      "scheduled": 804924,
+      "scheduledExpense": 135504,
+      "small": 61500,
+      "smallExpense": 44577
+    },
+    {
+      "scheduled": 524015,
+      "scheduledExpense": 713521,
+      "small": 25000,
+      "smallExpense": 16488
+    }
+  ],
+  "versions": [
+    {
+      "candidate": "Jon Killoran",
+      "excluded": []
+    },
+    {
+      "candidate": "Marie Rodriguez",
+      "excluded": []
+    },
+    {
+      "candidate": "Mariluz Garcia",
+      "excluded": [
+        1
+      ]
+    },
+    {
+      "candidate": "Troy Regas",
+      "excluded": []
+    },
+    {
+      "candidate": "Rob Pierce",
+      "excluded": [
+        3,
+        4
+      ]
+    },
+    {
+      "candidate": "Brian Wadsworth",
+      "excluded": [
+        1,
+        3
+      ]
+    },
+    {
+      "candidate": "Lisa Lee",
+      "excluded": []
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "excluded": []
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "excluded": []
+    },
+    {
+      "candidate": "Tammy Holt-Still",
+      "excluded": []
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "excluded": []
+    }
+  ],
+  "meetings": [
+    {
+      "date": "2026-12-15",
+      "status": "Minutes pending",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1&Options=info|&Search=",
+      "published": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5143",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347930&GUID=D0BB6704-11FC-4586-B54D-6DD6DA33E3F1",
+      "statements": null
+    },
+    {
+      "date": "2026-12-08",
+      "status": "Minutes pending",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52&Options=info|&Search=",
+      "published": "",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5139",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347929&GUID=940EF37C-1ED3-4E23-BFF4-9AA31CAFFE52",
+      "statements": null
+    },
+    {
+      "date": "2026-11-17",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5129",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347928&GUID=B0C8A53D-34BB-4922-9C7F-EB52FC2CF511",
+      "statements": 10
+    },
+    {
+      "date": "2026-11-13",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347927&GUID=BC2217E0-74C8-48C3-B48A-281CD306FB39&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347927&GUID=BC2217E0-74C8-48C3-B48A-281CD306FB39",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5122",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347927&GUID=BC2217E0-74C8-48C3-B48A-281CD306FB39",
+      "statements": 1
+    },
+    {
+      "date": "2026-11-10",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "recording": "https://washoe-nv.granicus.com/MediaPlayer.php?view_id=6&clip_id=5121",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347926&GUID=3A203412-7775-45F9-94E5-0C81B3D5DF54",
+      "statements": 4
+    },
+    {
+      "date": "2026-10-27",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347924&GUID=505A0037-37EF-40ED-AC1C-19DF403D67F0&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347924&GUID=505A0037-37EF-40ED-AC1C-19DF403D67F0",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347924&GUID=505A0037-37EF-40ED-AC1C-19DF403D67F0",
+      "statements": 14
+    },
+    {
+      "date": "2026-10-13",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347922&GUID=A23BE870-0670-4502-844D-7648883ABBED&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347922&GUID=A23BE870-0670-4502-844D-7648883ABBED",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347922&GUID=A23BE870-0670-4502-844D-7648883ABBED",
+      "statements": 21
+    },
+    {
+      "date": "2026-09-15",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347920&GUID=C907FF1E-72AE-44B5-A8F3-A1DB1D53FCBC&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347920&GUID=C907FF1E-72AE-44B5-A8F3-A1DB1D53FCBC",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347920&GUID=C907FF1E-72AE-44B5-A8F3-A1DB1D53FCBC",
+      "statements": 17
+    },
+    {
+      "date": "2026-09-08",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1440201&GUID=40283E6A-3397-4338-AA8E-68D011CE00AD&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1440201&GUID=40283E6A-3397-4338-AA8E-68D011CE00AD",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1440201&GUID=40283E6A-3397-4338-AA8E-68D011CE00AD",
+      "statements": 9
+    },
+    {
+      "date": "2026-08-25",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347918&GUID=2F717C91-F519-4E43-89B7-13EBDABCF1FB",
+      "statements": 20
+    },
+    {
+      "date": "2026-07-14",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347898&GUID=F9B6125D-57A2-4726-BB98-70E983DC8673&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347898&GUID=F9B6125D-57A2-4726-BB98-70E983DC8673",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347898&GUID=F9B6125D-57A2-4726-BB98-70E983DC8673",
+      "statements": 14
+    },
+    {
+      "date": "2026-06-26",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1403141&GUID=D19C69E8-2494-425F-88F9-FB367E0946B9&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1403141&GUID=D19C69E8-2494-425F-88F9-FB367E0946B9",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1403141&GUID=D19C69E8-2494-425F-88F9-FB367E0946B9",
+      "statements": 2
+    },
+    {
+      "date": "2026-06-23",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347916&GUID=011DF5A5-0B32-42DA-AA69-61395F0109C4&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347916&GUID=011DF5A5-0B32-42DA-AA69-61395F0109C4",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347916&GUID=011DF5A5-0B32-42DA-AA69-61395F0109C4",
+      "statements": 18
+    },
+    {
+      "date": "2026-06-18",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347915&GUID=EEB9D35A-4102-4C98-B17A-EE0B595FCE79&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347915&GUID=EEB9D35A-4102-4C98-B17A-EE0B595FCE79",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347915&GUID=EEB9D35A-4102-4C98-B17A-EE0B595FCE79",
+      "statements": 1
+    },
+    {
+      "date": "2026-06-16",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1422231&GUID=4D76D2B4-C153-413C-8252-2C87054F5FEC&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1422231&GUID=4D76D2B4-C153-413C-8252-2C87054F5FEC",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1422231&GUID=4D76D2B4-C153-413C-8252-2C87054F5FEC",
+      "statements": 30
+    },
+    {
+      "date": "2026-06-02",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1403002&GUID=D1CAFA4E-4775-4626-8214-0A936EA99370&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1403002&GUID=D1CAFA4E-4775-4626-8214-0A936EA99370",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1403002&GUID=D1CAFA4E-4775-4626-8214-0A936EA99370",
+      "statements": 0
+    },
+    {
+      "date": "2026-05-26",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347913&GUID=677DF0F9-637D-402B-909A-5DAB1F1626B7",
+      "statements": 19
+    },
+    {
+      "date": "2026-05-19",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1415464&GUID=A2DFBA64-DD08-4BDB-A6AF-E194ABC11327&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1415464&GUID=A2DFBA64-DD08-4BDB-A6AF-E194ABC11327",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1415464&GUID=A2DFBA64-DD08-4BDB-A6AF-E194ABC11327",
+      "statements": 2
+    },
+    {
+      "date": "2026-05-12",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347911&GUID=1A12161B-2FCD-458A-BD14-ED635573F204&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347911&GUID=1A12161B-2FCD-458A-BD14-ED635573F204",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347911&GUID=1A12161B-2FCD-458A-BD14-ED635573F204",
+      "statements": 9
+    },
+    {
+      "date": "2026-04-29",
+      "status": "No documents",
+      "detail": "",
+      "published": "",
+      "recording": "",
+      "agenda": "",
+      "statements": null
+    },
+    {
+      "date": "2026-04-28",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347910&GUID=28106E24-E047-4C30-90BD-82BF87469D71&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347910&GUID=28106E24-E047-4C30-90BD-82BF87469D71",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347910&GUID=28106E24-E047-4C30-90BD-82BF87469D71",
+      "statements": 10
+    },
+    {
+      "date": "2026-04-21",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347909&GUID=AE834015-2B8A-46C3-B63C-2DF6DBF1C969&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347909&GUID=AE834015-2B8A-46C3-B63C-2DF6DBF1C969",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347909&GUID=AE834015-2B8A-46C3-B63C-2DF6DBF1C969",
+      "statements": 0
+    },
+    {
+      "date": "2026-04-14",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347908&GUID=9616816F-C177-4402-A792-298C5128B39C&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347908&GUID=9616816F-C177-4402-A792-298C5128B39C",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347908&GUID=9616816F-C177-4402-A792-298C5128B39C",
+      "statements": 15
+    },
+    {
+      "date": "2026-03-17",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347907&GUID=2A17AE65-67EA-4872-8F5F-9E02E59C63CC&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347907&GUID=2A17AE65-67EA-4872-8F5F-9E02E59C63CC",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347907&GUID=2A17AE65-67EA-4872-8F5F-9E02E59C63CC",
+      "statements": 5
+    },
+    {
+      "date": "2026-03-10",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347906&GUID=EB6DB141-B084-420B-9186-5A6367985A28&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347906&GUID=EB6DB141-B084-420B-9186-5A6367985A28",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347906&GUID=EB6DB141-B084-420B-9186-5A6367985A28",
+      "statements": 7
+    },
+    {
+      "date": "2026-02-17",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347903&GUID=34D7FB13-68E5-43BF-ADAB-ED868CA80AA9&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347903&GUID=34D7FB13-68E5-43BF-ADAB-ED868CA80AA9",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347903&GUID=34D7FB13-68E5-43BF-ADAB-ED868CA80AA9",
+      "statements": 3
+    },
+    {
+      "date": "2026-02-10",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347902&GUID=6321D792-3090-4065-AEBC-B4806E69F81C&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347902&GUID=6321D792-3090-4065-AEBC-B4806E69F81C",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347902&GUID=6321D792-3090-4065-AEBC-B4806E69F81C",
+      "statements": 8
+    },
+    {
+      "date": "2026-01-27",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347901&GUID=9D83753E-1A6A-4BDC-95A2-C0A541FB38E0&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347901&GUID=9D83753E-1A6A-4BDC-95A2-C0A541FB38E0",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347901&GUID=9D83753E-1A6A-4BDC-95A2-C0A541FB38E0",
+      "statements": 0
+    },
+    {
+      "date": "2026-01-20",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347900&GUID=5C8DF881-4B65-4140-9257-67C6FF8E9A72&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347900&GUID=5C8DF881-4B65-4140-9257-67C6FF8E9A72",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347900&GUID=5C8DF881-4B65-4140-9257-67C6FF8E9A72",
+      "statements": 9
+    },
+    {
+      "date": "2026-01-13",
+      "status": "Published",
+      "detail": "https://washoe-nv.legistar.com/MeetingDetail.aspx?ID=1347899&GUID=E98BF38B-5DA7-4965-B680-F5D00FFF3A89&Options=info|&Search=",
+      "published": "https://washoe-nv.legistar.com/View.ashx?M=M&ID=1347899&GUID=E98BF38B-5DA7-4965-B680-F5D00FFF3A89",
+      "recording": "",
+      "agenda": "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1347899&GUID=E98BF38B-5DA7-4965-B680-F5D00FFF3A89",
+      "statements": 15
+    }
+  ],
+  "votes": [
+    {
+      "day": "2026-11-10",
+      "event": "301273",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=301273",
+      "references": [
+        "26-0771+26-0772"
+      ],
+      "absent": "Clark"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=301265",
+      "references": [
+        "26-0773–26-0781"
+      ],
+      "absent": "Clark"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301329",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=301329",
+      "references": [
+        "26-0782",
+        "26-0782"
+      ],
+      "absent": "Clark"
+    },
+    {
+      "day": "2026-11-13",
+      "event": "301871",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=301871",
+      "references": [
+        "26-0790"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302313",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302313",
+      "references": [
+        "26-0799"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302317",
+      "references": [
+        "26-0800–26-0806"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302385",
+      "references": [
+        "26-0807",
+        "26-0808",
+        "26-0809",
+        "26-0810"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302394",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302394",
+      "references": [
+        "26-0814"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302402",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302402",
+      "references": [
+        "26-0815"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302410",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302410",
+      "references": [
+        "26-0816"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302418",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302418",
+      "references": [
+        "26-0817"
+      ],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302954",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302954",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302960",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302960",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=302947",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303048",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303057",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303057",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303064",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303064",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303081",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303081",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303671",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303671",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303689",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303689",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303666",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303775",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303785",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303805",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303805",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303844",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303844",
+      "references": [],
+      "absent": ""
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303853",
+      "panel": "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=303853",
+      "references": [],
+      "absent": ""
+    }
+  ],
+  "agenda": [
+    {
+      "day": "2026-12-15",
+      "event": "",
+      "file": "TMP-12286",
+      "item": "3.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347579&GUID=49FF0C4B-1BAB-4A65-B83C-8D2D63470037&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303689",
+      "file": "TMP-12818",
+      "item": "7",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347595&GUID=8359AC2B-CF4E-4AF3-B543-5C378B43947F&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12791",
+      "item": "8.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347590&GUID=1558305A-CD78-46D5-9C70-A8C6978D9312&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12792",
+      "item": "8.A.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347591&GUID=2118FB25-282E-48FB-8EE4-C222CC477C1B&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12755",
+      "item": "8.B.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347583&GUID=C9FD0D32-0184-4644-B158-7BB3BAAF6EC6&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12724",
+      "item": "8.C.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347581&GUID=60A8A319-EAED-4FFF-A60D-BBD305274393&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12830",
+      "item": "8.D.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347598&GUID=8811F244-2A46-4AAD-85AE-F94B72C8B96A&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12847",
+      "item": "8.D.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347606&GUID=9ACC0717-BFD4-4808-8F7E-E9F08B935BF5&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12831",
+      "item": "8.E.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347599&GUID=AF7E70B7-13CC-4B3C-9186-848F3A374B7B&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12810",
+      "item": "8.F.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347594&GUID=8051769C-533D-408E-AADF-51672AF3629B&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12824",
+      "item": "8.F.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347596&GUID=0BE294EA-D7AE-4C51-8F88-17A18C44266C&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12826",
+      "item": "8.F.3",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347597&GUID=25C7D5FD-06E1-44A8-A44F-142900371D08&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12786",
+      "item": "8.F.4",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347589&GUID=28E0EB7D-2FA0-45F0-91A0-58BB8D227602&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12837",
+      "item": "8.F.5",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347603&GUID=C09C519E-5C6A-44A4-B64D-C46C64CFF044&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12778",
+      "item": "8.G.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347588&GUID=F25E36FF-DF08-44D8-9BCB-7A9CDAC2D237&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12763",
+      "item": "8.G.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347585&GUID=866CA9CC-E64A-48F0-AD91-F27310E6B96C&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12841",
+      "item": "8.H.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347604&GUID=4365DD15-379F-4B2E-BFE5-6F4AE42B2CD7&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12771",
+      "item": "8.I.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347586&GUID=1DDA819E-7C40-4D0D-AE5F-105AB624EF81&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303666",
+      "file": "TMP-12776",
+      "item": "8.J.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347587&GUID=7AFFC833-D68B-428A-83BF-4C7E98F96CA1&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303785",
+      "file": "TMP-12777",
+      "item": "9",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12718",
+      "item": "10",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347580&GUID=44208BCB-4FAD-4636-9B89-C9CE3A286D8F&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12834",
+      "item": "11",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347601&GUID=0903F2EB-0681-420E-B521-91F637961D7A&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12806",
+      "item": "12",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347592&GUID=7A54698E-D869-4F4A-B4F1-5A5FA8E0B580&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303805",
+      "file": "TMP-12809",
+      "item": "13",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347593&GUID=E87044CB-BDE2-4398-81F9-FF96BA18AEF3&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12832",
+      "item": "14",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347600&GUID=D38CF165-3C2E-45DA-9AA7-A262F9D90164&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12849",
+      "item": "15",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347607&GUID=C1EE297A-93D5-4F75-BC4C-2CAD216917C1&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12845",
+      "item": "16",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347605&GUID=E9B3513B-1BDC-41A8-8D43-FFC5BB5C2EF8&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12888",
+      "item": "17",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347608&GUID=72F9F144-37AC-4FC9-B681-037BA5FD075C&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303775",
+      "file": "TMP-12895",
+      "item": "18",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347609&GUID=44DDA734-B7C6-4E49-867E-25BBBB750B97&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "",
+      "file": "TMP-12760",
+      "item": "19",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347584&GUID=82E68933-65FF-4DA8-B27C-80E33F7D0ED4&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303844",
+      "file": "TMP-12753",
+      "item": "20",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347582&GUID=6839FCFC-B379-4680-B1E6-FB0D199E0FB3&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-15",
+      "event": "303853",
+      "file": "TMP-12835",
+      "item": "21",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8347602&GUID=C479A199-6059-4FE5-AD66-EE5B2B8FBB5E&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302954",
+      "file": "TMP-12701",
+      "item": "5.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337383&GUID=0AC663D9-9FCE-44E2-A447-BCBCFA3977B5&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302960",
+      "file": "TMP-12775",
+      "item": "6.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337395&GUID=A276F402-394D-411E-AEC4-A4F73E0CC97A&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12705",
+      "item": "7.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337384&GUID=F2B77BEA-33B3-44CA-BB46-2F0B465DA303&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12710",
+      "item": "7.B.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337385&GUID=D2748759-0784-4DE9-B65B-A7CDAC3A319A&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12743",
+      "item": "7.B.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337389&GUID=1C10223C-43CD-4F89-BE92-547892E9738F&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12714",
+      "item": "7.C.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337387&GUID=80FD4E61-983E-4817-A299-FC29F2DE0AB3&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12819",
+      "item": "7.C.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337401&GUID=358E42DC-AB5F-423A-9A09-CFAE3F3D0E81&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12807",
+      "item": "7.C.3",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337399&GUID=352EB497-E6D9-4130-8A82-FD2BC34A357E&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12780",
+      "item": "7.C.4",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337397&GUID=4331E10D-CB58-4384-97B3-A9539505670B&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12759",
+      "item": "7.D.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337392&GUID=1EE3A68E-1B07-4997-A422-6F217D459C64&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12773",
+      "item": "7.E.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337393&GUID=162C63B8-1493-4252-82A4-F87CC515B812&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12774",
+      "item": "7.E.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337394&GUID=E7053E13-D2F3-444D-B83D-EE97BC19AEB2&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12688",
+      "item": "7.F.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337382&GUID=CE7F57F4-2128-477D-98B3-D9CDBD74CE1C&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "302947",
+      "file": "TMP-12726",
+      "item": "7.G.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337388&GUID=293FF29A-B36C-4E1E-8C69-01B0E171D38D&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "file": "TMP-12815",
+      "item": "8",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337400&GUID=081B58F5-EA11-42C5-B2A8-A80D243823E5&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "file": "TMP-12711",
+      "item": "9",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337386&GUID=652FC3D2-E4FB-4A02-8295-03409CDAFD32&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "file": "TMP-12756",
+      "item": "10",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337390&GUID=90A908F4-9EE4-4AAF-A3C9-BFDBC41BF6A2&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303048",
+      "file": "TMP-12757",
+      "item": "11",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337391&GUID=E9EE44A5-FCA3-44D9-B5E3-985D1833A8BB&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "",
+      "file": "TMP-12777",
+      "item": "12",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337396&GUID=87A2A878-0C92-45FD-AB65-1CFE1E1014EE&Options=&Search=",
+      "status": "Pulled · returned December 15"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303057",
+      "file": "TMP-12558",
+      "item": "13",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337381&GUID=A3E5009C-5CCE-4B2D-B5B0-0E62C7178A77&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303064",
+      "file": "TMP-12793",
+      "item": "14",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8337398&GUID=C4E0C936-268A-4C3D-8C2C-D50D768A4EE8&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-12-08",
+      "event": "303081",
+      "file": "TMP-12632",
+      "item": "15",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317836&GUID=9FBC72B5-78E7-4F18-9720-10922EDE6E99&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "",
+      "file": "TMP-12371",
+      "item": "3",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317827&GUID=75EF9170-5BAE-4C80-B80C-E683A55C5107&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "",
+      "file": "TMP-12289",
+      "item": "4",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317826&GUID=3C0F11BA-B3C9-4747-8123-7738D920C4F9&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302313",
+      "file": "TMP-12569",
+      "item": "7.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317831&GUID=A5246B32-1BCF-402E-A300-B3F6BFFB45F8&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12553",
+      "item": "8.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317829&GUID=42DBDE57-42FE-48DB-B27C-A7BB965D09C0&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12703",
+      "item": "8.A.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317847&GUID=E6E61394-AC2E-4257-8B35-8EE14113B8C0&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12669",
+      "item": "8.B.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317845&GUID=0018D2FD-6486-4F4B-BE1A-50F329C7AB68&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12604",
+      "item": "8.C.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317833&GUID=C69A6283-9946-482D-BC4A-4F88C72DC466&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12651",
+      "item": "8.D.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317840&GUID=202B2491-28B9-48D9-B931-F405324381C2&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12652",
+      "item": "8.D.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317841&GUID=93842583-9ACE-4F1E-B118-E8D8F269934E&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302317",
+      "file": "TMP-12642",
+      "item": "8.E.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317837&GUID=2D2127AC-68D4-4788-A903-206DFFE80DE8&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "file": "TMP-12613",
+      "item": "9",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317835&GUID=3FF8E67C-A619-459C-ACFA-AF4132C0011D&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "file": "TMP-12592",
+      "item": "10",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317832&GUID=2729B34E-7F6D-4713-99C4-A48DC597F3AA&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "file": "TMP-12377",
+      "item": "11",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317828&GUID=221D446C-B819-4A86-AF63-2C99A58D6D03&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302385",
+      "file": "TMP-12650",
+      "item": "12",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317839&GUID=EE7F662F-A8C7-45E9-A6E9-F4124921DFEA&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "",
+      "file": "TMP-12666",
+      "item": "13",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317842&GUID=973F5228-494A-42F3-B699-1D590D30A6E5&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "",
+      "file": "TMP-12683",
+      "item": "14",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317846&GUID=18C304B8-CE6E-4878-8912-4BAE303B831D&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "",
+      "file": "TMP-12557",
+      "item": "15",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317830&GUID=FDE9F47A-5702-4134-BFEE-879AE4231B5A&Options=&Search=",
+      "status": "No paired result"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302394",
+      "file": "TMP-12649",
+      "item": "16",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317838&GUID=D1E5288C-C361-4128-BA62-7A5E28BAEC98&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302402",
+      "file": "TMP-12668",
+      "item": "17",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317844&GUID=54C494E0-911B-41B7-9222-F6E3350601DD&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302410",
+      "file": "TMP-12667",
+      "item": "18",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317843&GUID=C3723B69-A38C-48FC-A2CC-6485ABABBEDF&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-17",
+      "event": "302418",
+      "file": "TMP-12608",
+      "item": "19",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8317834&GUID=AADB5100-95C8-4621-B5D5-729E601A8B49&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-13",
+      "event": "301871",
+      "file": "TMP-12708",
+      "item": "5",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8311274&GUID=408C2B00-A228-4A9F-9376-B591084C18B2&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301273",
+      "file": "TMP-12552",
+      "item": "5.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309858&GUID=559A0F66-86FC-45D4-93F2-FD03F6C246B9&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301273",
+      "file": "TMP-12482",
+      "item": "5.B.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309855&GUID=E4F3D71F-7498-40FE-8502-5EB2F2D72A80&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12517",
+      "item": "6.A.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309856&GUID=D57C28B0-3DC7-4374-BA98-A966858F37A2&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12603",
+      "item": "6.B.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309865&GUID=0BBDCC49-7401-44FA-933D-3A16EA10D8D4&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12570",
+      "item": "6.C.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309859&GUID=D2A938ED-EE7D-4851-8598-301CE58F3488&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12550",
+      "item": "6.D.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309857&GUID=79C31EEB-97D0-4FEF-B660-ABB2B7DBD237&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12597",
+      "item": "6.E.1",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309860&GUID=3DF7D39E-9118-4AAE-BF13-B1EA7D8D25A8&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12598",
+      "item": "6.E.2",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309861&GUID=9D20E876-FC02-450E-BF22-AB1D5217B589&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12599",
+      "item": "6.E.3",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309862&GUID=54BC55F9-BA87-4F7A-AD71-390185A4F92D&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12601",
+      "item": "6.E.4",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309864&GUID=F4333585-3845-4CF8-9A26-D169E7D81C64&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301265",
+      "file": "TMP-12600",
+      "item": "6.E.5",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309863&GUID=3623FE9C-723E-4E80-BA90-F42F1E527E24&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "301329",
+      "file": "TMP-12463",
+      "item": "7",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309854&GUID=10EF8F5E-E43F-4432-AFE6-5D127ABAD006&Options=&Search=",
+      "status": "In recorded motion"
+    },
+    {
+      "day": "2026-11-10",
+      "event": "",
+      "file": "TMP-12606",
+      "item": "10",
+      "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309866&GUID=E2EAF583-EF41-40AB-AA33-2098C8F2472C&Options=&Search=",
+      "status": "No paired result"
+    }
+  ]
+}

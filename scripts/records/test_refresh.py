@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from refresh import COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
+from carson_packets import approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
+from refresh import recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
 stamp = "2026-12-18T00:00:00+00:00"
@@ -112,6 +113,57 @@ class Tests(unittest.TestCase):
         saved = json.loads(output.read_bytes())
         self.assertEqual(saved["washoe"], old["washoe"])
         self.assertEqual(saved["probes"], old["probes"])
+
+    def test_recording_fallback(self):
+        cell = '<div headers="Minutes Board-of-County-Commissioners-on-2026-12-08-10:00-AM">{}</div>'
+        link = '<a href="MinutesViewer.php?view_id=6">Minutes</a>'
+        self.assertFalse(recording_minutes(cell.format(""), "2026-12-08"))
+        self.assertFalse(recording_minutes(cell.format(link), "2026-12-15"))
+        self.assertFalse(recording_minutes(cell.replace("County", "Fire").format(link), "2026-12-08"))
+        self.assertTrue(recording_minutes(cell.format(link), "2026-12-08"))
+
+    def test_packet_scope(self):
+        d = json.loads(DRAFTS.read_bytes())[0]
+        link = "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/" + "a" * 33 + ".html"
+        html = 'Board of Supervisors December 17, 2026 Approval of Minutes 6.b November 19, 2026 ' + \
+               '<a href="' + link + '">Click Here for Staff Report</a>'
+        def parse(body):
+            return list(approval_links(body, d["agendaDay"], d["body"]))
+        self.assertEqual(parse(html), [("2026-11-19", "6.b", link)])
+        self.assertEqual(parse(html.replace("Approval of Minutes", "Staff reports")), [])
+        for bad in [html.replace("Board", "Planning"), html.replace("November", "December"),
+                    html.replace(".cloudfront.net", ".example.org"), html.replace("December 17", "December 18")]:
+            with self.assertRaises(ValueError):
+                parse(bad)
+        staff = 'Agenda Item No: 6.b Meeting Date: December 17, 2026 Agenda Title: November 19, 2026 ' + \
+                '<a href="' + d["url"] + '">Draft</a>'
+        self.assertEqual(attachment(staff, "6.b", d["agendaDay"], d["day"]), d["url"])
+        for bad in [staff + staff, staff.replace("6.b", "6.a"), staff.replace("November 19", "November 13"),
+                    staff.replace("carsoncity.granicus.com/", "example.org/")]:
+            with self.assertRaises(ValueError):
+                attachment(bad, "6.b", d["agendaDay"], d["day"])
+
+    def test_packet_table(self):
+        doc = json.loads(DRAFTS.read_bytes())[1]
+        page = ("RESULT: APPROVED (4-0-0)\nMOVER: Supervisor Schuette\nSECONDER: Supervisor White\n"
+                "AYES: Supervisors Giomi, Horton, Schuette, and White\nNAYS: None\nABSTENTIONS: None\nABSENT: Mayor Bagwell")
+        check_tables(["", "", page], doc)
+        for changed in [page + "\n" + page, page.replace("4-0", "3-1"), page.replace("Horton", "Other"),
+                        page.replace("Mayor Bagwell", "None"), page.replace("White", "Other", 1)]:
+            with self.assertRaises(ValueError):
+                check_tables(["", "", changed], doc)
+
+    def test_standalone_minutes_flag(self):
+        row = ('<tr><td>Name, Board of Supervisors Date, Nov&nbsp;19, 2026</td>'
+               '<td><a href="AgendaViewer.php?view_id=2&clip_id=2974">Agenda</a></td>'
+               '<td><a href="MinutesViewer.php?view_id=2&clip_id=2974">Official minutes</a></td></tr>')
+        self.assertEqual(archive_rows(row)[2974], ("2026-11-19", "Board of Supervisors", True))
+        result = monitor(self.path.parent, lambda url, path: path.write_text(row))
+        self.assertEqual(result["carson-2026-11-19"], "review")
+        self.assertEqual(result["carson-2026-11-02"], "unavailable")
+        self.assertEqual(result["carson-agendas"], "unavailable")
+        result = monitor(self.path.parent, lambda url, path: path.write_text("<html>challenge</html>"))
+        self.assertTrue(all(state == "unavailable" for state in result.values()))
 
     def test_state_indexes_and_cents(self):
         idx = seed["indexes"][0]

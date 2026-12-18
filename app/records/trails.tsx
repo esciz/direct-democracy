@@ -21,12 +21,12 @@ export function Freshness({ runtime, city = false }: { runtime: Runtime | null; 
   </div>;
 }
 
-export function Watch({ runtime, category }: { runtime: Runtime | null; category: "roles" | "filing" | "minutes" }) {
+export function Watch({ runtime, category }: { runtime: Runtime | null; category: "roles" | "filing" | "minutes" | "carson" }) {
   const watch = runtime?.probes;
   const entries = Object.entries(watch?.sources ?? {}).filter(([id]) => category === "minutes"
-    ? /^\d{4}-/.test(id) : category === "filing" ? id.startsWith("filing-") : /^(snc|lepori|plenium)-/.test(id));
+    ? /^\d{4}-/.test(id) : category === "carson" ? id.startsWith("carson-") : category === "filing" ? id.startsWith("filing-") : /^(snc|lepori|plenium)-/.test(id));
   if (!entries.length) return null;
-  const label = { roles: "Business documents", filing: "Commission filing indexes", minutes: "Pending minutes" }[category];
+  const label = { roles: "Business documents", filing: "Commission filing indexes", minutes: "Washoe pending minutes", carson: "Carson City agendas and draft minutes" }[category];
   const pending = entries.filter(([,status]) => status === "review").length;
   const incomplete = entries.filter(([,status]) => status === "unavailable" || status === "deferred").length;
   return <p className="text-xs leading-5 text-slate-400">{label} · Check attempted {watch?.attemptedAt?.slice(0,10)}

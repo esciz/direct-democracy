@@ -13,7 +13,7 @@ async function check() {
   let css = "";
   const expected = {
     trails: "From campaign filings", grants: "December allocations", invoices: "INUS359703",
-    campaigns: "70 reports", businesses: "65 entries", motions: "15 still rely", payments: "Solenis",
+    minutes: "263 written vote statements", campaigns: "70 reports", businesses: "65 entries", motions: "15 still rely", payments: "Solenis",
   };
   try {
     for (const width of [390, 1280]) {
@@ -47,6 +47,34 @@ async function check() {
             }
             return copy.outerHTML;
           }, section));
+        }
+        if (section === "minutes") {
+          assert.equal(await page.locator("article").count(), 33);
+          assert.equal(await page.locator("article a[href*='download/pdf/']").count(), 5);
+          assert.match(text, /Carson City · 2026-11-02/);
+          assert.match(text, /11 consent items/);
+          assert.match(text, /26-0807 through 26-0810/);
+        }
+        if (section === "campaigns") {
+          assert.match(text, /19 of 21/);
+          assert.equal(await page.locator("article").count(), 70);
+          await page.getByText("How the schedules compare", { exact: false }).first().click();
+          const summary = await page.locator("body").innerText();
+          assert.ok(summary.includes("$15,654.37") && summary.includes("$3,701.87"));
+          await page.getByText("Quarterly links", { exact: false }).first().click();
+          assert.equal(await page.locator("a").filter({ hasText: "Earlier version" }).count(), 5);
+          await page.locator("article summary").first().click();
+          await fits();
+        }
+        if (section === "motions") {
+          assert.equal(await page.locator("article").count(), 40);
+          assert.equal(await page.locator("article a[href*='MetaViewer']").count(), 26);
+          await page.locator("article summary").first().click();
+          await fits();
+        }
+        if (section === "businesses") {
+          assert.match(text, /Donald A. Pattalock/);
+          assert.match(text, /Who authorized this contribution remains unverified/);
         }
         if (section === "trails") {
           assert.ok(text.includes("$29,080.14 above") && text.includes("$26,421.82 below"));
