@@ -5,6 +5,7 @@ import { CandidatePromisesSection } from "@/components/domain/candidate-promises
 import { ProfileViewerAlignmentCard } from "@/components/domain/profile-viewer-alignment-card";
 import { ProfileSentimentTracker } from "@/components/domain/profile-sentiment-tracker";
 import { CandidateEndorsementsPanel } from "@/components/domain/candidate-endorsements-panel";
+import { reviewedFilings } from "@/lib/financials/reviewed-filings";
 import { CampaignFinanceSourceCard } from "@/components/domain/campaign-finance-source-card";
 import { CandidateRaceContextCard } from "@/components/domain/candidate-race-context-card";
 import { CandidateProfileHero } from "@/components/domain/candidate-profile-hero";
@@ -147,6 +148,8 @@ function formatCampaignMoney(value: number | null | undefined, unavailableLabel 
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 }
 
+const formatFilingMoney = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 function CandidateVoterEssentials({
   candidate,
   bioSummary,
@@ -164,6 +167,7 @@ function CandidateVoterEssentials({
   issuePositions: PublicIssuePositionSummary[];
   issueSources: Array<{ label: string; summary: string; sourceUrl: string; sourceName: string; sourceType: string }>;
 }) {
+  const stateForms = reviewedFilings(candidate);
   const funding = campaignFinanceCard.fundingBreakdown;
   const financeSnapshot = campaignFinanceCard.financialSnapshot;
   const hasFinanceSource = Boolean(
@@ -182,8 +186,8 @@ function CandidateVoterEssentials({
   const cashOnHandAmount = funding?.cashOnHand ?? financeSnapshot?.cashOnHand ?? null;
   const hasFinanceTotals = [raisedAmount, spentAmount, cashOnHandAmount].some((value) => typeof value === "number" && Number.isFinite(value));
   const financeAvailabilityLabel = hasFinanceTotals
-    ? "Reviewed totals available"
-    : campaignFinanceCard.financeFilingCount || campaignFinanceCard.filingSummaries.length
+    ? "Saved campaign totals"
+    : stateForms || campaignFinanceCard.financeFilingCount || campaignFinanceCard.filingSummaries.length
       ? "Filing records available"
       : hasFinanceSource
         ? "Source link available"
@@ -235,6 +239,22 @@ function CandidateVoterEssentials({
               {financeAvailabilityLabel}
             </span>
           </div>
+          {stateForms && <section className="mt-4 space-y-2 rounded-2xl border border-teal-200/20 bg-teal-300/5 p-3 text-sm leading-6">
+            <h3 className="font-semibold text-teal-100">Nevada quarterly filings · 2026</h3>
+            <p className="text-xs text-slate-300">Reviewed {stateForms.asOf}. Each link opens the state form. Reports without an office designation stay separate.</p>
+            {stateForms.quarters.map(({ number, form }) => <div className="border-t border-white/10 pt-2" key={number}>
+              {form ? <>
+                <a href={form.url} target="_blank" rel="noreferrer" className="font-semibold text-cyan-200 hover:underline">
+                  Q{number}{form.amended ? " amended" : ""} · Filed {form.filed}
+                </a>
+                <p className="text-xs text-slate-300">{form.scope === "Washoe"
+                  ? "Receipts " + formatFilingMoney(form.raised) + " · Expenses " + formatFilingMoney(form.spent)
+                  : form.scope === "Unspecified" ? "Office unspecified" : "Different office"}</p>
+              </> : <p className="text-xs text-amber-200">Q{number} · No verified form in this review</p>}
+            </div>)}
+            <Link href={stateForms.href} className="inline-flex py-1 font-semibold text-cyan-200 hover:underline">Compare state filing schedules</Link>
+          </section>}
+          {stateForms && <p className="mt-4 text-xs font-semibold text-slate-300">Separate campaign summary</p>}
           <div className="mt-4 grid grid-cols-3 gap-2">
             <div className="rounded-2xl border border-white/10 bg-black/15 p-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Raised</p>

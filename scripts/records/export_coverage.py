@@ -79,6 +79,24 @@ def schedules(review, seed):
     return result, versions
 
 
+def profiles(candidates):
+    inventory = json.loads((ROOT / "data/generated/nevada-financial-coverage.json").read_bytes())
+    rows = inventory["entityInventory"]["records"]
+    result = []
+    for candidate in candidates:
+        title = candidate["office"]
+        office = "County " + title.replace("Commission District", "Commissioner, District")
+        if title == "School Board District F":
+            office = "Washoe County School Board, District F At-Large"
+        matches = [x for x in rows if x["entityType"] == "candidate" and x["electionYear"] == 2026
+                   and x["jurisdiction"] in ("Washoe County", "Washoe County, Nevada")
+                   and x["name"] == x["ballotName"] == candidate["roster"] and x["office"] == office]
+        require(len(matches) == 1, "exact Washoe ballot identity")
+        result.append(dict(pick(matches[0], "id office ballotName"), candidate=candidate["name"]))
+    require(len({r["id"] for r in result}) == len(result) == 21, "candidate profile links")
+    return result
+
+
 def project(root):
     review = source(root / "washoe-2026/review/review.json",
                     "64c9ad1dfc75e54e081d6bb799d497505d8d931f5107c6baa2421f6ba89d89ae")
@@ -114,7 +132,8 @@ def project(root):
     require(len(agenda) == 89 and sum(bool(a["event"]) for a in agenda) == 80 and
             all(not a["event"] or sum(a["event"] == v["event"] and a["day"] == v["day"] for v in votes) == 1
                 for a in agenda), "agenda linkage")
-    return dict(asOf=review["asOf"], schedules=finance, versions=versions, meetings=meetings, votes=votes, agenda=agenda)
+    return dict(asOf=review["asOf"], schedules=finance, versions=versions, meetings=meetings, votes=votes, agenda=agenda,
+                profiles=profiles(review["finance"]["candidates"]))
 
 
 if __name__ == "__main__":

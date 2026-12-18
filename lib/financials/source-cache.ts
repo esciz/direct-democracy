@@ -6,7 +6,8 @@ export type FinancialSourceAttempt = {
   url: string;
   attemptedAt: string | null;
   fetchedAt: string | null;
-  status: "fetched" | "cached" | "cached_after_error" | "unavailable";
+  status: "fetched" | "cached" | "cached_after_error" | "unavailable" | "deferred";
+  deferredAt?: string;
   error: string | null;
   timestampBasis: "retrieval_metadata" | "legacy_file_mtime" | null;
 };
@@ -83,11 +84,16 @@ export async function fetchFinancialCache(url: string, cachePath: string, allowN
   timeoutMs?: number;
   maxBytes?: number;
   attempts?: FinancialSourceAttempt[];
+  // A collector-owned set scoped to one run. Keep independent providers live.
+  deniedOrigins?: Set<string>;
 } = {}) {
   const safeUrl = redactFinancialUrl(url);
-  const attemptedAt = allowNetwork ? new Date().toISOString() : null;
+  const origin = new URL(safeUrl).origin;
+  const deferred = allowNetwork && options.deniedOrigins?.has(origin);
+  const timing = deferred ? { deferredAt: new Date().toISOString() } : {};
+  const attemptedAt = allowNetwork && !deferred ? new Date().toISOString() : null;
   let error: string | null = null;
-  if (allowNetwork) {
+  if (allowNetwork && !deferred) {
     try {
       const buffer = await fetchFinancialBuffer(url, options);
       options.validate?.(buffer);
@@ -100,6 +106,7 @@ export async function fetchFinancialCache(url: string, cachePath: string, allowN
     } catch (caught) {
       // Never include request URLs (which may contain credentials) in a fetch error.
       const message = caught instanceof Error ? caught.message : "Financial source retrieval failed";
+      if (/^HTTP (401|403|429)$/.test(message)) options.deniedOrigins?.add(origin);
       error = message.replace(/https?:\/\/\S+/g, "[source URL]");
     }
   }
@@ -108,11 +115,11 @@ export async function fetchFinancialCache(url: string, cachePath: string, allowN
     options.validate?.(buffer);
     const fetchedAt = await financialCacheRetrievedAt(cachePath, buffer, safeUrl);
     const timestampBasis = fetchedAt ? "retrieval_metadata" as const : null;
-    const attempt: FinancialSourceAttempt = { url: safeUrl, attemptedAt, fetchedAt, status: error ? "cached_after_error" : "cached", error, timestampBasis };
+    const attempt: FinancialSourceAttempt = { url: safeUrl, attemptedAt, ...timing, fetchedAt, status: deferred ? "deferred" : error ? "cached_after_error" : "cached", error, timestampBasis };
     options.attempts?.push(attempt);
     return { buffer, fetched: false, ...attempt };
   } catch {
-    options.attempts?.push({ url: safeUrl, attemptedAt, fetchedAt: null, status: "unavailable", error: error ?? "No valid cached source", timestampBasis: null });
+    options.attempts?.push({ url: safeUrl, attemptedAt, ...timing, fetchedAt: null, status: "unavailable", error: error ?? "No valid cached source", timestampBasis: null });
     return null;
   }
 }

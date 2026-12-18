@@ -37,7 +37,7 @@ type CoverageFile = {
   generatedAt: string;
   records: CoverageRecord[];
   entityInventory?: { source: string; checkedAt: string };
-  sourceHealth?: { attempted: number; fetched: number; cachedAfterError: number; unavailable: number };
+  sourceHealth?: { attempted: number; fetched: number; cachedAfterError: number; deferred?: number; unavailable: number };
   databaseSync?: { requested: boolean; succeeded: boolean; error: string | null };
 };
 
@@ -119,6 +119,7 @@ async function main() {
     sourceRequestsAttempted: coverage.sourceHealth?.attempted ?? 0,
     sourceRequestsSucceeded: coverage.sourceHealth?.fetched ?? 0,
     sourceRequestsUsingCacheAfterError: coverage.sourceHealth?.cachedAfterError ?? 0,
+    sourceChecksDeferred: coverage.sourceHealth?.deferred ?? 0,
     sourcesUnavailable: coverage.sourceHealth?.unavailable ?? 0,
     databasePublicationSucceeded: coverage.databaseSync?.succeeded ?? null,
     expectedEntities: expectedKeys.size,

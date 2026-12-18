@@ -40,6 +40,7 @@ export function financialCycleYears(at: Date) {
 const { current: CURRENT_CYCLE, history: FEC_CYCLES, refresh: REFRESH_CYCLES } = financialCycleYears(new Date());
 const AUTO_IMPORT_METHOD = "nevada_financial_coverage_v1";
 const sourceAttempts: FinancialSourceAttempt[] = [];
+const deniedOrigins = new Set<string>();
 let entityInventory = { source: "database", checkedAt: new Date().toISOString(), warning: null as string | null };
 
 type CatalogSource = {
@@ -416,7 +417,7 @@ async function writeJson(filePath: string, value: unknown) {
 }
 
 async function fetchToCache(url: string, cachePath: string, allowNetwork: boolean, validate?: (buffer: Buffer) => void) {
-  return fetchFinancialCache(url, cachePath, allowNetwork, { validate, attempts: sourceAttempts });
+  return fetchFinancialCache(url, cachePath, allowNetwork, { validate, attempts: sourceAttempts, deniedOrigins });
 }
 
 async function cacheCheckedAt(cachePath: string) {
@@ -1498,6 +1499,7 @@ async function main() {
       checkedAt: collectedAt.toISOString(),
       attempted: sourceAttempts.filter(attempt => attempt.attemptedAt).length,
       fetched: sourceAttempts.filter(attempt => attempt.status === "fetched").length,
+      deferred: sourceAttempts.filter(attempt => attempt.deferredAt).length,
       cachedAfterError: sourceAttempts.filter(attempt => attempt.status === "cached_after_error").length,
       unavailable: sourceAttempts.filter(attempt => attempt.status === "unavailable").length,
       attempts: sourceAttempts,

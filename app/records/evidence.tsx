@@ -115,7 +115,8 @@ const histories = [...new Set(records.reports.map(r => r.candidate))].map(name =
   const forms = records.reports.filter(r => r.candidate === name);
   const index = coverage.versions.findIndex(v => v.candidate === name);
   const periods = [1, 2, 3].map(n => forms.find(r => r.period.endsWith("(Report " + n + ")")));
-  return { name, forms, periods, index };
+  const profile = coverage.profiles.find(p => p.candidate === name);
+  return { name, periods, index, profile };
 });
 const missing = histories.filter(c => c.periods.some(p => !p));
 const overlaps = (expenses: boolean) => coverage.schedules.map((s, i) => expenses
@@ -144,6 +145,8 @@ export function FilingCoverage({ runtime }: { runtime: Runtime | null }) {
             {c.periods.map((r,i) => r ? <Source key={i} label={"Q" + (i+1) + (r.amended ? " amended" : "")} url={r.url} />
               : <span key={i} className="text-amber-200">Q{i+1} unverified</span>)}
             {index && <Source url={index.url} label="State index" />}
+            {c.profile && <Link href={"/candidates/" + c.profile.id} prefetch={false}
+              className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline">Candidate profile</Link>}
             {index && coverage.versions[c.index].excluded.map((n,i) =>
               <Source key={n} url={index.forms[n]} label={"Earlier version " + (i+1)} />)}
           </div>

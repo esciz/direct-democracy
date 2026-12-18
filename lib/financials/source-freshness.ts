@@ -2,8 +2,9 @@ type SourceHealth = {
   attempted?: number;
   cachedAfterError?: number;
   unavailable?: number;
+  deferred?: number;
   attempts?: Array<{
-    url?: string; status?: string; attemptedAt?: string | null;
+    url?: string; status?: string; attemptedAt?: string | null; deferredAt?: string;
     fetchedAt?: string | null; timestampBasis?: string | null;
   }>;
 };
@@ -12,7 +13,8 @@ export function financeFreshnessFailures(health: SourceHealth | undefined): stri
   if (!health || !health.attempted) return ["Source freshness was not verified by a network refresh."];
   const failures: string[] = [];
   if (health.cachedAfterError) failures.push(`${health.cachedAfterError} source requests retained older cached data after retrieval failed.`);
-  if (health.unavailable) failures.push(`${health.unavailable} source requests have no usable data.`);
+  if (health.deferred) failures.push(`${health.deferred} source checks were deferred after the provider denied access or rate limited the run.`);
+  if (health.unavailable) failures.push(`${health.unavailable} sources have no usable data.`);
   return failures;
 }
 
@@ -34,9 +36,13 @@ export function financialSourceFreshness(value: unknown, sourceUrl: string, snap
     .sort((a, b) => (Date.parse(b.attemptedAt ?? "") || 0) - (Date.parse(a.attemptedAt ?? "") || 0))[0];
   if (!attempt) return null;
   // A frozen release must not downgrade a newer independently updated snapshot.
-  const observedAt = Math.max(Date.parse(attempt.attemptedAt ?? "") || 0, attempt.timestampBasis === "retrieval_metadata" ? Date.parse(attempt.fetchedAt ?? "") || 0 : 0);
+  const observedAt = Math.max(Date.parse(attempt.attemptedAt ?? attempt.deferredAt ?? "") || 0, attempt.timestampBasis === "retrieval_metadata" ? Date.parse(attempt.fetchedAt ?? "") || 0 : 0);
   if (snapshotCheckedAt && Date.parse(snapshotCheckedAt) > observedAt && observedAt > 0) return null;
   const retrievedAt = attempt.timestampBasis === "retrieval_metadata" && attempt.fetchedAt && Number.isFinite(Date.parse(attempt.fetchedAt)) ? attempt.fetchedAt : null;
+  if (attempt.deferredAt || attempt.status === "deferred") return {
+    retrievedAt,
+    note: "The provider limited access. This filing was not rechecked. Newer activity may be missing.",
+  };
   const blocked = attempt.status === "cached_after_error" || attempt.status === "unavailable";
   return {
     retrievedAt,

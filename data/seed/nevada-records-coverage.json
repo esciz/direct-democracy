@@ -1671,5 +1671,133 @@
       "url": "https://washoe-nv.legistar.com/LegislationDetail.aspx?ID=8309866&GUID=E2EAF583-EF41-40AB-AA33-2098C8F2472C&Options=&Search=",
       "status": "No paired result"
     }
+  ],
+  "profiles": [
+    {
+      "id": "cmq107uih00dvlnoxneaps436",
+      "office": "County Assessor",
+      "ballotName": "Sarman, Chris",
+      "candidate": "Chris Sarman"
+    },
+    {
+      "id": "cmq107ukg00dzlnoxrutf2k3x",
+      "office": "County Clerk",
+      "ballotName": "Meyer, Duane",
+      "candidate": "Duane Meyer"
+    },
+    {
+      "id": "cmq107ujg00dxlnoxqeakhi8u",
+      "office": "County Clerk",
+      "ballotName": "McDowell, Sean",
+      "candidate": "Sean McDowell"
+    },
+    {
+      "id": "cmq107u9b00ddlnoxn4m9k44t",
+      "office": "County Commissioner, District 2",
+      "ballotName": "Killoran, Jon",
+      "candidate": "Jon Killoran"
+    },
+    {
+      "id": "cmq107uac00dflnoxkxtmuuti",
+      "office": "County Commissioner, District 2",
+      "ballotName": "Rodriguez, Marie",
+      "candidate": "Marie Rodriguez"
+    },
+    {
+      "id": "cmq107ubd00dhlnoxhiy8k0ac",
+      "office": "County Commissioner, District 3",
+      "ballotName": "Garcia, Mariluz",
+      "candidate": "Mariluz Garcia"
+    },
+    {
+      "id": "cmq107ucc00djlnoxunnteqqs",
+      "office": "County Commissioner, District 3",
+      "ballotName": "Regas, Troy P.",
+      "candidate": "Troy Regas"
+    },
+    {
+      "id": "cmq107ufd00dplnoxjzuoxc7w",
+      "office": "County Commissioner, District 5",
+      "ballotName": "Pierce, Rob",
+      "candidate": "Rob Pierce"
+    },
+    {
+      "id": "cmq107ugd00drlnox7dapps5b",
+      "office": "County Commissioner, District 5",
+      "ballotName": "Wadsworth, Brian",
+      "candidate": "Brian Wadsworth"
+    },
+    {
+      "id": "cmq107ued00dnlnoxryoud7wt",
+      "office": "County Commissioner, District 5",
+      "ballotName": "Lee, Lisa",
+      "candidate": "Lisa Lee"
+    },
+    {
+      "id": "cmq107ulh00e1lnoxp9qopuko",
+      "office": "County District Attorney",
+      "ballotName": "Duncan, Wes",
+      "candidate": "Wes Duncan"
+    },
+    {
+      "id": "cmq107unh00e5lnox933cf963",
+      "office": "County Public Administrator",
+      "ballotName": "Jorgensen, Blaise",
+      "candidate": "Blaise Jorgensen"
+    },
+    {
+      "id": "cmq107uoi00e7lnoxlcafy82m",
+      "office": "County Public Administrator",
+      "ballotName": "Klitzke, Nicole",
+      "candidate": "Nicole Klitzke"
+    },
+    {
+      "id": "cmq107upi00e9lnoxb5fkaukj",
+      "office": "County Recorder",
+      "ballotName": "Work, Kalie",
+      "candidate": "Kalie Work"
+    },
+    {
+      "id": "cmq107uyl00erlnoxjgl46dji",
+      "office": "Washoe County School Board, District F At-Large",
+      "ballotName": "Harvey, Sheena R.",
+      "candidate": "Sheena Harvey"
+    },
+    {
+      "id": "cmq107uzm00etlnox8ba4szlb",
+      "office": "Washoe County School Board, District F At-Large",
+      "ballotName": "Westlake, Brooke M.",
+      "candidate": "Brooke Westlake"
+    },
+    {
+      "id": "cmq107uql00eblnox640fobj0",
+      "office": "County Treasurer",
+      "ballotName": "Taylor, Justin",
+      "candidate": "Justin Taylor"
+    },
+    {
+      "id": "cmq107u7c00d9lnoxqi2cyp5v",
+      "office": "County Commissioner, District 2",
+      "ballotName": "Broili Kamesch, Susan H.",
+      "candidate": "Susan Broili Kamesch"
+    },
+    {
+      "id": "cmq107u8c00dblnoxv2sgyro1",
+      "office": "County Commissioner, District 2",
+      "ballotName": "Clark, Michael E.",
+      "candidate": "Michael E. Clark"
+    },
+    {
+      "id": "cmq107udd00dllnoxjhmzqas8",
+      "office": "County Commissioner, District 5",
+      "ballotName": "Holt-Still, Tammy",
+      "candidate": "Tammy Holt-Still"
+    },
+    {
+      "id": "cmq107uhf00dtlnox656gk6l0",
+      "office": "County Commissioner, District 5",
+      "ballotName": "Yriarte, Katherine",
+      "candidate": "Katherine Yriarte"
+    }
   ]
 }

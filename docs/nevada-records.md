@@ -48,3 +48,11 @@ The nightly job checks the Carson City archive, the source agendas and the lates
 `/records?section=campaigns` keeps the latest reviewed version for each period. The state index comparison still includes superseded versions for change detection. A challenge or an absent period in this review cannot establish that a candidate failed to file. The schedule checks compare receipts including refunds against line 8 and expenses against line 12. When the itemized schedule already equals the summary, adding lines 7 or 11 again would duplicate amounts.
 
 To reproduce the supplement after local review, run `python3 -B scripts/records/export_coverage.py --check`. It validates the approved source hashes, all schedule totals, index attribution, 15 written actions and 89 agenda references. To change the evidence, review the source and public fields, update the pins and run the exporter without `--check`. The supplement has no payment overlay and must remain aligned with the original seed. Run the regression tests above before publishing. No personal contact data or unverified ownership claims belong in the supplement.
+
+## Candidate links and unavailable sources
+
+The reviewed profiles use the public 2026 candidate inventory. The exporter requires an exact ballot name, office, year and Washoe jurisdiction with one match. The public page also checks the candidate ID at render time. Never link by surname alone or reuse a candidate link for an official profile. The quarterly panel links to 61 selected 2026 forms. It shows figures only for forms identifying the Washoe office. The full schedule view retains earlier periods and office exceptions separately.
+
+The statewide aggregate collector stops starting requests to an origin after HTTP 401, 403 or 429 during a run. Checks already in flight may complete. Deferred URLs keep their verified cache timestamps, use a separate deferral timestamp and do not count as fresh network attempts. A missing cache stays unavailable. The next run starts with a new set of provider checks. The financial coverage audit still reports incomplete freshness.
+
+Use `npm run financials:nevada:test` and `node --import tsx scripts/test-nevada-records.ts` to test denial handling, retained dates, office selection and mismatched identities.

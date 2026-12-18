@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
+import { reviewedFilings } from "../lib/financials/reviewed-filings";
 import city from "../data/seed/carson-draft-minutes.json";
 import evidence from "../data/seed/nevada-records-coverage.json";
 
@@ -24,6 +25,24 @@ assert.equal(new Set(records.reports.map(r => r.url)).size, records.reports.leng
 assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
 assert.equal(evidence.asOf, records.asOf);
+assert.equal(new Set(evidence.profiles.map(p => p.id)).size, 21);
+assert.deepEqual(new Set(evidence.profiles.map(p => p.candidate)), new Set(records.reports.map(r => r.candidate)));
+const linked = evidence.profiles.flatMap(p => {
+  const candidate = { name: p.ballotName, id: p.id, jurisdictionName: "Washoe County, Nevada",
+    importedCandidate: { electionDate: "2026-06-09", officeTitle: p.office } };
+  const link = reviewedFilings(candidate)!;
+  assert.ok(link && link.name === p.candidate);
+  assert.equal(reviewedFilings({ ...candidate, jurisdictionName: "Another county" }), null);
+  assert.equal(reviewedFilings({ ...candidate, name: p.ballotName + " Jr" }), null);
+  assert.equal(reviewedFilings({ ...candidate, id: "another" }), null);
+  assert.equal(reviewedFilings({ ...candidate, importedCandidate: { ...candidate.importedCandidate, officeTitle: "Another office" } }), null);
+  assert.equal(reviewedFilings({ ...candidate, importedCandidate: { ...candidate.importedCandidate, electionDate: "2024-11-05" } }), null);
+  return link.quarters.flatMap(q => q.form ? [q.form] : []);
+});
+assert.equal(linked.length, 61);
+assert.equal(new Set(linked.map(r => r.url)).size, 61);
+assert.equal(linked.filter(r => r.scope === "Unspecified").length, 14);
+assert.equal(linked.filter(r => r.scope === "Other office").length, 0);
 assert.equal(evidence.schedules.length, records.reports.length);
 assert.equal(evidence.meetings.filter(m => m.published).length, 27);
 assert.equal(evidence.meetings.filter(m => m.statements === null).length, 3);

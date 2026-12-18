@@ -87,6 +87,29 @@ try {
   const missing = await fetchFinancialCache(`${baseUrl}/missing`, path.join(folder, "absent"), false, { attempts, validate });
   assert.equal(missing, null);
   assert.equal(attempts.at(-1)?.status, "unavailable");
+  for (const status of [403, 429]) {
+    const deniedOrigins = new Set<string>();
+    const checks: FinancialSourceAttempt[] = [];
+    let requests = 0;
+    const deny = async () => { requests++; return new Response("no", { status }); };
+    const options = { attempts: checks, deniedOrigins, validate, fetchImpl: deny };
+    await fetchFinancialCache(baseUrl + "/sitemap", path.join(folder, "sitemap"), true, options);
+    const saved = await fetchFinancialCache(baseUrl + "/good", file, true, options);
+    assert.equal(saved?.status, "deferred");
+    assert.equal(saved?.attemptedAt, null);
+    assert.ok(saved?.deferredAt);
+    assert.equal(saved?.fetchedAt, first?.fetchedAt);
+    await fetchFinancialCache(baseUrl + "/new", path.join(folder, "new"), true, options);
+    assert.equal(checks.at(-1)?.status, "unavailable");
+    assert.ok(checks.at(-1)?.deferredAt);
+    assert.equal(requests, 1, "No new requests to a blocked provider during the run");
+    assert.equal(financeFreshnessFailures({ attempted: 1, deferred: 2 }).length, 1);
+    assert.match(financialSourceFreshness({ attempts: checks }, baseUrl + "/good")?.note ?? "", /not rechecked/);
+    const independent = await fetchFinancialCache("https://another.example/a", path.join(folder, "other"), true,
+      { ...options, fetchImpl: async () => new Response('{"results":[]}') });
+    assert.equal(independent?.status, "fetched");
+    assert.equal((await fetchFinancialCache(baseUrl + "/good", path.join(folder,"retry"), true, { attempts: checks, validate, fetchImpl }))?.status, "fetched");
+  }
   const legacy = path.join(folder, "legacy.json");
   await writeFile(legacy, '{"results":[]}');
   await utimes(legacy, new Date("2025-01-01T00:00:00Z"), new Date("2025-01-01T00:00:00Z"));
