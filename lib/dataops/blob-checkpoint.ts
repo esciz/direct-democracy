@@ -181,7 +181,25 @@ async function rejectSymlinkParents(root: string, relative: string) {
   }
 }
 
-export async function restoreManifest(root: string, manifest: CivicManifest, readObject = get, options: { renameFile?: typeof rename } = {}) {
+// Keep verified staging files through brief service outages. Length/hash failures,
+// missing objects and local filesystem errors keep their original short budget.
+const restoreDelays = [1_000, 2_000, 15_000, 45_000, 90_000];
+function temporaryArchiveFailure(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  const { status, statusCode, $metadata } = error as Error & {
+    status?: number; statusCode?: number; $metadata?: { httpStatusCode?: number };
+  };
+  const http = $metadata?.httpStatusCode ?? statusCode ?? status;
+  if (http !== undefined) return [500, 502, 503, 504].includes(http);
+  return error.name === "InternalError" || error.name === "ServiceUnavailable" ||
+    error.message === "We encountered an internal error. Please try again.";
+}
+
+export async function restoreManifest(root: string, manifest: CivicManifest, readObject = get, options: {
+  renameFile?: typeof rename;
+  sleep?: (ms: number) => Promise<void>;
+} = {}) {
+  const wait = options.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
   const moveFile = options.renameFile ?? rename;
   validateManifest(manifest, manifest.kind);
   await rejectSymlinkParents(root, ".local/civic-restore");
@@ -207,7 +225,7 @@ export async function restoreManifest(root: string, manifest: CivicManifest, rea
     await mapBounded(changed, 4, async (entry) => {
       const staging = path.join(stage, "next", entry.path);
       await mkdir(path.dirname(staging), { recursive: true });
-      for (let attempt = 1; attempt <= 3; attempt++) {
+      for (let attempt = 0; ; attempt++) {
         try {
           const response = await readObject(entry.objectKey, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(300_000) });
           if (!response || response.statusCode !== 200 || !response.stream) throw new Error(`missing_artifact:${entry.path}`);
@@ -223,11 +241,13 @@ export async function restoreManifest(root: string, manifest: CivicManifest, rea
           break;
         } catch (error) {
           await rm(staging, { force: true });
-          if (attempt === 3) throw error;
-          // A short HTTP 200 or interrupted large-object stream must never be
-          // installed. Retry from byte zero and verify the complete object again.
-          console.log(`Retrying civic artifact download after integrity/transport failure (${attempt}/3).`);
-          await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+          const temporary = temporaryArchiveFailure(error);
+          const delay = restoreDelays[attempt];
+          if (delay === undefined || (attempt >= 2 && !temporary)) throw error;
+          // Restart only this object from byte zero, with a fresh digest and stream.
+          const reason = temporary ? "archive service error" : "integrity/transport failure";
+          console.log(`Retrying civic artifact after ${reason} in ${delay / 1000}s (attempt ${attempt + 2}).`);
+          await wait(delay);
         }
       }
       restored++;

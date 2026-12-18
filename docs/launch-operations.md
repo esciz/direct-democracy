@@ -4,6 +4,8 @@ The public application, collection worker and identity services have separate re
 
 ## Production collection and publication
 
+A restore verifies each file in staging before installing any of them. After two short retries, a temporary archive server error can retry the affected object after another 15, 45 and 90 seconds. Verified files remain staged during these waits. Missing data, size mismatches and invalid digests receive only the two short retries. Exhaustion stops the restore and keeps the previous files in place.
+
 Financial freshness is separate from entity/source registration integrity. The strict daily financial audit reports an incomplete refresh whenever network requests fall back to older cached data or sources are unavailable. Valid retained data can still publish through the separate release job; no totals are dropped or replaced with zero. A cache file's restore/mtime timestamp is never evidence of source retrieval: only hash-matched retrieval metadata establishes a date. The public finance card also reads packaged source-health observations for database and fallback views, labels failed refreshes, and removes legacy file timestamps without modifying stored records or overriding newer independently retrieved snapshots.
 
 Rotating finance shards do not observe every entity on every run. If an individual snapshot has no verified retrieval date and its URL is absent from the current source-health observations, both database and packaged fallback cards must show an unknown retrieval date and an unverified-currentness notice. A provider-wide `lastCheckedAt` records attempts across the provider, including failures; it must never fill in an individual record's retrieval date. An absent observation alone does not prove that URL was blocked.

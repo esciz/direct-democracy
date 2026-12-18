@@ -236,7 +236,24 @@ async function main() {
     await mkdir(path.join(root, "data/generated"), { recursive: true });
     await writeFile(path.join(root, valid.path), '["last-good"]');
     const readBad = (async () => response("wrong hash")) as unknown as typeof get;
-    await assert.rejects(restoreManifest(root, original, readBad));
+    const waits: number[] = [];
+    const fast = { sleep: async (ms: number) => { waits.push(ms); } };
+    await assert.rejects(restoreManifest(root, original, readBad, fast));
+    assert.deepEqual(waits.splice(0), [1000, 2000], "corrupt data never receives the extended service retry budget");
+    let outageAttempts = 0;
+    const outage = (async () => {
+      outageAttempts++;
+      throw Object.assign(new Error("temporary outage"), { $metadata: { httpStatusCode: 503 } });
+    }) as unknown as typeof get;
+    await assert.rejects(restoreManifest(root, original, outage, fast), /temporary outage/);
+    assert.equal(outageAttempts, 6);
+    assert.deepEqual(waits.splice(0), [1000, 2000, 15000, 45000, 90000]);
+    const forbidden = (async () => {
+      throw Object.assign(new Error("We encountered an internal error. Please try again."), { status: 403 });
+    }) as unknown as typeof get;
+    await assert.rejects(restoreManifest(root, original, forbidden, fast));
+    assert.deepEqual(waits.splice(0), [1000, 2000], "an explicit denial cannot receive extended retries");
+    assert.deepEqual(await readdir(path.join(root, ".local/civic-restore")), []);
     assert.equal(await readFile(path.join(root, valid.path), "utf8"), '["last-good"]');
     let readAttempts = 0;
     const readGood = (async () => response(++readAttempts === 1 ? "[" : "[]")) as unknown as typeof get;
@@ -260,6 +277,22 @@ async function main() {
       assert.equal(key, second.objectKey, "retry must never reuse or download already-correct earlier staging");
       return response('{"records":[]}');
     }) as unknown as typeof get)).restored, 1);
+
+    // The archive can return the same internal failure through three consecutive
+    // attempts. Keep successful objects in staging while the failing read backs off.
+    await writeFile(path.join(root, valid.path), "old events");
+    await writeFile(path.join(root, second.path), "old issues");
+    let healthy = 0, unstable = 0;
+    const afterOutage = await restoreManifest(root, both, (async (key: string) => {
+      if (key === valid.objectKey) { healthy++; return response("[]"); }
+      if (++unstable <= 3) throw new Error("We encountered an internal error. Please try again.");
+      return response('{"records":[]}');
+    }) as unknown as typeof get, fast);
+    assert.equal(afterOutage.restored, 2);
+    assert.deepEqual([healthy, unstable], [1, 4]);
+    assert.deepEqual(waits.splice(0), [1000, 2000, 15000]);
+    assert.equal(await readFile(path.join(root, valid.path), "utf8"), "[]");
+    assert.equal(await readFile(path.join(root, second.path), "utf8"), '{"records":[]}');
 
     // A filesystem failure during the second commit restores both originals.
     await writeFile(path.join(root, valid.path), "old events");
