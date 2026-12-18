@@ -9,35 +9,46 @@ const countyCalendar = "https://washoe-nv.legistar.com/Calendar.aspx";
 const stateCalendar = "https://nvsos.gov/index.aspx?page=1532";
 const published = coverage.meetings.filter(m => m.published);
 const statements = published.reduce((n, m) => n + (m.statements ?? 0), 0);
-const tables = city.flatMap(d => d.actions).length;
-export const minutesIntro = city.length + " Carson City drafts contain " + tables + " vote tables. Washoe has " +
+const confirmed = city.filter(d => d.final).flatMap(d => d.actions).length;
+const provisional = city.filter(d => !d.final).flatMap(d => d.actions).length;
+export const minutesIntro = "Carson City’s signed minutes confirm " + confirmed + " votes. " +
+  (provisional ? provisional + (provisional === 1 ? " vote remains" : " votes remain") + " provisional. " : "") + "Washoe has " +
   published.length + " sets of published minutes with " + statements + " written vote statements. A single vote may cover several statements. Canceled meetings and the test entry are excluded.";
 
 export function minutesRows(runtime: Runtime | null) {
-  const drafts = city.map(d => {
+  const carson = city.map(d => {
     const state = runtime?.probes.sources?.["carson-" + d.day];
     return {
-      title: "Carson City · " + d.day, value: "Draft minutes · " + d.actions.length + (d.actions.length === 1 ? " vote" : " votes"),
-      meta: d.body + " · Attached to " + d.agendaDay + " item " + d.item,
-      note: "These results come from a draft submitted for approval. Final minutes remain unverified." +
+      title: "Carson City · " + d.day, value: (d.final ? "Signed minutes · " : "Draft minutes · ") + d.actions.length + (d.actions.length === 1 ? " vote" : " votes"),
+      meta: d.body + (d.final ? " · Approved " + d.final.approved : " · Attached to " + d.agendaDay + " item " + d.item),
+      note: (d.final ? "The signed record confirms the tally and named votes in the draft." : "The draft was submitted for approval. Final minutes remain unverified.") +
         (state === "review" ? " The city archive has a change awaiting review." : ""),
       search: [d.ayes.join(" "), d.absent.join(" "), ...d.actions.flatMap(a => [a.title, ...a.items])].join(" "),
       content: <div className="space-y-3 text-sm leading-6">
         {d.actions.map(a => <div key={a.page} className="border-t border-white/10 pt-2">
           <p className="font-semibold">{a.title}</p>
           <p className="text-slate-300">{a.items.join(", ")} · {d.ayes.length}–0 · Moved by {a.mover} · Seconded by {a.second}</p>
-          <Source url={d.url + "#page=" + a.page} label={"Draft vote table · p. " + a.page} />
+          <Source url={(d.final?.source || d.url) + "#page=" + a.page} label={(d.final ? "Official vote table" : "Draft vote table") + " · p. " + a.page} />
         </div>)}
         <p className="text-slate-300">Voting yes on {d.actions.length === 1 ? "this motion" : "all three motions"} · {d.ayes.join(", ")}
           {d.absent.length > 0 && " · Absent " + d.absent.join(", ")}. No abstentions recorded.</p>
       </div>,
-      sources: <><Source url={cityAgenda(d.clip)} label="Original agenda" /><Source url={cityAgenda(d.agendaClip)} label="Later agenda" /></>,
+      sources: <>
+        {d.final && <><Source url={d.final.source + "#page=" + d.final.lastPage} label="Signed approval" />
+          <Source url={d.url} label="Earlier draft" /></>}
+        <Source url={cityAgenda(d.clip)} label="Original agenda" />
+        <Source url={cityAgenda(d.agendaClip)} label={"Approval item " + d.item} />
+      </>,
     };
   });
   const calendar = coverage.meetings.map(m => {
     const indexed = records.votes.filter(v => v.day === m.date);
     const pending = m.status === "Minutes pending";
-    const unpaired = coverage.agenda.filter(a => a.day === m.date && !a.event);
+    const unpaired = coverage.proceedings.filter(a => a.day === m.date).map(a => {
+      const file = coverage.agenda.find(f => f.day === m.date && f.file === a.file)!;
+      const next = coverage.agenda.find(f => f.event && f.event === a.later);
+      return { ...a, file, next };
+    });
     const count = m.date === "2026-10-27" ? records.motions.length : indexed.length;
     const note = pending ? "Recording results remain provisional until the written minutes are checked."
       : m.statements === null ? "The calendar entry has no linked agenda, minutes or recording. Whether the meeting took place is unverified."
@@ -49,11 +60,17 @@ export function minutesRows(runtime: Runtime | null) {
       title: "Washoe County · " + m.date,
       value: m.statements === null ? m.status : m.statements + (m.statements === 1 ? " written statement" : " written statements"),
       meta: "Board of County Commissioners · " + m.status + (count ? " · " + count + (count === 1 ? " selected vote" : " selected votes") : ""),
-      note, search: [...indexed.map(v => v.subject), ...unpaired.flatMap(a => [a.file, a.status])].join(" "),
+      note, search: [...indexed.map(v => v.subject), ...unpaired.flatMap(a => [a.file.file, a.bill, a.reference, a.subject, a.file.status])].join(" "),
       content: unpaired.length > 0 && <details className="text-sm">
         <summary className="cursor-pointer text-cyan-200">Files without a separate result ({unpaired.length})</summary>
         <p className="mt-2 text-slate-300">A presentation or first reading may have no vote. An unmatched file gives no evidence of rejection.</p>
-        {unpaired.map(a => <p key={a.file}><Source url={a.url} label={a.item + " · " + a.file} /> · {a.status}</p>)}
+        {unpaired.map(a => <div key={a.file.file} className="mt-2 border-t border-white/10 pt-1">
+          <Source url={a.file.url} label={a.file.item + " · " + a.file.file} />
+          {a.reference && <span className="text-slate-400"> · {a.reference}</span>}
+          <p>{a.bill && "Bill " + a.bill + " · "}{a.subject}</p>
+          {a.next && <Link className="inline-flex min-h-9 items-center font-semibold text-cyan-200 hover:underline"
+            href={"/records?section=motions&q=" + a.next.file}>Later vote · {a.next.day} · item {a.next.item}</Link>}
+        </div>)}
       </details>,
       sources: <><Source url={m.published} label="Minutes" /><Source url={m.recording} label="Recording" />
         <Source url={m.detail || countyCalendar} label={m.detail ? "Meeting file" : "County calendar"} />
@@ -61,17 +78,27 @@ export function minutesRows(runtime: Runtime | null) {
           href={"/records?section=motions&q=" + m.date}>See votes</Link>}</>,
     };
   });
-  return [...drafts, ...calendar];
+  return [...carson, ...calendar];
 }
 
 export function voteEvidence(event: string) {
   const record = coverage.votes.find(v => v.event === event)!;
   const files = coverage.agenda.filter(a => a.event === event);
   const refs = [...new Set(record.references)];
+  const earlier = coverage.proceedings.find(a => a.later === event);
+  const origin = earlier && coverage.meetings.find(m => m.date === earlier.day);
+  const filing = earlier && coverage.agenda.find(a => a.file === earlier.file && a.day === earlier.day);
   return {
     panel: record.panel,
-    search: [...refs, ...files.flatMap(f => [f.item, f.file]), record.absent].join(" "),
+    search: [...refs, earlier?.reference, earlier?.bill, earlier?.file, ...files.flatMap(f => [f.item, f.file]), record.absent].join(" "),
     content: <div className="text-sm leading-6">
+      {earlier && <div className="border-t border-white/10 pt-2">
+        <p>{earlier.bill && "Bill " + earlier.bill + " · "}{earlier.subject}</p>
+        <div className="flex flex-wrap gap-x-3">
+          <Source url={filing?.url} label={"Earlier agenda · " + earlier.day} />
+          <Source url={origin?.published} label={"Minutes " + earlier.reference} />
+        </div>
+      </div>}
       {refs.length > 0 && <p className="text-slate-300">Minutes · {refs.join(", ")}
         {record.references.length > 1 && " · " + record.references.length + " written actions under one result"}
         {record.absent && " · Absent " + record.absent}</p>}

@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -79,6 +80,57 @@ def schedules(review, seed):
     return result, versions
 
 
+def proceedings(root, agenda):
+    # Match first readings to later actions separately. A file on the
+    # earlier agenda must never inherit a later motion or tally.
+    rows = source(root / "washoe-2026/audit18/november.json",
+                  "77a4ff7db5e86d8c427efce41bf0d7f63297a60c135dd40b1f0ebdc475491bfb")
+    files = {(m["date"], i["file"]): i for m in rows for i in m["items"]}
+    meetings = {m["date"]: m for m in rows}
+    links = {
+        "TMP-12286": ("Invocation", "", "", ""),
+        "TMP-12760": ("First reading on leave for board members seeking a commission seat. The agenda proposed January 12, 2027 for the next hearing.", "", "", ""),
+        "TMP-12777": ("Axon amendment pulled on December 8 and heard as item 9 on December 15.", "", "", "TMP-12777"),
+        "TMP-12371": ("Invocation", "26-0795", "", ""),
+        "TMP-12289": ("Truckee Meadows Fire & Rescue update", "26-0796", "", ""),
+        "TMP-12666": ("First reading on school permits. The agenda proposed December 8. The minutes put the second reading on December 15.", "26-0811", "1965", "TMP-12753"),
+        "TMP-12683": ("First reading on approval of food and entertainment expenses.", "26-0812", "1966", "TMP-12793"),
+        "TMP-12557": ("First reading on Stadium Authority meetings.", "26-0813", "1967", "TMP-12558"),
+        "TMP-12606": ("The minutes heading mentions labor negotiations. The deputy district attorney described an attorney-client meeting after adjournment.", "26-0785", "", ""),
+    }
+    result = []
+    for entry in agenda:
+        if entry["event"]:
+            continue
+        day, code = entry["day"], entry["file"]
+        subject, ref, bill, next_file = links.pop(code)
+        minutes = meetings[day]
+        file = files[(day, code)]
+        require(file["url"] == entry["url"] and file["item"].rstrip(".") == entry["item"], "earlier item")
+        if ref:
+            passage = " ".join(minutes["text"].split()).split(ref + " AGENDA ITEM " + entry["item"] + " ")
+            require(len(passage) == 2 and minutes["published"], "written action reference")
+            section = re.split(r"26-\d{4} AGENDA ITEM", passage[1], maxsplit=1)[0]
+            if bill:
+                require("Bill No. " + bill + " was introduced" in section and "first reading" in file["title"], "bill")
+                if bill == "1965":
+                    require("December 15" in section and "December 8" in file["title"], "revised hearing date")
+            if code == "TMP-12606":
+                require("labor negotiations" in section and "attorney-client meeting" in section, "closed session")
+        event = ""
+        if next_file:
+            later = [row for row in agenda if row["day"] > day and row["file"] == next_file and row["event"]]
+            require(len(later) == 1, "later action")
+            later_title = files[(later[0]["day"], next_file)]["title"]
+            terms = {"1965": "school", "1966": "food and entertainment", "1967": "Stadium Authority", "": "Axon"}
+            require(all(terms[bill] in t for t in (file["title"], later_title)) and
+                    (not bill or "second reading" in later_title.lower()), "later subject")
+            event = later[0]["event"]
+        result.append(dict(day=day, file=code, subject=subject, reference=ref, bill=bill, later=event))
+    require(not links and len(result) == 9, "unpaired agenda files")
+    return result
+
+
 def profiles(candidates):
     inventory = json.loads((ROOT / "data/generated/nevada-financial-coverage.json").read_bytes())
     rows = inventory["entityInventory"]["records"]
@@ -133,7 +185,7 @@ def project(root):
             all(not a["event"] or sum(a["event"] == v["event"] and a["day"] == v["day"] for v in votes) == 1
                 for a in agenda), "agenda linkage")
     return dict(asOf=review["asOf"], schedules=finance, versions=versions, meetings=meetings, votes=votes, agenda=agenda,
-                profiles=profiles(review["finance"]["candidates"]))
+                profiles=profiles(review["finance"]["candidates"]), proceedings=proceedings(root, agenda))
 
 
 if __name__ == "__main__":

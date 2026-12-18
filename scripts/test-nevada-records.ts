@@ -56,10 +56,28 @@ for (const vote of records.votes) {
   assert.equal(!!vote.minutesTally, !!rows[0].references.length);
   assert.equal(rows[0].panel, "https://washoe-nv.granicus.com/MetaViewer.php?meta_id=" + vote.event);
 }
+assert.equal(evidence.proceedings.length, 9);
+assert.equal(evidence.proceedings.filter(p => p.later).length, 4);
+for (const p of evidence.proceedings) {
+  const original = evidence.agenda.filter(f => f.file === p.file && f.day === p.day);
+  assert.ok(original.length === 1 && !original[0].event);
+  if (p.later) {
+    const later = records.votes.filter(v => v.event === p.later);
+    assert.equal(later.length, 1);
+    assert.ok(later[0].day > p.day);
+  }
+}
 assert.equal(city.length, 3);
+assert.equal(city.filter(m => m.final).flatMap(m => m.actions).length, 4);
 assert.equal(city.flatMap(m => m.actions).length, 5);
 for (const m of city) {
   assert.ok(m.day < m.agendaDay && m.clip !== m.agendaClip && m.url.includes("_Draft_Minutes__"));
+  if (m.final) {
+    assert.ok(m.final.source.startsWith("https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=" + m.clip + "&doc_id="));
+    assert.ok(m.final.approved === m.agendaDay && m.actions.every(a => a.page <= m.final!.lastPage));
+    assert.match(m.final.sha256, /^[a-f0-9]{64}$/);
+    assert.notEqual(m.sha256, m.final.sha256);
+  }
   assert.match(m.sha256, /^[a-f0-9]{64}$/);
   assert.ok(m.actions.every(a => m.ayes.includes(a.mover) && m.ayes.includes(a.second)));
   assert.ok(m.absent.every(person => !m.ayes.includes(person)));

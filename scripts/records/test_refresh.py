@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from carson_packets import approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
+import hashlib
+from carson_packets import check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
 from refresh import recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
@@ -152,6 +153,31 @@ class Tests(unittest.TestCase):
                         page.replace("Mayor Bagwell", "None"), page.replace("White", "Other", 1)]:
             with self.assertRaises(ValueError):
                 check_tables(["", "", changed], doc)
+
+    def test_signed_copy_needs_matching_bytes_and_page(self):
+        doc = json.loads(DRAFTS.read_bytes())[1]
+        expected = doc["final"]
+        link = '<a href="' + expected["source"].replace("&", "&amp;") + '">Minutes</a>'
+        self.assertEqual(minutes_links(link, doc["clip"]), {expected["source"]})
+        self.assertFalse(minutes_links(link, 2974))
+        self.assertFalse(minutes_links(link.replace("carsoncity.granicus.com", "example.com"), doc["clip"]))
+        self.path.write_bytes(b"test-only-pdf")
+        with self.assertRaises(ValueError):
+            check_final(self.path, doc)
+        expected["sha256"] = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        page = ("CARSON CITY BOARD OF SUPERVISORS\nMinutes of the November 13, 2026 Special Meeting\nPage 3\n"
+                "RESULT: APPROVED (4-0-0)\nMOVER: Supervisor Schuette\nSECONDER: Supervisor White\n"
+                "AYES: Supervisors Giomi, Horton, Schuette, and White\nNAYS: None\nABSTENTIONS: None\n"
+                "ABSENT: Mayor Bagwell\nThese minutes are so approved on this 17th day of December 2026.")
+        with patch("carson_packets.extract", return_value=["body", "body", "", "RESULT: comment"]), \
+                patch("carson_packets.scan_page", return_value=page) as scan:
+            check_final(self.path, doc)
+            scan.assert_called_once_with(self.path, 3)
+            for bad in [page.replace("Page 3", "Page 4"), page.replace("Minutes of", "Draft Minutes of"),
+                        page.replace("17th", "18th"), page.replace("White", "Other"), page.replace("4-0", "3-1")]:
+                scan.return_value = bad
+                with self.assertRaises(ValueError):
+                    check_final(self.path, doc)
 
     def test_standalone_minutes_flag(self):
         row = ('<tr><td>Name, Board of Supervisors Date, Nov&nbsp;19, 2026</td>'

@@ -54,7 +54,13 @@
         "mover": "Bagwell",
         "second": "Giomi"
       }
-    ]
+    ],
+    "final": {
+      "source": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2974&doc_id=78c244da-fb0e-11f1-ae93-005056a84798",
+      "sha256": "08d02b31579ca8f43e3f4f8af9e8acaf56dadd193e674ef315ba4181acc2c725",
+      "approved": "2026-12-17",
+      "lastPage": 12
+    }
   },
   {
     "day": "2026-11-13",
@@ -84,7 +90,13 @@
         "mover": "Schuette",
         "second": "White"
       }
-    ]
+    ],
+    "final": {
+      "source": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2967&doc_id=792ba265-fb0d-11f1-ae93-005056a84798",
+      "sha256": "b82e30c29037bfbfd6c582f0f46dd1a433b6bd1b29c6c8f2049cff0ee27bde5d",
+      "approved": "2026-12-17",
+      "lastPage": 3
+    }
   },
   {
     "day": "2026-11-02",

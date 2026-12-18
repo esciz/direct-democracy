@@ -50,7 +50,13 @@ async function check() {
         }
         if (section === "minutes") {
           assert.equal(await page.locator("article").count(), 33);
-          assert.equal(await page.locator("article a[href*='download/pdf/']").count(), 5);
+          assert.equal(await page.locator("article a[href*='download/pdf/']").count(), 3);
+          assert.equal(await page.locator("article a").filter({ hasText: "Official vote table" }).count(), 4);
+          assert.equal(await page.locator("article a").filter({ hasText: "Signed approval" }).count(), 2);
+          assert.match(text, /4 votes. 1 vote remains provisional/);
+          await page.locator("article").filter({hasText: "Washoe County · 2026-11-17"}).locator("summary").click();
+          assert.equal(await page.locator("article a").filter({ hasText: "Later vote" }).count(), 4);
+          await fits();
           assert.match(text, /Carson City · 2026-11-02/);
           assert.match(text, /11 consent items/);
           assert.match(text, /26-0807 through 26-0810/);
@@ -68,6 +74,8 @@ async function check() {
         }
         if (section === "motions") {
           assert.equal(await page.locator("article").count(), 40);
+          assert.match(text, /Bill 1965/);
+          assert.match(text, /Bill 1967/);
           assert.equal(await page.locator("article a[href*='MetaViewer']").count(), 26);
           await page.locator("article summary").first().click();
           await fits();

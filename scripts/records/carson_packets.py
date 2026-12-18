@@ -106,24 +106,85 @@ def check_tables(pages, doc):
                      if w not in ("Supervisors", "Supervisor", "and", "Mayor")] == expected)
 
 
+def minutes_links(markup, clip):
+    # Link targets must belong to this clip, not just the surrounding day's row.
+    expression = (r'href="(?:https:)?//carsoncity\.granicus\.com/MinutesViewer\.php\?view_id=2&clip_id='
+                  + str(clip) + r'&doc_id=([a-f0-9-]{36})"')
+    return {CITY + "/MinutesViewer.php?view_id=2&clip_id=" + str(clip) + "&doc_id=" + doc
+            for doc in re.findall(expression, html.unescape(markup), re.I)}
+
+
+def scan_page(path, number):
+    # A signed closing page can be the only scanned page in a text PDF.
+    # Read only an expected vote or closing page, at a bounded resolution.
+    require(1 <= number <= 60)
+    image = path.with_suffix(".ocr")
+    subprocess.run(["pdftoppm", "-f", str(number), "-l", str(number), "-singlefile",
+                    "-gray", "-scale-to", "2600", "-png", str(path), str(image)],
+                   check=True, timeout=20, capture_output=True)
+    return subprocess.run(["tesseract", str(image) + ".png", "stdout", "-l", "eng", "--psm", "6"],
+                          check=True, timeout=25, capture_output=True).stdout.decode(errors="replace")
+
+
+def check_final(path, doc):
+    final = doc["final"]
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == final["sha256"])
+    # Only a manually reviewed, byte-identical copy qualifies. OCR alone
+    # cannot establish signature or adoption. Ignore appended public comments.
+    end = final["lastPage"]
+    pages = extract(path, doc["body"], doc["day"])[:end]
+    require(0 < end == len(pages) <= 60)
+    for number in {end, *(action["page"] for action in doc["actions"])}:
+        require(1 <= number <= end)
+        if not pages[number - 1].strip():
+            pages[number - 1] = scan_page(path, number)
+        header = " ".join(pages[number - 1].split())[:185].lower()
+        require(printed(doc["day"]).lower() in header and doc["body"].lower() in header
+                and "draft" not in header and re.search(r"\bpage " + str(number) + r"\b", header))
+    check_tables(pages, doc)
+    day = date.fromisoformat(final["approved"])
+    closing = " ".join(pages[-1].lower().split())
+    require(re.search(r"\bapproved\b.{0,22}\b" + str(day.day) + r"(?:th|rd|st|nd)?[^0-9]{0,20}"
+                      + day.strftime("%B").lower() + r",? " + str(day.year) + r"\b", closing))
+
+
 def monitor(tmp, fetch, discoveries=None):
     docs = json.loads(DRAFTS.read_bytes())
     status = {"carson-" + d["day"]: "unavailable" for d in docs}
-    if any(state == "unavailable" for key, state in status.items() if key != "carson-agendas"):
-        complete = False
     status["carson-agendas"] = "unavailable"
     known = {(d["day"], d["body"]): d for d in docs}
     first = min(d["agendaDay"] for d in docs)
     archive = tmp / "carson-archive"
     try:
         fetch(ARCHIVE, archive)
-        rows = archive_rows(archive.read_text(errors="replace"))
+        markup = archive.read_text(errors="replace")
+        rows = archive_rows(markup)
     except ERRORS:
         return status
     for doc in docs:
         row = rows.get(doc["clip"])
-        if row and (row[:2] != (doc["day"], doc["body"]) or row[2]):
-            status["carson-" + doc["day"]] = "review"
+        key = "carson-" + doc["day"]
+        final = doc.get("final")
+        links = minutes_links(markup, doc["clip"])
+        if not row:
+            continue
+        if row[:2] != (doc["day"], doc["body"]) or row[2] != bool(final):
+            status[key] = "review"
+        elif final:
+            if links != {final["source"]}:
+                status[key] = "review"
+                continue
+            official = tmp / (key + ".pdf")
+            try:
+                fetch(final["source"], official)
+                check_final(official, doc)
+                status[key] = "unchanged"
+            except ValueError:
+                status[key] = "review"
+            except (OSError, subprocess.SubprocessError):
+                status[key] = "unavailable"
+        if discoveries is not None and links:
+            discoveries.append(dict(day=doc["day"], clip=doc["clip"], published=sorted(links)))
     # Always recheck the source agendas and scan the latest eight regular
     # meetings. Keep the network budget bounded even as the archive grows.
     recent = sorted((day, clip) for clip, (day, _, _) in rows.items() if day >= first)
@@ -165,10 +226,11 @@ def monitor(tmp, fetch, discoveries=None):
                     status[key] = "review"
                     continue
                 check_tables(pages, doc)
-                if rows.get(doc["clip"]) == (source_day, body, False) and status[key] != "review":
+                if not doc.get("final") and rows.get(doc["clip"]) == (source_day, body, False) and status[key] != "review":
                     status[key] = "unchanged"
             except ERRORS:
                 complete = False
+    complete = complete and all(status["carson-" + d["day"]] != "unavailable" for d in docs)
     status["carson-agendas"] = "review" if changed else ("unchanged" if complete else "unavailable")
     return status
 

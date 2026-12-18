@@ -1799,5 +1799,79 @@
       "ballotName": "Yriarte, Katherine",
       "candidate": "Katherine Yriarte"
     }
+  ],
+  "proceedings": [
+    {
+      "day": "2026-12-15",
+      "file": "TMP-12286",
+      "subject": "Invocation",
+      "reference": "",
+      "bill": "",
+      "later": ""
+    },
+    {
+      "day": "2026-12-15",
+      "file": "TMP-12760",
+      "subject": "First reading on leave for board members seeking a commission seat. The agenda proposed January 12, 2027 for the next hearing.",
+      "reference": "",
+      "bill": "",
+      "later": ""
+    },
+    {
+      "day": "2026-12-08",
+      "file": "TMP-12777",
+      "subject": "Axon amendment pulled on December 8 and heard as item 9 on December 15.",
+      "reference": "",
+      "bill": "",
+      "later": "303785"
+    },
+    {
+      "day": "2026-11-17",
+      "file": "TMP-12371",
+      "subject": "Invocation",
+      "reference": "26-0795",
+      "bill": "",
+      "later": ""
+    },
+    {
+      "day": "2026-11-17",
+      "file": "TMP-12289",
+      "subject": "Truckee Meadows Fire & Rescue update",
+      "reference": "26-0796",
+      "bill": "",
+      "later": ""
+    },
+    {
+      "day": "2026-11-17",
+      "file": "TMP-12666",
+      "subject": "First reading on school permits. The agenda proposed December 8. The minutes put the second reading on December 15.",
+      "reference": "26-0811",
+      "bill": "1965",
+      "later": "303844"
+    },
+    {
+      "day": "2026-11-17",
+      "file": "TMP-12683",
+      "subject": "First reading on approval of food and entertainment expenses.",
+      "reference": "26-0812",
+      "bill": "1966",
+      "later": "303064"
+    },
+    {
+      "day": "2026-11-17",
+      "file": "TMP-12557",
+      "subject": "First reading on Stadium Authority meetings.",
+      "reference": "26-0813",
+      "bill": "1967",
+      "later": "303057"
+    },
+    {
+      "day": "2026-11-10",
+      "file": "TMP-12606",
+      "subject": "The minutes heading mentions labor negotiations. The deputy district attorney described an attorney-client meeting after adjournment.",
+      "reference": "26-0785",
+      "bill": "",
+      "later": ""
+    }
   ]
 }
