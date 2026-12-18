@@ -108,10 +108,50 @@ def check_tables(pages, doc):
 
 def minutes_links(markup, clip):
     # Link targets must belong to this clip, not just the surrounding day's row.
-    expression = (r'href="(?:https:)?//carsoncity\.granicus\.com/MinutesViewer\.php\?view_id=2&clip_id='
+    expression = (r'(?:\bhref|<option\b[^>]*?\bvalue)="(?:https:)?//carsoncity\.granicus\.com/MinutesViewer\.php\?view_id=2&clip_id='
                   + str(clip) + r'&doc_id=([a-f0-9-]{36})"')
     return {CITY + "/MinutesViewer.php?view_id=2&clip_id=" + str(clip) + "&doc_id=" + doc
             for doc in re.findall(expression, html.unescape(markup), re.I)}
+
+
+def tracked_minutes(markup, directory, watch):
+    # Joint proceedings may have two PDFs. A link for the first body cannot
+    # close the second. Never clear a conflict automatically when a URL changes.
+    wanted = {item["clip"]: item for item in watch}
+    states = {"carson-watch-" + item["day"]: "unavailable" for item in watch}
+    seen = set()
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", markup, re.I | re.S):
+        refs = {int(n) for n in re.findall(r'(?:AgendaViewer|MediaPlayer)\.php\?view_id=2&clip_id=(\d+)\b',
+                                            html.unescape(row), re.I)}
+        for clip in refs.intersection(wanted):
+            item = wanted[clip]
+            key = "carson-watch-" + item["day"]
+            day = date.fromisoformat(item["day"])
+            heading = f"Name, {item['body']} Date, {day:%b} {day.day}, {day.year} "
+            documents = minutes_links(row, clip)
+            changed = (clip in seen or refs != {clip} or heading not in plain(row) + " " or
+                       documents != set(item["documents"]) or
+                       bool(re.search(r"MinutesViewer\.php\?", row, re.I)) != bool(documents))
+            seen.add(clip)
+            states[key] = "review" if changed else "unchanged"
+    # The school district also publishes approved minutes in a separate folder.
+    school_dates = set()
+    for attributes, content in re.findall(r"<tr\b([^>]*)>(.*?)</tr>", directory, re.S | re.I):
+        if "data-selectable" not in attributes or not re.search(r"""data-id=["'][\w-]+["']""", attributes):
+            continue
+        name = re.search(r"<strong\b[^>]*>(.*?)</strong>", content, re.I | re.S)
+        published = name and re.fullmatch(r"(20\d\d-\d\d-\d\d)[ -]Approved Meeting Minutes\.pdf", plain(name[1]), re.I)
+        if published:
+            school_dates.add(published[1])
+    for item in watch:
+        if item["body"] != "Carson City School Board":
+            continue
+        key = "carson-watch-" + item["day"]
+        if item["day"] in school_dates:
+            states[key] = "review"
+        elif len(school_dates) < 2 and states[key] != "review":
+            states[key] = "unavailable"
+    return states
 
 
 def scan_page(path, number):
@@ -152,12 +192,23 @@ def monitor(tmp, fetch, discoveries=None):
     docs = json.loads(DRAFTS.read_bytes())
     status = {"carson-" + d["day"]: "unavailable" for d in docs}
     status["carson-agendas"] = "unavailable"
+    watch = json.loads(DRAFTS.with_name("carson-minutes-watch.json").read_bytes())
+    directory = tmp / "carson-school-minutes"
+    try:
+        fetch(watch["district"], directory)
+        district_html = directory.read_text(errors="replace")
+    except ERRORS:
+        district_html = ""
     known = {(d["day"], d["body"]): d for d in docs}
     first = min(d["agendaDay"] for d in docs)
     archive = tmp / "carson-archive"
     try:
         fetch(ARCHIVE, archive)
         markup = archive.read_text(errors="replace")
+    except ERRORS:
+        markup = ""
+    status.update(tracked_minutes(markup, district_html, watch["pending"]))
+    try:
         rows = archive_rows(markup)
     except ERRORS:
         return status

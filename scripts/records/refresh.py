@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlparse
 
-from carson_packets import monitor as packet_monitor
+from carson_packets import monitor as packet_monitor, plain
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
@@ -237,6 +237,20 @@ def token(url):
 def filing_status(body, index):
     # State indexes can return a browser challenge with HTTP 200. An empty page
     # never establishes that the filing schedule is current.
+    # State links use the same viewer for financial disclosures and campaign
+    # reports. Remove only clearly labelled disclosures and older CE rows.
+    # Unknown formats, new periods and amendments must still trigger review.
+    def relevant_row(match):
+        row = match[0]
+        cells = [" ".join(re.sub(r"<[^>]+>", " ", cell).split()) for cell in
+                 re.findall(r"<td\b[^>]*>(.*?)</td>", html.unescape(row), re.S | re.I)]
+        if len(cells) >= 2 and re.fullmatch(r"(?:19|20)\d\d", cells[1]):
+            if re.fullmatch(r"(?:\d{4} )?(?:Candidate |Annual )?Financial Disclosure(?: Statement)?", cells[0], re.I):
+                return ""
+            if int(cells[1]) < 2025 and re.fullmatch(r"(?:\d{4} Annual CE Filing|CE Report [1-4])", cells[0], re.I):
+                return ""
+        return row
+    body = re.sub(r"<tr\b[^>]*>(?:(?!<tr\b).)*?</tr>", relevant_row, body, flags=re.S | re.I)
     found = {token(url) for url in re.findall(
         r"""ViewCCEReport\.aspx\?syn=[^"'\s<>&]+""", html.unescape(body), re.I)}
     known = {token(url) for url in index["forms"]}
@@ -313,6 +327,16 @@ def recording_minutes(markup, day):
                for cell in re.findall(pattern, markup, re.I | re.S))
 
 
+def district_minutes_status(markup):
+    # Text of the published WCSD HTML document, excluding player controls
+    # injected through styles or scripts. Approval of the minutes is separate.
+    text = plain(re.sub(r"<(head|script|style)\b.*?</\1>", "", markup, flags=re.S | re.I))
+    if "Board of Trustees Regular Meeting - Dec 08 2026 Minutes" not in text[:190]:
+        return "unavailable"
+    expected = "920a0aa1e9692e994a265737d217f1e3c817c608e6f173101b5745c0e3cfc634"
+    return "unchanged" if hashlib.sha256(text.encode()).hexdigest() == expected else "review"
+
+
 def monitors(seed, tmp):
     jobs = [("roles", r["id"], r["url"], r["sha256"]) for g in seed["trails"] for r in g["roles"]]
     for company in json.loads((ROOT / "data/seed/nevada-business-evidence.json").read_bytes()):
@@ -353,6 +377,12 @@ def monitors(seed, tmp):
         except (ValueError, OSError, subprocess.SubprocessError):
             pass  # Preserve each direct PDF check.
     result.update(packet_monitor(tmp, fetch))
+    try:
+        district = tmp / "district-minutes"
+        fetch("https://washoeschools.community.diligentoneplatform.com/document/77927", district)
+        result["district-77927"] = district_minutes_status(district.read_text(errors="replace"))
+    except (ValueError, OSError, subprocess.SubprocessError):
+        result["district-77927"] = "unavailable"
     for i, index in enumerate(seed["indexes"]):
         dest = tmp / ("filing-" + str(i))
         try:

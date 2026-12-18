@@ -306,13 +306,32 @@ async function verifyWashoeAccessRecovery() {
   assert.equal(plans.filter(r => r.sourceUrls.some(s => s.includes("ordinance-changes"))).length, 1);
   assert.equal((await discoverNevadaPriorityMeetings(county, blocked, new Date("2027-01-26T22:00:00Z")))[0].meetingType, "Special Workshop");
   await assert.rejects(discoverNevadaPriorityMeetings(county, blocked, new Date("2028-01-01")));
-  await assert.rejects(discoverNevadaPriorityMeetings(seed("clark-county-commission"), blocked, date));
+  await assert.rejects(discoverNevadaPriorityMeetings(seed("clark-county-commission"), blocked, new Date("2026-11-01")));
+  const clark = await discoverNevadaPriorityMeetings(seed("clark-county-commission"), blocked, date);
+  assert.equal(clark.length, 5);
+  assert.ok(clark.every(r => r.agendaUrl?.startsWith("https://clark.legistar.com/View.ashx?M=A&") &&
+    !r.minutesUrl && Date.parse(r.meetingDate) < date.getTime()));
   const live = await discoverNevadaPriorityMeetings(county, async () => `<tr><td>Board of County Commissioners</td><td>1/12/2027</td><td><a href="View.ashx?M=IC&amp;ID=1463288">Calendar</a></td><td>9:00 AM</td><td>Cancelled</td></tr>`, date);
   assert.equal(live.length, 1);
   assert.equal(live[0].meetingStatus, "cancelled");
   const cancelled = { id: live[0].id, meeting_status: "cancelled", source_urls: [] } as unknown as PublicMeetingRecord;
   assert.ok(!reconcilePriorityMeetingIdentities(plans, [cancelled]).some(r => r.id === cancelled.id));
 
+  const article = (sentence: string) => `<article><a href="https://washoelife.washoecounty.gov/washoe-county/board-of-county-commissioners/commission-agenda/upcoming-board-of-county-commissioners-meeting-144/">Notice</a>Washoe County Board of Commissioners ${sentence} Published Dec 10, 2026</article>`;
+  const news = async (u: string) => u.includes("washoelife.") ?
+    article("Regular Meeting scheduled for January 26, 2027 at 10:00 a.m. has been cancelled.") +
+    article("Meeting will be January 12, 2027 at 10:00 a.m.") +
+    article("Meeting will be December 8, 2026 at 10:00 a.m.") : blocked();
+  const updates = await discoverNevadaPriorityMeetings(county, news, date);
+  assert.equal(updates.length, 23);
+  assert.equal(updates.filter(r => r.meetingStatus === "cancelled").length, 1);
+  assert.equal(updates.find(r => r.meetingType === "Special Workshop")?.meetingStatus, "scheduled");
+  assert.match(updates.find(r => r.id.endsWith("1463288"))!.meetingSummary!, /Washoe Life/);
+  const noSeed = await discoverNevadaPriorityMeetings(county, async u => u.includes("washoelife.") ?
+    article("Meeting will be January 11, 2028 at 10:00 a.m.") : blocked(), new Date("2028-01-01"));
+  assert.equal(noSeed.length, 1);
+  assert.equal(noSeed[0].meetingDate, "2028-01-11T18:00:00.000Z");
+  assert.equal(noSeed[0].agendaUrl, null);
   const schoolPage = async (u: string, text = "Next Meeting Announcement - January 12, 2027") => {
     if (u.includes("washoeschools.net")) return blocked();
     if (u.includes("MeetingInformation.aspx")) return `<button onclick="meetingClick(this, 1499,0,0)"><span>Dec 08 2026</span><span class="meeting-list-item-button-name">Board of Trustees Regular Meeting</span></button>`;

@@ -125,11 +125,11 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
     const r = snapshot.reports[g.report];
     const registry: string[] = (snapshot.filings as Record<string, string[]>)[g.name] ?? [];
     return {
-      ...companyEvidence(g.name, runtime),
+      ...companyEvidence(g.name, runtime, g.date),
       title: g.name, value: money(g.cents) + " · " + g.type,
       meta: r.candidate + " · " + scope(r.scope) + " · " + g.date,
       note: r.office + " · Contributions, row " + g.row + ", entry " + g.entry + ".",
-      sources: <><Source url={r.url} label="State filing" />{registry.map((url, i) =>
+      sources: <><Source url={r.url} label={g.name === "SWD INVESTMENTS LLC" ? "Amended state filing" : "State filing"} />{registry.map((url, i) =>
         <Source key={url} url={url} label={g.name === "SWD INVESTMENTS LLC" ? "Unverified name match" :
             registry.length === 1 ? "Related registry record" : "Registry record " + (i + 1)} />)}</>,
     };
@@ -158,7 +158,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
           className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " rounded-full px-4 py-2.5 text-sm font-semibold"}>{tab.label}</Link>)}
       </div>
       <header className="max-w-3xl space-y-3">
-        <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Evidence reviewed {snapshot.asOf}</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Baseline reviewed {snapshot.asOf}</p>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{sections[section].heading}</h1>
         <p className="text-sm leading-6 text-slate-300 sm:text-base">{sections[section].intro}</p>
         {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}

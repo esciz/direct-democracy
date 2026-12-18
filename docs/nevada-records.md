@@ -4,7 +4,7 @@
 
 Civic Data Production is the only production writer. Its scheduled run restores the last worker checkpoint, runs the normal collection and compaction, runs the financial comparison tests and refresh, validates the generated file, saves the checkpoint and freezes the candidate. The existing release gates and live deployment check still apply. After the release ID matches, the job also compares the exact fingerprint of the rendered records page with the frozen candidate. The standalone Application Build runs these tests offline.
 
-The refresh reads only the public seed, the restored comparison file and official public sources. It needs Python 3.10+, curl and pdftotext for document checks. No model key, browser session, personal directory, research folder or database login is needed. The job makes no outreach.
+The refresh reads only the public seed, the restored comparison file, official public sources and one independent directory of state report links. It needs Python 3.10+, curl and pdftotext for document checks. No model key, browser session, personal directory, research folder or database login is needed. The job makes no outreach.
 
 ```sh
 python3 -B scripts/records/test_refresh.py
@@ -21,7 +21,7 @@ python3 -B scripts/records/refresh.py --replay .local/current \
   --output .local/replay-records.json --report .local/replay-status.json
 ```
 
-After a production build, start the site on loopback and run `node scripts/records/check.cjs 3000` against that port to exercise all collections in Chrome at mobile and desktop widths. Add `--preview` to save a self-contained read-only copy at `.local/nevada-records.html` with working tabs and outbound citations. Search requires the application. Verify the latest check dates on `/records` and `/records?section=payments` against the report and the deployed ID on `/api/data-release`.
+After a production build, start the site on loopback and run `node scripts/records/check.cjs 3000` against that port to exercise all collections in an isolated Chromium session at mobile and desktop widths. Add `--preview` to save a self-contained read-only copy at `.local/nevada-records.html` with working tabs and outbound citations. Search requires the application. Verify the latest check dates on `/records` and `/records?section=payments` against the report and the deployed ID on `/api/data-release`.
 
 ## Reading the results
 
@@ -49,7 +49,7 @@ The nightly job checks the Carson City archive, the source agendas and the lates
 
 To reproduce the supplement after local review, run `python3 -B scripts/records/export_coverage.py --check`. It validates the approved source hashes, all schedule totals, index attribution, 15 written actions and 89 agenda references. To change the evidence, review the source and public fields, update the pins and run the exporter without `--check`. The supplement has no payment overlay and must remain aligned with the original seed. Run the regression tests above before publishing. No personal contact data or unverified ownership claims belong in the supplement.
 
-The LLC view separates state licensing roles and parent-company ownership from the identity of the filer. The eight primary documents in `data/seed/nevada-business-evidence.json` include licensing decisions, a grant application and a firm biography. The nightly job compares each PDF to the reviewed SHA-256 and flags changes. A document absent from the last release has a pending check. Review supplemental links and unpinned biographies manually. Count source notes by exact filing name, keeping punctuation and account labels intact. Keep the Louisville entry for SWD separate from the same-name Nevada registry lead until the filer or a matching document resolves it. A parent shareholder or manager cannot be assumed to have authorized a particular contribution.
+The LLC view separates state licensing roles and parent-company ownership from the identity of the filer. The nine primary documents in `data/seed/nevada-business-evidence.json` include licensing decisions, a grant application, a federal signature page and a firm biography. The nightly job compares each PDF to the reviewed SHA-256 and flags changes. A document absent from the last release has a pending check. Review supplemental links and unpinned biographies manually. Count source notes by exact filing name, keeping punctuation and account labels intact. Keep the Louisville entry for SWD separate from the same-name Nevada registry lead until the filer or a matching document resolves it. A parent shareholder or manager cannot be assumed to have authorized a particular contribution.
 
 ## Candidate links and unavailable sources
 
@@ -58,3 +58,12 @@ The reviewed profiles use the public 2026 candidate inventory. The exporter requ
 The statewide aggregate collector stops starting requests to an origin after HTTP 401, 403 or 429 during a run. Checks already in flight may complete. Deferred URLs keep their verified cache timestamps, use a separate deferral timestamp and do not count as fresh network attempts. A missing cache stays unavailable. The next run starts with a new set of provider checks. The financial coverage audit still reports incomplete freshness.
 
 Use `npm run financials:nevada:test` and `node --import tsx scripts/test-nevada-records.ts` to test denial handling, retained dates, office selection and mismatched identities.
+
+## December 18 source checks
+
+- `data/seed/carson-minutes-watch.json` tracks open records by board, date, clip and the set of known minutes links. A dropdown can contain two documents. The separate district folder can publish approved minutes without changing the city archive. A changed link triggers review and leaves vote attribution untouched.
+- `data/seed/washoe-county-summaries.json` records the part of each decision supported by the county’s summary. Check the minutes before treating the whole motion or roll call as verified. For the December 8 school board meeting, compare the published text of document 77927 with the reviewed digest. The two item 2.15 motions share one spending limit.
+- `data/seed/nevada-filing-review.json` records a dated check of the annual and quarterly state report links. For each index, sort the twice URL-decoded `syn` identifiers of the reviewed forms, join with `|` and compute SHA-256. The five earlier versions stay in the change check. Officer financial disclosures use the same web viewer and are outside this comparison.
+- The county directory cross-check compares exact state report identifiers, filing dates and periods in one request. It can flag a changed list. It never supplies donations, resolves a missing quarter or replaces the state check.
+- `data/seed/nevada-company-roles.json` lists roles observed in Nevada. Check the numbered registry links in order and compare the entity name, business ID, role, update date and active status. A date on an officer row is the registry update date. Ownership shares and control over the payment require separate evidence.
+- Use `node --import tsx scripts/public-meetings-priority-sources-test.ts` to test Washoe county notices, the school portal, cancellations, dates and Sparks. The coverage audit reports when the only future dates come from a saved calendar. Once the review exceeds the audit’s age limit the check blocks again. Keep checking the live feeds.

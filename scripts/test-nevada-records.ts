@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import roleReview from "../data/seed/nevada-company-roles.json";
+import indexReview from "../data/seed/nevada-filing-review.json";
+import watch from "../data/seed/carson-minutes-watch.json";
+import summaries from "../data/seed/washoe-county-summaries.json";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,9 +32,10 @@ assert.equal(records.reports.length, 70);
 assert.equal(records.indexes.length, 11);
 assert.equal(evidence.asOf, records.asOf);
 assert.deepEqual(businessRecords.map(r => r.key).sort(),
-  ["circus", "insulation", "mei", "merlion", "nextera", "nugget", "steffen", "tamarack"]);
+  ["circus", "insulation", "mei", "merlion", "nextera", "nugget", "steffen", "tamarack", "tripartners"]);
 assert.equal(new Set(businessRecords.map(r => r.name)).size, businessRecords.length);
 const otherPrimary = new Map([
+  ["tripartners", "https://www.epa.gov/system/files/documents/2025-05/cwa-09-2025-0059-nv-tri-partners-damonte-ranch-commerce-center-cafo-2025-05-14.pdf#page=9"],
   ["nextera", "https://www.ndic.nd.gov/sites/www/files/documents/Clean-Sustainable-Energy-Authority/Grant-Rounds--Final-Reports/Proposals/Grant-Rounds-9-1/C-5-B-Spiritwood-Fertilizer-Project.pdf#page=3"],
   ["steffen", "https://hutchlegal.com/wp-content/uploads/2025/06/26-HUT-Bio-JOHN-STEFFEN.pdf#page=1"],
 ]);
@@ -113,6 +119,59 @@ for (const [i, item] of evidence.versions.entries()) {
   const chosen = records.indexes[i].forms.filter((_, j) => !item.excluded.includes(j)).map(code);
   const reports = records.reports.filter(r => r.candidate === item.candidate);
   assert.deepEqual(chosen.sort(), reports.map(r => code(r.url)).sort());
+}
+assert.equal(indexReview.commission.length, records.indexes.length);
+for (const [i, reviewed] of indexReview.commission.entries()) {
+  const forms = records.indexes[i].forms.map(code).sort();
+  assert.equal(evidence.versions[i].candidate, reviewed.candidate);
+  assert.equal(forms.length, reviewed.forms);
+  assert.equal(createHash("sha256").update(forms.join("|")).digest("hex"), reviewed.digest);
+}
+const swd = records.gifts.filter(g => g.name === "SWD INVESTMENTS LLC");
+assert.equal(swd.length, 1);
+assert.equal(swd[0].cents, 1_000_000);
+assert.equal(swd[0].date, "2026-04-15");
+assert.equal(records.reports[swd[0].report].url, indexReview.swd.amended);
+assert.ok(records.reports[swd[0].report].amended);
+assert.ok(!records.reports.some(r => code(r.url) === code(indexReview.swd.original)));
+for (const url of Object.values(indexReview.swd)) {
+  assert.equal(new URL(url).origin, "https://www.nvsos.gov");
+}
+const labels = new Set<string>();
+const linkedManagers = new Map<string, string>();
+for (const c of roleReview.companies) {
+  assert.match(c.id, /^NV\d{11}$/);
+  assert.ok(c.updated <= roleReview.checked && c.officers.length > 0);
+  if (c.officerDates) {
+    assert.equal(c.officerDates.length, c.officers.length);
+    assert.equal([...c.officerDates].sort().at(-1), c.updated);
+  }
+  for (const name of c.labels) {
+    assert.ok(!labels.has(name) && name !== "SWD INVESTMENTS LLC");
+    labels.add(name);
+    assert.ok(records.gifts.some(g => g.name === name));
+    const links = (records.filings as Record<string, string[]>)[name];
+    assert.equal(links.length, c.next ? 2 : 1);
+    for (const url of links) assert.ok(url.startsWith("https://orion.nv.gov/portal/public/#/public/nvsos/en/CaseXscreen?screen=Manage-Business&id="));
+    if (c.next) {
+      const next = roleReview.management.find(m => m.id === c.next);
+      assert.ok(next && next.updated <= roleReview.checked);
+      if (linkedManagers.has(c.next)) assert.equal(linkedManagers.get(c.next), links[1]);
+      linkedManagers.set(c.next, links[1]);
+    }
+  }
+}
+assert.equal(labels.size, 19);
+assert.equal(new Set(watch.pending.map(r => r.clip)).size, watch.pending.length);
+for (const row of watch.pending) {
+  assert.ok(!city.some(r => r.day === row.day));
+  for (const u of row.documents) assert.ok(u.startsWith("https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=" + row.clip + "&doc_id="));
+  if (row.doc !== undefined) assert.ok(row.documents[row.doc] && row.page);
+}
+assert.equal(new Set(summaries.notes.map(r => r.event)).size, summaries.notes.length);
+for (const row of summaries.notes) {
+  assert.ok(records.votes.some(r => r.event === row.event && r.day === row.day && r.minutesStatus === "Minutes pending"));
+  assert.equal(new URL(summaries.dates[row.day as keyof typeof summaries.dates]).origin, "https://washoelife.washoecounty.gov");
 }
 for (const side of ["receipt", "expense"]) {
   const overlaps = evidence.schedules.map((s,i) => {

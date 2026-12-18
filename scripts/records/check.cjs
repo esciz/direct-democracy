@@ -6,7 +6,7 @@ const { pathToFileURL } = require("node:url");
 const { resolve } = require("node:path");
 
 async function check() {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch({ headless: true });
   const base = "http://127.0.0.1:" + Number(process.argv[2] || 3000);
   const preview = process.argv.includes("--preview");
   const parts = [];
@@ -49,7 +49,7 @@ async function check() {
           }, section));
         }
         if (section === "minutes") {
-          assert.equal(await page.locator("article").count(), 33);
+          assert.equal(await page.locator("article").count(), 45);
           assert.equal(await page.locator("article a[href*='download/pdf/']").count(), 3);
           assert.equal(await page.locator("article a").filter({ hasText: "Official vote table" }).count(), 4);
           assert.equal(await page.locator("article a").filter({ hasText: "Signed approval" }).count(), 2);
@@ -58,11 +58,16 @@ async function check() {
           assert.equal(await page.locator("article a").filter({ hasText: "Later vote" }).count(), 4);
           await fits();
           assert.match(text, /Carson City · 2026-11-02/);
+          assert.match(text, /One body outstanding/);
+          await page.getByText("See how the motions differed").click();
+          const minutes = await page.locator("body").innerText();
+          assert.ok(minutes.includes("Failed 2–4") && minutes.includes("Passed 5–1"));
           assert.match(text, /11 consent items/);
           assert.match(text, /26-0807 through 26-0810/);
         }
         if (section === "campaigns") {
           assert.match(text, /19 of 21/);
+          assert.match(text, /matched all 40 reviewed campaign report links/);
           assert.equal(await page.locator("article").count(), 70);
           await page.getByText("How the schedules compare", { exact: false }).first().click();
           const summary = await page.locator("body").innerText();
@@ -82,6 +87,10 @@ async function check() {
         }
         if (section === "businesses") {
           assert.match(text, /Donald A. Pattalock/);
+          assert.match(text, /John Thayer/);
+          assert.match(text, /State contributor record/);
+          assert.match(text, /National Financial Services Wire/);
+          assert.doesNotMatch(text, /Witt III/);
           assert.match(text, /Jessica Lucil Seitz/);
           assert.match(text, /Victor Parry Rameker/);
           assert.match(text, /Century Nevada Acquisition/);

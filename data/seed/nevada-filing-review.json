@@ -1,0 +1,67 @@
+{
+  "checkedOn": "2026-12-18",
+  "swd": {
+    "original": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=EGMmgrA2df%252biMmCBYmw4rA%253d%253d",
+    "amended": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=cxCruDwO6twwaUo7RlLdxQ%3D%3D",
+    "contributor": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/ContributorDetails.aspx?o=X1jO0fWOygEAiaYjNm6YcA%253d%253d",
+    "payee": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/PayeeDetails.aspx?o=SBGQzS%252bV75RN9mHgqrWRnQ%253d%253d",
+    "index": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/CEFDSearchUU/CandidateDetails.aspx?o=oTTa7lS92hROqsoJ9KlbvQ%253d%253d"
+  },
+  "commission": [
+    {
+      "candidate": "Jon Killoran",
+      "forms": 4,
+      "digest": "23dc5bcc6798ab1b3719c134e0bd2091c2ecb27b879ccd39a46b0cc0e55fc4cb"
+    },
+    {
+      "candidate": "Marie Rodriguez",
+      "forms": 3,
+      "digest": "e9a9977f9b7de03229ff093d3dd1076ca3027de00911616e477e35be93e46842"
+    },
+    {
+      "candidate": "Mariluz Garcia",
+      "forms": 5,
+      "digest": "93f22e20f3a1e9cb291a012d04224efb6ef3f6a3cf6e81ab18a0f3de84a1eea9"
+    },
+    {
+      "candidate": "Troy Regas",
+      "forms": 3,
+      "digest": "4e165f3d2f71b057b5c3bca13242119bf73223aac96777c361ce08fcf0456d3f"
+    },
+    {
+      "candidate": "Rob Pierce",
+      "forms": 5,
+      "digest": "6b2c68857dc286f7bdf1a6b9200770d204b8375bd7fb0aa540c33c0ad177ee17"
+    },
+    {
+      "candidate": "Brian Wadsworth",
+      "forms": 5,
+      "digest": "3464e111a4d1b6be3850634faeb21a5e07f461b49419e08ce50f3ff429571185"
+    },
+    {
+      "candidate": "Lisa Lee",
+      "forms": 3,
+      "digest": "cc5bfb83c6cb3bca1611a1c42c3e35f24eae8677ead9c49db5d59d0bba93f760"
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "forms": 3,
+      "digest": "6e473cdb123ec32f3b805b000ee6c9b372c308685cea9cfaa386202b10683786"
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "forms": 3,
+      "digest": "0a7bb0a4ffe049b58a9cf748232a2d8a9eb6b7bd9edb90d3370e981b6146e83e"
+    },
+    {
+      "candidate": "Tammy Holt-Still",
+      "forms": 2,
+      "digest": "bfd24282922ab7cceb975e679e6aedc7e2480abfa9a5f81c6fda19750e3eb4c7"
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "forms": 4,
+      "digest": "d1872ccd8f22292a5e738c5af1bef6ac6f3b9b0090284af1a3117c321bc92e2b"
+    }
+  ]
+}

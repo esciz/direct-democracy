@@ -1,0 +1,118 @@
+{
+  "checkedOn": "2026-12-18",
+  "district": "https://drive.google.com/drive/folders/1DJc0lbE85Cjf6uyE-OsJoz169fzUZyl-",
+  "pending": [
+    {
+      "day": "2026-12-17",
+      "body": "Board of Supervisors",
+      "clip": 2988,
+      "status": "Minutes pending",
+      "note": "The recording and agenda are posted. The November approvals are documented on the signed November records. The December meeting’s own minutes remain open.",
+      "documents": []
+    },
+    {
+      "day": "2026-12-15",
+      "body": "Planning Commission",
+      "clip": 2987,
+      "status": "Minutes pending",
+      "note": "Item 5.B lists the November 2 minutes. An agenda entry alone cannot establish that they were approved.",
+      "documents": []
+    },
+    {
+      "day": "2026-12-08",
+      "body": "Carson City School Board",
+      "clip": 2982,
+      "status": "Minutes pending",
+      "note": "The district listed a budget amendment for consideration. The outcome needs a written record.",
+      "documents": [],
+      "agenda": "https://drive.google.com/uc?export=download&id=1U5Z6G-KT5Vdq40XYSMk14kb3JjtSu2Mr"
+    },
+    {
+      "day": "2026-12-03",
+      "body": "Board of Supervisors and Board of Health",
+      "clip": 2979,
+      "status": "Minutes pending",
+      "note": "Both bodies met. Check the board and health minutes separately for items 9.a and 9.b.",
+      "documents": []
+    },
+    {
+      "day": "2026-11-17",
+      "body": "Planning Commission Workshop",
+      "clip": 2980,
+      "status": "Minutes pending",
+      "note": "The agenda labels 5.a as discussion and 5.b as possible action on the Master Plan. The record does not yet establish a vote.",
+      "documents": []
+    },
+    {
+      "day": "2026-09-03",
+      "body": "Board of Supervisors and Board of Health",
+      "clip": 2931,
+      "status": "Conflicting approval text",
+      "note": "The Board of Health document names the supervisors in its closing approval. The December 3 health agenda lists these minutes as item 22.a.",
+      "documents": [
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2931&doc_id=45ad7615-c97d-11f1-89ef-005056a84798",
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2931&doc_id=c7f4621f-f014-11f1-ae93-005056a84798"
+      ],
+      "page": 4,
+      "doc": 1
+    },
+    {
+      "day": "2026-06-04",
+      "body": "Board of Supervisors and Board of Health",
+      "clip": 2889,
+      "status": "Conflicting approval text",
+      "note": "The Board of Health document names the supervisors in the closing approval. The two bodies’ records remain separate.",
+      "documents": [
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2889&doc_id=177fbd0c-7f05-11f1-94fc-005056a89546",
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2889&doc_id=b308dc6d-ecf4-11f1-ae93-005056a84798"
+      ],
+      "page": 4,
+      "doc": 1
+    },
+    {
+      "day": "2026-05-27",
+      "body": "Growth Management Commission and Planning Commission",
+      "clip": 2885,
+      "status": "One body outstanding",
+      "note": "Planning Commission minutes are available. The Growth Management Commission’s separate record remains open.",
+      "documents": [
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2885&doc_id=289e86ed-70a9-11f1-9494-005056a89546"
+      ],
+      "page": 6,
+      "doc": 0
+    },
+    {
+      "day": "2026-05-21",
+      "body": "Board of Supervisors and Redevelopment Authority",
+      "clip": 2882,
+      "status": "One body outstanding",
+      "note": "Supervisors’ minutes are available. The Redevelopment Authority’s separate record remains open.",
+      "documents": [
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2882&doc_id=65753767-70aa-11f1-9494-005056a89546"
+      ],
+      "page": 15,
+      "doc": 0
+    },
+    {
+      "day": "2026-02-20",
+      "body": "Board of Supervisors Work Session",
+      "clip": 2832,
+      "status": "Minutes pending",
+      "note": "The agenda presents strategic planning, community grants and short-term rentals for possible action. Later decisions do not establish a workshop vote.",
+      "documents": []
+    },
+    {
+      "day": "2026-01-06",
+      "body": "Board of Supervisors and Redevelopment Authority",
+      "clip": 2798,
+      "status": "Conflicting approval text",
+      "note": "The supervisors’ minutes identify the meeting as 2026. The closing approval sentence refers to 2025. Both dates are preserved.",
+      "documents": [
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2798&doc_id=38849dbb-02dc-11f1-bb28-005056a89546",
+        "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2798&doc_id=50e5cb9c-02dc-11f1-bb28-005056a89546"
+      ],
+      "page": 13,
+      "doc": 0
+    }
+  ]
+}

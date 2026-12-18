@@ -1,0 +1,41 @@
+{
+  "observedOn": "2026-12-18",
+  "calendar": "https://clark.legistar.com/Calendar.aspx",
+  "events": [
+    {
+      "body": "Clark County Redevelopment Agency",
+      "date": "2026-12-16",
+      "time": "10:00 AM",
+      "id": "1460416",
+      "guid": "DF858FE8-E7C2-4A2E-94A6-D53D8D537CEF"
+    },
+    {
+      "body": "Clark County Zoning Commission",
+      "date": "2026-12-16",
+      "time": "9:00 AM",
+      "id": "1471336",
+      "guid": "05435207-A08C-48D0-8088-6762BAC59AC8"
+    },
+    {
+      "body": "Clark County Planning Commission",
+      "date": "2026-12-15",
+      "time": "7:00 PM",
+      "id": "1471358",
+      "guid": "C2A74F80-FB7A-4B9A-AA8B-86EE95070600"
+    },
+    {
+      "body": "Clark County Planning Commission Briefing",
+      "date": "2026-12-15",
+      "time": "6:00 PM",
+      "id": "1470064",
+      "guid": "6BFA82EE-0743-4C5D-8DC3-B155B82F1A83"
+    },
+    {
+      "body": "Clark County Board of Commissioners",
+      "date": "2026-12-15",
+      "time": "9:00 AM",
+      "id": "1457264",
+      "guid": "7F910AFD-5684-4D91-B81A-0A1A8A2E2C62"
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "checked": "2026-12-18",
+  "companies": [
+    {
+      "labels": [
+        "TDC Operating LLC"
+      ],
+      "name": "TDC Operating LLC",
+      "id": "NV20222409144",
+      "role": "Manager",
+      "officers": [
+        "David Mieding",
+        "Kyle Rea",
+        "Franklin Lantrip",
+        "Cory Hunt",
+        "Raymond Tolles"
+      ],
+      "updated": "2022-03-30"
+    },
+    {
+      "labels": [
+        "CLH2 LLC"
+      ],
+      "name": "CLH2 LLC",
+      "id": "NV20232818206",
+      "role": "Manager",
+      "officers": [
+        "Chadwick Humason"
+      ],
+      "updated": "2025-01-28"
+    },
+    {
+      "labels": [
+        "Irish Capital LLC",
+        "Irish Capital, LLC"
+      ],
+      "name": "Irish Capital, LLC",
+      "id": "NV20021085800",
+      "role": "Manager",
+      "officers": [
+        "MTD Management Group, LLC"
+      ],
+      "updated": "2021-06-22",
+      "next": "NV20201882671"
+    },
+    {
+      "labels": [
+        "Irish Flick Point, LLC"
+      ],
+      "name": "Irish Flick Point, LLC",
+      "id": "NV20243186653",
+      "role": "Manager",
+      "officers": [
+        "MTD Management Group, LLC"
+      ],
+      "updated": "2024-08-22",
+      "next": "NV20201882671"
+    },
+    {
+      "labels": [
+        "Irish Resources LLC"
+      ],
+      "name": "Irish Resources, LLC",
+      "id": "NV20232944844",
+      "role": "Manager",
+      "officers": [
+        "MTD Management Group, LLC"
+      ],
+      "updated": "2023-11-09",
+      "next": "NV20201882671"
+    },
+    {
+      "labels": [
+        "Capital Challenge LLC"
+      ],
+      "name": "Capital Challenge LLC",
+      "id": "NV20161265775",
+      "role": "Manager",
+      "officers": [
+        "MTD Management Group, LLC"
+      ],
+      "updated": "2024-05-07",
+      "next": "NV20201882671"
+    },
+    {
+      "labels": [
+        "226 California Avenue, LLC"
+      ],
+      "name": "226 California Avenue, LLC",
+      "id": "NV20081028931",
+      "role": "Manager",
+      "officers": [
+        "MTD Management Group, LLC"
+      ],
+      "updated": "2021-02-10",
+      "next": "NV20201882671"
+    },
+    {
+      "labels": [
+        "Locus Development Group LLC",
+        "Locus Development Group, LLC"
+      ],
+      "name": "Locus Development Group LLC",
+      "id": "NV20212135750",
+      "role": "Manager",
+      "officers": [
+        "FBO CO Inc."
+      ],
+      "updated": "2026-04-23",
+      "next": "NV20181256438"
+    },
+    {
+      "labels": [
+        "MADD Investments LLC"
+      ],
+      "name": "MADD Investments, LLC",
+      "id": "NV20243200089",
+      "role": "Manager",
+      "officers": [
+        "Charles Maddox"
+      ],
+      "updated": "2024-09-12"
+    },
+    {
+      "labels": [
+        "MEI-GSR HOLDINGS LLC"
+      ],
+      "name": "MEI-GSR Holdings LLC",
+      "id": "NV20101881179",
+      "role": "Manager",
+      "officers": [
+        "Luis A. Armona",
+        "Alex Meruelo"
+      ],
+      "updated": "2026-10-22",
+      "officerDates": [
+        "2026-10-22",
+        "2019-11-26"
+      ]
+    },
+    {
+      "labels": [
+        "Oldham Fisher, LLC"
+      ],
+      "name": "Oldham Fisher, LLC",
+      "id": "NV20253339793",
+      "role": "Manager",
+      "officers": [
+        "Susan Fisher",
+        "Steven Oldham"
+      ],
+      "updated": "2025-04-23"
+    },
+    {
+      "labels": [
+        "JC Ladera Ranch LLC"
+      ],
+      "name": "JC Ladera Ranch, LLC",
+      "id": "NV20253327846",
+      "role": "Manager",
+      "officers": [
+        "Darci Hendrix",
+        "Kenneth Hendrix"
+      ],
+      "updated": "2025-04-04"
+    },
+    {
+      "labels": [
+        "Merlion Development Group, LLC"
+      ],
+      "name": "Merlion Development Group, LLC",
+      "id": "NV20101484608",
+      "role": "Managing Member",
+      "officers": [
+        "Allyson Rameker",
+        "Victor Rameker"
+      ],
+      "updated": "2019-05-31"
+    },
+    {
+      "labels": [
+        "Jim Demartini, LLC"
+      ],
+      "name": "Jim Demartini, LLC",
+      "id": "NV20181928470",
+      "role": "Managing Member",
+      "officers": [
+        "Jim Demartini"
+      ],
+      "updated": "2026-07-23"
+    },
+    {
+      "labels": [
+        "Mke & Associates LLC"
+      ],
+      "name": "MKE & Associates, LLC",
+      "id": "NV20222436038",
+      "role": "Managing Member",
+      "officers": [
+        "Mendy Elliott"
+      ],
+      "updated": "2026-04-30"
+    },
+    {
+      "labels": [
+        "silver state insulation, LLC"
+      ],
+      "name": "Silver State Insulation, LLC",
+      "id": "NV20201861975",
+      "role": "Managing Member",
+      "officers": [
+        "Jessica Seitz",
+        "Donald Seitz"
+      ],
+      "updated": "2025-04-14",
+      "officerDates": [
+        "2025-04-14",
+        "2024-09-16"
+      ]
+    },
+    {
+      "labels": [
+        "AI Employee Agency, LLC"
+      ],
+      "name": "AI Employee Agency LLC",
+      "id": "NV20243063691",
+      "role": "Managing Member",
+      "officers": [
+        "Julius Osborne",
+        "Angelica Gonzalez",
+        "Meagan Martin",
+        "Naomi Osborne"
+      ],
+      "updated": "2025-03-25"
+    }
+  ],
+  "management": [
+    {
+      "name": "MTD Management Group, LLC",
+      "id": "NV20201882671",
+      "role": "Manager",
+      "officer": "John Thayer",
+      "updated": "2020-09-01"
+    },
+    {
+      "name": "FBO CO. Inc.",
+      "id": "NV20181256438",
+      "role": "President, director, secretary and treasurer",
+      "officer": "Joel Grace",
+      "updated": "2026-04-21"
+    }
+  ]
+}

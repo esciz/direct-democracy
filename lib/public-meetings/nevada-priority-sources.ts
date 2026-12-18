@@ -1,3 +1,4 @@
+import clark from "../../data/seed/clark-calendar-observations.json";
 import observations from "../../data/seed/washoe-calendar-observations.json";
 import { createHash } from "node:crypto";
 import { legistarMeetingDocuments } from "./document-links";
@@ -205,6 +206,55 @@ function reviewedPlan(row: PriorityMeeting, detail: string) {
   return row;
 }
 
+const noticePage = "https://washoelife.washoecounty.gov/category/washoe-county/board-of-county-commissioners/commission-agenda/";
+
+// Washoe Life is published by the county. Use its explicit meeting sentence,
+// never the article's publication date, inferred weekdays or unlinked text.
+export function parseWashoeNotices(html: string, seed: PublicMeetingSourceSeed, now: Date) {
+  if (seed.id !== "washoe-county-commission") return [];
+  const events = new Map<string, PriorityMeeting>();
+  for (const article of html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)) {
+    const text = clean(article[1]);
+    const dateTime = text.match(/\bWashoe County Board of (?:County )?Commissioners (?:Regular )?Meeting (will be|scheduled for) ([a-z]+ \d{1,2}, 20\d\d) at (\d\d?:\d\d\s*[ap]\.?m\.?)(?:\s|$)/i);
+    if (!dateTime) continue;
+    const date = nevadaMeetingDate(dateTime[2]);
+    const cancelled = /\b(cancelled|canceled)\b/i.test(text);
+    if (!date || /postponed|rescheduled/i.test(text) || (!cancelled && dateTime[1].toLowerCase() !== "will be")) continue;
+    const start = priorityMeetingTime(date, dateTime[3]);
+    if (!start.meetingTimeKnown || Date.parse(start.meetingDate) <= now.getTime()) continue;
+    const sources = [...new Set(sourceLinks(article[1], noticePage).map(l => l.href).filter(href => {
+      const target = new URL(href);
+      return target.origin === "https://washoelife.washoecounty.gov" && /^\/washoe-county\/(?:board-of-county-commissioners\/(?:commission-agenda\/)?)?(?:upcoming|cancelled|canceled)-board-of-county-commissioners-[a-z0-9-]+\/$/.test(target.pathname);
+    }))];
+    if (sources.length !== 1) continue;
+    const row = record(seed, `notice-${hash(start.meetingDate)}`, cancelled ? "Cancelled meeting" : observations.commission.body, date, sources[0], observations.commission.body);
+    Object.assign(row, start);
+    row.meetingSummary = cancelled ? "The county published a cancellation for this time." : "The county announced this start time in Washoe Life. Check the linked notice before attending.";
+    row.sourceUrls.push(noticePage, observations.commission.calendar);
+    row.sourceIdentityEvidence = [`County notice gives the exact body and start ${row.meetingDate}.`];
+    if (!events.has(row.id) || cancelled) events.set(row.id, row);
+  }
+  return [...events.values()];
+}
+
+function mergeWashoeNotices(rows: PriorityMeeting[], notices: PriorityMeeting[], warn: (message: string) => void) {
+  const result = [...rows];
+  for (const notice of notices) {
+    const sameDay = rows.filter(r => r.publicBodyName === notice.publicBodyName && day(r.meetingDate) === day(notice.meetingDate));
+    const exact = sameDay.filter(r => r.meetingTimeKnown && Date.parse(r.meetingDate) === Date.parse(notice.meetingDate));
+    if (!sameDay.length) { result.push(notice); continue; }
+    if (exact.length !== 1) { warn(`Check conflicting or ambiguous county starts for ${day(notice.meetingDate)}.`); continue; }
+    const [owner] = exact;
+    if (notice.meetingStatus === "cancelled") owner.meetingStatus = "cancelled";
+    if (owner.meetingSummary?.startsWith("Schedule checked on ")) owner.meetingSummary = notice.meetingSummary;
+    if (owner.meetingStatus === "cancelled") owner.meetingSummary = "A county source reports this meeting as cancelled. Check the linked notice.";
+    owner.aliasMeetingIds = [notice.id];
+    owner.sourceUrls.push(...notice.sourceUrls);
+    owner.sourceIdentityEvidence = [...(owner.sourceIdentityEvidence ?? []), ...(notice.sourceIdentityEvidence ?? [])];
+  }
+  return finish(result);
+}
+
 async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now: Date, warn: (message: string) => void) {
   const url = new URL("Calendar.aspx", seed.meetingIndexUrl!).toString();
   const { commission, observedOn } = observations;
@@ -213,15 +263,32 @@ async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchT
     rows = parseLegistarCalendar(await fetchText(url), seed, url);
     if (!rows.length) throw new Error("No identifiable calendar entries");
   } catch (error) {
+    if (seed.id === "clark-county-commission" && url === clark.calendar && day(now.toISOString()) >= clark.observedOn) {
+      warn(`Live Clark calendar unavailable. ${String(error)} Last checked ${clark.observedOn}. No future dates inferred.`);
+      return finish(clark.events.map(e => {
+        const query = `ID=${e.id}&GUID=${e.guid}`;
+        const row = record(seed, `legistar-${e.id}`, e.body, e.date, url, e.body);
+        Object.assign(row, priorityMeetingTime(e.date, e.time));
+        row.agendaUrl = new URL(`View.ashx?M=A&${query}`, url).href;
+        row.sourceUrls.push(new URL(`View.ashx?M=AADA&${query}`, url).href, new URL(`View.ashx?M=IC&${query}`, url).href);
+        row.meetingSummary = `Schedule checked on ${clark.observedOn}. The calendar and agenda establish a scheduled meeting. Attendance and outcomes require separate evidence.`;
+        row.sourceIdentityEvidence = [`Clark County calendar, 2026 view, checked ${clark.observedOn}.`];
+        return row;
+      }));
+    }
     if (seed.id !== "washoe-county-commission" || url !== commission.calendar) throw error;
     warn(`Live commission calendar unavailable. ${String(error)}`);
   }
+  if (url !== commission.calendar || seed.id !== "washoe-county-commission") return rows;
+  let notices: PriorityMeeting[] = [];
+  try { notices = parseWashoeNotices(await fetchText(noticePage), seed, now); }
+  catch (error) { warn(`County notice feed unavailable. ${String(error)}`); }
   // Legistar's default view may be a prior year. Do not append any saved
   // events once its live view covers that year, even if a row disappeared.
-  if (url !== commission.calendar || seed.id !== "washoe-county-commission" || day(now.toISOString()) < observedOn ||
+  if (day(now.toISOString()) < observedOn ||
       rows.some(r => day(r.meetingDate).startsWith(commission.range + "-"))) {
-    if (!rows.length) throw new Error("No current commission calendar available");
-    return rows;
+    if (!rows.length && !notices.length) throw new Error("No current commission calendar available");
+    return mergeWashoeNotices(rows, notices, warn);
   }
   const planned: PriorityMeeting[] = [];
   for (const event of commission.events) {
@@ -235,7 +302,7 @@ async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchT
     r.sourceUrls.push(new URL(`View.ashx?M=IC&ID=${event.id}&GUID=${event.guid}`, url).href);
     planned.push(reviewedPlan(r, `Select ${commission.range} on the county calendar.`));
   }
-  if (!planned.length && !rows.length) throw new Error("No remaining reviewed events or live commission calendar");
+  if (!planned.length && !rows.length && !notices.length) throw new Error("No remaining reviewed events or live commission calendar");
   if (planned.length) {
     warn(`Using ${planned.length} future county events checked on ${observedOn}. The live calendar has not verified this year.`);
     // An advertised reading can corroborate a date. It cannot establish a
@@ -252,7 +319,7 @@ async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchT
       }
     } catch (error) { warn(`Ordinance date check unavailable. ${String(error)}`); }
   }
-  return finish([...rows, ...planned]);
+  return mergeWashoeNotices([...rows, ...planned], notices, warn);
 }
 
 /** Numeric dates and scheduled rows without a public detail link are legitimate calendar records. */
@@ -482,7 +549,13 @@ function retainedPrimeGovMatch(row: PriorityMeeting, old: PublicMeetingRecord, e
 }
 
 export function reconcilePriorityMeetingIdentities(incoming: PriorityMeeting[], previous: PublicMeetingRecord[], retainedEvidence: RetainedPrimeGovEvidence[] = []): PriorityMeeting[] {
-  const official = new Set(previous.filter(r => r.id.startsWith("meeting-washoe-") &&
+  const withdrawn = new Set(previous.filter(r => r.meeting_status === "cancelled" || r.meeting_status === "rescheduled")
+    .flatMap(r => [r.id, ...(r.meeting_alias_ids ?? [])]));
+  // A repeated notice can confirm a time, but it cannot reinstate a cancelled
+  // meeting or replace the time on a newer agenda.
+  incoming = incoming.filter(row => row.meetingStatus === "cancelled" ||
+    !row.sourceUrls.includes(noticePage) || !withdrawn.has(row.id));
+  const official = new Set(previous.filter(r => /^(?:meeting-washoe-|meeting-clark-county-commission-)/.test(r.id) &&
     (!r.meeting_summary?.startsWith("Schedule checked on ") || r.meeting_status === "cancelled" || r.meeting_status === "rescheduled"))
     .flatMap(r => [r.id, ...(r.meeting_alias_ids ?? [])]));
   incoming = incoming.filter(row => !row.meetingSummary?.startsWith("Schedule checked on ") || !official.has(row.id));

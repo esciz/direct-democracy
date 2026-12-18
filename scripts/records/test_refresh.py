@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 
 import hashlib
-from carson_packets import check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
-from refresh import secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
+from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
+from refresh import district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
 stamp = "2026-12-18T00:00:00+00:00"
@@ -191,6 +191,31 @@ class Tests(unittest.TestCase):
         result = monitor(self.path.parent, lambda url, path: path.write_text("<html>challenge</html>"))
         self.assertTrue(all(state == "unavailable" for state in result.values()))
 
+    def test_district_minutes_require_correct_form_and_digest(self):
+        self.assertEqual(district_minutes_status("Just a moment..."), "unavailable")
+        self.assertEqual(district_minutes_status("Board of Trustees Regular Meeting - Dec 08 2026 Agenda"), "unavailable")
+        self.assertEqual(district_minutes_status("Board of Trustees Regular Meeting - Dec 08 2026 Minutes changed"), "review")
+
+    def test_joint_minutes_and_school_watch(self):
+        joint = dict(clip=2882, body="Board of Supervisors and Redevelopment Authority",
+                     day="2026-05-21", documents=[])
+        key = "carson-watch-" + joint["day"]
+        root = "https://carsoncity.granicus.com/"
+        row = '<tr><td>Name, ' + joint["body"] + ' Date, May 21, 2026 - 08:19 AM</td>' \
+              '<td><a href="AgendaViewer.php?view_id=2&amp;clip_id=2882">Agenda</a></td>{}</tr>'
+        docs = [root + 'MinutesViewer.php?view_id=2&clip_id=2882&doc_id=' + char * 36 for char in 'ab']
+        dropdown = ''.join('<option value="' + u + '">Minutes</option>' for u in docs)
+        self.assertEqual(tracked_minutes(row.format(""), "", [joint])[key], "unchanged")
+        joint["documents"] = docs[:1]
+        self.assertEqual(tracked_minutes(row.format(dropdown), "", [joint])[key], "review")
+        joint["documents"] = docs
+        self.assertEqual(tracked_minutes(row.format(dropdown), "", [joint])[key], "unchanged")
+        self.assertEqual(tracked_minutes(row.format(dropdown).replace("May 21", "May 22"), "", [joint])[key], "review")
+        school = dict(clip=2982, body="Carson City School Board", day="2026-12-08", documents=[])
+        folder = '<tr data-id="verified" data-selectable><strong>2026-12-08 Approved Meeting Minutes.pdf</strong></tr>'
+        self.assertEqual(tracked_minutes("", folder, [school])["carson-watch-2026-12-08"], "review")
+        self.assertEqual(tracked_minutes("", "", [school])["carson-watch-2026-12-08"], "unavailable")
+
     def test_link_comparison_keeps_state_health_separate(self):
         base = "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn="
         report = dict(candidate="Example", period="Apr to Jun 2026 (Report 2)", filed="7/15/2026",
@@ -218,6 +243,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(filing_status("<html>verification</html>", idx), "unavailable")
         self.assertEqual(filing_status(body + " ViewCCEReport.aspx?syn=new", idx), "review")
         self.assertEqual(filing_status(body.splitlines()[0], idx), "review")
+        def row(kind, year):
+            return f'<tr><td>{kind}</td><td>{year}</td><td><a href="ViewCCEReport.aspx?syn=other">View</a></td></tr>'
+        self.assertEqual(filing_status(body + row("2026 Candidate Financial Disclosure", 2026), idx), "unchanged")
+        self.assertEqual(filing_status(body + row("CE Report 2", 2024), idx), "unchanged")
+        self.assertEqual(filing_status(body + row("CE Report 3", 2026), idx), "review")
+        self.assertEqual(filing_status(body + row("2027 Annual CE Filing", 2026), idx), "review")
+        self.assertEqual(filing_status(body + row("Unfamiliar form", 2026), idx), "review")
         self.assertEqual(cents("-100.41"), -10041)
         for text in ["1.005", "nan", "0x10", "1e8"]:
             with self.assertRaises(ValueError):

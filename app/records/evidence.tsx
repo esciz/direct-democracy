@@ -1,4 +1,7 @@
 import Link from "next/link";
+import review from "@/data/seed/nevada-filing-review.json";
+import summaries from "@/data/seed/washoe-county-summaries.json";
+import { carsonOpenRecords, districtMinutes, IndexReview, registry, registryDetails, swdName, swdFacts, wireFacts, SwdSources } from "./reviewed-sources";
 import city from "@/data/seed/carson-draft-minutes.json";
 import businessRecords from "@/data/seed/nevada-business-evidence.json";
 import coverage from "@/data/seed/nevada-records-coverage.json";
@@ -12,9 +15,9 @@ const published = coverage.meetings.filter(m => m.published);
 const statements = published.reduce((n, m) => n + (m.statements ?? 0), 0);
 const confirmed = city.filter(d => d.final).flatMap(d => d.actions).length;
 const provisional = city.filter(d => !d.final).flatMap(d => d.actions).length;
-export const minutesIntro = "Carson City’s signed minutes confirm " + confirmed + " votes. " +
-  (provisional ? provisional + (provisional === 1 ? " vote remains" : " votes remain") + " provisional. " : "") + "Washoe has " +
-  published.length + " sets of published minutes with " + statements + " written vote statements. A single vote may cover several statements. Canceled meetings and the test entry are excluded.";
+export const minutesIntro = "In the reviewed Carson City votes, signed minutes confirm " + confirmed + " votes. " +
+  (provisional ? provisional + (provisional === 1 ? " vote remains" : " votes remain") + " provisional. " : "") + "The Washoe County Commission has " +
+  published.length + " sets of published minutes with " + statements + " written vote statements. A single vote may cover several statements. County summaries support parts of seven December decisions. School board votes appear separately.";
 
 export function minutesRows(runtime: Runtime | null) {
   const carson = city.map(d => {
@@ -45,13 +48,14 @@ export function minutesRows(runtime: Runtime | null) {
   const calendar = coverage.meetings.map(m => {
     const indexed = records.votes.filter(v => v.day === m.date);
     const pending = m.status === "Minutes pending";
+    const checked = summaries.notes.filter(n => n.day === m.date);
     const unpaired = coverage.proceedings.filter(a => a.day === m.date).map(a => {
       const file = coverage.agenda.find(f => f.day === m.date && f.file === a.file)!;
       const next = coverage.agenda.find(f => f.event && f.event === a.later);
       return { ...a, file, next };
     });
     const count = m.date === "2026-10-27" ? records.motions.length : indexed.length;
-    const note = pending ? "Recording results remain provisional until the written minutes are checked."
+    const note = pending ? "The county’s summary corroborates at least part of " + checked.length + " selected outcomes. On December 18 the meeting file said minutes were unfinished. Recording-based tallies remain provisional."
       : m.statements === null ? "The calendar entry has no linked agenda, minutes or recording. Whether the meeting took place is unverified."
       : m.statements === 0 ? "Workshop minutes are available. The extractor found no standard tally statements."
       : m.date === "2026-11-10" ? "The Lemmon Drive item contains two written actions under one recorded result."
@@ -73,16 +77,17 @@ export function minutesRows(runtime: Runtime | null) {
             href={"/records?section=motions&q=" + a.next.file}>Later vote · {a.next.day} · item {a.next.item}</Link>}
         </div>)}
       </details>,
-      sources: <><Source url={m.published} label="Minutes" /><Source url={m.recording} label="Recording" />
+      sources: <>{checked.length > 0 && <Source url={summaries.dates[m.date as keyof typeof summaries.dates]} label="County summary" />}<Source url={m.published} label="Minutes" /><Source url={m.recording} label="Recording" />
         <Source url={m.detail || countyCalendar} label={m.detail ? "Meeting file" : "County calendar"} />
         {count > 0 && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline"
           href={"/records?section=motions&q=" + m.date}>See votes</Link>}</>,
     };
   });
-  return [...carson, ...calendar];
+  return [...carson, ...carsonOpenRecords(runtime), districtMinutes(runtime), ...calendar].sort((a, b) => b.title.slice(-10).localeCompare(a.title.slice(-10)));
 }
 
 export function voteEvidence(event: string) {
+  const summary = summaries.notes.find(note => note.event === event);
   const record = coverage.votes.find(v => v.event === event)!;
   const files = coverage.agenda.filter(a => a.event === event);
   const refs = [...new Set(record.references)];
@@ -91,8 +96,13 @@ export function voteEvidence(event: string) {
   const filing = earlier && coverage.agenda.find(a => a.file === earlier.file && a.day === earlier.day);
   return {
     panel: record.panel,
-    search: [...refs, earlier?.reference, earlier?.bill, earlier?.file, ...files.flatMap(f => [f.item, f.file]), record.absent].join(" "),
+    search: [summary?.text, ...refs, earlier?.reference, earlier?.bill, earlier?.file, ...files.flatMap(f => [f.item, f.file]), record.absent].join(" "),
     content: <div className="text-sm leading-6">
+      {summary && <div className="my-2 border-l-2 border-teal-300/50 pl-3">
+        <p>{summary.text}</p>
+        <Source url={summaries.dates[summary.day as keyof typeof summaries.dates]} label="County summary" />
+        <p className="text-xs text-slate-400">The full vote record still awaits written minutes.</p>
+      </div>}
       {earlier && <div className="border-t border-white/10 pt-2">
         <p>{earlier.bill && "Bill " + earlier.bill + " · "}{earlier.subject}</p>
         <div className="flex flex-wrap gap-x-3">
@@ -122,9 +132,9 @@ const companies: Record<string, { facts: string; url: string; label: string }> =
     facts: "NevDex Properties names Chad Clemetson as managing partner and Cory Clemetson as a partner. The company page leaves control of the holding account named in this filing unresolved.",
     url: "https://nevdexproperties.com/our-team/", label: "Company partners",
   },
-  "SWD INVESTMENTS LLC": {
-    facts: "Nevada Campaign Contributions lists Louisville, Kentucky for the April 15, 2026 entry of $10,000. The Nevada registry has the same name. The available records do not establish that the two refer to the same company.",
-    url: "https://nevadacampaigncontributions.com/candidates/21673-wesley-duncan.html", label: "Contribution compilation",
+  [swdName]: {
+    facts: swdFacts,
+    url: review.swd.contributor, label: "State contributor record",
   },
   "Q&D Construction LLC": {
     facts: "Q&D lists Lance Semenko, Jeff Bean, Duane Boreham, Kevin Linderman, Brett Amesbury, Chris Dianda and Mike Dianda as owners. Their shares and dates of ownership remain unclear.",
@@ -144,21 +154,26 @@ const companies: Record<string, { facts: string; url: string; label: string }> =
   },
 };
 export const companyNoteCount = new Set(records.gifts.map(g => g.name).filter(name =>
-  Object.hasOwn(companies, name) || businessRecords.some(doc => doc.name === name)
+  Object.hasOwn(companies, name) || registry.has(name) || businessRecords.some(doc => doc.name === name)
 )).size;
 
-export function companyEvidence(name: string, runtime: Runtime | null) {
+export function companyEvidence(name: string, runtime: Runtime | null, receiptDate: string) {
+  const details = registryDetails(name, receiptDate);
   const documents = businessRecords.find(r => r.name === name);
   const source = documents ?? companies[name];
   const status = documents && runtime?.probes.sources?.["business-" + documents.key];
-  if (!source) return {};
-  return { search: source.facts, content: <div className="border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
-    <p>{source.facts}</p><p className="text-slate-400">Who authorized this contribution remains unverified.</p>
+  if (!source && !details) return {};
+  return { search: [source?.facts, details?.search, name === swdName ? wireFacts : ""].join(" "),
+    content: <div className="space-y-2 border-t border-white/10 pt-2 text-sm leading-6 text-slate-200">
+    {source && <p>{source.facts}</p>}
+    {details?.content}
+    {name === swdName && <SwdSources />}
+    <p className="text-slate-400">Who authorized this contribution remains unverified.</p>
     {documents && !status && <p className="text-slate-400">This PDF is awaiting its first automated check in a public release.</p>}
     {status === "review" && <p className="text-amber-200">The source document has changed. Review is pending.</p>}
     {status === "unavailable" && <p className="text-amber-200">The latest check could not verify the source document.</p>}
     <div className="flex flex-wrap gap-x-3">
-      <Source url={source.url} label={source.label} />
+      {source && <Source url={source.url} label={source.label} />}
       {documents?.sources.map(s => <Source key={s.url} url={s.url} label={s.label} />)}
     </div>
   </div> };
@@ -184,12 +199,14 @@ export function FilingCoverage({ runtime }: { runtime: Runtime | null }) {
     <p>{histories.length - missing.length} of {histories.length} histories include all three 2026 quarters through September.
       {missing.map(c => <span key={c.name}> {c.name} has no verified {c.periods.map((r,i) => r ? "" : "Q" + (i + 1)).filter(Boolean).join(", ")} form in this review.</span>)}
       {" "}A gap here does not establish a missed filing.</p>
+    <IndexReview runtime={runtime} />
     <p>Nevada lists January 15, 2027 for the fourth-quarter report. <Source url={stateCalendar} label="Filing calendar" /></p>
     <p>{records.reports.filter(r => r.scope === "Washoe").length} forms identify a Washoe office, 14 leave it unspecified and one identifies a Sparks office. Only the selected versions appear below.</p>
     <details>
       <summary className="cursor-pointer py-1 text-cyan-200">Quarterly links, amendments and earlier versions</summary>
       <p className="py-2">The links use the latest reviewed form per period. The 2025 annual reports appear separately below. Five earlier versions from the 11 commission indexes are excluded.</p>
-      {histories.map(c => {
+      {histories.map((c, i) => {
+        const comparison = runtime?.probes.sources?.["secondary-" + i];
         const index = records.indexes[c.index];
         const state = runtime?.probes.sources?.["filing-" + c.index];
         return <div className="border-t border-white/10 py-2" key={c.name}>
@@ -203,6 +220,8 @@ export function FilingCoverage({ runtime }: { runtime: Runtime | null }) {
             {index && coverage.versions[c.index].excluded.map((n,i) =>
               <Source key={n} url={index.forms[n]} label={"Earlier version " + (i+1)} />)}
           </div>
+          {comparison === "review" && <p className="text-amber-200">The comparison directory has a different report list. Review pending.</p>}
+          {comparison === "unavailable" && <p className="text-slate-400">No independent link check available.</p>}
           {state === "review" && <p className="text-amber-200">The index changed. Review pending.</p>}
         </div>;
       })}
