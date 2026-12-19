@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, MessagesSquare } from "lucide-react";
 
 import { RecommendedDebatePanel } from "@/components/domain/recommended-debate-panel";
 import { VideoDebates } from "@/components/domain/video-debates";
@@ -27,13 +28,13 @@ export default async function DebatesPage({ searchParams }: { searchParams: Prom
 
   const from = debates.find(d => d.id === params.from);
   return (
-    <div className="mx-auto max-w-[66rem] space-y-7 pb-10" data-video-debates>
+    <div className="mx-auto max-w-6xl space-y-6 pb-10" data-video-debates>
       <VideoDebates feed={feed} initialRound={params.round} initialTopic={from && {
         question: from.title, a: from.sideAName, b: from.sideBName,
       }} />
       {(debates.length > 0 || recommendedDebates.length > 0 || canUserCreateDebate(user)) && <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold">Written debates</h2>
-        {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary rounded-full px-4 py-3 text-sm font-semibold">Start written debate</Link>}
+        <h2 className="flex items-center gap-3 text-2xl font-bold tracking-tight"><span className="dd-icon"><MessagesSquare size={21} aria-hidden /></span> Written debates</h2>
+        {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">Start written debate</Link>}
       </div>}
       <RecommendedDebatePanel
         title="Recommended for your civic record"
@@ -44,35 +45,35 @@ export default async function DebatesPage({ searchParams }: { searchParams: Prom
       <section className="grid gap-4 lg:grid-cols-2">
         {debates.length ? (
           debates.map((debate) => (
-            <article key={debate.id} className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+            <article key={debate.id} className="dd-tile flex flex-col p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">
+                <span className="dd-kicker">
                   Debate
                 </span>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                <span className="ml-auto text-sm font-medium text-[var(--dd-muted)]">
                   {formatDateLabel(debate.createdAt)}
                 </span>
               </div>
-              <div className="mt-4 space-y-3">
-                {debate.issueText ? <p className="text-sm font-medium text-slate-500">{debate.issueText}</p> : null}
-                <h2 className="text-xl font-semibold text-ink">{debate.title}</h2>
-                <p className="text-sm leading-7 text-slate-700">{debate.description}</p>
+              <div className="mt-4 flex flex-1 flex-col gap-3">
+                {debate.issueText ? <p className="text-sm font-medium text-[var(--dd-muted)]">{debate.issueText}</p> : null}
+                <h3 className="text-xl font-bold tracking-tight">{debate.title}</h3>
+                <p className="text-sm leading-6 text-[var(--dd-secondary)]">{debate.description}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Side A</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">{debate.sideAName}</p>
+                  <div className="dd-panel-muted p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--dd-teal)]">Side A</p>
+                    <p className="mt-2 text-sm font-semibold text-[var(--dd-text)]">{debate.sideAName}</p>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Side B</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">{debate.sideBName}</p>
+                  <div className="dd-panel-muted p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--dd-amber)]">Side B</p>
+                    <p className="mt-2 text-sm font-semibold text-[var(--dd-text)]">{debate.sideBName}</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
-                  <p className="text-sm text-slate-500">
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] pt-3">
+                  <p className="text-sm text-[var(--dd-muted)]">
                     {debate.statementCount} statement{debate.statementCount === 1 ? "" : "s"}
                   </p>
-                  <Link href={`/debates/${debate.id}`} className="text-sm font-semibold text-civic-700 hover:text-civic-900">
-                    View debate
+                  <Link href={`/debates/${debate.id}`} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--dd-blue)] hover:underline">
+                    View debate <ArrowRight size={16} aria-hidden />
                   </Link>
                 </div>
               </div>

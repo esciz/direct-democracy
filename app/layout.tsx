@@ -44,17 +44,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0f172a",
+  themeColor: "#f5f7fa",
 };
 
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" data-theme="civic-light" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var theme=localStorage.getItem('dd-theme');if(theme==='civic-light'){document.documentElement.dataset.theme='civic-light';document.documentElement.style.colorScheme='light'}}catch(e){}",
+              "try{var theme=localStorage.getItem('dd-theme');if(theme==='dark'){document.documentElement.dataset.theme='dark';document.documentElement.style.colorScheme='dark';document.querySelector('meta[name=theme-color]')?.setAttribute('content','#091729')}}catch(e){}",
           }}
         />
       </head>

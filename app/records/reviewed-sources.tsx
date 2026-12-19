@@ -23,17 +23,17 @@ export function registryDetails(name: string, receiptDate: string) {
   const timing = company.updated > receiptDate || (management && management.updated > receiptDate);
   return {
     search: [title, officers, second].join(" "),
-    content: <div className="space-y-1 border-l-2 border-teal-300/50 pl-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-teal-200">Nevada name match · checked {roles.checked}</p>
+    content: <div className="space-y-1 border-l-2 border-[color:var(--dd-teal)] pl-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--dd-teal)]">Nevada name match · checked {roles.checked}</p>
       <p className="font-semibold">{title}</p>
       <p>{officers}</p>
-      <p className="text-xs text-slate-400">{company.officerDates ? "Registry update dates appear beside each name." : "Registry update · " + company.updated}</p>
+      <p className="text-xs text-[color:var(--dd-muted)]">{company.officerDates ? "Registry update dates appear beside each name." : "Registry update · " + company.updated}</p>
       {management && <>
         <p className="pt-1">{second}</p>
-        <p className="text-xs text-slate-400">Registry update · {management.updated}</p>
+        <p className="text-xs text-[color:var(--dd-muted)]">Registry update · {management.updated}</p>
       </>}
-      {timing && <p className="text-amber-200">At least one role was updated after this receipt. The listing cannot establish who held that role on the contribution date.</p>}
-      <p className="text-slate-400">The registration gives no ownership percentages. A matching name alone cannot identify the payer.</p>
+      {timing && <p className="text-[color:var(--dd-amber)]">At least one role was updated after this receipt. The listing cannot establish who held that role on the contribution date.</p>}
+      <p className="text-[color:var(--dd-muted)]">The registration gives no ownership percentages. A matching name alone cannot identify the payer.</p>
     </div>,
   };
 }
@@ -60,9 +60,9 @@ function ActivityWatch({ runtime }: { runtime: Runtime | null }) {
   const changed = checks.filter(p => p.status === "review");
   const checked = checks.filter(p => p.status === "unchanged").length;
   return <>
-    {changed.length > 0 && <p className="text-amber-200">Check the state records for {changed.map(p => p.candidate).join(", ")}. A comparison profile changed or could no longer be identified.</p>}
+    {changed.length > 0 && <p className="text-[color:var(--dd-amber)]">Check the state records for {changed.map(p => p.candidate).join(", ")}. A comparison profile changed or could no longer be identified.</p>}
     <details>
-      <summary className="cursor-pointer py-1 text-cyan-200">How we check for activity when a state link is unavailable</summary>
+      <summary className="cursor-pointer py-1 text-[color:var(--dd-blue)]">How we check for activity when a state link is unavailable</summary>
       <div className="space-y-2 py-1">
         <p>We compare counts and totals across all periods in Nevada Campaign Contributions with a copy from {activity.observedOn}. This covers the four gaps in the other directory and Duncan’s Sparks profile. A change can prompt a filing review. These profiles cannot verify a quarter, a new amendment or a report with no activity.</p>
         {checks.some(p => p.status) && <p>Last check on {runtime?.probes.attemptedAt?.slice(0, 10)} · {checked} unchanged · {changed.length} need review · {checks.length - checked - changed.length} unavailable</p>}
@@ -89,11 +89,11 @@ export function IndexReview({ runtime }: { runtime: Runtime | null }) {
   const changed = comparisons.filter(([, value]) => value === "review").length;
   const missing = comparisons.length - matched - changed;
   const n = review.commission.reduce((sum, row) => sum + row.forms, 0);
-  return <div className="my-2 space-y-1 border-l-2 border-teal-300/50 pl-3">
+  return <div className="my-2 space-y-1 border-l-2 border-[color:var(--dd-teal)] pl-3">
     <p>On {check.checkedOn} we compared {check.reports} state reports for {check.candidates} candidates with our saved copies.
       All {check.lines} summary figures and {entries.toLocaleString("en-US")} itemized entries matched. The selection includes {check.amended} amended reports.</p>
     <details>
-      <summary className="cursor-pointer text-cyan-200">What this check covered</summary>
+      <summary className="cursor-pointer text-[color:var(--dd-blue)]">What this check covered</summary>
       <p>We compared each report’s ID, filer, office, period, amendment flag and 13 summary lines. We checked names, dates, amounts and any category or description in the itemized schedules. The comparison excludes addresses and loan guarantees. It cannot detect a newer report with a different link.</p>
     </details>
     <p>On {review.checkedOn} a direct check of {review.commission.length} Nevada commission indexes matched all {n} reviewed campaign report links, including earlier versions. The state listed Q1 and Q2 for Tammy Holt-Still and Katherine Yriarte. Neither index listed Q3 at that check.</p>
@@ -120,14 +120,14 @@ export function districtMinutes(runtime: Runtime | null) {
     meta: "Board of Trustees · " + review.checkedOn + " review",
     note: "Two motions concerned the same $27,500 limit. Only the second passed. The separate $850,000 funding decision and the training limit both require payment evidence.",
     search: motions.flat().join(" "),
-    content: <>{status === "review" && <p className="text-sm text-amber-200">The published text has changed since review. Check the district minutes for corrections.</p>}
-      {status === "unavailable" && <p className="text-sm text-amber-200">The latest check could not retrieve the district minutes.</p>}
+    content: <>{status === "review" && <p className="text-sm text-[color:var(--dd-amber)]">The published text has changed since review. Check the district minutes for corrections.</p>}
+      {status === "unavailable" && <p className="text-sm text-[color:var(--dd-amber)]">The latest check could not retrieve the district minutes.</p>}
       <details className="text-sm">
-      <summary className="cursor-pointer text-cyan-200">See how the motions differed</summary>
-      {motions.map(([item, tally, text]) => <div key={item + tally} className="mt-2 border-t border-white/10 pt-2">
+      <summary className="cursor-pointer text-[color:var(--dd-blue)]">See how the motions differed</summary>
+      {motions.map(([item, tally, text]) => <div key={item + tally} className="mt-2 border-t border-[color:var(--dd-border)] pt-2">
         <p className="font-semibold">{item} · {tally === "2–4" ? "Failed" : "Passed"} {tally}</p><p>{text}</p>
       </div>)}
-      <p className="mt-2 text-slate-400">Item 5.02 announces the January 12, 2027 meeting. The district posted these minutes. Later approval of the minutes remains unverified.</p>
+      <p className="mt-2 text-[color:var(--dd-muted)]">Item 5.02 announces the January 12, 2027 meeting. The district posted these minutes. Later approval of the minutes remains unverified.</p>
     </details></>,
     sources: <><Source url={district + "/document/77927"} label="District minutes" />
       <Source url={district + "/document/77796"} label="District agenda" />
@@ -143,13 +143,13 @@ function PlateauEvidence({ runtime }: { runtime: Runtime | null }) {
   const difference = plateau.bid10 - plateau.bid8;
   const check = plateau.possibleCheck;
   return <details className="mt-2 space-y-2 text-sm">
-    <summary className="cursor-pointer text-cyan-200">Plateau water main · {money(difference)} proposed reimbursement</summary>
+    <summary className="cursor-pointer text-[color:var(--dd-blue)]">Plateau water main · {money(difference)} proposed reimbursement</summary>
     <p>Item {plateau.agenda} · Project {plateau.project}. Campbell’s quote increases from {money(plateau.bid8)} for an 8-inch pipe to {money(plateau.bid10)} for a 10-inch pipe. The proposed reimbursement covers the difference.</p>
     <p>The proposed {money(plateau.limit)} cap leaves {money(plateau.limit - difference)} for eligible changes. The agreement requires written approval of changes before installation and an itemized invoice within 90 days of completion.</p>
     <p>Item 9.b proposes a separate {money(plateau.easement)} for easements. The city signature lines are blank in both packet copies. Signed terms and actual payments remain unverified.</p>
     <p>The {check.asOf} register lists check {check.number} to JC Plateau for {money(check.cents)} as uncleared. Its {check.date} issue date precedes this meeting and the line gives no project ID. We excluded it from project spending.</p>
-    {checks.includes("review") && <p className="text-amber-200">A packet attachment changed. Review the current version before relying on these figures.</p>}
-    {checks.includes("unavailable") && <p className="text-amber-200">The latest check could not retrieve every attachment.</p>}
+    {checks.includes("review") && <p className="text-[color:var(--dd-amber)]">A packet attachment changed. Review the current version before relying on these figures.</p>}
+    {checks.includes("unavailable") && <p className="text-[color:var(--dd-amber)]">The latest check could not retrieve every attachment.</p>}
     <div className="flex flex-wrap gap-x-3">{plateau.sources.map(s => <Source key={s.label} url={docs[s.doc].url + "#page=" + s.page} label={s.label} />)}</div>
   </details>;
 }
@@ -169,8 +169,8 @@ export function carsonOpenRecords(runtime: Runtime | null) {
         later.flatMap(v => [v.topic, v.outcome]).join(" "),
       content: <>
         {water && <>
-          <div className="mt-2 space-y-1 border-l-2 border-amber-300/50 pl-3 text-sm">
-            <p className="font-semibold text-amber-200">Provisional outcomes from Carson TV</p>
+          <div className="mt-2 space-y-1 border-l-2 border-[color:var(--dd-amber)] pl-3 text-sm">
+            <p className="font-semibold text-[color:var(--dd-amber)]">Provisional outcomes from Carson TV</p>
             <p>The automatic captions record two 4–1 approvals by supervisors. Item 9.a concerns the water main agreement. Item 9.b covers the easements. We are waiting for minutes before assigning individual votes.</p>
             <div className="flex flex-wrap gap-x-3">
               <Source url={decemberBroadcast + "2408s"} label="9.a motion · 40:08" />
@@ -185,19 +185,19 @@ export function carsonOpenRecords(runtime: Runtime | null) {
           <Source url={decemberBroadcast + "5526s"} label="Health board motion and result · 1:32:06" />
         </div>}
         {later.length > 0 && <details className="mt-2 space-y-3 text-sm">
-          <summary className="cursor-pointer text-cyan-200">What supervisors approved later</summary>
-          {later.map(v => <div key={v.topic} className="border-l-2 border-teal-300/50 pl-3">
+          <summary className="cursor-pointer text-[color:var(--dd-blue)]">What supervisors approved later</summary>
+          {later.map(v => <div key={v.topic} className="border-l-2 border-[color:var(--dd-teal)] pl-3">
             <h3 className="font-semibold">{v.topic}</h3>
             <p className="mt-1 leading-6">{v.outcome}</p>
-            {v.resolution && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline"
+            {v.resolution && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-[color:var(--dd-blue)] hover:underline"
               href={"/records?section=payments&q=" + v.resolution}>Trace the grant payments</Link>}
             <div className="flex flex-wrap gap-x-3">
               {[v.report, v.minutes].map(ref => <Source key={ref.url} url={ref.url + "#page=" + ref.page} label={ref.label} />)}
             </div>
           </div>)}
         </details>}
-        {status === "review" ? <p className="text-sm text-amber-200">The archive changed. The new record needs review before it can confirm a vote.</p> :
-        status === "unavailable" ? <p className="text-sm text-amber-200">The latest automated check could not verify this listing.</p> : null}
+        {status === "review" ? <p className="text-sm text-[color:var(--dd-amber)]">The archive changed. The new record needs review before it can confirm a vote.</p> :
+        status === "unavailable" ? <p className="text-sm text-[color:var(--dd-amber)]">The latest automated check could not verify this listing.</p> : null}
       </>,
       sources: <>
         {document && <Source url={document + "#page=" + r.page} label={r.documents.length === 2 ? "Conflicting approval" : "Available minutes"} />}

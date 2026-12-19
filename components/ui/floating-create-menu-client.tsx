@@ -41,7 +41,7 @@ export function FloatingCreateMenuClient({ actions }: FloatingCreateMenuClientPr
         {open ? (
           <section
             id="global-create-menu"
-            className="w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[1.5rem] border border-white/80 bg-white/96 shadow-2xl backdrop-blur"
+            className="dd-panel w-[min(22rem,calc(100vw-2rem))] overflow-hidden shadow-2xl"
           >
             <div className="border-b border-slate-200/80 px-4 py-4">
               <p className="text-sm font-semibold text-ink">Create something new</p>
@@ -81,7 +81,7 @@ export function FloatingCreateMenuClient({ actions }: FloatingCreateMenuClientPr
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-controls="global-create-menu"
-          className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-civic-500 focus-visible:ring-offset-2"
+          className="dd-button-primary inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold shadow-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-civic-500 focus-visible:ring-offset-2"
         >
           <span
             aria-hidden="true"

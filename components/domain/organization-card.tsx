@@ -1,7 +1,5 @@
-import Link from "next/link";
-
 import { CivicAvatar } from "@/components/domain/civic-avatar";
-import { FavoriteToggleControl } from "@/components/domain/favorite-toggle-control";
+import { DirectoryChip, DirectoryTile, directoryButton, directoryMeta } from "@/components/domain/directory-tile";
 import { ShareActionMenu } from "@/components/domain/share-action-menu";
 import { getOrganizationScopeLabel, getOrganizationTypeLabel } from "@/lib/organizations/presentation";
 import type { OrganizationSummary } from "@/types/domain";
@@ -13,90 +11,62 @@ type OrganizationCardProps = {
 };
 
 export function OrganizationCard({ organization, compact = false, guestMode = false }: OrganizationCardProps) {
+  const href = "/organizations/" + organization.id;
+  const member = organization.viewerMembershipState === "approved";
+  const activity = [
+    ["Votes", organization.activeVoteCount ?? 0],
+    ["Debates", organization.activeDebateCount ?? 0],
+    ["Endorsements", organization.endorsementCount],
+    ["Statements", organization.statementCount ?? organization.announcementCount],
+  ] as const;
+
   return (
-    <article className="rounded-lg border border-white/10 bg-white/[0.04] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <CivicAvatar
-            name={organization.name}
-            entityType="organization"
-            size="md"
-            verified={organization.viewerMembershipState === "approved" || organization.canManage}
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-cyan-500/12 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-100">
-                {getOrganizationTypeLabel(organization.organizationType)}
-              </span>
-              <span className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-slate-200 ring-1 ring-white/10">
-                {getOrganizationScopeLabel(organization)}
-              </span>
-              <span className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-slate-200 ring-1 ring-white/10">
-                {organization.memberCount} member{organization.memberCount === 1 ? "" : "s"}
-              </span>
-              {organization.viewerMembershipState === "approved" ? (
-                <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-200">
-                  Member
-                </span>
-              ) : null}
-            </div>
-            <h3 className="mt-3 truncate text-lg font-semibold text-slate-50">
-              <Link href={`/organizations/${organization.id}`} className="transition hover:text-cyan-100">
-                {organization.name}
-              </Link>
-            </h3>
-            <p className="mt-2 text-sm text-slate-400">{organization.jurisdictionName}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <FavoriteToggleControl targetType="organization" targetId={organization.id} />
+    <DirectoryTile
+      title={organization.name}
+      subtitle={getOrganizationTypeLabel(organization.organizationType) + " · " + organization.jurisdictionName}
+      icon={<CivicAvatar name={organization.name} entityType="organization" size="md" verified={member || organization.canManage} />}
+      href={href}
+      label="View organization"
+      compact={compact}
+      favorite={{ targetType: "organization", targetId: organization.id }}
+      actions={
+        <div className="ml-auto [&_.dd-panel]:max-w-[calc(100vw-6rem)]">
           <ShareActionMenu
             target={{
               entityType: "organization",
               entityId: organization.id,
               title: organization.name,
-              href: `/organizations/${organization.id}`,
+              href,
               summary: organization.description,
               issueTag: organization.issueTags[0] ?? null,
             }}
-            returnPath={`/organizations/${organization.id}`}
+            className={"dd-button-secondary " + directoryButton}
+            returnPath={href}
             guestMode={guestMode}
-            iconOnly
           />
         </div>
+      }
+    >
+      <div className={directoryMeta}>
+        <DirectoryChip>{getOrganizationScopeLabel(organization)}</DirectoryChip>
+        <span>{organization.memberCount.toLocaleString()} member{organization.memberCount === 1 ? "" : "s"}</span>
+        {member ? <DirectoryChip>Member</DirectoryChip> : null}
+        {organization.canManage ? <DirectoryChip>Admin access</DirectoryChip> : null}
       </div>
-      <p className={`mt-3 text-sm leading-6 text-slate-300 ${compact ? "line-clamp-3" : ""}`}>{organization.description}</p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Votes</p>
-          <p className="mt-2 text-lg font-semibold text-white">{organization.activeVoteCount ?? 0}</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Debates</p>
-          <p className="mt-2 text-lg font-semibold text-white">{organization.activeDebateCount ?? 0}</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Endorsements</p>
-          <p className="mt-2 text-lg font-semibold text-white">{organization.endorsementCount}</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Statements</p>
-          <p className="mt-2 text-lg font-semibold text-white">{organization.statementCount ?? organization.announcementCount}</p>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {organization.issueTags.slice(0, compact ? 2 : 4).map((tag) => (
-          <span key={tag} className="rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-200">
-            {tag}
-          </span>
+      <p className={"text-[var(--dd-muted)] " + (compact ? "line-clamp-3" : "")}>{organization.description}</p>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+        {activity.map(([label, count]) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className="text-xs text-[var(--dd-muted)]">{label}</dt>
+            <dd className="text-base font-bold tabular-nums">{count}</dd>
+          </div>
         ))}
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-        <Link href={`/organizations/${organization.id}`} className="font-semibold text-cyan-100 hover:text-white">
-          View organization
-        </Link>
-        {organization.canManage ? <span className="font-semibold text-slate-300">Admin access</span> : null}
-      </div>
-    </article>
+      </dl>
+      {organization.issueTags.length ? (
+        <div className={directoryMeta}>
+          {organization.issueTags.slice(0, compact ? 2 : 4).map((tag) => <DirectoryChip key={tag}>{tag}</DirectoryChip>)}
+        </div>
+      ) : null}
+    </DirectoryTile>
   );
 }

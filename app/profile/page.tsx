@@ -188,7 +188,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       ) : null}
 
       <section
-        className="dd-panel overflow-hidden rounded-lg"
+        className={`dd-panel overflow-hidden ${isBrightProfile ? "dd-night-palette" : isDaylightProfile ? "dd-day-palette" : ""}`}
         style={
           isBrightProfile
             ? {

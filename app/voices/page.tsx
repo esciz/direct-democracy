@@ -51,10 +51,10 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
         title={`Who’s speaking up in ${community.name}?`}
         description="Read what residents have worked on, follow the people you want to hear from and start building your own record of service."
         actions={
-          <form action="/voices" method="get" className="flex min-w-0 flex-wrap items-end gap-2">
+          <form action="/voices" method="get" className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:min-w-80">
             <label className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
               Community
-              <select name="communityId" defaultValue={community.id} className="mt-2 block w-full max-w-full rounded-xl border border-white/20 bg-[#0c203d] px-3 py-3 text-sm text-[#fff]">
+              <select name="communityId" defaultValue={community.id} className="dd-input mt-2 block w-full max-w-full px-3 py-3 text-sm">
                 {getGeographicCommunities().map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
               </select>
             </label>
@@ -68,9 +68,12 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
       <section id="service" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-50">From a local issue to public service</h2>
         <div className="grid items-stretch gap-4 lg:grid-cols-3">
-          {steps.map(({ icon: Icon, title, detail, href, action }) => (
+          {steps.map(({ icon: Icon, title, detail, href, action }, index) => (
             <article key={title} className="dd-panel flex min-w-0 flex-col rounded-3xl p-5 sm:p-6">
-              <Icon aria-hidden className="h-6 w-6 text-emerald-200" />
+              <div className="flex items-center justify-between">
+                <span className="dd-icon"><Icon aria-hidden size={21} /></span>
+                <span className="dd-kicker">Step {index + 1}</span>
+              </div>
               <h3 className="mt-4 text-lg font-semibold text-slate-50">{title}</h3>
               <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-300">{detail}</p>
               <Link className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 hover:underline" href={href}>

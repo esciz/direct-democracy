@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowUpRight, CalendarDays, GraduationCap, Landmark, LayoutGrid, MessagesSquare, Users, Wrench, X } from "lucide-react";
+import { ArrowRight, CalendarDays, GraduationCap, Landmark, LayoutGrid, MessagesSquare, Search, Users, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
 type Section = { label: string; href: string; keywords?: string };
 type Group = { title: string; links: Section[] };
 
-export function ExploreSections({ communityId, signedIn }: { communityId: string; signedIn: boolean }) {
+export function ExploreSections({ communityId, communityName, signedIn }: { communityId: string; communityName: string; signedIn: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const location = "?communityId=" + encodeURIComponent(communityId);
   const shortcuts = [
@@ -113,64 +114,82 @@ export function ExploreSections({ communityId, signedIn }: { communityId: string
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-50">Explore</h1>
+        <div>
+          <p className="dd-kicker mb-1">{communityName}</p>
+          <h1 className="dd-title">Explore</h1>
+        </div>
         <button
           type="button"
           aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}
-          className="dd-button-primary inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
+          onClick={() => {
+            dialog.current?.showModal();
+            search.current?.focus();
+          }}
+          className="dd-button-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm"
         >
           <LayoutGrid size={17} aria-hidden /> All sections
         </button>
       </div>
       <nav aria-label="Featured sections" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {shortcuts.map(({ label, href, icon: Icon }) => (
-          <Link key={href} href={href} prefetch={false} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/20 bg-cyan-400/10 px-1.5 text-center text-xs font-semibold text-cyan-100 hover:bg-cyan-400/20 sm:text-sm">
-            <Icon size={16} className="hidden shrink-0 min-[380px]:block" aria-hidden /> {label}
+          <Link
+            key={href}
+            href={href}
+            prefetch={false}
+            className="dd-tile group flex min-h-12 items-center justify-center gap-2 px-2 py-2 text-center text-xs font-semibold transition-colors sm:justify-start sm:px-3 sm:text-sm xl:px-2"
+          >
+            <span className="hidden shrink-0 min-[400px]:inline-flex">
+              <span className="dd-icon" aria-hidden><Icon size={19} /></span>
+            </span>
+            <span className="group-hover:text-[var(--dd-blue)] group-focus-visible:underline">{label}</span>
           </Link>
         ))}
       </nav>
       <dialog
         ref={dialog}
         aria-labelledby="explore-sections-title"
-        className="m-auto max-h-[86dvh] w-[94vw] max-w-5xl overflow-hidden rounded-3xl border border-white/15 bg-[var(--dd-panel-strong)] p-0 text-slate-50 shadow-2xl backdrop:bg-slate-950/70"
+        className="m-auto max-h-[86dvh] w-[94vw] max-w-5xl overflow-hidden rounded-3xl border border-[var(--dd-border)] bg-[var(--dd-panel-strong)] p-0 text-[var(--dd-text)] shadow-2xl backdrop:bg-slate-950/55"
         onClose={() => setQuery("")}
         onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
       >
         <div className="flex max-h-[85dvh] flex-col">
-          <div className="shrink-0 border-b border-white/10 p-4 sm:px-6">
+          <div className="shrink-0 border-b border-[var(--dd-border)] p-4 sm:px-6">
             <div className="flex items-center justify-between gap-2">
               <h2 id="explore-sections-title" className="text-xl font-semibold">All sections</h2>
-              <button type="button" aria-label="Close sections" className="grid size-11 place-items-center rounded-full hover:bg-white/10" onClick={() => dialog.current?.close()}>
+              <button type="button" aria-label="Close sections" className="grid size-11 place-items-center rounded-full text-[var(--dd-muted)] hover:bg-[var(--dd-blue-soft)] hover:text-[var(--dd-blue)]" onClick={() => dialog.current?.close()}>
                 <X size={20} aria-hidden />
               </button>
             </div>
-            <input
-              type="search"
-              aria-label="Find a section"
-              placeholder="Find a section"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="dd-input mt-2 min-h-11 w-full rounded-xl px-3 text-base"
-            />
+            <label className="relative mt-2 block">
+              <span className="sr-only">Find a section</span>
+              <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dd-muted)]" aria-hidden />
+              <input
+                type="search"
+                ref={search}
+                placeholder="Find a section"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="dd-input min-h-11 w-full pl-10 pr-3 text-base"
+              />
+            </label>
           </div>
           <nav aria-label="All sections" className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
             {matches.length ? matches.map(({ title, links }) => (
               <section key={title}>
-                <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-cyan-200">{title}</h3>
+                <h3 className="dd-kicker mb-1 px-2">{title}</h3>
                 {links.map(({ href, label }) => (
                   <Link
                     key={href}
                     href={href}
                     prefetch={false}
                     onClick={() => dialog.current?.close()}
-                    className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm font-medium text-slate-100 hover:bg-cyan-400/10"
+                    className="group flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm font-medium hover:bg-[var(--dd-blue-soft)] hover:text-[var(--dd-blue)] focus-visible:bg-[var(--dd-blue-soft)]"
                   >
-                    {label} <ArrowUpRight size={15} className="shrink-0 text-slate-400" aria-hidden />
+                    {label} <ArrowRight size={15} className="shrink-0 text-[var(--dd-muted)] group-hover:text-[var(--dd-blue)]" aria-hidden />
                   </Link>
                 ))}
               </section>
-            )) : <p role="status" className="col-span-full text-sm text-slate-300">No sections match. Try a shorter phrase or clear the search.</p>}
+            )) : <p role="status" className="col-span-full text-sm text-[var(--dd-muted)]">No sections match. Try a shorter phrase or clear the search.</p>}
           </nav>
         </div>
       </dialog>

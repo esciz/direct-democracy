@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import { APP_THEME_STORAGE_KEY, applyAppTheme } from "@/lib/ui/app-theme";
 import type { UserProfileContentSummary } from "@/types/domain";
 
@@ -42,18 +40,11 @@ const THEME_OPTIONS: Array<{
 ];
 
 export function ProfileThemeSelector({ selectedTheme }: ProfileThemeSelectorProps) {
-  useEffect(() => {
-    if (selectedTheme === "daylight") {
-      window.localStorage.setItem(APP_THEME_STORAGE_KEY, "civic-light");
-      applyAppTheme("civic-light");
-    }
-  }, [selectedTheme]);
-
   function handleThemeChange(theme: ProfileTheme) {
     const appTheme = theme === "daylight" ? "civic-light" : "dark";
 
-    window.localStorage.setItem(APP_THEME_STORAGE_KEY, appTheme);
     applyAppTheme(appTheme);
+    try { window.localStorage.setItem(APP_THEME_STORAGE_KEY, appTheme); } catch { /* Storage may be disabled. */ }
   }
 
   return (

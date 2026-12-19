@@ -182,9 +182,9 @@ export default async function CitizenProfilePage({ params, searchParams }: Citiz
       <section
         className={`overflow-hidden rounded-lg border shadow-card ${
           isBrightProfile
-            ? "border-[#ff8a70]/35 bg-[#101522]"
+            ? "dd-night-palette border-[#ff8a70]/35 bg-[#101522]"
             : isDaylightProfile
-              ? "border-[#1f5ea8]/20 bg-white"
+              ? "dd-day-palette border-[#1f5ea8]/20 bg-white"
               : "border-white/70 bg-white/90 backdrop-blur"
         }`}
       >
@@ -197,7 +197,7 @@ export default async function CitizenProfilePage({ params, searchParams }: Citiz
             {isDaylightProfile ? <span className="flex-1 bg-[#0f766e]" /> : null}
           </div>
         ) : null}
-        <div className="relative h-56 overflow-hidden sm:h-64">
+        <div className="dd-night-palette relative h-56 overflow-hidden sm:h-64">
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{

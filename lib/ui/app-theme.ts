@@ -7,5 +7,5 @@ export function applyAppTheme(theme: AppTheme) {
   document.documentElement.style.colorScheme = theme === "civic-light" ? "light" : "dark";
 
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  themeColor?.setAttribute("content", theme === "civic-light" ? "#f8fafc" : "#0f172a");
+  themeColor?.setAttribute("content", theme === "civic-light" ? "#f5f7fa" : "#091729");
 }

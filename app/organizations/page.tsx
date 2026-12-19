@@ -83,7 +83,7 @@ function sortBySignal(
 
 function GovernmentBodyCard({ body }: { body: GovernmentBodyDetail }) {
   return (
-    <article className="rounded-[1.5rem] border border-white/10 bg-[linear-gradient(165deg,rgba(12,22,39,0.96),rgba(8,15,28,0.96))] p-5 shadow-[0_24px_50px_-34px_rgba(2,8,23,0.92)]">
+    <article className="dd-panel p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap gap-2">
@@ -183,13 +183,13 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
           <div className="flex flex-wrap gap-3">
             <Link
               href={`/organizations?communityId=${selectedCommunityId}`}
-              className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/25 hover:text-white"
+              className="inline-flex dd-button-secondary px-4 py-3 text-sm font-semibold"
             >
               Explore organizations
             </Link>
             <Link
               href={createHref}
-              className="inline-flex rounded-full bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400"
+              className="inline-flex dd-button-primary px-4 py-3 text-sm font-semibold"
             >
               {createLabel}
             </Link>
@@ -197,25 +197,25 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         }
       />
 
-      <section className="rounded-[1.75rem] border border-cyan-300/20 bg-cyan-500/10 p-5 shadow-[0_24px_55px_-34px_rgba(8,145,178,0.45)]">
+      <section className="dd-panel dd-inverse p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-100">Citizen organizations</p>
+            <p className="dd-kicker text-[var(--dd-mint)]">Citizen organizations</p>
             <h2 className="mt-2 text-xl font-semibold text-white">Want to organize people around an issue?</h2>
-            <p className="mt-2 text-sm leading-6 text-cyan-50/85">
+            <p className="mt-2 text-sm leading-6 text-slate-200">
               {createExplainer} Organizations are for coalitions, neighborhood groups, issue advocacy, labor-style groups, business associations, and other organized civic efforts.
             </p>
           </div>
-          <Link href={createHref} className="rounded-full bg-cyan-300 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200">
+          <Link href={createHref} className="dd-button-primary px-4 py-3 text-sm font-semibold">
             {createLabel}
           </Link>
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_28px_65px_-34px_rgba(8,15,28,0.95)]">
+      <section className="dd-panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200/80">How organizations work</p>
+            <p className="dd-kicker">How organizations work</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Structured civic groups, not individual profiles</h2>
             <p className="mt-3 text-sm leading-7 text-slate-300">
               Organizations include citizen-created civic groups and source-backed government bodies. Member workflows apply to civic groups; public bodies are shown for source transparency and meeting navigation.
@@ -265,10 +265,10 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         destinationBase="/organizations"
       />
 
-      <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+      <section className="dd-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200/80">Filters</p>
+            <p className="dd-kicker">Filters</p>
             <p className="mt-2 text-sm text-slate-400">Browse civic groups and source-backed public bodies. Type filters apply to member organizations only.</p>
           </div>
           <PreserveScrollQueryForm action="/organizations" className="flex flex-wrap gap-3">
@@ -278,13 +278,13 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
               name="q"
               defaultValue={query}
               placeholder="Search organizations, issues, or jurisdictions"
-              className="min-w-[16rem] rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-300/25"
+              className="min-w-[16rem] dd-input px-4 py-3 text-sm"
             />
             <select
               name="category"
               defaultValue={selectedPublicCategory}
               aria-label="Public organization category"
-              className="rounded-full border border-white/10 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none focus:border-cyan-300/25"
+              className="dd-input px-4 py-3 text-sm"
             >
               {PUBLIC_ORGANIZATION_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
@@ -292,7 +292,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
                 </option>
               ))}
             </select>
-            <button type="submit" className="rounded-full bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400">
+            <button type="submit" className="dd-button-primary px-4 py-3 text-sm font-semibold">
               Search
             </button>
           </PreserveScrollQueryForm>
@@ -355,7 +355,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+      <section className="dd-panel p-6">
         <SectionHeading
           eyebrow="Government bodies"
           title="Source-backed public bodies"
@@ -376,7 +376,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+      <section className="dd-panel p-6">
         <SectionHeading
           eyebrow="Featured"
           title="Featured organizations"
@@ -391,7 +391,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
               <p className="mt-2 text-sm leading-6 text-slate-300">
                 Source-backed public bodies are still listed above. Citizen organizations appear here after a trusted citizen creates one or an admin approves a citizen request.
               </p>
-              <Link href={createHref} className="mt-4 inline-flex rounded-full bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200">
+              <Link href={createHref} className="mt-4 inline-flex dd-button-primary px-4 py-2.5 text-sm font-semibold">
                 {createLabel}
               </Link>
             </div>
@@ -400,7 +400,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+        <section className="dd-panel p-6">
           <SectionHeading
             eyebrow="Activity"
             title="Organization activity"
@@ -438,7 +438,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         </section>
 
         <section className="space-y-6">
-          <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+          <section className="dd-panel p-6">
             <SectionHeading
               eyebrow="Preview"
               title="What an organization page includes"
@@ -453,7 +453,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
             </div>
           </section>
 
-          <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+          <section className="dd-panel p-6">
             <SectionHeading
               eyebrow="Suggested"
               title="Recommended for you"
@@ -473,7 +473,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
       </section>
 
       {user.role === "admin" && requests.length ? (
-        <section className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(11,19,33,0.98),rgba(7,13,24,0.96))] p-6 shadow-[0_24px_55px_-32px_rgba(8,15,28,0.92)]">
+        <section className="dd-panel p-6">
           <SectionHeading
             eyebrow="Admin"
             title="Pending organization requests"
@@ -489,7 +489,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
                   </div>
                   <form action={approveOrganizationCreationRequest}>
                     <input type="hidden" name="requestId" value={request.id} />
-                    <button type="submit" className="rounded-full bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400">
+                    <button type="submit" className="dd-button-primary px-4 py-3 text-sm font-semibold">
                       Approve
                     </button>
                   </form>

@@ -1,8 +1,8 @@
 .home {
-  --ink:#112842; --muted:#52677d; --blue:#104ebe; --mint:#84ecd3; --line:#ffffff2b;
+  --ink:var(--dd-text); --muted:var(--dd-muted); --blue:var(--dd-blue); --mint:#84ecd3; --line:#ffffff2b;
   display:grid; grid-template-columns:minmax(0,1.55fr) minmax(350px,1fr);
   gap:22px 24px; grid-template-areas:"action brief" "debate brief" ". brief";
-  grid-template-rows:auto auto 1fr; align-items:start; color:var(--ink);
+  grid-template-rows:auto auto 1fr; align-items:start; color:var(--dd-text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
 }
 .main { grid-area:action; min-width:0 }
@@ -12,21 +12,21 @@
 .heading { height:46px; margin-bottom:16px }
 .heading h1 { font-size:25px; font-weight:720; letter-spacing:-.85px; line-height:1.14 }
 .guide,.tabs button,.switcher,.switcher button,.entry,.queueControls button,.queueControls a { display:flex; align-items:center; gap:8px }
-.guide { background:#fff; border:1px solid #bfd0ec; color:var(--blue); font-weight:650; border-radius:12px; height:44px; padding:0 14px; box-shadow:0 2px 4px #17336106 }
+.guide { background:var(--dd-panel); border:1px solid var(--dd-control-border); color:var(--blue); font-weight:650; border-radius:12px; height:44px; padding:0 14px; box-shadow:0 2px 4px #17336106 }
 .guide svg:last-child { margin-left:22px }
-.guide:hover { background:#e9f0fe }
-.dialog { margin:auto; width:min(90vw,575px); max-height:88dvh; border-radius:22px; background:white; color:var(--ink); color-scheme:light; overscroll-behavior:contain }
+.guide:hover { background:var(--dd-blue-soft) }
+.dialog { margin:auto; width:min(90vw,575px); max-height:88dvh; border-radius:22px; background:var(--dd-panel); color:var(--ink); color-scheme:inherit; overscroll-behavior:contain }
 .dialog:has(.flow) { width:min(95vw,960px) }
 .dialog::backdrop { background:#06182d88; backdrop-filter:blur(3px) }
-.dialogTop { position:sticky; top:0; z-index:1; background:white; padding:15px 21px; border-bottom:1px solid #dce3eb }
+.dialogTop { position:sticky; top:0; z-index:1; background:var(--dd-panel); padding:15px 21px; border-bottom:1px solid var(--dd-border) }
 .dialogTop h2 { font-size:21px; font-weight:720; letter-spacing:-.5px }
-.dialogTop button { display:grid; place-items:center; width:36px; height:36px; background:#edf2f9; border-radius:50% }
+.dialogTop button { display:grid; place-items:center; width:36px; height:36px; background:var(--dd-bg-alt); border-radius:50% }
 .goals { padding:6px 21px 12px }
 .goals button { width:100%; text-align:left; padding:12px 0; min-height:51px; font-size:15px; font-weight:600 }
-.goals button+button { border-top:1px solid #dce3eb }
+.goals button+button { border-top:1px solid var(--dd-border) }
 .goals button:hover,.goals svg { color:var(--blue) }
 .goals svg { flex-shrink:0 }
-.flow { padding:20px; background:var(--dd-panel-strong); color:var(--dd-text); color-scheme:dark }
+.flow { padding:20px; background:var(--dd-panel-strong); color:var(--dd-text); color-scheme:inherit }
 .card { color:#fff; border-radius:21px; background:linear-gradient(115deg,#0c203d 2%,#103563 100%); box-shadow:0 6px 14px #19325710; overflow:hidden; overflow-wrap:anywhere; color-scheme:dark }
 .tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:0 16px; background:#00183b42; border-bottom:1px solid var(--line) }
 .tabs button { font-size:13px; font-weight:630; gap:6px; padding:16px 0 13px; flex-direction:column; color:#d2def4; border-bottom:3px solid transparent }
@@ -66,7 +66,7 @@
 .question>h2:has(+.summary) { max-width:610px }
 .summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; color:#d4e3f6; font-size:15px; line-height:1.5 }
 .choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
-.choices button { justify-content:center; min-width:0; color:var(--ink); background:white; font-size:16px; text-align:center; padding:9px 3px; gap:7px; border:2px solid transparent; border-radius:12px; font-weight:700; line-height:1.25; opacity:1 }
+.choices button { justify-content:center; min-width:0; color:#112842; background:white; font-size:16px; text-align:center; padding:9px 3px; gap:7px; border:2px solid transparent; border-radius:12px; font-weight:700; line-height:1.25; opacity:1 }
 .choices button:disabled { background:#edf3fb; color:#334862 }
 .choices button:enabled:hover { background:var(--mint) }
 .choices svg { flex-shrink:0; stroke-width:2.35 }

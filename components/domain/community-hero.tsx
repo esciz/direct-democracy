@@ -20,7 +20,7 @@ export function CommunityHero({ community }: CommunityHeroProps) {
         />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-slate-950/10" />
-      <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+      <div className="dd-night-palette absolute inset-x-0 bottom-0 p-6 sm:p-8">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
             Community spotlight

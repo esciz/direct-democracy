@@ -1,14 +1,13 @@
 .card {
-  --blue: #104ebe;
-  --ink: #112842;
-  --muted: #52677d;
-  --rule: #dce3eb;
+  --blue: var(--dd-blue);
+  --ink: var(--dd-text);
+  --muted: var(--dd-muted);
+  --rule: var(--dd-border);
   container-type: inline-size;
-  color-scheme: light;
   color: var(--ink);
   min-width: 0;
   padding: 24px;
-  background: white;
+  background: var(--dd-panel);
   border: 1px solid var(--rule);
   border-radius: 21px;
   box-shadow: 0 3px 6px #192e4203;
@@ -84,7 +83,7 @@
   flex-wrap: wrap;
   gap: 4px;
   border-radius: 10px;
-  background: #edf2f9;
+  background: var(--dd-bg-alt);
   color: var(--muted);
   padding: 4px;
 }
@@ -101,7 +100,7 @@
 
 .stages button[aria-pressed="true"] {
   color: var(--blue);
-  background: white;
+  background: var(--dd-panel);
   box-shadow: 0 1px 4px #19325412;
 }
 
@@ -156,7 +155,7 @@
 }
 
 .clip button:hover span {
-  background: var(--blue);
+  background: var(--dd-action);
 }
 
 .clip :is(button, video):focus-visible {
@@ -187,7 +186,7 @@
 
 .card p {
   margin: 0 0 13px;
-  color: #445b73;
+  color: var(--dd-secondary);
   font-size: 15px;
 }
 

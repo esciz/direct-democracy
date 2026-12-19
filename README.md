@@ -242,6 +242,8 @@ Directory profiles match financial coverage by a unique official name, office, j
 
 ### Civic homepage and Accountability
 
+Civic daylight is the default. The account menu switches light and dark mode for visitors and members and remembers the choice in this browser. Use `PageIntro`, `SectionHeading`, `FilterTabs` and `DirectoryTile` for new pages and directories. Reuse the `--dd-*` colors and panel, button and input classes in `app/globals.css`. Navy feature cards use `dd-inverse` to keep nested content legible in either theme.
+
 The public homepage opens on Carson City. Signed-in members start in their saved local community. The location picker changes the URL for browsing without changing the member's voting jurisdiction. Visitors get up to three reviewed, sourced questions with no response data. Members keep their existing daily queue and verification requirements. Debate choices are separate from civic votes.
 
 The brief reads the deployed meeting calendar, reviewed source references and the same financial runtime as `/records`. `/accountability` opens spending. The Records tab and `?section=` links retain the full collection. Explore has all eleven category filters and a searchable directory. Coverage dates and unresolved payment matches stay visible. Do not treat an unmatched payment as savings or an association as a finding of misconduct.

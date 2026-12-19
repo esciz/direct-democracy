@@ -40,7 +40,7 @@ export async function LocalVoices({ communityId, communityName, compact = false,
   return (
     <section
       aria-label={`Local voices in ${communityName}`}
-      className={`min-w-0 rounded-[1.35rem] bg-[#0c203d] text-[#fff] ${compact ? "p-5 sm:p-6" : "p-5 sm:p-7"}`}
+      className={`dd-inverse min-w-0 rounded-[var(--dd-radius)] ${compact ? "p-5 sm:p-6" : "p-5 sm:p-7"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="flex min-w-0 items-center gap-2.5 text-lg font-semibold tracking-tight">

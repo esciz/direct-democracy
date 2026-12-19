@@ -258,8 +258,8 @@ export function AuthEntryClient({ demoEnabled = false }: { demoEnabled?: boolean
               role="tab"
               aria-selected={view === tab.id}
               onClick={() => setView(tab.id)}
-              className={`rounded-full px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-cyan-300/40 ${
-                view === tab.id ? "bg-[linear-gradient(135deg,#34d399,#22d3ee)] text-slate-950" : "text-slate-300 hover:bg-white/8 hover:text-white"
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-cyan-300/40 ${
+                view === tab.id ? "dd-button-primary" : "text-slate-300 hover:bg-white/8 hover:text-white"
               }`}
             >
               {tab.label}

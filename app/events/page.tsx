@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays, MapPin, Search, SlidersHorizontal } from "lucide-react";
 
 import { CivicEventCard } from "@/components/domain/civic-event-card";
 import { ActionLabel, ThumbsUpIcon } from "@/components/ui/action-icons";
@@ -21,7 +22,7 @@ import {
 } from "@/lib/events/civic-events";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import type { CivicEvent } from "@/lib/events/types";
-import { formatCivicEventDate } from "@/lib/events/lifecycle";
+import { civicEventDay, formatCivicEventDate } from "@/lib/events/lifecycle";
 import { MEETING_CATEGORIES, normalizeMeetingCategory, type MeetingCategory } from "@/lib/events/meeting-categories";
 
 type EventsPageProps = {
@@ -112,6 +113,18 @@ function renderDayKey(event: CivicEvent) {
   return formatCivicEventDate(event.startsAt, true);
 }
 
+function DateTile({ startsAt }: { startsAt: string | null }) {
+  const day = startsAt && civicEventDay(startsAt);
+  if (!day) return <span className="dd-icon"><CalendarDays size={21} aria-hidden /></span>;
+  const date = new Date(day + "T12:00:00Z");
+  return (
+    <span aria-hidden className="grid h-14 w-14 shrink-0 place-content-center rounded-2xl bg-[var(--dd-blue-soft)] text-center text-[var(--dd-blue)]">
+      <span className="text-[11px] font-bold uppercase tracking-widest">{date.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" })}</span>
+      <span className="text-2xl font-bold leading-6">{date.getUTCDate()}</span>
+    </span>
+  );
+}
+
 function groupEvents(events: CivicEvent[]) {
   return events.reduce<Record<string, CivicEvent[]>>((groups, event) => {
     const key = renderDayKey(event);
@@ -127,22 +140,22 @@ function EventCountSummary({ events }: { events: CivicEvent[] }) {
   const sourceRegistryCount = events.filter((event) => event.sourceProvider === "public_meeting_source_registry").length;
 
   return (
-    <section className="grid gap-3 md:grid-cols-4">
-      <div className="rounded-[1.25rem] border border-white/70 bg-white/85 p-4 shadow-card backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Past meetings without minutes linked</p>
-        <p className="mt-2 text-2xl font-semibold text-ink">{missingMinutesCount}</p>
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="dd-tile flex flex-col justify-between p-3">
+        <p className="text-xs font-semibold text-[var(--dd-muted)]">Past meetings without minutes linked</p>
+        <p className="mt-2 text-2xl font-semibold text-[var(--dd-text)]">{missingMinutesCount}</p>
       </div>
-      <div className="rounded-[1.25rem] border border-white/70 bg-white/85 p-4 shadow-card backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Upcoming dates</p>
-        <p className="mt-2 text-2xl font-semibold text-ink">{upcomingCount}</p>
+      <div className="dd-tile flex flex-col justify-between p-3">
+        <p className="text-xs font-semibold text-[var(--dd-muted)]">Upcoming dates</p>
+        <p className="mt-2 text-2xl font-semibold text-[var(--dd-text)]">{upcomingCount}</p>
       </div>
-      <div className="rounded-[1.25rem] border border-white/70 bg-white/85 p-4 shadow-card backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Past dates</p>
-        <p className="mt-2 text-2xl font-semibold text-ink">{completedCount}</p>
+      <div className="dd-tile flex flex-col justify-between p-3">
+        <p className="text-xs font-semibold text-[var(--dd-muted)]">Past dates</p>
+        <p className="mt-2 text-2xl font-semibold text-[var(--dd-text)]">{completedCount}</p>
       </div>
-      <div className="rounded-[1.25rem] border border-white/70 bg-white/85 p-4 shadow-card backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Calendar sources</p>
-        <p className="mt-2 text-2xl font-semibold text-ink">{sourceRegistryCount}</p>
+      <div className="dd-tile flex flex-col justify-between p-3">
+        <p className="text-xs font-semibold text-[var(--dd-muted)]">Calendar sources</p>
+        <p className="mt-2 text-2xl font-semibold text-[var(--dd-text)]">{sourceRegistryCount}</p>
       </div>
     </section>
   );
@@ -304,25 +317,25 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const eventErrorMessage = getEventErrorMessage(params?.eventError);
 
   return (
-    <div className="space-y-8 py-8">
+    <div className="mx-auto max-w-6xl space-y-5 pb-10">
       <PageIntro
         eyebrow="Local government, within reach"
         title={currentCommunity ? `Meetings in ${currentCommunity.name}` : "Meetings near you"}
-        description="Find the school boards, zoning hearings, and small committees shaping your community. See what is coming up, read the agenda, and find out how to take part."
+        description="Find upcoming dates, read agendas and see how to take part."
         meta={
           <>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{currentCommunity?.name ?? "All known events"}</span>
-            <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">Official meetings included</span>
-            {guestMode ? <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Guest browse · Read only</span> : null}
+            <span className="dd-chip rounded-full px-3 py-1 text-xs font-semibold">{currentCommunity?.name ?? "All known events"}</span>
+            <span className="dd-chip rounded-full px-3 py-1 text-xs font-semibold">Official meetings included</span>
+            {guestMode ? <span className="dd-chip rounded-full px-3 py-1 text-xs font-semibold">Guest browse · Read only</span> : null}
           </>
         }
         actions={
           <div className="flex flex-wrap gap-3">
-            <Link href={`/my-community?communityId=${selectedCommunityId ?? defaultCommunity.id}`} className="inline-flex rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+            <Link href={`/my-community?communityId=${selectedCommunityId ?? defaultCommunity.id}`} className="dd-button-secondary inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold">
               Back to My Community
             </Link>
             {canCreateEvents ? (
-              <Link href={`/events/create?communityId=${selectedCommunityId ?? defaultCommunity.id}`} className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              <Link href={`/events/create?communityId=${selectedCommunityId ?? defaultCommunity.id}`} className="dd-button-primary inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold">
                 {user.role === "citizen" ? "Create or propose event" : "Create event"}
               </Link>
             ) : null}
@@ -331,22 +344,22 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       />
 
       {deniedMessage ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section role="alert" className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm text-[var(--dd-amber)]">
           {deniedMessage}
         </section>
       ) : null}
       {eventSuccessMessage ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-2xl bg-[var(--dd-teal-soft)] p-4 text-sm text-[var(--dd-teal)]">
           {eventSuccessMessage}
         </section>
       ) : null}
       {eventErrorMessage ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section role="alert" className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm text-[var(--dd-amber)]">
           {eventErrorMessage}
         </section>
       ) : null}
 
-      <section className="space-y-5 rounded-[1.75rem] border border-white/10 bg-white/5 p-5 sm:p-6">
+      <section className="dd-panel space-y-4 rounded-3xl p-4 sm:p-6">
         <form action="/events" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="meetingCategory" value={selectedMeetingCategory} />
           <input type="hidden" name="status" value={selectedStatus} />
@@ -357,33 +370,73 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           {selectedDateFrom ? <input type="hidden" name="dateFrom" value={selectedDateFrom} /> : null}
           {selectedDateTo ? <input type="hidden" name="dateTo" value={selectedDateTo} /> : null}
           {selectedLinkedTo ? <input type="hidden" name="linkedTo" value={selectedLinkedTo} /> : null}
-          <div className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
-            <label htmlFor="meeting-community">Your community</label>
-            <select id="meeting-community" name="communityId" defaultValue={selectedCommunityId ?? ""} className="mt-2 block w-full rounded-2xl border border-white/15 bg-slate-950 px-3 py-3 text-sm text-slate-100">
+          <div className="min-w-0 flex-1 basis-52 text-sm font-semibold">
+            <label className="flex items-center gap-1.5" htmlFor="meeting-community"><MapPin size={16} aria-hidden className="text-[var(--dd-blue)]" />Your community</label>
+            <select id="meeting-community" name="communityId" defaultValue={selectedCommunityId ?? ""} className="dd-input mt-2 block h-11 w-full rounded-xl px-3 text-base">
               <option value="">All communities</option>
               {seededCommunities.map((community) => <option key={community.id} value={community.id}>{community.name}</option>)}
             </select>
           </div>
-          <button className="rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-5 py-3 text-sm font-semibold text-slate-950">Find meetings</button>
+          <button className="dd-button-primary inline-flex min-h-11 flex-auto items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:flex-none"><Search size={16} aria-hidden />Find meetings</button>
         </form>
         <div>
-          <p className="mb-3 text-sm font-semibold text-slate-200">Start with the decisions you care about</p>
+          <p className="mb-2 text-sm font-semibold">Start with the decisions you care about</p>
           <FilterTabs navigation="document" tabs={MEETING_CATEGORIES.map((category) => ({
             label: category.label,
             href: eventsHref({ communityId: selectedCommunityId, meetingCategory: category.value, status: selectedStatus, source: category.value === "all" ? "all" : "official", linkedTo: selectedLinkedTo, dateFrom: selectedDateFrom, dateTo: selectedDateTo, sort: selectedSort }),
             active: selectedMeetingCategory === category.value,
           }))} />
-          <p className="mt-3 text-sm leading-6 text-slate-400">{categoryInfo.description}</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">{categoryInfo.description}</p>
+        </div>
+        <div className="space-y-3 border-t border-[var(--dd-border)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="dd-kicker">Browse</h2>
+            <p className="text-sm text-[var(--dd-muted)]">Upcoming dates, past meetings and official calendars</p>
+          </div>
+          <FilterTabs navigation="document" tabs={statusTabs} />
+          <details className="text-[var(--dd-blue)]" open={selectedSource === "community" || selectedType !== "all" || selectedMode !== "all" || (selectedSort !== "official-first" && selectedSort !== "recent")}>
+            <summary className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold"><SlidersHorizontal size={16} aria-hidden />More filters: event type, format, and order</summary>
+            <div className="mt-4 space-y-4">
+              <FilterTabs navigation="document" tabs={sourceTabs} />
+              <FilterTabs navigation="document" tabs={typeTabs} />
+              <FilterTabs navigation="document" tabs={modeTabs} />
+              <FilterTabs navigation="document" tabs={sortTabs} />
+            </div>
+          </details>
+          <form action="/events" className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_2fr_auto]">
+            {selectedCommunityId ? <input type="hidden" name="communityId" value={selectedCommunityId} /> : null}
+            {selectedMeetingCategory !== "all" ? <input type="hidden" name="meetingCategory" value={selectedMeetingCategory} /> : null}
+            {selectedStatus !== "upcoming" ? <input type="hidden" name="status" value={selectedStatus} /> : null}
+            {selectedSource !== "all" ? <input type="hidden" name="source" value={selectedSource} /> : null}
+            {selectedType !== "all" ? <input type="hidden" name="type" value={selectedType} /> : null}
+            {selectedMode !== "all" ? <input type="hidden" name="mode" value={selectedMode} /> : null}
+            {selectedSort !== "official-first" || selectedStatus === "completed" ? <input type="hidden" name="sort" value={selectedSort} /> : null}
+            <label className="min-w-0 text-sm font-semibold">
+              From
+              <input type="date" name="dateFrom" defaultValue={selectedDateFrom} className="dd-input mt-1.5 block h-11 min-w-0 w-full rounded-xl px-2 text-sm font-normal sm:px-3 sm:text-base" />
+            </label>
+            <label className="min-w-0 text-sm font-semibold">
+              To
+              <input type="date" name="dateTo" defaultValue={selectedDateTo} className="dd-input mt-1.5 block h-11 min-w-0 w-full rounded-xl px-2 text-sm font-normal sm:px-3 sm:text-base" />
+            </label>
+            <label className="col-span-2 min-w-0 text-sm font-semibold lg:col-span-1">
+              Meeting, committee, agency, official, or issue
+              <input name="linkedTo" defaultValue={selectedLinkedTo} placeholder="Example: cannabis, taxation, school board" className="dd-input mt-1.5 block h-11 min-w-0 w-full rounded-xl px-2 text-sm font-normal sm:px-3 sm:text-base" />
+            </label>
+            <button className="dd-button-secondary col-span-2 min-h-11 self-end rounded-xl px-5 text-sm font-semibold lg:col-span-1">
+              Apply
+            </button>
+          </form>
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] border border-amber-300/20 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+      <section className="border-l-2 border-[var(--dd-blue)] pl-4 text-sm leading-6 text-[var(--dd-muted)]">
         <p>
-          Coverage is still growing. Confirm the latest date, access, and comment instructions with the host before attending.
+          Coverage is still growing. Confirm dates and participation details with the host.
           {" "}<a href={eventsHref({ communityId: selectedCommunityId, status: "sources", source: "official" })} className="font-semibold underline underline-offset-4">Official calendars</a>
         </p>
-        <details className="mt-2">
-          <summary className="cursor-pointer font-semibold">Coverage and source updates</summary>
+        <details className="mt-1">
+          <summary className="cursor-pointer font-semibold text-[var(--dd-blue)]">Coverage and source updates</summary>
           <div className="mt-3 space-y-3">
             <p>
               {bodiesWithoutUpcoming.size} public {bodiesWithoutUpcoming.size === 1 ? "body has" : "bodies have"} an official calendar linked but no upcoming dated meeting imported here.
@@ -391,7 +444,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
             </p>
             <p>
               Past meetings move into the archive automatically. Their agendas, minutes, and linked actions remain available as records are added.
-              {newestRecordUpdate ? ` The latest record update was ${formatCivicEventDate(new Date(newestRecordUpdate).toISOString(), true)}; this does not confirm every calendar was checked.` : " Source freshness is not confirmed here."}
+              {newestRecordUpdate ? ` The latest record update was ${formatCivicEventDate(new Date(newestRecordUpdate).toISOString(), true)}. Individual calendars may differ.` : " Source freshness is not confirmed here."}
             </p>
             <EventCountSummary events={allCommunityEvents} />
             <a href={eventsHref({ communityId: selectedCommunityId, status: "completed", source: "official", sort: "recent" })} className="inline-flex font-semibold underline underline-offset-4">Review past meetings and minutes</a>
@@ -400,31 +453,31 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       </section>
 
       {proposals.length && selectedMeetingCategory === "all" ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50/80 p-6 shadow-card backdrop-blur">
+        <section className="dd-panel rounded-3xl p-4 sm:p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">Civic event proposals</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink">Pending higher-trust events</h2>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="dd-kicker">Civic event proposals</p>
+            <h2 className="mt-2 text-2xl font-semibold text-[var(--dd-text)]">Pending higher-trust events</h2>
+            <p className="mt-2 text-sm text-[var(--dd-muted)]">
               Citizen-proposed civic events need {MIN_PROPOSAL_SUPPORTERS} supporters or a trusted citizen approval before going live.
             </p>
           </div>
-          <div className="mt-5 grid gap-4">
+          <div className="grid gap-4 mt-4">
             {proposals.slice(0, 4).map((proposal) => {
               const viewerSupported = proposal.supporterUserIds.includes(user.id);
               return (
-                <article key={proposal.id} className="rounded-[1.5rem] border border-orange-200 bg-white p-5">
+                <article key={proposal.id} className="dd-tile p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-800">Proposal</span>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{proposal.eventType}</span>
-                    <span className="rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700">
+                    <span className="rounded-full bg-[var(--dd-amber-soft)] px-3 py-1 text-xs font-semibold text-[var(--dd-amber)]">Proposal</span>
+                    <span className="dd-chip rounded-full px-3 py-1 text-xs font-semibold">{proposal.eventType}</span>
+                    <span className="dd-chip rounded-full px-3 py-1 text-xs font-semibold">
                       {proposal.supporterUserIds.length} supporter{proposal.supporterUserIds.length === 1 ? "" : "s"}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-lg font-semibold text-ink">{proposal.title}</h3>
-                  <p className="mt-2 text-sm text-slate-500">
+                  <h3 className="mt-3 text-lg font-semibold text-[var(--dd-text)]">{proposal.title}</h3>
+                  <p className="mt-2 text-sm text-[var(--dd-muted)]">
                     {new Date(proposal.startsAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {proposal.jurisdictionName}
                   </p>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">{proposal.description}</p>
+                  <p className="mt-3 text-sm leading-6 text-[var(--dd-muted)]">{proposal.description}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     {!guestMode ? (
                       <form action={supportEventProposal}>
@@ -434,7 +487,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                           idleLabel={<ActionLabel icon={<ThumbsUpIcon className="h-4 w-4" />}>{viewerSupported ? "Supported" : "Support proposal"}</ActionLabel>}
                           pendingLabel={<ActionLabel icon={<ThumbsUpIcon className="h-4 w-4" />}>Saving...</ActionLabel>}
                           disabled={viewerSupported}
-                          className={viewerSupported ? "rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-orange-700 transition hover:border-orange-300"}
+                          className={viewerSupported ? "dd-chip-accent rounded-xl px-4 py-2.5 text-sm font-semibold" : "dd-button-secondary rounded-xl px-4 py-2.5 text-sm font-semibold"}
                         />
                       </form>
                     ) : null}
@@ -442,7 +495,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                       <form action={approveEventProposal}>
                         <input type="hidden" name="proposalId" value={proposal.id} />
                         <input type="hidden" name="returnPath" value={returnPath} />
-                        <FormSubmitButton idleLabel="Approve as trusted citizen" pendingLabel="Approving..." className="rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800" />
+                        <FormSubmitButton idleLabel="Approve as trusted citizen" pendingLabel="Approving..." className="dd-button-primary rounded-xl px-4 py-2.5 text-sm font-semibold" />
                       </form>
                     ) : null}
                   </div>
@@ -453,72 +506,28 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         </section>
       ) : null}
 
-      <section className="dd-panel rounded-[1.75rem] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Browse</p>
-            <p className="mt-2 text-sm text-slate-400">Find an upcoming date, review a past meeting, or open the host’s calendar.</p>
-          </div>
-        </div>
-        <div className="mt-4 space-y-4">
-          <FilterTabs navigation="document" tabs={statusTabs} />
-          <details className="rounded-2xl border border-white/10 p-4" open={selectedSource === "community" || selectedType !== "all" || selectedMode !== "all" || (selectedSort !== "official-first" && selectedSort !== "recent")}>
-            <summary className="cursor-pointer text-sm font-semibold text-slate-300">More filters: event type, format, and order</summary>
-            <div className="mt-4 space-y-4">
-              <FilterTabs navigation="document" tabs={sourceTabs} />
-              <FilterTabs navigation="document" tabs={typeTabs} />
-              <FilterTabs navigation="document" tabs={modeTabs} />
-              <FilterTabs navigation="document" tabs={sortTabs} />
-            </div>
-          </details>
-          <form action="/events" className="grid gap-3 rounded-[1.35rem] border border-white/10 bg-white/5 p-4 md:grid-cols-[1fr_1fr_1.5fr_auto]">
-            {selectedCommunityId ? <input type="hidden" name="communityId" value={selectedCommunityId} /> : null}
-            {selectedMeetingCategory !== "all" ? <input type="hidden" name="meetingCategory" value={selectedMeetingCategory} /> : null}
-            {selectedStatus !== "upcoming" ? <input type="hidden" name="status" value={selectedStatus} /> : null}
-            {selectedSource !== "all" ? <input type="hidden" name="source" value={selectedSource} /> : null}
-            {selectedType !== "all" ? <input type="hidden" name="type" value={selectedType} /> : null}
-            {selectedMode !== "all" ? <input type="hidden" name="mode" value={selectedMode} /> : null}
-            {selectedSort !== "official-first" || selectedStatus === "completed" ? <input type="hidden" name="sort" value={selectedSort} /> : null}
-            <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              From
-              <input type="date" name="dateFrom" defaultValue={selectedDateFrom} className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-3 py-2 text-sm normal-case tracking-normal text-slate-100" />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              To
-              <input type="date" name="dateTo" defaultValue={selectedDateTo} className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-3 py-2 text-sm normal-case tracking-normal text-slate-100" />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Meeting, committee, agency, official, or issue
-              <input name="linkedTo" defaultValue={selectedLinkedTo} placeholder="Example: cannabis, taxation, school board" className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-3 py-2 text-sm normal-case tracking-normal text-slate-100 placeholder:text-slate-500" />
-            </label>
-            <button className="self-end rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-5 py-2.5 text-sm font-semibold text-slate-950">
-              Apply
-            </button>
-          </form>
-        </div>
-      </section>
-
       <section className="space-y-6">
         {events.length ? (
           <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-[var(--dd-muted)]">
               Showing {visibleEvents.length} of {events.length} matching events
             </p>
           </div>
         ) : null}
         {Object.entries(groupedEvents).length ? (
           Object.entries(groupedEvents).map(([dayLabel, dayEvents]) => (
-            <section key={dayLabel} className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">{selectedStatus === "completed" ? "Archive" : selectedStatus === "sources" ? "Official calendars" : "Events"}</p>
-                  <h2 className="mt-2 text-xl font-semibold text-ink">{dayLabel}</h2>
+            <section key={dayLabel} className="space-y-3">
+              <div className="flex items-center gap-3">
+                <DateTile startsAt={dayEvents[0].startsAt} />
+                <div className="min-w-0 flex-1">
+                  <p className="dd-kicker">{selectedStatus === "completed" ? "Archive" : selectedStatus === "sources" ? "Official calendars" : "Events"}</p>
+                  <h2 className="mt-1 text-xl font-bold tracking-tight">{dayLabel}</h2>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                <span className="dd-chip shrink-0 rounded-full px-3 py-1 text-xs font-semibold">
                   {dayEvents.length} event{dayEvents.length === 1 ? "" : "s"}
                 </span>
               </div>
-              <div className="mt-5 grid gap-4">
+              <div className="grid gap-4">
                 {dayEvents.map((event) => (
                   <CivicEventCard key={event.id} event={event} returnPath={returnPath} showQuickRsvp guestMode={guestMode} />
                 ))}
@@ -526,20 +535,20 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
             </section>
           ))
         ) : (
-          <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 text-sm leading-6 text-slate-600 shadow-card backdrop-blur">
-            <h2 className="text-lg font-semibold text-ink">{selectedStatus === "upcoming" ? "No upcoming dates match these filters." : "No records match these filters."}</h2>
+          <section className="dd-panel rounded-3xl p-5 text-sm leading-6 text-[var(--dd-muted)]">
+            <h2 className="text-lg font-semibold text-[var(--dd-text)]">{selectedStatus === "upcoming" ? "No upcoming dates match these filters." : "No records match these filters."}</h2>
             <p className="mt-2">
               {selectedMeetingCategory !== "all" ? `No matching records in ${categoryInfo.label.toLowerCase()} are available for this selection. ` : ""}
               A missing listing does not confirm that no meeting is scheduled. Check the host’s calendar for dates and participation details.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: selectedStatus === "sources" ? "all" : selectedMeetingCategory, status: "sources", source: "official" })} className="rounded-full bg-slate-950 px-4 py-2 font-semibold text-white">{selectedStatus === "sources" ? "All official calendars" : "Find an official calendar"}</a>
-              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: "all", status: selectedStatus })} className="rounded-full border border-slate-200 px-4 py-2 font-semibold text-slate-700">Browse all categories</a>
+              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: selectedStatus === "sources" ? "all" : selectedMeetingCategory, status: "sources", source: "official" })} className="dd-button-primary rounded-xl px-4 py-2.5 font-semibold">{selectedStatus === "sources" ? "All official calendars" : "Find an official calendar"}</a>
+              <a href={eventsHref({ communityId: selectedCommunityId, meetingCategory: "all", status: selectedStatus })} className="dd-button-secondary rounded-xl px-4 py-2.5 font-semibold">Browse all categories</a>
             </div>
           </section>
         )}
         {totalPages > 1 ? (
-          <div className="rounded-[1.75rem] border border-white/70 bg-white/85 px-6 shadow-card backdrop-blur">
+          <div className="dd-panel rounded-3xl px-4 sm:px-6">
             <PaginationNav
               navigation="document"
               currentPage={currentPage}

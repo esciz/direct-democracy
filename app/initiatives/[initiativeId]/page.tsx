@@ -100,15 +100,15 @@ export default async function BallotInitiativePage({ params }: BallotInitiativeP
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-[1.75rem] border border-emerald-300/16 bg-[linear-gradient(160deg,rgba(6,78,59,0.24),rgba(8,15,28,0.94))] p-6 shadow-card">
+        <div className="dd-panel p-6 bg-[var(--dd-teal-soft)]">
           <p className="text-xs uppercase tracking-[0.16em] text-emerald-200/85">Community sentiment</p>
           <p className="mt-2 text-3xl font-semibold text-emerald-50">{initiative.communitySentiment.support}% support</p>
         </div>
-        <div className="rounded-[1.75rem] border border-rose-300/16 bg-[linear-gradient(160deg,rgba(136,19,55,0.22),rgba(8,15,28,0.94))] p-6 shadow-card">
+        <div className="dd-panel p-6 bg-[var(--dd-danger-soft)]">
           <p className="text-xs uppercase tracking-[0.16em] text-rose-200/85">Community sentiment</p>
           <p className="mt-2 text-3xl font-semibold text-rose-50">{initiative.communitySentiment.oppose}% oppose</p>
         </div>
-        <div className="rounded-[1.75rem] border border-white/10 bg-[linear-gradient(160deg,rgba(15,23,42,0.82),rgba(8,15,28,0.96))] p-6 shadow-card">
+        <div className="dd-panel p-6">
           <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Community sentiment</p>
           <p className="mt-2 text-3xl font-semibold text-slate-50">{initiative.communitySentiment.unclear}% unclear</p>
         </div>

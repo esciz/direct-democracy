@@ -247,7 +247,6 @@ export function VotingPageSections({ initialQuestions, citizenPolls, canVote, re
   return (
     <div className="space-y-6">
       <section className="dd-panel relative overflow-hidden rounded-[2rem] p-6 sm:p-8">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.12),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(52,211,153,0.08),transparent_34%)]" />
         <div className="mx-auto max-w-2xl">
           <div className="relative flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -329,8 +328,7 @@ export function VotingPageSections({ initialQuestions, citizenPolls, canVote, re
       </section>
 
       {polls.length ? (
-        <section className="relative overflow-hidden rounded-[1.9rem] border border-white/10 bg-[linear-gradient(165deg,rgba(19,14,28,0.96),rgba(9,13,24,0.96))] p-6 shadow-[0_24px_54px_-40px_rgba(2,8,23,0.78)] backdrop-blur sm:p-7">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(249,115,22,0.1),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.08),transparent_30%)]" />
+        <section className="dd-panel relative overflow-hidden p-6 sm:p-7">
           <div className="mx-auto max-w-2xl">
             <div className="relative flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -393,8 +391,7 @@ export function VotingPageSections({ initialQuestions, citizenPolls, canVote, re
                     </Link>
                   </div>
 
-                  <article className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(165deg,rgba(26,15,22,0.98),rgba(9,13,24,0.98))] p-6 shadow-[0_28px_60px_-36px_rgba(2,8,23,0.78)] backdrop-blur">
-                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,146,60,0.16),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(168,85,247,0.08),transparent_30%)]" />
+                  <article className="dd-panel relative overflow-hidden p-6">
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,#fb923c,#f59e0b,#f97316)]" />
                     <div className="relative flex flex-wrap items-center gap-2">
                       <span className="rounded-full border border-orange-300/18 bg-orange-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">
@@ -428,7 +425,7 @@ export function VotingPageSections({ initialQuestions, citizenPolls, canVote, re
 
                     {currentPoll.viewerVote && !isEditingPollVote ? (
                       <div className="relative mt-5 space-y-3">
-                        <div className="rounded-[1.5rem] border border-orange-300/16 bg-[linear-gradient(135deg,rgba(154,52,18,0.24),rgba(8,15,28,0.88))] p-4 text-sm text-slate-200">
+                        <div className="dd-panel-muted p-4 text-sm text-slate-200">
                           <span className="font-semibold text-orange-200">Answer recorded:</span> {formatVoteLabel(currentPoll, currentPoll.viewerVote)}
                           {currentPoll.viewerVoteCreatedAt ? (
                             <span className="text-slate-400"> · Updated {new Date(currentPoll.viewerVoteCreatedAt).toLocaleDateString()}</span>

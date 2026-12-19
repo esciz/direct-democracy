@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Clock3, ExternalLink } from "lucide-react";
 
 import { FavoriteToggleControl } from "@/components/domain/favorite-toggle-control";
 import { IssueTag } from "@/components/domain/issue-tag";
@@ -40,8 +41,8 @@ export function buildCalendarHref(event: CivicEvent) {
 function SourceLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   return (
-    <Link href={href} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-civic-400 hover:text-civic-700">
-      {label}
+    <Link href={href} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
+      {label} <ExternalLink aria-hidden size={13} />
     </Link>
   );
 }
@@ -67,14 +68,14 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
   const displaySummary = event.createdFromMeetingRecord ? event.description : highLevelSummary(event.description, "Open the event for the latest public information.");
 
   return (
-    <article className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5">
+    <article className="dd-panel min-w-0 rounded-3xl p-4 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold text-white">
+            <span className="dd-kicker">
               {typeLabel}
             </span>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${event.status === "cancelled" || event.status === "postponed" ? "bg-amber-100 text-amber-800" : event.status === "completed" || event.status === "undated" ? "bg-slate-200 text-slate-700" : "bg-civic-50 text-civic-700"}`}>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${event.status === "cancelled" || event.status === "postponed" ? "bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]" : event.status === "completed" || event.status === "undated" ? "dd-chip" : "bg-[var(--dd-teal-soft)] text-[var(--dd-teal)]"}`}>
               {statusLabel}
             </span>
           </div>
@@ -85,13 +86,13 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
               ))}
             </div>
           ) : null}
-          <h3 className="mt-3 text-lg font-semibold text-ink">
-            <Link href={eventHref} className="transition hover:text-civic-700">
+          <h3 className="mt-2 text-xl font-bold tracking-tight">
+            <Link href={eventHref} className="hover:text-[var(--dd-blue)] hover:underline">
               {displayTitle}
             </Link>
           </h3>
-          <p className="mt-2 text-sm text-slate-500">
-            {isCalendarSource ? "Open the host’s published schedule" : formatCivicEventDate(event.startsAt)}{event.distanceLabel ? ` · ${event.distanceLabel}` : ""}
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--dd-blue)]">
+            <Clock3 size={16} className="shrink-0" aria-hidden />{isCalendarSource ? "Open the host’s published schedule" : formatCivicEventDate(event.startsAt)}{event.distanceLabel ? ` · ${event.distanceLabel}` : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -112,37 +113,37 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
         </div>
       </div>
 
-      <p className="mt-3 text-sm leading-6 text-slate-600">{displaySummary}</p>
+      <p className="mt-3 text-sm leading-6 text-[var(--dd-muted)]">{displaySummary}</p>
 
       {event.isOfficialMeeting && !event.parentOrganizationEvent ? (
-        <div className="mt-3 space-y-1 text-sm leading-6 text-slate-500">
-          <p><span className="font-semibold text-slate-700">Public body:</span> {event.hostName}</p>
+        <div className="mt-3 space-y-1 text-sm leading-6 text-[var(--dd-muted)]">
+          <p><span className="font-semibold text-[var(--dd-text)]">Public body:</span> {event.hostName}</p>
           {!isCalendarSource && event.status === "upcoming" ? (
-            <p><span className="font-semibold text-slate-700">Where:</span> {event.locationName ?? event.address ?? (event.virtualUrl ? "See online access details" : "Confirm location with the host")}</p>
+            <p><span className="font-semibold text-[var(--dd-text)]">Where:</span> {event.locationName ?? event.address ?? (event.virtualUrl ? "See online access details" : "Confirm location with the host")}</p>
           ) : null}
         </div>
       ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={eventHref} className="rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">
+        <Link href={eventHref} className="dd-button-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">
           {isCalendarSource ? "View calendar source" : event.isOfficialMeeting ? (event.status === "completed" ? "Review meeting" : "View meeting") : (event.status === "completed" ? "Review event" : "View event")}
         </Link>
         {event.isOfficialMeeting && !event.parentOrganizationEvent && event.status !== "completed" ? (
-          <Link href={`${eventHref}#participate`} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+          <Link href={`${eventHref}#participate`} className="dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">
             How to participate
           </Link>
         ) : null}
       </div>
 
       {event.isOfficialMeeting ? (
-        <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm leading-6 text-slate-400">
-          <p className="font-semibold">{minutesStatus.label}</p>
+        <div className="dd-panel-muted mt-4 rounded-2xl p-4 text-sm leading-6 text-[var(--dd-muted)]">
+          <p className="font-bold text-[var(--dd-text)]">{minutesStatus.label}</p>
           <p className="mt-1">{minutesStatus.description}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <SourceLink href={event.hostCalendarUrl ?? event.sourceUrl} label={isCalendarSource ? "Official calendar / archive" : "Confirm with host"} />
             {!isCalendarSource ? <SourceLink href={event.agendaUrl} label="Agenda" /> : null}
             {!isCalendarSource ? <SourceLink href={event.minutesUrl} label="Minutes source" /> : null}
-            {calendarHref ? <Link href={calendarHref} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Add to calendar</Link> : null}
+            {calendarHref ? <Link href={calendarHref} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">Add to calendar</Link> : null}
           </div>
         </div>
       ) : null}
@@ -158,8 +159,8 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
               pendingLabel="Saving..."
               className={
                 isAttending
-                  ? "rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white"
-                  : "rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                  ? "dd-button-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold"
+                  : "dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold"
               }
             />
           </form>
@@ -172,8 +173,8 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
               pendingLabel="Saving..."
               className={
                 event.viewerStatus === "maybe"
-                  ? "rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white"
-                  : "rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-amber-300 hover:text-amber-700"
+                  ? "dd-button-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold"
+                  : "dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold"
               }
             />
           </form>
@@ -182,13 +183,13 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
 
       <CivicDetails>
         <div className="grid gap-2 sm:grid-cols-2">
-          <p><span className="font-semibold text-slate-700">Host:</span> {event.hostName}</p>
-          <p><span className="font-semibold text-slate-700">Location:</span> {event.locationName ?? event.address ?? (event.virtualUrl ? "Virtual" : "Location pending")}</p>
-          <p><span className="font-semibold text-slate-700">Format:</span> {formatMode(event.eventMode)}</p>
-          <p><span className="font-semibold text-slate-700">Community:</span> {event.jurisdiction}</p>
-          {displayTitle !== event.title ? <p className="sm:col-span-2"><span className="font-semibold text-slate-700">Official title:</span> {event.title}</p> : null}
-          {event.relatedEntityLabels.length ? <p className="sm:col-span-2"><span className="font-semibold text-slate-700">Linked:</span> {event.relatedEntityLabels.join(", ")}</p> : null}
-          {event.relatedIssueLabels.length ? <p className="sm:col-span-2"><span className="font-semibold text-slate-700">Issues:</span> {event.relatedIssueLabels.join(", ")}</p> : null}
+          <p><span className="font-semibold text-[var(--dd-text)]">Host:</span> {event.hostName}</p>
+          <p><span className="font-semibold text-[var(--dd-text)]">Location:</span> {event.locationName ?? event.address ?? (event.virtualUrl ? "Virtual" : "Location pending")}</p>
+          <p><span className="font-semibold text-[var(--dd-text)]">Format:</span> {formatMode(event.eventMode)}</p>
+          <p><span className="font-semibold text-[var(--dd-text)]">Community:</span> {event.jurisdiction}</p>
+          {displayTitle !== event.title ? <p className="sm:col-span-2"><span className="font-semibold text-[var(--dd-text)]">Official title:</span> {event.title}</p> : null}
+          {event.relatedEntityLabels.length ? <p className="sm:col-span-2"><span className="font-semibold text-[var(--dd-text)]">Linked:</span> {event.relatedEntityLabels.join(", ")}</p> : null}
+          {event.relatedIssueLabels.length ? <p className="sm:col-span-2"><span className="font-semibold text-[var(--dd-text)]">Issues:</span> {event.relatedIssueLabels.join(", ")}</p> : null}
           {typeof event.attendanceCount === "number" && !event.isOfficialMeeting ? <p>{event.attendanceCount} attending · {event.confirmedCount} confirmed</p> : null}
           {event.lastFetchedAt ? <p className="sm:col-span-2">Record updated: {formatCivicEventDate(event.lastFetchedAt, true)} · Confirm schedule changes with the host.</p> : null}
           <p className="sm:col-span-2">Source: {event.sourceProviderLabel}{event.momentumLabel ? ` · ${event.momentumLabel}` : ""}</p>
@@ -200,7 +201,7 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
           <SourceLink href={event.virtualUrl} label="Online access" />
           <SourceLink href={event.videoUrl} label="Video source" />
           <SourceLink href={event.sourceUrl} label="Official source" />
-          {!event.isOfficialMeeting && calendarHref ? <Link href={calendarHref} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Add to calendar</Link> : null}
+          {!event.isOfficialMeeting && calendarHref ? <Link href={calendarHref} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">Add to calendar</Link> : null}
         </div>
       </CivicDetails>
     </article>

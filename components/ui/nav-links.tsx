@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronDown, Compass, House, MapPin, MessagesSquare, Scale, UserRound, Vote, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Compass, House, MapPin, MessagesSquare, Moon, Scale, Sun, UserRound, Vote, X } from "lucide-react";
+import { APP_THEME_STORAGE_KEY, applyAppTheme } from "@/lib/ui/app-theme";
 import styles from "./civic-nav.module.css";
 
 export const PRIMARY_NAV_ITEMS = [
@@ -92,6 +93,14 @@ export function AccountMenu({ children, signedIn }: { children: ReactNode; signe
       <Link href="/elections">Elections</Link>
       <Link href="/communities">Communities</Link>
       <Link href="/profile">Profile</Link>
+      <button className={styles.appearance} type="button" onClick={() => {
+        const next = document.documentElement.dataset.theme === "dark" ? "civic-light" : "dark";
+        applyAppTheme(next);
+        try { window.localStorage.setItem(APP_THEME_STORAGE_KEY, next); } catch { /* The current page still updates. */ }
+      }}>
+        <span className={styles.useNight}><Moon size={17} aria-hidden />Use dark mode</span>
+        <span className={styles.useDay}><Sun size={17} aria-hidden />Use light mode</span>
+      </button>
     </dialog>
   </>;
 }

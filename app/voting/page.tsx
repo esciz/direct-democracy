@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, BadgeCheck, History, List, Vote } from "lucide-react";
+import { isGuestUser } from "@/lib/auth/session";
 
 import { ParticipationReadinessPanel } from "@/components/domain/participation-readiness-panel";
 import { VoteCard } from "@/components/domain/vote-card";
@@ -45,7 +47,7 @@ function parseActiveIndex(value: string | undefined, total: number) {
 
 function EmptyState({ children }: { children?: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm leading-6 text-slate-400">
+    <div className="dd-panel rounded-3xl p-5 text-sm leading-6 text-[var(--dd-muted)]">
       {children ?? "No verified real-data content available yet for this jurisdiction."}
     </div>
   );
@@ -72,10 +74,10 @@ function ParticipationSignalSummary({
   return (
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {metrics.map((metric) => (
-        <article key={metric.label} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{metric.label}</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metric.value}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-400">{metric.detail}</p>
+        <article key={metric.label} className="dd-tile p-4">
+          <p className="dd-kicker">{metric.label}</p>
+          <p className="mt-2 text-2xl font-bold">{metric.value}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--dd-muted)]">{metric.detail}</p>
         </article>
       ))}
     </section>
@@ -108,49 +110,49 @@ function CivicQuestionsSection({
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-50">Civic Questions</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-400">
-            Questions are generated only from imported, source-attributed Nevada civic records that have passed review.
+          <h2 className="text-xl font-bold tracking-tight">Civic Questions</h2>
+          <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">
+            Each question comes from a reviewed Nevada public record.
           </p>
         </div>
-        <Link href="/voting/history" className="dd-button-secondary rounded-full px-4 py-2.5 text-sm font-semibold">
-          Voting history
+        <Link href="/voting/history" className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+          <History size={16} aria-hidden /> Voting history
         </Link>
       </div>
       <FilterTabs tabs={tabs} />
       {total ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.04] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200">
+              <p className="dd-kicker">
                 Question {activeIndex + 1} of {total}
               </p>
-              <p className="mt-1 text-sm text-slate-400">{total} verified real-data question{total === 1 ? "" : "s"} in this queue.</p>
+              <progress className="mt-2 block h-1.5 w-40 max-w-full accent-[var(--dd-blue)]" aria-label="Question position" value={activeIndex + 1} max={total} />
             </div>
             <Link
               href={`/voting/all?filter=${filter}`}
-              className="rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100"
+              className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
             >
-              View all / {total}
+              <List size={16} aria-hidden /> View all / {total}
             </Link>
           </div>
-          {activeQuestion ? <VoteCard key={activeQuestion.id} question={activeQuestion} canAnswer={canVote} returnPath={getQueueHref(filter, activeIndex)} /> : null}
+          {activeQuestion ? <VoteCard featured key={activeQuestion.id} question={activeQuestion} canAnswer={canVote} returnPath={getQueueHref(filter, activeIndex)} /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href={getQueueHref(filter, previousIndex)}
-              className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100"
+              className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
             >
-              Back
+              <ArrowLeft size={16} aria-hidden /> Back
             </Link>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
               <Link
                 href={getQueueHref(filter, nextIndex)}
-                className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100"
+                className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 Skip
               </Link>
-              <Link href={getQueueHref(filter, nextIndex)} className="dd-button-primary rounded-full px-5 py-3 text-sm font-semibold">
-                Next
+              <Link href={getQueueHref(filter, nextIndex)} className="dd-button-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold">
+                Next <ArrowRight size={16} aria-hidden />
               </Link>
             </div>
           </div>
@@ -175,68 +177,70 @@ export default async function VotingPage({ searchParams }: VotingPageProps) {
   const participationActivation = await getParticipationActivationRuntime();
 
   return (
-    <div className="relative mx-auto max-w-6xl space-y-8 overflow-hidden pb-10 pt-2 sm:pt-4">
-      <div className="pointer-events-none absolute inset-x-[-12%] top-0 -z-10 h-72 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.18),transparent_45%),radial-gradient(circle_at_top_right,rgba(129,140,248,0.14),transparent_38%),radial-gradient(circle_at_top_left,rgba(52,211,153,0.16),transparent_36%)]" />
+    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+
       {params?.voted === "success" ? (
-        <section className="rounded-[1.75rem] border border-emerald-300/16 bg-emerald-500/10 p-5 text-sm text-emerald-100">
+        <section role="status" className="rounded-2xl bg-[var(--dd-teal-soft)] p-4 text-sm text-[var(--dd-teal)]">
           Your vote was recorded.
         </section>
       ) : null}
       {params?.voteError ? (
-        <section className="rounded-[1.75rem] border border-orange-300/16 bg-orange-500/10 p-5 text-sm text-orange-100">
+        <section role="alert" className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm text-[var(--dd-amber)]">
           {params.voteError === "verification"
             ? "Voter verification is required before platform votes count toward civic outcomes."
             : "That vote could not be recorded. Please try again."}
         </section>
       ) : null}
 
-      <section className="dd-panel relative overflow-hidden rounded-[2rem] p-6 sm:p-8">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.16),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(52,211,153,0.12),transparent_32%)]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,#34d399,#22d3ee,#818cf8)]" />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200">
-              Nevada real-data beta
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="dd-icon shrink-0"><Vote aria-hidden size={23} /></span>
+            <div>
+              <p className="dd-kicker">Nevada real-data beta</p>
+              <h1 className="dd-title">Vote on civic questions</h1>
             </div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-50">Vote on civic questions</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
-              Browse questions generated from reviewed Nevada public records. If we do not have source-backed data for a topic yet, we show a limited-data message instead of invented people, issues, candidates, or officials.
-            </p>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200">
-            {getVerificationLabel(user.verificationState)}
+          <span className="dd-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+            {verified && <BadgeCheck size={15} aria-hidden />}{getVerificationLabel(user.verificationState)}
           </span>
         </div>
-        <div className={`relative mt-5 rounded-[1.5rem] border px-4 py-3 text-sm ${verified ? "border-white/10 bg-white/5 text-slate-300" : "border-orange-300/16 bg-orange-500/10 text-orange-100"}`}>
-          {verified
-            ? "You’re verified to vote. Results are stored as community sentiment, separate from source data."
-            : "You can browse reviewed real-data questions now, but voting unlocks after voter verification is complete."}
+        <div className="dd-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl px-4 py-3 text-sm leading-6">
+          <p className="text-[var(--dd-muted)]">
+            {verified ? "You’re verified to vote. Your answers show community opinion and stay separate from official election results."
+              : "Browse the questions freely. Verify your voter status to have your answer count toward community opinion."}
+          </p>
+          {!verified && <Link className="inline-flex min-h-9 items-center gap-2 font-semibold text-[var(--dd-blue)] hover:underline"
+            href={isGuestUser(user) ? "/auth?next=/voting" : "/account/verification"}>
+            {isGuestUser(user) ? "Sign in to vote" : "Verify your account"} <ArrowRight size={15} aria-hidden />
+          </Link>}
         </div>
-        <div className="relative mt-4 flex flex-wrap gap-3">
-          <Link href="/actions" className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100">
-            Browse action cards
-          </Link>
-          <Link href="/who-represents-me" className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100">
-            Match my districts
-          </Link>
-          <Link href="/who-represents-me#district-summary" className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:text-cyan-100">
-            Filter by matched districts
-          </Link>
-        </div>
-      </section>
+      </header>
 
       <CivicQuestionsSection activeQuestion={votingWindow.activeQuestion} total={votingWindow.total} canVote={verified} filter={filter} activeIndex={activeIndex} />
 
-      <details className="group dd-panel-muted rounded-lg">
+      <nav aria-label="More ways to participate" className="flex flex-wrap gap-2">
+        <Link href="/actions" className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+            Browse action cards
+        </Link>
+        <Link href="/who-represents-me" className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+            Match my districts
+        </Link>
+        <Link href="/who-represents-me#district-summary" className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+            Filter by matched districts
+        </Link>
+      </nav>
+
+      <details className="group dd-panel rounded-2xl">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-6">
           <span>
-            <span className="block text-base font-semibold text-slate-100">How voting access, privacy, and aggregate results work</span>
-            <span className="mt-1 block text-sm text-slate-400">Verification rules, equal vote weight, publication thresholds, and system totals.</span>
+            <span className="block text-base font-semibold text-[var(--dd-text)]">How voting access, privacy, and aggregate results work</span>
+            <span className="mt-1 block text-sm text-[var(--dd-muted)]">Verification rules, equal vote weight, publication thresholds, and system totals.</span>
           </span>
-          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200 group-open:hidden">Open</span>
-          <span className="hidden text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200 group-open:inline">Close</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--dd-blue)] group-open:hidden">Open</span>
+          <span className="hidden text-xs font-semibold uppercase tracking-[0.16em] text-[var(--dd-blue)] group-open:inline">Close</span>
         </summary>
-        <div className="space-y-5 border-t border-white/10 p-4 sm:p-6">
+        <div className="space-y-5 border-t border-[var(--dd-border)] p-4 sm:p-6">
           <ParticipationReadinessPanel summary={participationReadiness} compact />
           <ParticipationSignalSummary
             sourceBackedQuestions={participationActivation.totals.sourceBackedQuestions}

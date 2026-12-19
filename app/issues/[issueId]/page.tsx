@@ -503,12 +503,12 @@ function classifyIssuePosition(...values: Array<string | null | undefined>): Iss
 function getSideTheme(side: IssueSide) {
   return side === "support"
     ? {
-        shell: "border-emerald-200 bg-[linear-gradient(180deg,rgba(236,253,245,0.92),rgba(255,255,255,0.98))]",
+        shell: "border-emerald-200 bg-emerald-50",
         badge: "bg-emerald-100 text-emerald-800",
         accent: "text-emerald-700",
       }
     : {
-        shell: "border-amber-200 bg-[linear-gradient(180deg,rgba(255,251,235,0.94),rgba(255,255,255,0.98))]",
+        shell: "border-amber-200 bg-amber-50",
         badge: "bg-amber-100 text-amber-800",
         accent: "text-amber-700",
       };
@@ -1434,7 +1434,7 @@ async function IssueHubRecordSection({ issueParam }: { issueParam: string }) {
   ].filter(([, count]) => Number(count) > 0);
 
   return (
-    <section className="rounded-[1.75rem] border border-emerald-200 bg-[linear-gradient(180deg,rgba(236,253,245,0.9),rgba(255,255,255,0.98))] p-6 shadow-card backdrop-blur">
+    <section className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50 p-6 shadow-card backdrop-blur">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-700">Source-backed facts</p>

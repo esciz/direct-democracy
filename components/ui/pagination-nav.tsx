@@ -28,22 +28,22 @@ export function PaginationNav({
       </p>
       <div className="flex items-center gap-2">
         {previousHref ? navigation === "document" ? (
-          <a href={previousHref} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">Previous</a>
+          <a href={previousHref} className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm">Previous</a>
         ) : (
-          <Link href={previousHref} scroll={false} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+          <Link href={previousHref} scroll={false} className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm">
             Previous
           </Link>
         ) : (
-          <span className="rounded-full border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-400">Previous</span>
+          <span className="dd-panel-muted inline-flex min-h-10 items-center px-4 py-2 text-sm font-medium text-slate-500">Previous</span>
         )}
         {nextHref ? navigation === "document" ? (
-          <a href={nextHref} className="rounded-full bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">Next</a>
+          <a href={nextHref} className="dd-button-primary inline-flex items-center px-4 py-2 text-sm">Next</a>
         ) : (
-          <Link href={nextHref} scroll={false} className="rounded-full bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+          <Link href={nextHref} scroll={false} className="dd-button-primary inline-flex items-center px-4 py-2 text-sm">
             Next
           </Link>
         ) : (
-          <span className="rounded-full border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-400">Next</span>
+          <span className="dd-panel-muted inline-flex min-h-10 items-center px-4 py-2 text-sm font-medium text-slate-500">Next</span>
         )}
       </div>
     </nav>

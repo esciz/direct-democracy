@@ -18,7 +18,7 @@ const dollars = (cents: number) => money(cents).replace(/\.00$/, "");
 const day = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
-const linkStyle = "font-semibold text-cyan-200 hover:underline";
+const linkStyle = "font-semibold text-[color:var(--dd-blue)] hover:underline";
 
 // FY 2027 award schedule, pp. 1–2. Group by purpose, not by vendor.
 // The sheriff's interview program uses the provider named on p. 4 of the staff memo.
@@ -106,16 +106,16 @@ export function SpendingPriorities({ area, runtime }: Props) {
   const href = isCity ? "/records?section=payments&q=Community+grants" : "/records?section=grants";
 
   return (
-    <section id="spending-priorities" className="dd-panel min-w-0 space-y-3 rounded-3xl p-4 text-sm leading-6 sm:p-5">
+    <section id="spending-priorities" className="dd-panel min-w-0 space-y-3 rounded-3xl p-4 text-sm leading-6 sm:p-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-teal-200">
+        <p className="dd-kicker">
           {isCity ? "Carson City · FY 2027" : "Washoe County · December 2026"}
         </p>
         <h3 className="mt-1 text-xl font-bold tracking-tight">
           {isCity ? "What do community grants support?" : "What did the county approve for district grants?"}
         </h3>
       </div>
-      <p className="text-slate-200">
+      <p className="text-[color:var(--dd-text)]">
         {isCity ? <>The city set aside {share}% of its {dollars(total)} annual grant limit</>
           : <>Of the {dollars(total)} approved across {awards.length} district grants, {share}% was</>} for <strong>{focus}</strong>.
         {" "}{isCity ? <>The city marked <strong>{dollars(matched)}</strong> paid through {day(city.ledgerThrough)}.
@@ -127,24 +127,24 @@ export function SpendingPriorities({ area, runtime }: Props) {
         </>}
       </p>
       {isCity && current?.carson.data && current.carson.data.latest > city.ledgerThrough &&
-        <p className="text-amber-200">Newer city payments still need review.</p>}
+        <p className="text-[color:var(--dd-amber)]">Newer city payments still need review.</p>}
       {!isCity && current?.washoe.status === "held" && ledger &&
-        <p className="text-amber-200">The latest ledger check failed. These matches use the last saved copy.</p>}
+        <p className="text-[color:var(--dd-amber)]">The latest ledger check failed. These matches use the last saved copy.</p>}
 
-      <p className="font-semibold text-slate-200">Approved by purpose</p>
+      <p className="text-base font-bold">Approved by purpose</p>
       <div className="grid items-start gap-x-6 md:grid-cols-2">
         {groups.map(group => (
-          <details className="group min-w-0 border-t border-white/10" key={group.purpose}>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 font-semibold text-slate-100">{group.purpose}</span>
-              <span className="flex shrink-0 items-center gap-2 font-bold tabular-nums text-teal-200">
+          <details className="group min-w-0 border-t border-[color:var(--dd-border)]" key={group.purpose}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 font-semibold group-hover:text-[color:var(--dd-blue)]">{group.purpose}</span>
+              <span className="flex shrink-0 items-center gap-2 font-bold tabular-nums text-[color:var(--dd-teal)]">
                 {dollars(group.cents)}
                 <ChevronDown size={16} aria-hidden className="group-open:rotate-180" />
               </span>
             </summary>
-            <ul className="space-y-3 pb-3 text-slate-300">
+            <ul className="space-y-3 pb-3 text-[color:var(--dd-muted)]">
               {group.items.map(item => (
-                <li key={item.recipient} className="border-l-2 border-teal-300/40 pl-3">
+                <li key={item.recipient} className="border-l-2 border-[color:var(--dd-teal)] pl-3">
                   <a className={linkStyle} href={item.source} target="_blank" rel="noreferrer">{item.recipient} ↗</a>
                   <p className="tabular-nums">
                     Approved {dollars(item.cents)} · {item.payment === undefined ? "Payment unconfirmed" : paidLabel + " " + dollars(item.payment)}
@@ -156,8 +156,8 @@ export function SpendingPriorities({ area, runtime }: Props) {
           </details>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-white/10 pt-2">
-        <p className="text-xs leading-5 text-slate-400">Select a purpose to see recipients and payment records.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-[color:var(--dd-border)] pt-2">
+        <p className="text-xs leading-5 text-[color:var(--dd-muted)]">Select a purpose to see recipients and payment records.</p>
         <Link href={href} className={linkStyle} prefetch={false}>{isCity ? "Trace the checks" : "Check the grant records"} →</Link>
       </div>
     </section>

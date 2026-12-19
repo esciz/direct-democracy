@@ -205,7 +205,7 @@ export default async function CaseSubmitPage({ searchParams }: CaseSubmitPagePro
           ))}
         </div>
 
-        <button type="submit" className="mt-6 rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_16px_34px_-24px_rgba(45,212,191,0.9)]">
+        <button type="submit" className="mt-6 dd-button-primary px-5 py-3 text-sm">
           Send to review
         </button>
       </form>

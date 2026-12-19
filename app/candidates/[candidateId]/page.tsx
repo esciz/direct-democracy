@@ -108,7 +108,7 @@ function CandidateUnavailableState({
   description: string;
 }) {
   return (
-    <section className="rounded-[1.75rem] border border-white/10 bg-[#101624] p-8 shadow-[0_28px_90px_-55px_rgba(15,23,42,0.95)]">
+    <section className="dd-panel p-6">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300/80">Candidate profile</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">{title}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">{description}</p>

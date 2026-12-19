@@ -18,14 +18,14 @@ export function carsonGrants(runtime: Runtime | null) {
     search: ["CSSG", "Community Support Services Grants", ...checks.flatMap(c =>
       [c.name, c.vendor, c.check, c.account, money(sum(c.invoices)), ...c.invoices.map(i => i.invoice)])].join(" "),
     content: <>
-      {newer && <p className="text-sm text-amber-200">The city ledger has newer postings. This grant comparison needs another review.</p>}
+      {newer && <p className="text-sm text-[color:var(--dd-amber)]">The city ledger has newer postings. This grant comparison needs another review.</p>}
       <details className="space-y-3 text-sm">
-        <summary className="cursor-pointer text-cyan-200">Trace five checks to six ledger entries</summary>
+        <summary className="cursor-pointer text-[color:var(--dd-blue)]">Trace five checks to six ledger entries</summary>
         <p>The annual limit includes {money(review.competitiveCents)} in competitive grants and {money(review.qualityOfLifeCents)} from the Quality of Life Fund. Across three years the combined ceiling is {money(annual * 3)}.</p>
         <p>We matched the fiscal year, program, payee and account to the award schedule. Check registers independently confirm clearance where linked. The ledger gives invoice IDs. The link to this resolution is based on those matches.</p>
         {checks.map(c => {
           const register = c.register === "september" ? documents.september : c.register === "october" ? documents.october : null;
-          return <div key={c.check} className="space-y-1 border-l-2 border-teal-300/50 pl-3">
+          return <div key={c.check} className="space-y-1 border-l-2 border-[color:var(--dd-teal)] pl-3">
             <h3 className="font-semibold">{c.name}</h3>
             <p className="tabular-nums">{money(sum(c.invoices))} marked paid · {money(c.annualCents)} annual award</p>
             <p>Check {c.check} · Account {c.account}</p>
@@ -34,7 +34,7 @@ export function carsonGrants(runtime: Runtime | null) {
             {c.invoices.length > 1 && <p>The award memo identifies this center as the provider for the sheriff’s interview program. Both invoices share one check.</p>}
             {register && c.cleared
               ? <Source url={register.url + "#page=" + c.page} label={"Cleared " + c.cleared + " · register p. " + c.page} />
-              : <p className="text-amber-200">No clearance date found in either register.</p>}
+              : <p className="text-[color:var(--dd-amber)]">No clearance date found in either register.</p>}
           </div>;
         })}
         <p>We excluded a separate $8,000 Meals on Wheels entry. It uses another account, shows approval only and has no check number in this ledger.</p>
@@ -48,7 +48,7 @@ export function carsonGrants(runtime: Runtime | null) {
     sources: <>
       <Source url={documents.minutes.url + "#page=12"} label="June 18 vote" />
       <Source url={documents.schedule.url} label="Proposed award schedule" />
-      <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline" href="/records?section=minutes&q=2026-R-17">Workshop follow-up</Link>
+      <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-[color:var(--dd-blue)] hover:underline" href="/records?section=minutes&q=2026-R-17">Workshop follow-up</Link>
     </>,
   };
 }

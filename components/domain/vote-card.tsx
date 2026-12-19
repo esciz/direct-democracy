@@ -18,6 +18,7 @@ import type { VoteQuestionCardSummary } from "@/types/domain";
 type VoteCardProps = {
   question: VoteQuestionCardSummary;
   compact?: boolean;
+  featured?: boolean;
   home?: { guest: boolean; index: number; total: number };
   returnPath?: string;
   canAnswer?: boolean;
@@ -34,6 +35,8 @@ const optionStyles = {
   skip:
     "border-white/10 bg-white/[0.04] text-slate-200 hover:border-white/20 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/30",
 } as const;
+
+const featuredChoice = "flex min-h-14 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#fff] px-2 py-3 text-center text-sm font-bold text-[#112842] transition hover:enabled:bg-[#eaf4ff] disabled:cursor-not-allowed disabled:bg-[#e9eef7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#86ecd1] sm:gap-2 sm:px-4 sm:text-base";
 
 const resultBarStyles = {
   yes: "bg-emerald-500",
@@ -349,6 +352,7 @@ function ContextDetails({
 export function VoteCard({
   question,
   compact = false,
+  featured = false,
   home,
   returnPath = "/my-community",
   canAnswer = true,
@@ -363,6 +367,7 @@ export function VoteCard({
   const [isEditingVote, setIsEditingVote] = useState(false);
   const [isPending, startTransition] = useTransition();
   const responseLabels = getVoteResponseLabels(currentQuestion);
+  const longChoices = featured && (currentQuestion.priorityOptions?.length || Object.values(responseLabels).some(label => label.length > 7));
   const comparisonText = getResultComparisonText(currentQuestion);
   const extractedTaxCostImpact = extractTaxCostContext(currentQuestion.contextSummary);
   const fallbackTaxCostImpact = currentQuestion.fiscalImpactSummary && !/^no official fiscal note found yet\.?$/i.test(currentQuestion.fiscalImpactSummary)
@@ -424,7 +429,7 @@ export function VoteCard({
   const metadata = (
     <>
       <div className="relative flex flex-wrap items-center gap-2">
-        <span className="rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
+        <span className={featured ? "text-xs font-bold uppercase tracking-[0.16em] text-[var(--dd-mint)]" : "rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200"}>
           {getVoteObjectLabel(currentQuestion)}
         </span>
         {relatedIssueLabel ? (
@@ -485,25 +490,33 @@ export function VoteCard({
     </>
   );
 
+  const panel = featured
+    ? "dd-inverse relative overflow-hidden rounded-3xl p-5 [overflow-wrap:anywhere] sm:p-8"
+    : "dd-inverse relative overflow-hidden rounded-2xl border p-5 sm:p-6";
+  const choices = featured
+    ? longChoices ? "grid gap-3 sm:grid-cols-3" : "grid grid-cols-3 gap-2 sm:gap-3"
+    : "flex flex-wrap gap-3";
   return (
-    <article className={home ? styles.question : "relative overflow-hidden rounded-lg border border-white/10 bg-[#0b1525] p-5 shadow-[0_24px_60px_-42px_rgba(2,8,23,0.96)] sm:p-6"}>
+    <article className={home ? styles.question : panel}>
       {home ? (
         <div className={styles.questionMeta}>
           <b>{getVoteObjectLabel(currentQuestion)} · {currentQuestion.jurisdictionName}</b>
           <span>{home.index} of {home.total}</span>
         </div>
       ) : <>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#34d399,#22d3ee,#fbbf24)]" />
+        {featured ? (
+          <div aria-hidden className="pointer-events-none absolute -right-44 -top-36 h-96 w-96 rounded-full border border-[#88dadc24] shadow-[0_0_0_26px_#88dadc07,0_0_0_55px_#88dadc07,0_0_0_87px_#88dadc07]" />
+        ) : <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#34d399,#22d3ee,#fbbf24)]" />}
         {metadata}
       </>}
-      <h2 className={`relative mt-3 font-semibold tracking-tight text-slate-50 ${compact ? "text-xl" : "text-2xl leading-8 sm:text-[1.75rem]"}`}>
+      <h2 className={featured ? "relative mt-4 max-w-4xl text-balance font-serif text-3xl font-bold leading-tight tracking-tight text-[#fff] sm:text-4xl" : `relative mt-3 font-semibold tracking-tight text-slate-50 ${compact ? "text-xl" : "text-2xl leading-8 sm:text-[1.75rem]"}`}>
         {displayQuestion}
       </h2>
       {home ? (
         <p className={styles.summary}>{contextPreview ? highLevelSummary(contextPreview, contextPreview) : "Review the evidence before you decide."}</p>
       ) : contextPreview ? (
-        <div className="relative mt-5 border-l-2 border-cyan-300/50 pl-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Why this matters</p>
+        <div className={featured ? "relative mt-4" : "relative mt-5 border-l-2 border-cyan-300/50 pl-4"}>
+          <p className={featured ? "text-xs font-bold uppercase tracking-[0.12em] text-[#85ecd4]" : "text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200"}>Why this matters</p>
           <p className="mt-2 text-sm leading-6 text-slate-300">{highLevelSummary(contextPreview, contextPreview)}</p>
         </div>
       ) : null}
@@ -577,7 +590,7 @@ export function VoteCard({
               Update your vote for this current voting period. Your earlier vote will be replaced, not duplicated.
             </div>
           ) : null}
-          <div className={home ? styles.choices : "flex flex-wrap gap-3"}>
+          <div className={home ? styles.choices : choices}>
             <button
               type="button"
               disabled={!canAnswer || isPending}
@@ -586,9 +599,9 @@ export function VoteCard({
                 event.stopPropagation();
                 handleVote("yes");
               }}
-              className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.yes}`}
+              className={featured ? featuredChoice : `flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.yes}`}
             >
-              {home && !currentQuestion.priorityOptions?.length && <Check size={18} aria-hidden />}<span>{responseLabels.yes}</span>
+              {(home || featured) && !currentQuestion.priorityOptions?.length && <Check size={18} aria-hidden />}<span>{responseLabels.yes}</span>
             </button>
             <button
               type="button"
@@ -598,9 +611,9 @@ export function VoteCard({
                 event.stopPropagation();
                 handleVote("no");
               }}
-              className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.no}`}
+              className={featured ? featuredChoice : `flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.no}`}
             >
-              {home && !currentQuestion.priorityOptions?.length && <X size={18} aria-hidden />}<span>{responseLabels.no}</span>
+              {(home || featured) && !currentQuestion.priorityOptions?.length && <X size={18} aria-hidden />}<span>{responseLabels.no}</span>
             </button>
             <button
               type="button"
@@ -610,9 +623,9 @@ export function VoteCard({
                 event.stopPropagation();
                 handleVote("skip");
               }}
-              className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.skip}`}
+              className={featured ? featuredChoice : `flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.skip}`}
             >
-              {home && !currentQuestion.priorityOptions?.length && <CircleHelp size={18} aria-hidden />}<span>{responseLabels.skip}</span>
+              {(home || featured) && !currentQuestion.priorityOptions?.length && <CircleHelp size={18} aria-hidden />}<span>{responseLabels.skip}</span>
             </button>
           </div>
           {home ? (
@@ -621,7 +634,7 @@ export function VoteCard({
               home.guest ? <><Link href="/auth?next=/voting">Sign in</Link> and verify to vote. Browse questions freely.</> :
               <><Link href="/account/verification">Verify your account</Link> to vote.</>}
             </p>
-          ) : !canAnswer ? (
+          ) : !canAnswer && !featured ? (
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-400">
               Browse this question now. Voting unlocks after voter verification is complete.
             </div>
@@ -640,7 +653,7 @@ export function VoteCard({
         </div>
       )}
 
-      <div className={home ? styles.evidence : "relative mt-5 rounded-lg border border-white/10 bg-white/[0.03]"}>
+      <div className={home ? styles.evidence : featured ? "relative mt-5 border-t border-[#ffffff33] [&>button]:px-0 [&>button]:pb-0 [&>button]:text-[#85ecd4] [&>button>span:last-child]:text-[#c1d8ee] [&>div]:mt-4 [&>div]:px-0" : "relative mt-5 rounded-lg border border-white/10 bg-white/[0.03]"}>
         <button
           type="button"
           onClick={() => setShowContext((value) => !value)}
@@ -655,7 +668,7 @@ export function VoteCard({
             {home && metadata}
             {home && contextPreview && <p>{contextPreview}</p>}
             {home && taxCostImpact && <TaxCostImpactBlock summary={taxCostImpact} compact />}
-            <p className="text-sm leading-6 text-slate-400">{getVoteParticipationPrompt(currentQuestion)} Your individual answer stays private; dashboards show only qualifying groups.</p>
+            <p className="text-sm leading-6 text-slate-400">{getVoteParticipationPrompt(currentQuestion)} Your individual answer stays private. Dashboards show only qualifying groups.</p>
             <p className="text-xs text-slate-500">{jurisdictionContext.primaryLabel}{currentQuestion.shortTitle ? ` · ${currentQuestion.shortTitle}` : ""}</p>
             {displayQuestion !== currentQuestion.questionText ? <p className="text-xs leading-5 text-slate-500"><span className="font-semibold text-slate-300">Official wording:</span> {currentQuestion.questionText}</p> : null}
             <ContextDetails question={currentQuestion} responseLabels={responseLabels} />

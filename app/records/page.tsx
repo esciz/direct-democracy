@@ -1,3 +1,4 @@
+import styles from "./records.module.css";
 import { CampaignFunding } from "@/components/domain/campaign-funding";
 import { MoneyTimeline } from "./money-timeline";
 import { AnnualSpending } from "./annual-spending";
@@ -99,7 +100,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
       p.reading + " Settlement remains unconfirmed.",
     search: p.lines.map(l => l.doc).join(" "),
     content: p.lines.length > 0 && <details className="text-sm">
-      <summary className="cursor-pointer text-cyan-200">Checkbook evidence</summary>
+      <summary className="cursor-pointer text-[color:var(--dd-blue)]">Checkbook evidence</summary>
       {[...new Set(p.lines.map(l => l.doc))].map(doc => {
         const group = p.lines.filter(l => l.doc === doc);
         return <p key={doc} className="py-1">{group[0].posted} · {doc} · {money(sum(group))}</p>;
@@ -117,7 +118,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
       meta: difference(total, p.limit) + " the " + target + " of " + money(p.limit) + ".",
       note: p.note + (more.length ? " Includes " + money(sum(more)) + " in additional contract-number matches awaiting review." : ""),
       search: [p.supplier, p.vendor, ...lines.map(l => l.doc), ...p.evidence.map(l => l.invoice)].join(" "),
-      content: <details className="text-sm"><summary className="cursor-pointer text-cyan-200">{p.supplier} · {lines.length} accounting lines</summary>
+      content: <details className="text-sm"><summary className="cursor-pointer text-[color:var(--dd-blue)]">{p.supplier} · {lines.length} accounting lines</summary>
         {lines.map((line, i) => <p className="break-words py-1" key={i}>{line.day} · Check {line.doc} · {money(line.cents)}
           {"invoice" in line && " · Ledger invoice " + line.invoice}</p>)}</details>,
       sources: <>
@@ -155,7 +156,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
         note: "Moved by " + v.mover + " · Seconded by " + v.seconder + (v.namedOpposition ? " · Opposed by " + v.namedOpposition : "") +
           (v.event === "303853" ? ". The chair estimated the 10% bonus at $35,590. The listed base yields $35,085.40, a $504.60 difference. Payroll remains unverified." : ""),
         search: [evidence.search, ...impacts.map(i => i.purpose + " " + i.item)].join(" "),
-        content: <>{evidence.content}{impacts.length > 0 && <ul className="space-y-2 border-t border-white/10 pt-2 text-sm">
+        content: <>{evidence.content}{impacts.length > 0 && <ul className="space-y-2 border-t border-[color:var(--dd-border)] pt-2 text-sm">
           {impacts.map((i, n) => <li key={n}>{i.purpose} · {money(i.cents)} <Source url={i.source} label={"Item " + i.item} /></li>)}
         </ul>}</>,
         sources: <><Source url={evidence.panel} label="Vote panel" /><Source url={v.recording} label="Recording" /><Source url={v.minutes} label="Minutes" /><Source url={v.agenda} label="Agenda" /></>,
@@ -204,7 +205,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
     key !== section && rows(key, runtime).some(matches)) : [];
   const next = followUp[section];
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
+    <div className={styles.records + " mx-auto max-w-5xl space-y-5 pb-12"} data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
       <AccountabilityTabs view={view} communityId={communityId} />
       {view === "spending" ? <AnnualSpending communityId={communityId} runtime={runtime} /> :
         view === "timeline" ? <MoneyTimeline runtime={runtime} communityId={communityId} query={query}
@@ -212,28 +213,28 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
           kind={typeof params.kind === "string" ? params.kind : undefined} /> :
         view === "campaigns" ? <CampaignFunding key={query} query={query} communityId={communityId} /> :
         <>
-      <nav aria-label="Investigate public records" className="dd-panel grid gap-4 rounded-3xl p-4 md:grid-cols-3 md:gap-6 md:p-5">
+      <nav aria-label="Investigate public records" className="dd-panel grid gap-4 rounded-2xl p-4 md:grid-cols-3 md:gap-6 md:p-5">
         {questions.map(({title, icon: Icon, keys}) => <div key={title} className="min-w-0">
-          <p className="mb-2 flex items-center gap-2 font-semibold text-slate-100"><Icon size={17} aria-hidden className="shrink-0 text-teal-200" />{title}</p>
+          <p className="mb-2 flex items-center gap-2 font-semibold text-[color:var(--dd-text)]"><span className="dd-icon"><Icon size={17} aria-hidden /></span>{title}</p>
           <div className="flex flex-wrap gap-1.5">
             {keys.map(key => <Link key={key} href={"/records?section=" + key} aria-current={section === key ? "page" : undefined}
-              className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " inline-flex min-h-10 items-center rounded-full px-3 py-2 text-sm font-semibold"}>{sections[key].label}</Link>)}
+              className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " inline-flex min-h-10 items-center rounded-xl px-3 py-2 text-sm font-semibold"}>{sections[key].label}</Link>)}
           </div>
         </div>)}
       </nav>
       <header className="max-w-3xl space-y-3">
-        <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Baseline reviewed {snapshot.asOf}</p>
+        <p className="dd-kicker">Nevada records · Baseline reviewed {snapshot.asOf}</p>
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{sections[section].heading}</h2>
-        <p className="text-sm leading-6 text-slate-300 sm:text-base">{sections[section].intro}</p>
+        <p className="text-sm leading-6 text-[color:var(--dd-muted)] sm:text-base">{sections[section].intro}</p>
         {["trails", "invoices", "payments"].includes(section) &&
-          <Link className="inline-flex min-h-10 items-center text-sm font-semibold text-cyan-200 hover:underline"
+          <Link className="inline-flex min-h-10 items-center text-sm font-semibold text-[color:var(--dd-blue)] hover:underline"
             href={"/accountability?view=timeline&communityId=" + (section === "payments" ? "carson-city" : "washoe-county") +
               (query ? "&q=" + encodeURIComponent(query) : "")}>View these cases on the money timeline →</Link>}
-        <p className="border-l-2 border-teal-300/60 pl-3 text-sm leading-6 text-slate-200">
+        <p className="rounded-xl bg-[var(--dd-blue-soft)] px-4 py-3 text-sm leading-6">
           {next.question}{" "}
-          <Link className="font-semibold text-cyan-200 hover:underline" href={next.href}>{next.label} →</Link>
+          <Link className="font-semibold text-[color:var(--dd-blue)] hover:underline" href={next.href}>{next.label} →</Link>
         </p>
-        {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
+        {!release && runtime && <p className="text-sm text-[color:var(--dd-amber)]">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
         {["trails", "payments", "invoices", "grants"].includes(section) && <Freshness runtime={runtime} city={section === "payments"} />}
         {section === "trails" && <Watch runtime={runtime} category="roles" />}
         {section === "businesses" && <Watch runtime={runtime} category="business" />}
@@ -242,32 +243,32 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
       {section === "campaigns" && <FilingCoverage runtime={runtime} />}
-      <form action="/records" className="flex flex-wrap items-center gap-2">
+      <form action="/records" className={styles.search}>
         <input type="hidden" name="section" value={section}/>
-        <input className="dd-input min-w-0 flex-1 rounded-xl px-4 py-3" aria-label="Search this collection" name="q" maxLength={100} defaultValue={query} placeholder="Search this collection" />
-        <button className="dd-button-primary inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold"><Search size={16} aria-hidden />Search</button>
-        {query && <Link href={"/records?section=" + section} className="px-2 text-sm text-cyan-200">Clear</Link>}
+        <input className="dd-input" aria-label="Search this collection" name="q" maxLength={100} defaultValue={query} placeholder="Search this collection" />
+        <button className="dd-button-primary"><Search size={16} aria-hidden />Search</button>
+        {query && <Link href={"/records?section=" + section} className="px-2 text-sm text-[color:var(--dd-blue)]">Clear</Link>}
       </form>
-      <div className="space-y-1 text-sm text-slate-400">
+      <div className="space-y-1 text-sm text-[color:var(--dd-muted)]">
         <p>{list.length} matching {list.length === 1 ? "record" : "records"}</p>
         {related.length > 0 && <nav aria-label="Same search in other collections" className="flex flex-wrap items-center gap-x-4">
           <span>Also found in</span>
           {related.map(key => <Link key={key} href={"/records?section=" + key + "&q=" + encodeURIComponent(query)}
-            className="inline-flex min-h-10 items-center font-semibold text-cyan-200 hover:underline">{sections[key].label} →</Link>)}
+            className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline">{sections[key].label} →</Link>)}
         </nav>}
         {!list.length && !related.length && <p>Try a surname, company name or document number. These collections cover selected records.</p>}
       </div>
       <div className={section === "trails" ? "grid gap-6" : "grid gap-4 sm:grid-cols-2"}>
-        {list.map((row, i) => <article key={section + "-" + i + "-" + row.title} className="dd-panel flex min-w-0 flex-col gap-2 rounded-3xl p-5">
+        {list.map((row, i) => <article key={section + "-" + i + "-" + row.title} className={styles.record + " dd-tile"}>
           <h2 className="break-words text-lg font-bold">{row.title}</h2>
-          <p className="text-base font-semibold tabular-nums text-teal-200">{row.value}</p>
-          <p className="text-sm leading-6 text-slate-200">{row.meta}</p>
-          {section !== "trails" && <p className="text-sm leading-6 text-slate-400">{row.note}</p>}
+          <p className="text-base font-bold tabular-nums text-[color:var(--dd-teal)]">{row.value}</p>
+          <p className="text-sm leading-6 text-[color:var(--dd-text)]">{row.meta}</p>
+          {section !== "trails" && <p className="text-sm leading-6 text-[color:var(--dd-muted)]">{row.note}</p>}
           {row.content}
           <div className="mt-auto flex flex-wrap gap-x-4 pt-2">{row.sources}</div>
         </article>)}
       </div>
-      <Link href="/events?source=official" className="inline-flex text-sm font-semibold text-cyan-200">Browse official meetings →</Link>
+      <Link href="/events?source=official" className="inline-flex items-center py-2 text-sm font-semibold text-[color:var(--dd-blue)] hover:underline">Browse official meetings →</Link>
         </>}
     </div>
   );

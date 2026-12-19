@@ -38,7 +38,7 @@ function MenuRow({
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cyan-300/18 bg-[linear-gradient(145deg,rgba(22,78,99,0.45),rgba(8,15,28,0.94))] text-cyan-200">
+        <span className="dd-icon">
           {icon}
         </span>
         <div className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ export function ShareActionMenu({
 
   return (
     <div className="relative">
-      <button type="button" aria-expanded={open} onClick={handleToggle} className={actionButtonClass(className)}>
+      <button type="button" aria-label={iconOnly ? buttonLabel : undefined} aria-expanded={open} onClick={handleToggle} className={actionButtonClass(className)}>
         {iconOnly ? <ShareIcon className="h-4 w-4" /> : <ActionLabel icon={<ShareIcon className="h-4 w-4" />}>{buttonLabel}</ActionLabel>}
       </button>
       {open ? (
@@ -112,8 +112,8 @@ export function ShareActionMenu({
           <button type="button" aria-label="Close share menu" className="fixed inset-0 z-30 bg-transparent" onClick={handleClose} />
           <div
             onClick={(event) => event.stopPropagation()}
-            className={`dd-panel absolute z-40 mt-2 w-[21rem] rounded-[1.5rem] p-3 ${
-              align === "right" ? "right-0" : "left-0"
+            className={`dd-panel fixed inset-x-3 bottom-20 z-40 max-h-[70dvh] overflow-y-auto p-3 sm:absolute sm:inset-auto sm:mt-2 sm:w-[21rem] ${
+              align === "right" ? "sm:right-0" : "sm:left-0"
             }`}
           >
             <div className="px-1 pb-2">

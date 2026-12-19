@@ -77,8 +77,7 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
       </div>
 
       {currentElection ? (
-        <article className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[linear-gradient(165deg,rgba(11,21,37,0.98),rgba(6,12,24,0.98))] p-6 shadow-[0_28px_60px_-36px_rgba(2,8,23,0.92)] backdrop-blur sm:p-7">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.12),transparent_26%),radial-gradient(circle_at_bottom_left,rgba(129,140,248,0.1),transparent_30%)]" />
+        <article className="dd-panel dd-inverse relative overflow-hidden p-6 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
               Upcoming Election
