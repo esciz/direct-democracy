@@ -44,10 +44,19 @@ async function readBytes(key:string) {
   if (key!==initial && key!==prefix+"days/"+value.day+".json.gz") throw Error("date_mismatch");
   return {bytes,value};
 }
+// The read replica can still have the earlier 404 immediately after a create.
+// Retry reads only. A persistent mismatch must still fail the job.
+export async function confirm(read:()=>Promise<boolean>, delays=[0,800,2200,5000,12000]) {
+  for (const delay of delays) {
+    if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
+    try { if (await read()) return; } catch { /* keep the final error independent of object contents */ }
+  }
+  throw Error("readback_mismatch");
+}
 async function persist(key:string,bytes:Buffer) {
   if (key !== initial && !dated.test(key)) throw Error("invalid_path");
   await put(key,bytes,{...options(),addRandomSuffix:false,allowOverwrite:false,contentType:"application/octet-stream"});
-  if (sha((await readBytes(key)).bytes)!==sha(bytes)) throw Error("readback_mismatch");
+  await confirm(async()=>sha((await readBytes(key)).bytes)===sha(bytes));
 }
 export function validateNext(prev:ReturnType<typeof decode>, next:ReturnType<typeof decode>, day:string) {
   if (next.day!==day || (prev.day && prev.day>=day) || !next.report ||
@@ -55,13 +64,16 @@ export function validateNext(prev:ReturnType<typeof decode>, next:ReturnType<typ
       next.history.length < prev.history.length ||
       JSON.stringify(prev.history)!==JSON.stringify(next.history.slice(0,prev.history.length))) throw Error("invalid_transition");
 }
-async function saveBrief(value:ReturnType<typeof decode>) {
+async function saveBrief(value:ReturnType<typeof decode>, fresh=false) {
   if (!value.day || !value.report) throw Error("missing_brief");
   const key = prefix+"briefs/"+value.day+".md";
-  const existing = await get(key,{...options(),useCache:false});
-  if (!existing) await put(key, value.report, {...options(), addRandomSuffix:false,allowOverwrite:false,contentType:"text/markdown; charset=utf-8"});
-  const saved = existing || await get(key,{...options(),useCache:false});
-  if (saved?.statusCode!==200 || await new Response(saved.stream).text()!==value.report) throw Error("brief_readback_failed");
+  if (fresh || !(await get(key,{...options(),useCache:false}))) {
+    await put(key, value.report, {...options(), addRandomSuffix:false,allowOverwrite:false,contentType:"text/markdown; charset=utf-8"});
+  }
+  await confirm(async()=>{
+    const saved = await get(key,{...options(),useCache:false});
+    return saved?.statusCode===200 && await new Response(saved.stream).text()===value.report;
+  });
 }
 async function main() {
   const [mode,dir] = process.argv.slice(2);
@@ -100,9 +112,14 @@ async function main() {
   if (row.base!==sha(bytes)) throw Error("concurrent_change");
   validateNext(value,row,day);
   await persist(prefix+"days/"+day+".json.gz",next);
-  await saveBrief(row);
+  await saveBrief(row,true);
   console.log("Private research checkpoint saved and verified.");
 }
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  main().catch(()=>{ console.error("Private checkpoint operation failed. Check access and batch ordering.");process.exitCode=1; });
+  main().catch((err:unknown)=>{
+    const code = err instanceof Error ? err.message : "";
+    const known = ["invalid_state","readback_mismatch","invalid_transition","concurrent_change","missing_state","date_mismatch","no_cloud_report"];
+    console.error("Private checkpoint operation failed.", known.includes(code) ? code : "Check storage availability and access.");
+    process.exitCode=1;
+  });
 }

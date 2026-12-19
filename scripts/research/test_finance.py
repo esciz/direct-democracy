@@ -9,6 +9,23 @@ BOARD = "washoe-county-commission"
 
 
 class Evidence(unittest.TestCase):
+    def test_repeated_organization_is_a_lead_only(self):
+        a = dict(
+            kind="finance",
+            aggregate=URL + "a",
+            jurisdiction="A",
+            name="Candidate 1",
+            leads=[dict(name="Sample LLC", type="ENTITY")],
+        )
+        b = dict(a, aggregate=URL + "b", jurisdiction="B", name="Candidate 2")
+        refs = finance.investigate("finance-1", a, {"finance": {"finance-2": b}})
+        self.assertEqual(len(refs), 2)
+        self.assertIn("No amounts combined", refs[1]["text"])
+        b["leads"] = [dict(name="Sample LLC", type="PERSON")]
+        self.assertEqual(
+            len(finance.investigate("finance-1", a, {"finance": {"finance-2": b}})), 1
+        )
+
     def setUp(self):
         self.report = dict(
             url=URL + "form",

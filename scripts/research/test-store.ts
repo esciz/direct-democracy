@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { dayAt, decode, validateNext } from "./store";
+import { confirm, dayAt, decode, validateNext } from "./store";
 
 assert.equal(dayAt(new Date("2026-12-18T07:50:00Z")), "2026-12-17");
 assert.equal(dayAt(new Date("2026-06-18T07:50:00Z")), "2026-06-18");
@@ -13,4 +13,15 @@ assert.throws(()=>validateNext(after,after,day));
 assert.throws(()=>validateNext(before,{...after,history:[]},day));
 assert.throws(()=>validateNext(before,{...after,history:[{key:"c"}]},day));
 assert.throws(()=>validateNext(before,{...after,results:[]},day));
-console.log("Checkpoint tests passed.");
+async function delayedRead() {
+  let attempts=0;
+  await confirm(async()=>{
+    attempts++;
+    if (attempts===1) throw Error("temporary read failure");
+    return attempts===3;
+  },[0,0,0]);
+  assert.equal(attempts,3);
+  await assert.rejects(confirm(async()=>false,[0,0]),/readback_mismatch/);
+  console.log("Checkpoint tests passed.");
+}
+delayedRead().catch(e=>{console.error(e);process.exitCode=1;});

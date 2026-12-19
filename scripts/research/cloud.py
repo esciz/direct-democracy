@@ -164,7 +164,11 @@ def review(folder, offline=False):
         due = (dt.date.fromisoformat(day) + dt.timedelta(days=days)).isoformat()
         if evidence and not same and "school" not in row["provider"]:
             prompts.append(
-                dict(id=key, text="\n".join(r["text"] for r in evidence)[:3000])
+                dict(
+                    id=key,
+                    kind=row["kind"],
+                    text="\n".join(r["text"] for r in evidence)[:3000],
+                )
             )
         answers.append(
             dict(

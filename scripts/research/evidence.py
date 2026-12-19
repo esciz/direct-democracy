@@ -137,7 +137,13 @@ def safe_excerpt(text):
 def highlights(pages):
     matches = []
     for number, page in enumerate(pages, 1):
-        for line in page.splitlines():
+        for match in re.finditer(r"[^\n\r]+", page):
+            line = match[0]
+            if re.search(
+                r"(?i)items listed on the agenda|items may be|agenda may be|may be taken out of order|accommodations|posted on the following",
+                line,
+            ):
+                continue
             score = 0
             if re.search(
                 r"(?i)not[- ]to[- ]exceed|invoice|purchase order|contract no|\$[0-9]",
@@ -155,12 +161,21 @@ def highlights(pages):
             ):
                 score += 2
             if score and len(line.strip()) >= 14:
-                pos = page.find(line)
+                pos = match.start()
                 matches.append(
-                    (score, number, safe_excerpt(page[max(0, pos - 70) : pos + 240]))
+                    (
+                        score,
+                        number,
+                        pos,
+                        safe_excerpt(page[max(0, pos - 70) : pos + 240]),
+                    )
                 )
     result = []
-    for _, n, s in sorted(matches, key=lambda m: -m[0]):
+    positions = []
+    for _, n, pos, s in sorted(matches, key=lambda m: -m[0]):
+        if any(p == n and abs(at - pos) < 240 for p, at in positions):
+            continue
+        positions.append((n, pos))
         if s and s not in [v for _, v in result]:
             result.append((n, s))
         if len(result) >= 4:
@@ -219,6 +234,8 @@ def check_source(body, url, parsed, school=False):
         )
         for n, t in focus
     ]
+    if school:
+        refs = list({r["locator"]: r for r in refs}.values())
     gaps = [] if school or kind != "PDF" else fiscal_gaps(pages, parsed)
     return refs, gaps, links
 

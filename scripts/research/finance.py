@@ -322,6 +322,46 @@ def _city(add, item, records, ledger):
         )
 
 
+def _compare_entities(add, key, row, inventory):
+    """Keep aggregate names as leads. A repeated name is not an identity or an additional receipt."""
+    if not row.get("aggregate"):
+        return
+
+    def names(source):
+        return {
+            " ".join(x["name"].casefold().split()): x["name"]
+            for x in source.get("leads", [])
+            if x.get("type") == "ENTITY"
+            and isinstance(x.get("name"), str)
+            and len(x["name"]) > 3
+        }
+
+    for label, name in list(names(row).items())[:3]:
+        add(
+            row["aggregate"],
+            f"Aggregate lead · {name}",
+            f"{row.get('name')} · {row.get('period') or 'period unclear'}. Check the itemized filing before treating this as a receipt.",
+        )
+        for other, match in inventory.items():
+            if (
+                other == key
+                or not match.get("aggregate")
+                or match["aggregate"] == row["aggregate"]
+            ):
+                continue
+            if not match.get("jurisdiction") or match["jurisdiction"] == row.get(
+                "jurisdiction"
+            ):
+                continue
+            if label in names(match):
+                add(
+                    match["aggregate"],
+                    f"Same reported name · {name}",
+                    f"{match.get('name')} · {match['jurisdiction']} · {match.get('period') or 'period unclear'}. Check legal identity and period independently. No amounts combined.",
+                )
+                break
+
+
 def investigate(key: str, item: dict, data: dict) -> list[dict]:
     """Find up to ten specific source references. Unmatched subjects yield no claims."""
     refs = []
@@ -354,6 +394,7 @@ def investigate(key: str, item: dict, data: dict) -> list[dict]:
         _campaign(
             add, key, {**data.get("finance", {}).get(key, {}), **item}, records, runtime
         )
+        _compare_entities(add, key, item, data.get("finance", {}))
     else:
         event = data.get("events", {}).get(item.get("event") or key, {})
         provider = item.get("provider") or event.get("provider")
