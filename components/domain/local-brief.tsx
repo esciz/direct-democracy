@@ -66,8 +66,8 @@ export function LocalBrief({ communityId, communityName }: Props) {
         </>}
       </article>
       <nav className={css.shelf} aria-label="Accountability resources">
-        <Link href="/accountability"><Files aria-hidden />Accountability</Link>
-        <Link href="/records?section=campaigns">Campaign finance<ArrowUpRight aria-hidden /></Link>
+        <Link href={"/accountability?communityId=" + encodeURIComponent(communityId)}><Files aria-hidden />Spending priorities</Link>
+        <Link href={"/accountability?view=campaigns&communityId=" + encodeURIComponent(communityId)}>Campaign funding<ArrowUpRight aria-hidden /></Link>
       </nav>
     </aside>
   );

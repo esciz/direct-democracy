@@ -1,6 +1,9 @@
+import { CampaignFunding } from "@/components/domain/campaign-funding";
+import { AnnualSpending } from "./annual-spending";
+import { AccountabilityTabs } from "./accountability-tabs";
 import { join } from "node:path";
 import Link from "next/link";
-import { ArrowUpRight, ClipboardCheck, Landmark, Search, WalletCards } from "lucide-react";
+import { ClipboardCheck, Landmark, Search, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
 import { carsonGrants } from "./carson-grants";
@@ -184,7 +187,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
   }));
 }
 
-export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string }> }) {
+export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string; view?: string; communityId?: string }> }) {
   const params = await searchParams;
   const section = (Object.keys(sections) as Section[]).find(k => k === params.section) ?? "trails";
   const release = readRuntime();
@@ -192,24 +195,19 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   // baseline may fill that gap. Keep its dates and distinguish it in the header.
   const runtime = release ?? readRuntime(join(process.cwd(), "data/seed/nevada-checkbook-review.json"));
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const view = !params.section && (params.view === "campaigns" || params.view === "spending") ? params.view : "records";
+  const communityId = typeof params.communityId === "string" ? params.communityId : undefined;
   const matches = (r: Row) => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase());
-  const list = rows(section, runtime).filter(matches);
-  const related = query ? (Object.keys(sections) as Section[]).filter(key =>
+  const list = view === "records" ? rows(section, runtime).filter(matches) : [];
+  const related = view === "records" && query ? (Object.keys(sections) as Section[]).filter(key =>
     key !== section && rows(key, runtime).some(matches)) : [];
   const next = followUp[section];
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Carson City · Washoe County</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Accountability</h1>
-        </div>
-        <nav aria-label="Follow up with local government" className="flex flex-wrap gap-x-5 text-sm font-semibold text-cyan-200">
-          {([["Officials", "/officials"], ["Tracked votes", "/actions?outcome=1"], ["Elections", "/elections"]] as const).map(([label, href]) =>
-            <Link key={href} href={href} className="inline-flex min-h-10 items-center gap-1 hover:underline">{label}<ArrowUpRight size={15} aria-hidden /></Link>
-          )}
-        </nav>
-      </div>
+      <AccountabilityTabs view={view} communityId={communityId} />
+      {view === "spending" ? <AnnualSpending communityId={communityId} runtime={runtime} /> :
+        view === "campaigns" ? <CampaignFunding key={query} query={query} communityId={communityId} /> :
+        <>
       <nav aria-label="Investigate public records" className="dd-panel grid gap-4 rounded-3xl p-4 md:grid-cols-3 md:gap-6 md:p-5">
         {questions.map(({title, icon: Icon, keys}) => <div key={title} className="min-w-0">
           <p className="mb-2 flex items-center gap-2 font-semibold text-slate-100"><Icon size={17} aria-hidden className="shrink-0 text-teal-200" />{title}</p>
@@ -262,6 +260,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         </article>)}
       </div>
       <Link href="/events?source=official" className="inline-flex text-sm font-semibold text-cyan-200">Browse official meetings →</Link>
+        </>}
     </div>
   );
 }

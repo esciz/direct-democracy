@@ -2,11 +2,11 @@ import { RecordsAndDebates } from "@/components/domain/records-and-debates";
 import Link from "next/link";
 
 import { ExploreResultCard } from "@/components/domain/explore-result-card";
-import { PageIntro } from "@/components/ui/page-intro";
+import { ExploreSections } from "@/components/domain/explore-sections";
 import { PreserveScrollQueryForm } from "@/components/ui/preserve-scroll-query-form";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { getBrowsePreviewCategory, type BrowsePreviewBadgeTone, type BrowsePreviewCategory, type BrowsePreviewItem } from "@/lib/browse/preview-adapter";
-import { getCommunityById, getDefaultCommunityForUser, getGeographicCommunities, getLocalCommunityBundle } from "@/lib/community/communities";
+import { isGuestUser } from "@/lib/auth/session";
+import { getBrowsePreviewCategory, type BrowsePreviewBadgeTone, type BrowsePreviewCategory, type BrowsePreviewData, type BrowsePreviewItem } from "@/lib/browse/preview-adapter";
+import { getCommunityById, getDefaultCommunityForUser, getGeographicCommunities, getLocalCommunityBundle, getNevadaCommunityKind } from "@/lib/community/communities";
 import { LOCAL_SCOPE_LABEL } from "@/lib/community/scope-labels";
 import type { FavoriteTargetType } from "@/lib/favorites/types";
 import { getCurrentUser } from "@/lib/server/auth-session";
@@ -18,6 +18,7 @@ type ExploreSearchParams = {
   communityId?: string;
   q?: string;
   category?: string;
+  browseCategory?: string;
   favorites?: string;
   filterParty?: string;
   filterOffice?: string;
@@ -62,17 +63,6 @@ type ExploreFilterControl = {
   name: keyof ExploreSearchParams;
   label: string;
   options: string[];
-};
-
-const FILTER_PARAM_BY_KEY: Record<ExploreFilterKey, keyof ExploreSearchParams> = {
-  party: "filterParty",
-  office: "filterOffice",
-  level: "filterLevel",
-  status: "filterStatus",
-  role: "filterRole",
-  credibility: "filterCredibility",
-  scope: "filterScope",
-  source: "filterSource",
 };
 
 const FILTERS_BY_CATEGORY: Partial<Record<ExploreCategory, ExploreFilterControl[]>> = {
@@ -148,27 +138,27 @@ function getCategoryPlaceholder(category: ExploreCategory) {
 function getCategoryDescription(category: ExploreCategory) {
   switch (category) {
     case "communities":
-      return "Browse local, state, and national communities with lightweight previews.";
+      return "Find cities, counties, and communities across Nevada, along with state and national pages.";
     case "people":
-      return "Preview public citizen profiles tied to your civic context.";
+      return "See residents who share their civic work publicly.";
     case "issues":
       return "Browse issue hubs that connect posts, petitions, events, debates, cases, and ballot measures.";
     case "candidates":
-      return "Preview campaigns and candidate profiles without loading full election detail.";
+      return "Find candidates by name, office level, or affiliation.";
     case "officials":
-      return "Browse officials by office, jurisdiction, and lightweight accountability signals.";
+      return "Find officials by office and jurisdiction.";
     case "petitions":
-      return "Preview signature momentum and open petition activity.";
+      return "Find reviewed petitions in your community.";
     case "cases":
       return "Browse legal, civic, ethics, complaint, enforcement, and public accountability cases tied to what is happening.";
     case "events":
       return "Preview upcoming and completed civic meetings, election dates, deadlines, forums, hearings, and rallies.";
     case "elections":
-      return "Browse active and upcoming races with lightweight election previews.";
+      return "Explore active and upcoming races.";
     case "ads":
       return "Browse political ads by sponsor, source, geography, election, issue, candidate, and truth rating.";
     case "organizations":
-      return "Preview civic organizations organizing members, debates, endorsements, petitions, events, and public action.";
+      return "Find civic organizations and their public activities.";
   }
 }
 
@@ -271,77 +261,31 @@ function getEventPreviewTimingStatus(items: BrowsePreviewItem[]) {
 
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const user = await getCurrentUser();
-  const params = searchParams ? await searchParams : undefined;
+  const signedIn = !isGuestUser(user);
+  const rawParams = await searchParams;
+  const params: ExploreSearchParams = Object.fromEntries(
+    Object.entries(rawParams ?? {}).map(([name, value]) => [name, Array.isArray(value) ? value[0] : value]),
+  );
   const defaultCommunity = getDefaultCommunityForUser(user);
   const query = params?.q?.trim() ?? "";
-  const activeCategory = normalizeCategory(params?.category);
+  const activeCategory = normalizeCategory(params.category ?? params.browseCategory);
   const legacyIssueScopeCommunityId =
     activeCategory === "issues" && params?.filterScope === "national"
       ? "united-states"
       : activeCategory === "issues" && params?.filterScope === "state"
         ? "nevada"
         : undefined;
-  const defaultBrowseCommunityId = activeCategory === "issues" ? "united-states" : defaultCommunity.id;
+  const defaultBrowseCommunityId = activeCategory === "issues" ? "united-states" :
+    signedIn && defaultCommunity.scope === "local" ? defaultCommunity.id : "carson-city";
   const selectedCommunityId = resolveCommunityId(legacyIssueScopeCommunityId ?? params?.communityId, defaultBrowseCommunityId);
   const currentCommunity = getCommunityById(selectedCommunityId) ?? defaultCommunity;
   const currentLocalBundle = getLocalCommunityBundle(currentCommunity.id);
   const filterControls = FILTERS_BY_CATEGORY[activeCategory] ?? [];
   const activeFilters = getActiveFilterValues(params, filterControls);
   const activeFilterSummary = getFilterSummary(filterControls, activeFilters);
-  const favoritesOnly = params?.favorites === "1";
-  const geographicCommunities = getGeographicCommunities();
-  const standardLocationIds = [
-    "nevada",
-    "carson-city-county",
-    "carson-city",
-    "washoe-county",
-    "reno",
-    "sparks",
-    "clark-county",
-    "las-vegas",
-    "henderson",
-    "north-las-vegas",
-  ];
-  const issueLocationIds = [
-    ...(defaultCommunity.scope === "local" ? [defaultCommunity.id] : []),
-    ...(currentCommunity.scope === "local" ? [currentCommunity.id] : []),
-    "nevada",
-    "united-states",
-  ];
-  const locationIds = activeCategory === "issues" ? [...new Set(issueLocationIds)] : standardLocationIds;
-  const locationChoices = geographicCommunities
-    .filter((community) => locationIds.includes(community.id))
-    .sort((a, b) => {
-      if (a.id === selectedCommunityId) return -1;
-      if (b.id === selectedCommunityId) return 1;
-      if (activeCategory === "issues") {
-        const scopeOrder = { local: 0, state: 1, national: 2 };
-        return scopeOrder[a.scope] - scopeOrder[b.scope];
-      }
-      return a.name.localeCompare(b.name);
-    });
-  const favoriteRecords = await getFavoritesForUser(user.id);
-  const favoriteIdsByType = favoriteRecords.reduce<Record<FavoriteTargetType, string[]>>(
-    (groups, record) => {
-      groups[record.targetType] = [...(groups[record.targetType] ?? []), record.targetId];
-      return groups;
-    },
-    {
-      community: [],
-      issue: [],
-      person: [],
-      candidate: [],
-      official: [],
-      petition: [],
-      case: [],
-      event: [],
-      election: [],
-      organization: [],
-      decision: [],
-      project: [],
-    },
-  );
-
+  const favoritesOnly = signedIn && activeCategory !== "ads" && params.favorites === "1";
+  const locationChoices = [...getGeographicCommunities()].sort((a, b) => a.name.localeCompare(b.name));
+  const favoriteRecords = favoritesOnly ? await getFavoritesForUser(user.id) : [];
   const targetTypeForCategory: Partial<Record<ExploreCategory, FavoriteTargetType>> = {
     communities: "community",
     issues: "issue",
@@ -356,16 +300,37 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   };
   const activeFavoriteTargetType = targetTypeForCategory[activeCategory];
 
+  // Community previews expose broad geographic scopes. Apply the more precise
+  // city/county type to all matching communities before limiting the preview.
+  const communityKind = activeCategory === "communities" ? activeFilters.scope?.toLowerCase() : undefined;
+  const previewLimit = favoritesOnly ? 24 : query || (activeCategory === "issues" && currentCommunity.scope === "national") ? 12 : 8;
   const activePreview = await getBrowsePreviewCategory({
     category: activeCategory,
     communityId: selectedCommunityId,
-    query: favoritesOnly ? "" : query,
-    limit: favoritesOnly ? 24 : query ? 12 : activeCategory === "issues" && currentCommunity.scope === "national" ? 12 : 8,
-    favoriteIds: favoritesOnly ? (activeFavoriteTargetType ? favoriteIdsByType[activeFavoriteTargetType] : []) : undefined,
+    query,
+    limit: communityKind ? locationChoices.length : previewLimit,
+    favoriteIds: favoritesOnly
+      ? favoriteRecords.filter((record) => record.targetType === activeFavoriteTargetType).map((record) => record.targetId)
+      : undefined,
     viewerUser: user,
-    filters: activeFilters,
-  });
-  const activeItems = activePreview.items;
+    filters: communityKind ? {} : activeFilters,
+  }).catch((): BrowsePreviewData => ({
+    category: activeCategory, items: [], sourceCount: 0, availableGeneratedCount: 0, lastGeneratedAt: null,
+    isSourceBacked: false, usesDemoData: false, fullHref: null, statusLabel: "Limited data",
+    emptyReason: "This preview is temporarily unavailable. Try the full directory or check again later.",
+  }));
+  const directoryParams = new URLSearchParams();
+  if (["people", "officials", "organizations", "events"].includes(activeCategory)) {
+    directoryParams.set("communityId", selectedCommunityId);
+  }
+  if (query && ["people", "officials", "organizations", "issues", "candidates", "ads"].includes(activeCategory)) {
+    directoryParams.set("q", query);
+  }
+  const directoryHref = (activePreview.fullHref ?? "/" + activeCategory)
+    + (directoryParams.size ? "?" + directoryParams.toString() : "");
+  const activeItems = communityKind
+    ? activePreview.items.filter((item) => getNevadaCommunityKind(item.id) === communityKind).slice(0, previewLimit)
+    : activePreview.items;
   const eventPreviewTimingStatus = activeCategory === "events" ? getEventPreviewTimingStatus(activeItems) : null;
   const isNationalIssueCatalog = activeCategory === "issues" && currentCommunity.scope === "national";
 
@@ -382,7 +347,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
       ? "Issues you support, oppose, are concerned about, or simply want to track."
       : `Your saved ${activeCategoryLabel.toLowerCase()} in one place.`
     : query
-      ? `Search is currently scoped to ${activeCategoryLabel.toLowerCase()} only.`
+      ? `Searching within ${activeCategoryLabel.toLowerCase()}.`
       : activeFilterSummary
         ? `Filtered to ${activeFilterSummary} in and around ${currentCommunity.name}.`
       : activeCategory === "issues"
@@ -392,67 +357,59 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
       : `Browse ${activeCategoryLabel.toLowerCase()} in and around ${currentCommunity.name}.`;
 
   return (
-    <div className="space-y-8 py-8">
-      <PageIntro
-        eyebrow="Explore"
-        title="Find your way in without getting overwhelmed"
-        description="Start with one category at a time, skim real source-backed previews, and open the items you want to understand more deeply."
-        meta={
-          <>
-            <span className="rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-200">{currentCommunity.name}</span>
-          </>
-        }
-      />
-
-      <section className="dd-panel rounded-[1.75rem] p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <SectionHeading
-            eyebrow="Browse"
-            title="Browse and search by category"
-            description="Choose one civic category, search within it, and preview the best available source-backed records below."
-          />
-          {favoritesOnly ? (
+    <div className="space-y-5 py-5">
+      <section className="dd-panel rounded-3xl p-4 sm:p-6">
+        <ExploreSections communityId={selectedCommunityId} signedIn={signedIn} />
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-50">Search by category</h2>
+          {signedIn && activeFavoriteTargetType ? (
             <Link
-              href={buildExploreHref({ communityId: selectedCommunityId, category: activeCategory, q: query })}
+              href={buildExploreHref({ communityId: selectedCommunityId, category: activeCategory, q: query, favorites: !favoritesOnly })}
               scroll={false}
-              className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/20 hover:text-cyan-100"
+              className="py-2 text-sm font-semibold text-cyan-200 hover:underline"
             >
-              Back to search
+              {favoritesOnly ? "Back to search" : activeCategory === "issues" ? "Following" : "Saved only"}
             </Link>
           ) : null}
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <nav aria-label="Search categories" className="mt-2 flex flex-wrap gap-1.5">
           {EXPLORE_CATEGORIES.map((category) => {
             const href = buildExploreHref({
               communityId: selectedCommunityId,
               category: category.key,
               q: query,
-              favorites: favoritesOnly,
+              favorites: category.key !== "ads" && favoritesOnly,
             });
 
             return (
               <Link
                 key={`browse-${category.key}`}
                 href={href}
+                prefetch={false}
+                aria-current={category.key === activeCategory ? "page" : undefined}
                 scroll={false}
                 className={
                   category.key === activeCategory
-                    ? "rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-4 py-2 text-sm font-semibold text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.75)]"
-                    : "rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-300 transition hover:border-cyan-300/20 hover:text-cyan-100"
+                    ? "rounded-full bg-[linear-gradient(135deg,#34d399,#22d3ee)] px-3 py-2 text-sm font-semibold text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.75)]"
+                    : "rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-slate-300 transition hover:border-cyan-300/20 hover:text-cyan-100"
                 }
               >
                 {category.label}
               </Link>
             );
           })}
-        </div>
+        </nav>
 
-        <PreserveScrollQueryForm action="/explore" className="mt-5 grid gap-3">
+        <PreserveScrollQueryForm
+          key={[activeCategory, selectedCommunityId, activeFilterSummary, query].join(":")}
+          action="/explore"
+          className="mt-4 grid gap-3"
+        >
           <input type="hidden" name="category" value={activeCategory} />
           {favoritesOnly ? <input type="hidden" name="favorites" value="1" /> : null}
-          <div className="grid gap-3 md:grid-cols-[minmax(13rem,0.8fr)_minmax(18rem,2fr)_auto] md:items-end">
-            <label>
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end">
+            <label className="min-w-0">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
                 {activeCategory === "issues" ? "Show issues for" : "Location"}
               </span>
@@ -472,7 +429,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                 ))}
               </select>
             </label>
-            <label>
+            <label className="min-w-0">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Search within {activeCategoryLabel.toLowerCase()}</span>
               <input
                 type="search"
@@ -490,7 +447,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
             <div className="flex flex-wrap items-center gap-3 rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-3">
               <span className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Refine {activeCategoryLabel}</span>
               {filterControls.map((control) => (
-                <label key={control.key} className="min-w-[11rem] flex-1">
+                <label key={control.key} className="min-w-0 basis-48 grow">
                   <span className="sr-only">{control.label}</span>
                   <select
                     name={control.name}
@@ -519,11 +476,10 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           ) : null}
         </PreserveScrollQueryForm>
 
-          <div className="mt-6 rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
+        <div className="mt-5 rounded-3xl border border-white/10 bg-white/[0.04] p-3 sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{activeCategoryLabel}</p>
-              <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50">{resultsTitle}</h3>
+              <h2 className="break-words text-2xl font-semibold tracking-tight text-slate-50">{resultsTitle}</h2>
               <p className="mt-2 text-sm text-slate-400">
                 {query || favoritesOnly || activeCategory === "issues" ? resultsDescription : getCategoryDescription(activeCategory)}
               </p>
@@ -533,20 +489,9 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                 </p>
               ) : null}
               {activeCategory === "people" ? (
-                <div className="mt-4 grid gap-3 text-sm text-slate-300 md:grid-cols-3">
-                  <div className="rounded-2xl border border-cyan-300/15 bg-cyan-400/10 p-3">
-                    <p className="font-semibold text-cyan-100">1. Follow useful voices</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">Follow citizens whose local issue work helps you understand what is happening.</p>
-                  </div>
-                  <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/10 p-3">
-                    <p className="font-semibold text-emerald-100">2. Support trusted people</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">Consistent local support can help credible contributors become trusted civic voices.</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-                    <p className="font-semibold text-slate-100">3. Build a public record</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">Over time, visible issue work can support candidate and officeholder accountability.</p>
-                  </div>
-                </div>
+                <Link href={"/voices?communityId=" + encodeURIComponent(selectedCommunityId)} className="mt-2 inline-block text-sm font-semibold text-cyan-200 hover:underline">
+                  Find local voices and their public work →
+                </Link>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -559,12 +504,13 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
               <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200">
                 {activeItems.length} item{activeItems.length === 1 ? "" : "s"}
               </span>
-              {!favoritesOnly && activePreview.fullHref && activeItems.length ? (
+              {!favoritesOnly ? (
                 <Link
-                  href={activePreview.fullHref}
+                  href={directoryHref}
+                  prefetch={false}
                   className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/20 hover:text-cyan-100"
                 >
-                  View all
+                  Open {activeCategoryLabel.toLowerCase()}
                 </Link>
               ) : null}
             </div>
@@ -582,17 +528,21 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                   ctaLabel={item.ctaLabel}
                   sourceUrl={item.sourceUrl}
                   badges={renderPreviewBadges(item)}
-                  favorite={item.favorite}
-                  follow={item.follow}
+                  favorite={signedIn ? item.favorite : undefined}
+                  follow={signedIn ? item.follow : undefined}
                   avatar={item.avatar}
                 />
               ))
             ) : (
               <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400 xl:col-span-2">
-                {favoritesOnly
+                {favoritesOnly && (query || activeFilterSummary)
+                  ? "No saved items match this search. Try a different search or clear the filters."
+                  : favoritesOnly
                   ? activeCategory === "issues"
                     ? "You are not following any issues yet."
                     : `No saved ${activeCategoryLabel.toLowerCase()} yet.`
+                  : communityKind && !activePreview.emptyReason
+                    ? "No communities of this type match your search. Try another type or clear the filter."
                   : query
                     ? activePreview.emptyReason ?? `No ${activeCategoryLabel.toLowerCase()} match “${query}” yet.`
                     : activePreview.emptyReason ?? `No ${activeCategoryLabel.toLowerCase()} are available for this browse preview yet.`}

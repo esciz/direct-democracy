@@ -7,12 +7,86 @@ import unittest
 from unittest.mock import patch
 
 import hashlib
+from checkbook_totals import totals
 from refresh import activity_checks
 from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
 from refresh import monitors, district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
 seed = json.loads(SEED.read_bytes())
 stamp = "2026-12-18T00:00:00+00:00"
+
+
+class CheckbookTotalsTests(unittest.TestCase):
+    city = dict(entity="City", accounttype="Expense", invoicestatus="Paid", entrytype="D",
+                segment2="Parks", object="Repairs", actual="1.00")
+    county = {"Acct Grp": "Expenses", "Department": "Roads", "Commitment Item Text": "Repairs",
+              "Payment Budget": "1.00", "Clearing Date": "2026-06-30", "Clearing Doc": "123"}
+
+    @staticmethod
+    def months(end_year, column, template):
+        return [{**template, column: f"{end_year - (month >= 7)}-{month:02d}-01"}
+                for month in (7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6)]
+
+    def annual(self, source, rows, latest="2026-07-01"):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "ledger.csv"
+            with path.open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+            return totals(source, path, latest)
+
+    def test_carson_paid_expenses_and_signed_credits_by_posting_date(self):
+        rows = self.months(2025, "date", dict(self.city, actual="2.00"))
+        rows += self.months(2026, "date", self.city)
+        line = dict(self.city, date="2026-06-30T12:00:00")
+        rows += [dict(line, date="2024-06-30", actual="99.00"),
+                 dict(line, date="2025-06-30", actual="1.50"),
+                 dict(line, date="2026-07-01", actual="99.00"),
+                 dict(line, entrytype="C", actual="-2.05"),
+                 dict(line, object="Supplies", actual="10.00"),
+                 dict(line, segment2="Health", actual="0.05"),
+                 dict(line, invoicestatus="Approved"), dict(line, invoicestatus="Void"),
+                 dict(line, entity="School"), dict(line, accounttype="Revenue")]
+        expected = dict(year=2026, rows=15, cents=2000, noClearance=None, groups=[
+            dict(name="Parks", cents=1995, item="Supplies", itemCents=1000, prior=2550),
+            dict(name="Health", cents=5, item="Repairs", itemCents=5, prior=None),
+        ])
+        for latest in ("2026-07-01", "2027-03-10"):
+            with self.subTest(latest=latest):
+                self.assertEqual(self.annual("carson", rows, latest), expected)
+
+    def test_washoe_signed_expenses_and_missing_clearance(self):
+        prior = {**self.county, "Payment Budget": "2.00", "Clearing Doc": ""}
+        rows = self.months(2025, "Posting Date", prior) + self.months(2026, "Posting Date", self.county)
+        line = {**self.county, "Posting Date": "2026-06-30", "Commitment Item Text": "Materials"}
+        rows += [{**line, "Payment Budget": "-2.45", "Clearing Doc": " "},
+                 {**line, "Payment Budget": "5.25", "Clearing Date": ""},
+                 {**line, "Payment Budget": "1.25", "Clearing Date": "", "Clearing Doc": ""},
+                 {**line, "Acct Grp": "Revenue", "Clearing Doc": ""},
+                 {**line, "Posting Date": "2026-07-01", "Clearing Date": ""}]
+        self.assertEqual(self.annual("washoe", rows), dict(
+            year=2026, rows=15, cents=1605, noClearance=405,
+            groups=[dict(name="Roads", cents=1605, item="Repairs", itemCents=1200, prior=2400)]))
+
+    def test_incomplete_prior_hides_comparison_and_incomplete_current_fails(self):
+        prior = self.months(2025, "date", self.city)
+        current = self.months(2026, "date", self.city)
+        result = self.annual("carson", prior[:-1] + current)
+        self.assertIsNone(result["groups"][0]["prior"])
+        current[-1]["invoicestatus"] = "Approved"
+        with self.assertRaisesRegex(ValueError, "incomplete spending period"):
+            self.annual("carson", prior + current)
+
+    def test_reject_ambiguous_credit_signs_and_fractional_cents(self):
+        rows = self.months(2026, "date", self.city)
+        for entry, amount in [("C", "1.00"), ("D", "-1.00"), ("?", "1.00"), ("D", "1.001")]:
+            with self.subTest(entry=entry, amount=amount), self.assertRaises(ValueError):
+                self.annual("carson", rows + [dict(rows[0], entrytype=entry, actual=amount)])
+        county = self.months(2026, "Posting Date", self.county)
+        county[0]["Payment Budget"] = "NaN"
+        with self.assertRaisesRegex(ValueError, "invalid checkbook amount"):
+            self.annual("washoe", county)
 
 
 class Tests(unittest.TestCase):

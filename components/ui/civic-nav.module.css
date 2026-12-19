@@ -16,7 +16,7 @@
 .primary a[aria-current],.primary a:hover,.account:hover,.mobile a[aria-current] { color:#104ebe; background:#edf3ff }
 .primary a.vote,.mobile a.vote { background:#104ebe; color:white; padding-inline:20px; box-shadow:0 3px 7px #103d9c18 }
 .notifications { background:#142c4e; border-radius:50%; color:white }
-.mobile { display:none }
+.mobile,.explore { display:none }
 .popup { margin:auto; padding:20px 24px; border-radius:20px; width:min(445px,calc(100vw - 28px)); max-height:86dvh; overscroll-behavior:contain }
 .popup::backdrop { background:#081a32a8 }
 .top h2 { font-size:20px; font-weight:700; letter-spacing:-.5px }
@@ -32,6 +32,8 @@
 }
 @media (max-width:950px) {
  .primary { display:none }
+ .explore { display:flex; flex:none; align-items:center; justify-content:center; gap:5px; font-size:13px; font-weight:650; min-height:42px; color:#104ebe }
+ .explore[aria-current],.explore:hover { text-decoration:underline; text-underline-offset:4px }
  .mobile { display:grid; position:fixed; bottom:0; inset-inline:0; z-index:30; grid-template-columns:1fr 1.12fr 1.05fr 1.05fr 1.52fr; border-top:1px solid #dce3eb; box-shadow:0 -5px 15px #092b5309; padding:7px max(5px,calc((100vw - 660px)/2)) calc(7px + env(safe-area-inset-bottom)) }
  .mobile a,.mobile a.vote { padding:6px 0; gap:4px; font-size:clamp(10px,2.85vw,12px); flex-direction:column; letter-spacing:-.15px; min-height:53px }
  .mobile a svg { width:21px; height:21px }
@@ -42,12 +44,17 @@
 @media (max-width:540px) {
  .inner { height:64px; padding-inline:14px; gap:10px }
  .brand,.brand>span { width:136px }
- .location { gap:3px; font-size:13px }
+ .location { gap:3px; font-size:12px }
+ .explore { flex-direction:column; gap:1px; font-size:11px }
+ .actions { gap:10px }
+ .brand,.brand>span { width:clamp(110px,33vw,136px) }
  .account { width:33px; height:33px }
  .notifications { display:none }
 }
 @media (max-width:365px) {
  .inner { padding-inline:10px }
- .brand,.brand>span { width:118px }
+ .brand,.brand>span { width:108px }
+ .actions { gap:6px }
+ .location svg:first-child { display:none }
  .mobile { grid-template-columns:.9fr 1.12fr .95fr 1fr 1.55fr }
 }

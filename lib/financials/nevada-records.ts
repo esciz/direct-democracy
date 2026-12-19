@@ -12,9 +12,14 @@ export const checkbooks = {
 };
 type Added = { day: string; doc: string; cents: number; fingerprint: string };
 type Grant = { doc: string; posted: string; cleared: string; clearing: string };
+export type AnnualTotals = {
+  year: number; rows: number; cents: number; noClearance: number | null;
+  groups: Array<{ name: string; cents: number; item: string; itemCents: number; prior: number | null }>;
+};
 type Ledger = {
   status: "verified" | "replayed" | "held";
   data: null | {
+    annual?: AnnualTotals;
     checkedAt: string; latest: string; rows: number; sha256: string;
     added: Record<string, Added[]>; grantLinks: Record<string, Grant>;
   };

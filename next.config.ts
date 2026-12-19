@@ -15,7 +15,8 @@ const nextConfig: NextConfig = {
       "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json",
     ],
     "/voices": ["./data/generated/events-runtime.json", "./data/generated/public-meeting-bodies.json"],
-    "/records": ["./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json"],
+    "/records": ["./data/generated/nevada-financial-coverage.json", "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json"],
+    "/accountability": ["./data/generated/nevada-financial-coverage.json", "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json"],
     "/*": ["./data/seed/public-meeting-sources.json", "./data/generated/civic-data-release.json", ...PACKED_CIVIC_FILES.map(name => `./data/generated/${packedCivicPath(name)}`)],
   },
   outputFileTracingExcludes: {
@@ -102,9 +103,6 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
-  },
-  async rewrites() {
-    return [{ source: "/accountability", destination: "/records" }];
   },
   async redirects() {
     return [

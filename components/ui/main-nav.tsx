@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui/brand-logo";
-import { AccountMenu, CommunityMenu, NavLinks } from "@/components/ui/nav-links";
+import { AccountMenu, CommunityMenu, MobileExplore, NavLinks } from "@/components/ui/nav-links";
 import { NotificationMenu } from "@/components/ui/notification-menu";
 import { signOutCurrentUser } from "@/lib/auth/actions";
 import { getRoleLabel } from "@/lib/auth/roles";
@@ -24,6 +24,7 @@ export async function MainNav() {
         <div className={styles.actions}>
           <Suspense><CommunityMenu defaultId={home && home.scope === "local" ? home.id : "carson-city"} places={places} /></Suspense>
           {member && <div className={styles.notifications}><Suspense><NotificationMenu userId={member.id} /></Suspense></div>}
+          <Suspense><MobileExplore /></Suspense>
           <AccountMenu signedIn={!!member}>
             {member ? <>
               <p>{member.name} · {getRoleLabel(member.role)}</p>

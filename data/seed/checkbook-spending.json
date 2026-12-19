@@ -1,0 +1,537 @@
+{
+  "carson": {
+    "latest": "2026-09-18",
+    "sha256": "cf8650ae3ef99a3997116f53ab767afb7e8552fdcb268a5267c8e7e091fb78a3",
+    "annual": {
+      "year": 2026,
+      "rows": 35723,
+      "cents": 13376070915,
+      "noClearance": null,
+      "groups": [
+        {
+          "name": "GENERAL GOVERNMENT",
+          "cents": 3860273347,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 1359720043,
+          "prior": 3584262065
+        },
+        {
+          "name": "WATER",
+          "cents": 2167080488,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 1109635840,
+          "prior": 1585094785
+        },
+        {
+          "name": "CULTURE AND RECREATION",
+          "cents": 1708836570,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 962767624,
+          "prior": 888091858
+        },
+        {
+          "name": "PUBLIC WORKS",
+          "cents": 1228360482,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 433380508,
+          "prior": 1147115068
+        },
+        {
+          "name": "WASTEWATER FUND",
+          "cents": 999937073,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 268247105,
+          "prior": 1187290372
+        },
+        {
+          "name": "PUBLIC SAFETY",
+          "cents": 877649826,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 90684640,
+          "prior": 1461761968
+        },
+        {
+          "name": "INTEREST AND FISCAL CHARGES",
+          "cents": 851660449,
+          "item": "2015 REFUNDING (2005A)",
+          "itemCents": 204736250,
+          "prior": 863108102
+        },
+        {
+          "name": "WELFARE",
+          "cents": 305669513,
+          "item": "REST HOME",
+          "itemCents": 164366640,
+          "prior": 266062464
+        },
+        {
+          "name": "HEALTH",
+          "cents": 247947099,
+          "item": "CONTRACTUAL SERVICES",
+          "itemCents": 84201957,
+          "prior": 255043666
+        },
+        {
+          "name": "JUDICIAL",
+          "cents": 239550337,
+          "item": "TEMPORARY STAFFING",
+          "itemCents": 33095252,
+          "prior": 170972725
+        },
+        {
+          "name": "SANITATION",
+          "cents": 237996664,
+          "item": "SITE IMPROVEMENTS",
+          "itemCents": 72809878,
+          "prior": 308786911
+        },
+        {
+          "name": "STORMWATER DRAINAGE FUND",
+          "cents": 215173177,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 156227228,
+          "prior": 100828643
+        },
+        {
+          "name": "AIRPORT",
+          "cents": 160886948,
+          "item": "EQUIPMENT",
+          "itemCents": 137337160,
+          "prior": 51690074
+        },
+        {
+          "name": "BUILDING PERMITS",
+          "cents": 115387948,
+          "item": "PROFESSIONAL SERVICES",
+          "itemCents": 106325411,
+          "prior": 146521229
+        },
+        {
+          "name": "AMBULANCE",
+          "cents": 95710393,
+          "item": "EQUIPMENT",
+          "itemCents": 41250263,
+          "prior": 97434242
+        },
+        {
+          "name": "COMMUNITY SUPPORT",
+          "cents": 51352905,
+          "item": "CAPITAL IMPROVEMENTS",
+          "itemCents": 45000000,
+          "prior": 54422704
+        },
+        {
+          "name": "CEMETERY FUND",
+          "cents": 12597696,
+          "item": "NICHE EXPENSE",
+          "itemCents": 8236777,
+          "prior": 2772101
+        }
+      ]
+    }
+  },
+  "washoe": {
+    "latest": "2026-12-18",
+    "sha256": "06a72b991cfbb8be273936ef7e786a6e66a56ac91d5b6f9855d86a8740ae7914",
+    "annual": {
+      "year": 2026,
+      "rows": 83656,
+      "cents": 31284710487,
+      "noClearance": 2942150422,
+      "groups": [
+        {
+          "name": "Health Benefits",
+          "cents": 3760800178,
+          "item": "Rx Claims",
+          "itemCents": 1477900431,
+          "prior": 3405139593
+        },
+        {
+          "name": "Capital Improvements Fund",
+          "cents": 3556979991,
+          "item": "Construction Contrac",
+          "itemCents": 1643524575,
+          "prior": 4427238556
+        },
+        {
+          "name": "Child Protective Services",
+          "cents": 3215973653,
+          "item": "Adoption Subsidy",
+          "itemCents": 1407423324,
+          "prior": 3113601725
+        },
+        {
+          "name": "Sheriff's Department",
+          "cents": 2912796365,
+          "item": "Medical Services",
+          "itemCents": 1686666185,
+          "prior": 2401669387
+        },
+        {
+          "name": "Utility Fund",
+          "cents": 2302090509,
+          "item": "Construction Contrac",
+          "itemCents": 1215343027,
+          "prior": 3328834021
+        },
+        {
+          "name": "Homelessness",
+          "cents": 2051798454,
+          "item": "Prof Services",
+          "itemCents": 1341213909,
+          "prior": 1930107319
+        },
+        {
+          "name": "Indigent Assistance",
+          "cents": 1632688306,
+          "item": "Nursing Home: Match",
+          "itemCents": 856599893,
+          "prior": 1938318954
+        },
+        {
+          "name": "County Manager",
+          "cents": 1534400766,
+          "item": "Other Exp",
+          "itemCents": 1083383358,
+          "prior": 501127266
+        },
+        {
+          "name": "Community Services Department",
+          "cents": 1048202766,
+          "item": "Repairs Maint",
+          "itemCents": 227053820,
+          "prior": 1196195852
+        },
+        {
+          "name": "Other Restricted Fund",
+          "cents": 877008548,
+          "item": "Subrecipient Payment",
+          "itemCents": 345619899,
+          "prior": 1175639809
+        },
+        {
+          "name": "Capital Facilities",
+          "cents": 847438810,
+          "item": "Settlements PMT",
+          "itemCents": 716266528,
+          "prior": 793128402
+        },
+        {
+          "name": "Technology Services Department",
+          "cents": 776091739,
+          "item": "Software Subscriptio",
+          "itemCents": 327597565,
+          "prior": 828095557
+        },
+        {
+          "name": "Risk Management",
+          "cents": 733963931,
+          "item": "Workmens Comp Paid",
+          "itemCents": 364325352,
+          "prior": 745250721
+        },
+        {
+          "name": "District Court",
+          "cents": 589625714,
+          "item": "Pmts to O Agencies",
+          "itemCents": 156598673,
+          "prior": 459852502
+        },
+        {
+          "name": "Intergovernmental Expenditures",
+          "cents": 507987262,
+          "item": "Settlements PMT",
+          "itemCents": 358560176,
+          "prior": 471186895
+        },
+        {
+          "name": "Roads Fund",
+          "cents": 488475510,
+          "item": "Road Bridge Capital",
+          "itemCents": 344733010,
+          "prior": 439962281
+        },
+        {
+          "name": "Senior Svcs Dept",
+          "cents": 407097745,
+          "item": "Nutrition Program",
+          "itemCents": 281105922,
+          "prior": 404794897
+        },
+        {
+          "name": "Equipment Svcs",
+          "cents": 401213275,
+          "item": "Unleaded Gas",
+          "itemCents": 148312469,
+          "prior": 381135633
+        },
+        {
+          "name": "Conflict Counsel",
+          "cents": 368906302,
+          "item": "Court Appointed Atty",
+          "itemCents": 222988138,
+          "prior": 390241616
+        },
+        {
+          "name": "Enhanced 911",
+          "cents": 327403512,
+          "item": "Pmts to O Agencies",
+          "itemCents": 137039526,
+          "prior": 383152873
+        },
+        {
+          "name": "Health Department",
+          "cents": 316812698,
+          "item": "Prof Services",
+          "itemCents": 106663362,
+          "prior": 356200057
+        },
+        {
+          "name": "District Attorney",
+          "cents": 229397329,
+          "item": "Contracted/Temp Svcs",
+          "itemCents": 47040021,
+          "prior": 216526176
+        },
+        {
+          "name": "Juvenile Services",
+          "cents": 210936596,
+          "item": "Pmts to O Agencies",
+          "itemCents": 70968896,
+          "prior": 209863084
+        },
+        {
+          "name": "Registrar of Voters",
+          "cents": 203599013,
+          "item": "Software Maintenance",
+          "itemCents": 65406652,
+          "prior": 325527370
+        },
+        {
+          "name": "Library Expansion",
+          "cents": 195032588,
+          "item": "Library Cur. Titles",
+          "itemCents": 158119906,
+          "prior": 164773017
+        },
+        {
+          "name": "Regional Parks and Open Space",
+          "cents": 169086215,
+          "item": "Repairs Maint",
+          "itemCents": 47096925,
+          "prior": 136063150
+        },
+        {
+          "name": "Remediation District",
+          "cents": 159522377,
+          "item": "Prof Services",
+          "itemCents": 105169083,
+          "prior": 106070856
+        },
+        {
+          "name": "Justice Courts",
+          "cents": 132864045,
+          "item": "LT Lease-Office",
+          "itemCents": 29990058,
+          "prior": 97553435
+        },
+        {
+          "name": "Assessor's Office",
+          "cents": 107371990,
+          "item": "Prof Services",
+          "itemCents": 40025916,
+          "prior": 105817323
+        },
+        {
+          "name": "Human Resources Department",
+          "cents": 102253133,
+          "item": "Software Subscriptio",
+          "itemCents": 25881683,
+          "prior": 110346131
+        },
+        {
+          "name": "Parks Capital Projects Fund",
+          "cents": 99156824,
+          "item": "Construction Contrac",
+          "itemCents": 56042028,
+          "prior": 156397263
+        },
+        {
+          "name": "Medical Examiner",
+          "cents": 98816680,
+          "item": "Toxicology",
+          "itemCents": 32496147,
+          "prior": 74871083
+        },
+        {
+          "name": "Animal Services",
+          "cents": 94452073,
+          "item": "Prof Services",
+          "itemCents": 11694658,
+          "prior": 101897931
+        },
+        {
+          "name": "Regional Permits System",
+          "cents": 93751823,
+          "item": "Software Subscriptio",
+          "itemCents": 93751823,
+          "prior": 77814194
+        },
+        {
+          "name": "Treasurer's Office",
+          "cents": 87667160,
+          "item": "Investment Services",
+          "itemCents": 55261619,
+          "prior": 82820662
+        },
+        {
+          "name": "Public Defender",
+          "cents": 81316278,
+          "item": "Witness Fees - Exper",
+          "itemCents": 20322702,
+          "prior": 58515435
+        },
+        {
+          "name": "Fire Suppression",
+          "cents": 69889841,
+          "item": "Prof Services",
+          "itemCents": 59975001,
+          "prior": 67863247
+        },
+        {
+          "name": "Library Department",
+          "cents": 64571937,
+          "item": "LT Lease-Office",
+          "itemCents": 37813576,
+          "prior": 65662655
+        },
+        {
+          "name": "Finance Department",
+          "cents": 59830532,
+          "item": "Prof Services",
+          "itemCents": 36990118,
+          "prior": 45365050
+        },
+        {
+          "name": "Alternate Public Defenders Office",
+          "cents": 56302159,
+          "item": "Witness Fees - Exper",
+          "itemCents": 31710918,
+          "prior": 48825913
+        },
+        {
+          "name": "Regional Communication System",
+          "cents": 56163543,
+          "item": "LT Lease-Land",
+          "itemCents": 19080997,
+          "prior": 60250529
+        },
+        {
+          "name": "Building and Safety",
+          "cents": 48265710,
+          "item": "Contracted/Temp Svcs",
+          "itemCents": 30967497,
+          "prior": 40245007
+        },
+        {
+          "name": "Board of County Commissioners",
+          "cents": 45850368,
+          "item": "Pmts to O Agencies",
+          "itemCents": 33098000,
+          "prior": 47178336
+        },
+        {
+          "name": "Community Support",
+          "cents": 38167998,
+          "item": "Pmts to O Agencies",
+          "itemCents": 16400000,
+          "prior": 43095851
+        },
+        {
+          "name": "Alternative Sentencing Dept",
+          "cents": 37024142,
+          "item": "Prof Services",
+          "itemCents": 15225799,
+          "prior": 139492763
+        },
+        {
+          "name": "County Recorder",
+          "cents": 24192164,
+          "item": "Software Maintenance",
+          "itemCents": 19114195,
+          "prior": 29504618
+        },
+        {
+          "name": "Regional Public Safety Training Operatio",
+          "cents": 21211113,
+          "item": "Custodial Contracts",
+          "itemCents": 5217410,
+          "prior": 50828820
+        },
+        {
+          "name": "Golf",
+          "cents": 11582025,
+          "item": "Water/Sewer",
+          "itemCents": 6667669,
+          "prior": 325116055
+        },
+        {
+          "name": "County Clerk's Office",
+          "cents": 7443046,
+          "item": "Advertising",
+          "itemCents": 2094588,
+          "prior": 5642633
+        },
+        {
+          "name": "Public Guardian",
+          "cents": 6278796,
+          "item": "Operating Contracts",
+          "itemCents": 1561248,
+          "prior": 6195235
+        },
+        {
+          "name": "Undesignated Revenue",
+          "cents": 5886435,
+          "item": "Pmts to O Agencies",
+          "itemCents": 5886435,
+          "prior": 4779056
+        },
+        {
+          "name": "Human Services",
+          "cents": 4059003,
+          "item": "Telephone Subcript",
+          "itemCents": 1632723,
+          "prior": 2297755
+        },
+        {
+          "name": "Public Administrator",
+          "cents": 3377505,
+          "item": "Software Maintenance",
+          "itemCents": 1502300,
+          "prior": 3564008
+        },
+        {
+          "name": "SAD Debt Service",
+          "cents": 900046,
+          "item": "Debt Service Fees",
+          "itemCents": 900046,
+          "prior": 19211928
+        },
+        {
+          "name": "Debt Service",
+          "cents": 713500,
+          "item": "Debt Service Fees",
+          "itemCents": 713500,
+          "prior": 493000
+        },
+        {
+          "name": "Miscellaneous",
+          "cents": 20466,
+          "item": "Cash Discounts Lost",
+          "itemCents": 20466,
+          "prior": 88630
+        }
+      ]
+    }
+  }
+}

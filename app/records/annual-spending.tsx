@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { ChevronDown, Download } from "lucide-react";
+import { SpendingPriorities } from "@/components/domain/spending-priorities";
+import { getLocalCommunityBundle } from "@/lib/community/communities";
+import { annualSpending } from "@/lib/financials/annual-spending";
+import { checkbooks, money, type AnnualTotals, type Runtime } from "@/lib/financials/nevada-records";
+
+const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const dollars = (cents: number) => compact.format(cents / 100);
+const percent = (cents: number, total: number) => {
+  const pct = 100 * cents / total;
+  return pct > 0 && pct < 0.1 ? "<0.1%" : pct.toFixed(1) + "%";
+};
+const names = new Map([
+  ["Rx Claims", "Prescription claims"], ["Construction Contrac", "Construction contracts"],
+  ["Prof Services", "Professional services"],
+  ["Senior Svcs Dept", "Senior services"], ["Equipment Svcs", "Equipment services"],
+  ["Software Subscriptio", "Software subscriptions"], ["Repairs Maint", "Repairs and maintenance"],
+]);
+const title = (s: string) => names.get(s) ?? (s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s);
+const period = (year: number) => "July " + (year - 1) + " – June " + year;
+const link = "font-semibold text-cyan-200 hover:underline";
+
+function ExpenseRow({ row, annual }: { row: AnnualTotals["groups"][number]; annual: AnnualTotals }) {
+  const delta = row.prior === null ? null : row.cents - row.prior;
+  return <details className="group border-t border-slate-700/70">
+    <summary className="cursor-pointer list-none py-3 [&::-webkit-details-marker]:hidden">
+      <span className="flex items-center gap-2 text-sm font-semibold sm:gap-4 sm:text-base">
+        <span className="flex-1">{title(row.name)}</span>
+        <span className="tabular-nums">{dollars(row.cents)}</span>
+        <span className="w-14 text-right tabular-nums text-teal-200">{percent(row.cents, annual.cents)}</span>
+        <ChevronDown size={16} className="text-slate-300 group-open:rotate-180" aria-hidden />
+      </span>
+      <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-700/80">
+        <span className="block h-full rounded-full bg-teal-300" style={{ width: Math.max(0, row.cents * 100 / annual.cents) + "%" }} />
+      </span>
+    </summary>
+    <div className="mb-3 space-y-1 rounded-xl bg-slate-950/50 p-4 text-sm leading-6 text-slate-300">
+      <p><b className="text-white">{money(row.cents)}</b> under “{row.name}”. The largest account was “{row.item}” at <b className="text-white">{money(row.itemCents)}</b>.</p>
+      {row.prior !== null && delta !== null ?
+        <p>For {period(annual.year - 1)}, the same label totaled {money(row.prior)}. {delta === 0 ? "The total stayed the same." :
+          "That’s " + (delta > 0 ? "an increase" : "a decrease") + " of " + money(Math.abs(delta)) + "."}</p>
+        : <p>There’s no comparable total under that name for the previous year.</p>}
+    </div>
+  </details>;
+}
+
+export function AnnualSpending({ communityId, runtime }: { communityId?: string; runtime: Runtime | null }) {
+  const countyId = getLocalCommunityBundle(communityId || "carson-city").county?.id;
+  const county = countyId === "washoe-county";
+  const area = county ? "washoe" : "carson";
+  const place = county ? "Washoe County" : "Carson City";
+  const { annual, latest } = annualSpending(area, runtime);
+  const { groups, year, cents, noClearance } = annual;
+  const top = groups[0];
+  const name = county ? "department" : "function";
+  const row = (g: typeof top) => <ExpenseRow key={g.name} row={g} annual={annual} />;
+  return <>
+    <section key={area} className="dd-panel space-y-4 rounded-3xl p-4 sm:p-6" aria-labelledby="spending-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="spending-title" className="text-2xl font-bold tracking-tight">Where did the money go?</h2>
+        <nav aria-label="Select a checkbook" className="flex gap-2">
+          {([["carson-city", "Carson City"], ["washoe-county", "Washoe County"]] as const).map(([id, label]) =>
+            <Link key={id} aria-current={label === place ? "page" : undefined} href={"/accountability?communityId=" + id}
+              className={(label === place ? "dd-button-primary" : "dd-button-secondary") + " inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold sm:text-sm"}>{label}</Link>)}
+        </nav>
+      </div>
+      {communityId && !county && countyId !== "carson-city-county" && <p className="text-sm text-amber-200">We only have checkbooks for Carson City and Washoe County so far.</p>}
+      <div className="grid gap-4 rounded-2xl border border-teal-300/20 bg-teal-300/5 p-4 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-6 sm:p-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-teal-200">{place} · {period(year)}</p>
+          <p className="mt-1 text-4xl font-bold tracking-tight">{dollars(cents)}</p>
+          <p className="text-sm text-slate-300">{county ? "Net expenses posted" : "Net expenses marked paid"}</p>
+        </div>
+        <p className="leading-6 text-slate-200"><strong className="text-white">{title(top.name)}</strong> took the largest share at <strong className="text-teal-200">{percent(top.cents, cents)}</strong> ({dollars(top.cents)}). {title(top.item)} accounted for {dollars(top.itemCents)} of that amount.</p>
+      </div>
+      <p className="text-sm leading-6 text-slate-300">These are expenses in the public checkbook. They show part of the budget and can differ from what officials approved.
+        {county && noClearance !== null && <> Entries totaling <strong className="text-amber-200">{dollars(noClearance)}</strong> lack clearing details, so we can’t confirm all payments.</>}</p>
+      <div>
+        <h3 className="font-semibold">Largest spending categories</h3>
+        <p className="mb-2 mt-1 text-sm text-slate-300">Open a row for the largest account and last year’s comparison.</p>
+        {groups.slice(0, 5).map(row)}
+        {groups.length > 5 && <details className="border-t border-slate-700">
+          <summary className={"cursor-pointer py-3 text-sm " + link}>See the other {groups.length - 5} {name}s</summary>
+          {groups.slice(5).map(row)}
+        </details>}
+        <details className="border-t border-slate-700 text-sm leading-6 text-slate-300">
+          <summary className="cursor-pointer py-3 font-semibold text-slate-100">How we counted · {annual.rows.toLocaleString("en-US")} entries</summary>
+          <p>We used posting dates from July 1, {year - 1} through June 30, {year}. The checkbook used here runs through {latest}. Credits reduce the total of {money(cents)}. Shares use that total. Changes in accounting labels can affect year-to-year comparisons.</p>
+          <p className="mt-2">{county ? <>We grouped “Expenses” by Department and added the signed Payment Budget amounts. Entries missing a clearing date or document total {money(noClearance ?? 0)}. This county ledger excludes separate city checkbooks.</> :
+            <>We grouped City expense rows marked Paid by function (segment2) and summed the signed actual amounts. A paid invoice may still be waiting for the check to clear.</>} We excluded other account types. Each government groups expenses differently.</p>
+          <a className={"mt-3 inline-flex items-center gap-2 " + link} href={checkbooks[area]}><Download size={16} aria-hidden />Download the current {place} checkbook (large CSV)</a>
+        </details>
+      </div>
+    </section>
+    <SpendingPriorities area={area} runtime={runtime} />
+    <nav aria-label="Check approvals against payments" className="flex flex-wrap gap-4 text-sm">
+      <Link className={link} href={county ? "/records?section=invoices" : "/records?section=payments"}>{county ? "Compare county invoices" : "Compare city approvals and payments"} →</Link>
+      <Link className={link} href="/actions?fiscal=1">Look up spending decisions →</Link>
+    </nav>
+  </>;
+}

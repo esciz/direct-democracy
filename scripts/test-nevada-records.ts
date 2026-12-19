@@ -13,6 +13,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
+import { annualSpending } from "../lib/financials/annual-spending";
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
 import { reviewedFilings } from "../lib/financials/reviewed-filings";
@@ -368,6 +369,26 @@ try {
     rows: 207132, latest: "2026-12-17", grantLinks: {}, added: { "26-0351": [
       { day: "2026-12-17", doc: "123", cents: 45000, fingerprint: "a".repeat(64) }] } } };
   const runtime: Runtime = { schema: 1, seed: seedDigest, probes: {}, washoe: ledger, carson: { status: "held", data: null } };
+  const saved = annualSpending("washoe", null);
+  assert.equal(saved.annual.cents, 31284710487);
+  assert.equal(saved.annual.noClearance, 2942150422);
+  assert.equal(sum(saved.annual.groups), saved.annual.cents);
+  assert.equal(annualSpending("carson", null).annual.cents, 13376070915);
+  assert.deepEqual(annualSpending("washoe", runtime), saved);
+  const updated = structuredClone(runtime);
+  const data = updated.washoe.data!;
+  data.latest = "2026-12-19";
+  data.annual = structuredClone(saved.annual);
+  data.annual.cents++;
+  // Unbalanced rows and held checkbooks must keep the dated summary.
+  assert.deepEqual(annualSpending("washoe", updated), saved);
+  data.annual.groups[0].cents++;
+  assert.equal(annualSpending("washoe", updated).latest, data.latest);
+  updated.washoe.status = "held";
+  assert.deepEqual(annualSpending("washoe", updated), saved);
+  updated.washoe.status = "verified";
+  data.annual.year++;
+  assert.deepEqual(annualSpending("washoe", updated), saved);
   writeFileSync(path, JSON.stringify(runtime));
   assert.ok(readRuntime(path));
   assert.equal(compare(byRef("26-0351"), readRuntime(path)).total, 2352500);

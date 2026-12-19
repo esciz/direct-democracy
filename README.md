@@ -244,7 +244,11 @@ Directory profiles match financial coverage by a unique official name, office, j
 
 The public homepage opens on Carson City. Signed-in members start in their saved local community. The location picker changes the URL for browsing without changing the member's voting jurisdiction. Visitors get up to three reviewed, sourced questions with no response data. Members keep their existing daily queue and verification requirements. Debate choices are separate from civic votes.
 
-The brief reads the deployed meeting calendar, reviewed source references and the same financial runtime as `/records`. `/accountability` is an alias for that full collection. Coverage dates and unresolved payment matches stay visible. Do not treat an unmatched payment as savings or an association as a finding of misconduct.
+The brief reads the deployed meeting calendar, reviewed source references and the same financial runtime as `/records`. `/accountability` opens spending. The Records tab and `?section=` links retain the full collection. Explore has all eleven category filters and a searchable directory. Coverage dates and unresolved payment matches stay visible. Do not treat an unmatched payment as savings or an association as a finding of misconduct.
+
+The checkbook refresh calculates July–June net expenses by posting date after source validation. Carson City uses paid City expenses by function. Washoe uses posted expenses by department and separately totals entries with missing clearance fields. These figures cover the checkbooks only. Use the dated `data/seed/checkbook-spending.json` fallback for older releases, held sources or invalid rollups. Reproduce each fallback from the corresponding ledger SHA-256 with `scripts/records/checkbook_totals.py` and the recorded latest date.
+
+`/accountability?view=campaigns` compares exact names on unique Transparency USA contributor lists in the latest available cycle. Shares use only the amounts listed. PAC, union and association labels come from the published names. Keep the reviewed Nevada LLC receipts separate from directory totals. Test with `node --import tsx scripts/test-campaign-funding.ts` and `python3 -B scripts/records/test_refresh.py`.
 
 The Voices directory requires a public profile and a separate, removable public community selection. The existing UserTag and Follow tables store the selection and account follows. Public resident work is ordered by recency and name, without paid placement. Browser-only drafts, personal votes and follower identities are excluded.
 

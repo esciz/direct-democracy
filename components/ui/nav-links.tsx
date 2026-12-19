@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronDown, House, MapPin, MessagesSquare, Scale, UserRound, Vote, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Compass, House, MapPin, MessagesSquare, Scale, UserRound, Vote, X } from "lucide-react";
 import styles from "./civic-nav.module.css";
 
 export const PRIMARY_NAV_ITEMS = [
   { href: "/", label: "Home", icon: House, matches: ["/", "/take-action", "/feed", "/community-pulse", "/voices"] },
+  { href: "/explore", label: "Explore", icon: Compass, matches: ["/explore"] },
   { href: "/events?source=official", label: "Meetings", icon: CalendarDays, matches: ["/events"] },
   { href: "/voting", label: "Vote", icon: Vote, matches: ["/voting", "/vote"] },
   { href: "/debates", label: "Debates", icon: MessagesSquare, matches: ["/debates"] },
@@ -19,10 +20,10 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
   const community = useSearchParams().get("communityId");
   return (
     <nav aria-label={mobile ? "Mobile navigation" : "Primary navigation"} className={mobile ? styles.mobile : styles.primary}>
-      {PRIMARY_NAV_ITEMS.map(({ href, label, icon: Icon, matches }) => {
+      {PRIMARY_NAV_ITEMS.filter(item => !mobile || item.href !== "/explore").map(({ href, label, icon: Icon, matches }) => {
         const active = matches.some(path => path === pathname || pathname.startsWith(path + "/"));
-        const url = community && ["/", "/events?source=official"].includes(href)
-          ? href + (href === "/" ? "?" : "&") + "communityId=" + encodeURIComponent(community) : href;
+        const url = community && ["/", "/events?source=official", "/explore", "/accountability"].includes(href)
+          ? href + (href.includes("?") ? "&" : "?") + "communityId=" + encodeURIComponent(community) : href;
         return <Link key={href} href={url} prefetch={false} className={label === "Vote" ? styles.vote : undefined} aria-current={active ? "page" : undefined}>
           <Icon size={18} aria-hidden />{label}
         </Link>;
@@ -33,6 +34,16 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
 
 export function MobileBottomNav() {
   return <NavLinks mobile />;
+}
+
+export function MobileExplore() {
+  const community = useSearchParams().get("communityId");
+  return (
+    <Link href={community ? "/explore?communityId=" + encodeURIComponent(community) : "/explore"}
+      aria-current={usePathname() === "/explore" ? "page" : undefined} className={styles.explore}>
+      <Compass size={18} aria-hidden />Explore
+    </Link>
+  );
 }
 
 type Place = { id: string; name: string };
@@ -56,6 +67,7 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
       </label>
       <Link href={"/?communityId=" + id}>View local brief and actions</Link>
       <Link href={"/events?source=official&communityId=" + id}>Find local meetings</Link>
+      <Link href={"/explore?communityId=" + id}>Explore this community</Link>
       <Link href={"/community/" + id}>Community page</Link>
       <Link href="/events?source=official">Browse official meetings</Link>
       <p>Browsing a community leaves your voter eligibility and saved address unchanged.</p>

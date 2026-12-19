@@ -76,7 +76,27 @@ const { chromium } = require('playwright');
     assert.equal(await page.locator('#participate').getByRole('link', { name: 'Check with the host', exact: true }).count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: '.local/meeting-first-review/participation-mobile.png', fullPage: true });
-    console.log(JSON.stringify({ publicHome: 'passed', mobileNavigation: 'passed', communitySelection: 'passed', categoryPersistence: 'passed', sourceFallbackAndParticipation: 'passed', horizontalOverflow: false, browserErrors: errors }));
+    await click(page.locator('header').getByRole('link', { name: 'Explore', exact: true }).first());
+    await click(page.getByRole('button', { name: 'All sections', exact: true }));
+    const directory = page.getByRole('dialog', { name: 'All sections' });
+    await directory.getByRole('searchbox').fill('campaign funding');
+    await click(directory.getByRole('link', { name: 'Campaign funding', exact: true }));
+    await page.locator('#campaign-funding').waitFor();
+    const sections = page.getByRole('navigation', { name: 'Accountability', exact: true });
+    await click(sections.getByRole('link', { name: 'Spending', exact: true }));
+    const books = page.getByRole('navigation', { name: 'Select a checkbook' });
+    // Click through both books. A URL change alone can leave the previous totals in view.
+    for (const [name, label] of [['Carson City', 'Net expenses marked paid'], ['Washoe County', 'Net expenses posted']]) {
+      await click(books.getByRole('link', { name, exact: true }));
+      await page.getByText(label, { exact: true }).waitFor();
+      assert.equal(await books.locator('[aria-current="page"]').innerText(), name);
+    }
+    await click(sections.getByRole('link', { name: 'Records', exact: true }));
+    const records = page.getByRole('navigation', { name: 'Investigate public records' });
+    await records.waitFor();
+    assert.equal(await records.getByRole('link').count(), 8);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    console.log(JSON.stringify({ exploreAndAccountability: 'passed', publicHome: 'passed', mobileNavigation: 'passed', communitySelection: 'passed', categoryPersistence: 'passed', sourceFallbackAndParticipation: 'passed', horizontalOverflow: false, browserErrors: errors }));
     assert.deepEqual(errors, []);
   } catch (error) {
     console.log({ failedAt: page.url(), headings: await page.locator('h1').allTextContents() });

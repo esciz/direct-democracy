@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlparse
 
+from checkbook_totals import totals as spending_totals
 from carson_packets import monitor as packet_monitor, plain
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -475,6 +476,12 @@ def refresh(source, path, seed, previous, live, floor=None):
         check(stamp >= good.get("checkedAt", "") and stamp <= datetime.now(timezone.utc).isoformat(),
               "stale or future input")
         data = scan(source, path, seed, good, stamp, floor)
+        # Reuse only a validated checkbook. The optional annual rollup has
+        # different source fields from the project checks and fails separately.
+        try:
+            data["annual"] = spending_totals(source, path, data["latest"])
+        except (KeyError, ValueError, IndexError, StopIteration, ArithmeticError, OSError, csv.Error):
+            print("::warning::Annual checkbook comparison unavailable for " + source)
         return dict(status="verified" if live else "replayed", data=data)
     except (ValueError, OSError, csv.Error, InvalidOperation, subprocess.SubprocessError) as error:
         reason = str(error) if type(error) is ValueError else type(error).__name__
