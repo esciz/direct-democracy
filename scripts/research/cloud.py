@@ -7,7 +7,16 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from planner import SEED, choose, fingerprint, leads, materialize, read, registry
+from planner import (
+    daily_target,
+    SEED,
+    choose,
+    fingerprint,
+    leads,
+    materialize,
+    read,
+    registry,
+)
 from evidence import inspect
 from finance import investigate
 
@@ -48,7 +57,12 @@ def plan(folder):
         signatures={k: r["signature"] for k, r in work.items()},
         previous_minutes=minutes,
     )
-    tasks = choose(work, providers, state["first"], flags, state["history"], day)
+    target = daily_target(
+        len(providers), os.environ.get("CIVIC_RESEARCH_DAILY_TARGET", "").strip()
+    )
+    tasks = choose(
+        work, providers, state["first"], flags, state["history"], day, target
+    )
     # Include one backlog item on partial days when a local review already filled a slot.
     if len(tasks) < 4:
         covered = {work[k]["provider"] for k in tasks.values()}
@@ -65,7 +79,7 @@ def plan(folder):
         if extra:
             tasks["backlog"] = min(extra, key=lambda k: work[k].get("rank", 20))
     # Reserve one deep read even on a day dominated by access gaps.
-    if not any(work[k].get("hashes") for k in tasks.values()):
+    if len(tasks) < target and not any(work[k].get("hashes") for k in tasks.values()):
         touched = {r["key"] for r in state["history"]}
         candidates = [
             k
@@ -105,6 +119,7 @@ def plan(folder):
     save(folder / "requests.json", list(dict.fromkeys(hashes))[:10])
     state["metrics"] = dict(
         providers=len(providers),
+        dailyTarget=target,
         catalog=len({g for v in providers.values() for g in v["groups"]}),
         coverageComplete=live["coverageComplete"],
     )

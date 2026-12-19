@@ -20,6 +20,8 @@ The checkpoint records the previous checkpoint digest. The writer checks that hi
 
 ## Coverage and limits
 
+The automatic daily target starts at four cases, adds one per 20 registered sources and stops at ten. Set the GitHub Actions repository variable `CIVIC_RESEARCH_DAILY_TARGET` to a whole number from 4 to 10 to override it. Remove the override to resume automatic sizing. Empty slots are allowed. A single daily writer preserves the shared history. The optional CPU model handles up to six questions. Larger batches still run the source and financial comparisons on every case.
+
 The planner rotates active providers and tracks changed records and due follow-ups. New providers can enter via the meeting registry or the verified coverage report. Finance checks use the coverage inventory and jurisdiction-specific reviewed data where available. Adding a registry entry cannot supply a missing ledger or filing adapter. Newly discovered fiscal items, shared names and possible matches require a primary-source review. A missing document never implies a zero payment or a missing vote.
 
 The worker requests at most ten selected source PDFs from the archive. Live checks are limited to three public attempts per case on allowed hosts. Text extraction scans at most 80 pages per PDF. Image-only pages, split votes and amendments can require human review. The optional question selector uses pinned [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) inside a disposable runner. A failed model download or inference leaves the evidence intact. The model may choose a follow-up question only. It cannot approve a fact, access a website, or take an action.

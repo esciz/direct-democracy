@@ -52,6 +52,36 @@ class Research(unittest.TestCase):
         history[0].update(reviewed=TODAY, slot="rotation")
         self.assertFalse(pick())
 
+    def test_scaling(self):
+        from planner import daily_target
+
+        self.assertEqual(
+            [daily_target(n) for n in [1, 19, 20, 62, 900]], [4, 4, 5, 7, 10]
+        )
+        self.assertEqual(daily_target(62, "5"), 5)
+        for v in ("1", "11", "00", "infinite"):
+            with self.assertRaises(ValueError):
+                daily_target(62, v)
+        providers = {str(n): {} for n in range(20)}
+        work = {k: dict(provider=k, kind="calendar", signature=k) for k in providers}
+        for k in range(7):
+            work["f" + str(k)] = dict(
+                provider="finance" + str(k),
+                kind="finance",
+                jurisdiction=str(k),
+                signature=str(k),
+            )
+        for target in range(4, 11):
+            slots = choose(
+                work, providers, dict.fromkeys(providers, TODAY), {}, [], TODAY, target
+            )
+            self.assertEqual(len(slots), target)
+            self.assertEqual(len({work[k]["provider"] for k in slots.values()}), target)
+            if target >= 6:
+                self.assertGreaterEqual(
+                    sum(work[k]["kind"] == "finance" for k in slots.values()), 2
+                )
+
     def test_rotation(self):
         p = {str(i): {} for i in range(65)}
         w = {k: dict(provider=k, kind="calendar", signature=k) for k in p}

@@ -240,7 +240,13 @@ def leads(data, providers, previous_watches):
     return work
 
 
-def choose(work, providers, first, changes, history, today):
+def daily_target(count, override=""):
+    if override and override not in {str(n) for n in range(4, 11)}:
+        raise ValueError("daily_target_out_of_range")
+    return int(override) if override else min(10, 4 + count // 20)
+
+
+def choose(work, providers, first, changes, history, today, target=4):
     latest = {x["key"]: x for x in history}
     out = {
         x["slot"]: x["key"]
@@ -384,6 +390,64 @@ def choose(work, providers, first, changes, history, today):
             keys = [k for k in keys if work[k]["provider"] not in used] or keys
         key = min(keys, key=order)
         out[slot] = key
+        used.add(work[key]["provider"])
+        pool.remove(key)
+    # Fill spare capacity without copying one workflow or ledger per jurisdiction.
+    # Preserve the four core slots. Select the least recently visited providers first.
+    used_groups = {
+        work[k].get("jurisdiction")
+        for k in out.values()
+        if k in work and work[k]["kind"] == "finance"
+    }
+    remaining = max(0, target - len(out))
+    for i in range(remaining):
+        visits = [
+            k
+            for k in pool
+            if work[k]["provider"] in providers
+            and work[k]["provider"] not in used
+            and work[k]["kind"] != "finance"
+        ]
+        money = [
+            k
+            for k in pool
+            if work[k]["kind"] == "finance"
+            and work[k].get("jurisdiction") not in used_groups
+        ]
+        if money and (i % 3 == 1 or not visits):
+            key = min(
+                money,
+                key=lambda k: (
+                    not changed(k),
+                    k in latest,
+                    reviewed_groups.get(work[k].get("jurisdiction"), ""),
+                    not bool(work[k].get("leads")),
+                    k,
+                ),
+            )
+            used_groups.add(work[key].get("jurisdiction"))
+            label = "filing"
+        elif visits:
+            want_pdf = not any(
+                work[k].get("hash_urls") for k in out.values() if k in work
+            )
+
+            def rank(k):
+                r = work[k]
+                return (
+                    want_pdf and not r.get("hash_urls"),
+                    last.get(r["provider"], ""),
+                    not changed(k),
+                    not (r.get("watch") or k in latest),
+                    not r.get("links"),
+                    priority(k),
+                )
+
+            key = min(visits, key=rank)
+            label = "provider"
+        else:
+            break
+        out[f"{label}-{i + 1}"] = key
         used.add(work[key]["provider"])
         pool.remove(key)
     return {slot: k for slot, k in out.items() if k not in acted}

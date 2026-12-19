@@ -65,6 +65,8 @@ jobs:
           node --import tsx scripts/research/inputs.ts "$DESK"
       - name: Rotate jurisdictions and prioritize new documents
         if: steps.prior.outputs.due == 'true'
+        env:
+          CIVIC_RESEARCH_DAILY_TARGET: ${{ vars.CIVIC_RESEARCH_DAILY_TARGET }}
         run: python3 -B scripts/research/cloud.py plan "$DESK"
       - name: Retrieve selected archived PDFs by digest
         if: steps.prior.outputs.due == 'true'
