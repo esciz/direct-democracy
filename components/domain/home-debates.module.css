@@ -1,0 +1,221 @@
+.card {
+  --blue: #104ebe;
+  --ink: #112842;
+  --muted: #52677d;
+  --rule: #dce3eb;
+  container-type: inline-size;
+  color-scheme: light;
+  color: var(--ink);
+  min-width: 0;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 21px;
+  box-shadow: 0 3px 6px #192e4203;
+  scroll-margin-top: 15px;
+  line-height: 1.46;
+  overflow-wrap: anywhere;
+}
+
+.row, .links, .links a, .eyebrow, .topics, .stages, .clip button span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row, .links {
+  justify-content: space-between;
+}
+
+.eyebrow {
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 770;
+  letter-spacing: 1.45px;
+  text-transform: uppercase;
+}
+
+.topics, .links a, .card summary {
+  font-size: 14px;
+  font-weight: 660;
+  min-height: 36px;
+  gap: 6px;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.topics {
+  position: relative;
+  flex: none;
+}
+
+.topics select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.topics:focus-within, .card :is(button, a, summary):focus-visible {
+  outline: 3px solid #ee9a42;
+  outline-offset: 2px;
+}
+
+.topics:hover, .links a:hover, .card summary:hover {
+  text-decoration: underline;
+}
+
+.row h2 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.55px;
+  flex: 1 1 120px;
+}
+
+.row:has(h2) {
+  flex-wrap: wrap;
+}
+
+.stages {
+  flex-wrap: wrap;
+  gap: 4px;
+  border-radius: 10px;
+  background: #edf2f9;
+  color: var(--muted);
+  padding: 4px;
+}
+
+.stages button {
+  font-size: 13px;
+  font-weight: 650;
+  flex: 1;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 1px 8px;
+  border-radius: 8px;
+}
+
+.stages button[aria-pressed="true"] {
+  color: var(--blue);
+  background: white;
+  box-shadow: 0 1px 4px #19325412;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.clip {
+  aspect-ratio: 1.38;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0c2848;
+  color: white;
+  text-align: center;
+  font-size: 14px;
+  padding: 10px;
+}
+
+.clip video, .clip button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.clip video[poster]:not([controls]) {
+  object-fit: cover;
+  object-position: center 26%;
+}
+
+.clip button {
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+}
+
+.clip button span {
+  padding: 6px 10px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  background: #0c203de3;
+  border-radius: 24px;
+  border: 1px solid #ffffff60;
+}
+
+.clip button:hover span {
+  background: var(--blue);
+}
+
+.clip :is(button, video):focus-visible {
+  outline: 3px solid #ee9a42;
+  outline-offset: -4px;
+}
+
+.pair figcaption {
+  margin-top: 9px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pair strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.card details, .links {
+  border-top: 1px solid var(--rule);
+}
+
+.card summary {
+  padding: 12px 0;
+}
+
+.card p {
+  margin: 0 0 13px;
+  color: #445b73;
+  font-size: 15px;
+}
+
+.card p a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.links {
+  padding-top: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 700px) {
+  .card { padding: 18px; border-radius: 18px; }
+}
+
+@container (max-width: 415px) {
+  .eyebrow { font-size: 10px; letter-spacing: 1.1px; }
+  .row h2 { font-size: 19px; }
+  .topics, .links a, .pair figcaption { font-size: 13px; }
+  .stages button { font-size: 12px; }
+  .pair { gap: 10px; margin: 14px 0; }
+  .clip { aspect-ratio: .87; }
+  .clip video[poster]:not([controls]) { object-position: center; }
+}
+
+@container (max-width: 295px) {
+  .row h2 { font-size: 17px; }
+  .links a { font-size: 12px; gap: 3px; }
+}

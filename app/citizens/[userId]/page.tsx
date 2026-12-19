@@ -5,6 +5,8 @@ import { MapPin, Users } from "lucide-react";
 
 import { isGuestUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { getCommunityById } from "@/lib/community/communities";
+import { voicesPath } from "@/lib/profile/voice-policy";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import { getUserProfileContent } from "@/lib/profile/details";
 import { getSafeUserProgressionSummary } from "@/lib/profile/progression";
@@ -20,6 +22,7 @@ import { PageIntro } from "@/components/ui/page-intro";
 import type { AuthUser } from "@/types/domain";
 
 type CitizenProfilePageProps = {
+  searchParams?: Promise<{ from?: string; communityId?: string }>;
   params: Promise<{
     userId: string;
   }>;
@@ -112,7 +115,9 @@ function PublicCitizenActivityFallback() {
   );
 }
 
-export default async function CitizenProfilePage({ params }: CitizenProfilePageProps) {
+export default async function CitizenProfilePage({ params, searchParams }: CitizenProfilePageProps) {
+  const query = await searchParams;
+  const voiceCommunity = query?.from === "voices" ? getCommunityById(query.communityId) : undefined;
   const { userId } = await params;
   const viewer = await getCurrentUser();
   const durableUser = await prisma.user.findUnique({
@@ -153,7 +158,7 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
 
   const [content, followState] = await Promise.all([
     getUserProfileContent(user.id),
-    getLightweightFollowState(viewer.id, user.id, user.followerCount),
+    voiceCommunity ? null : getLightweightFollowState(viewer.id, user.id, user.followerCount),
   ]);
   const reputation = getSafeReputationSummary(user);
   const progression = getSafeUserProgressionSummary(user.role);
@@ -215,10 +220,10 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
             </div>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">{user.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-100">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+              {followState ? <span className="inline-flex items-center gap-1.5 font-semibold text-white">
                 <Users size={15} aria-hidden="true" />
                 {followState.followerCount.toLocaleString()} followers
-              </span>
+              </span> : null}
               <span className="inline-flex items-center gap-1.5">
                 <MapPin size={15} aria-hidden="true" />
                 {user.jurisdictionName}
@@ -269,7 +274,11 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {!isGuestUser(viewer) && followState.viewerCanFollow ? (
+            {voiceCommunity ? (
+              <Link href={voicesPath(voiceCommunity.id) + "#voice-" + encodeURIComponent(user.id)} className="dd-button-primary rounded-full px-4 py-3 text-sm font-semibold">
+                Back to {voiceCommunity.name} voices
+              </Link>
+            ) : !isGuestUser(viewer) && followState?.viewerCanFollow ? (
               <FollowButton targetUserId={user.id} returnPath={`/citizens/${user.id}`} isFollowing={followState.viewerIsFollowing} />
             ) : null}
             <Link
@@ -282,6 +291,7 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
         </div>
       </section>
 
+      {voiceCommunity ? null : <>
       <section className="grid gap-4 md:grid-cols-2">
         <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Reputation</p>
@@ -290,7 +300,7 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
             <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Trust label · {reputation.label}</span>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
-              Following · {followState.followingCount.toLocaleString()}
+              Following · {followState?.followingCount.toLocaleString()}
             </span>
           </div>
         </section>
@@ -334,6 +344,7 @@ export default async function CitizenProfilePage({ params }: CitizenProfilePageP
       <Suspense fallback={<PublicCitizenActivityFallback />}>
         <PublicCitizenActivitySection userId={user.id} />
       </Suspense>
+      </>}
     </div>
   );
 }

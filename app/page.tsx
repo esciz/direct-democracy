@@ -1,4 +1,11 @@
-import { RecordsAndDebates } from "@/components/domain/records-and-debates";
+import Link from "next/link";
+import { Suspense } from "react";
+import { upcomingMeetings } from "@/lib/community/local-brief";
+import { LocalBrief } from "@/components/domain/local-brief";
+import { LocalVoices } from "@/components/domain/local-voices";
+import { HomeDebates } from "@/components/domain/home-debates";
+import { isGuestUser } from "@/lib/auth/session";
+import styles from "@/components/domain/civic-home.module.css";
 import { HomeGuidedActionCard } from "@/components/domain/home-guided-action-card";
 import { MeetingFirstLanding } from "@/components/domain/meeting-first-landing";
 import {
@@ -12,14 +19,14 @@ import {
 import { canUserVote } from "@/lib/auth/guards";
 import { slugifyIssueText } from "@/lib/issues/utils";
 import { getAllPetitions } from "@/lib/petitions/store";
-import { getFeedPollPreviews } from "@/lib/polls/store";
+import { getPollsForCommunity } from "@/lib/polls/store";
 import { getCurrentSessionUser, getCurrentUser } from "@/lib/server/auth-session";
-import { getDefaultCommunityForUser, getGeographicCommunities, getLocalCommunityBundle } from "@/lib/community/communities";
+import { getCommunityById, getDefaultCommunityForUser, getGeographicCommunities, getLocalCommunityBundle } from "@/lib/community/communities";
 import { communityMatchesJurisdiction } from "@/lib/community/membership";
 import { getCivicJurisdictionContext } from "@/lib/civic/jurisdiction-context";
 import { getDiscoverableEventsForUser } from "@/lib/community/event-discovery";
 import { getFeedDebatePreviews } from "@/lib/debates/store";
-import { getDailyVoteExperience } from "@/lib/feed/quick-votes";
+import { getDailyVoteExperience, getPublicVotePreview } from "@/lib/feed/quick-votes";
 import { getContextualPostPreviews, getPerspectiveType } from "@/lib/feed/posts";
 import { getFavoritesForUser } from "@/lib/server/favorites";
 import { getIssueDirectoryForUser } from "@/lib/server/issues";
@@ -194,15 +201,16 @@ function buildUpcomingElectionItems(
   });
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ communityId?: string }> }) {
   const currentSessionUser = await getCurrentSessionUser();
 
-  if (!currentSessionUser) {
-    return <MeetingFirstLanding />;
-  }
-
-  const user = await getCurrentUser();
-  const defaultCommunity = getDefaultCommunityForUser(user);
+  const user = currentSessionUser ?? await getCurrentUser();
+  const guest = !currentSessionUser || isGuestUser(user);
+  const selected = getCommunityById((await searchParams).communityId);
+  const saved = getDefaultCommunityForUser(user);
+  const defaultCommunity = selected?.scope === "local" ? selected :
+    !guest && saved.scope === "local" ? saved : getCommunityById("carson-city")!;
+  // Community browsing changes the brief, never a member's voting jurisdiction.
   const localCommunityLabel = getLocalCommunityBundle(defaultCommunity.id).label;
   const availableCommunities = getGeographicCommunities()
     .filter((community) => community.scope === "local")
@@ -225,29 +233,30 @@ export default async function HomePage() {
     polls,
     meetingSummary,
   ] = await Promise.all([
-    getElectionSummaries(),
-    getFavoritesForUser(user.id),
-    getDailyVoteExperience(user).catch(() => ({
+    getElectionSummaries().catch(() => []),
+    guest ? [] : getFavoritesForUser(user.id).catch(() => []),
+    (guest ? getPublicVotePreview(defaultCommunity.id) : getDailyVoteExperience(user)).catch(() => ({
+      unavailable: true,
       currentQuestion: null,
       progress: { answered: 0, total: 0, current: 0 },
       pulseQuestions: [],
       remainingQuestions: 0,
       dailyQuestions: [],
     })),
-    getDiscoverableEventsForUser(user, { scope: "all", limit: 8 }),
-    getContextualPostPreviews({
+    guest ? [] : getDiscoverableEventsForUser(user, { scope: "all", limit: 8 }).catch(() => []),
+    guest ? [] : getContextualPostPreviews({
       viewerUserId: user.id,
       limit: 3,
       attachments: [
         { type: "community", id: defaultCommunity.id, label: defaultCommunity.name },
       ],
       preferredRoles: ["trustedCitizen", "official", "candidate", "media"],
-    }),
-    getFeedDebatePreviews({ jurisdictionNames: defaultCommunity.jurisdictionMatches, limit: 3 }),
-    getAllPetitions(),
-    getIssueDirectoryForUser(user, { communityId: defaultCommunity.id }),
-    getFeedPollPreviews({ jurisdictionNames: defaultCommunity.jurisdictionMatches, limit: 4, viewerUserId: user.id }),
-    getCommunityMeetingSummary(defaultCommunity).catch(() => ({
+    }).catch(() => []),
+    guest ? [] : getFeedDebatePreviews({ jurisdictionNames: defaultCommunity.jurisdictionMatches, limit: 3 }).catch(() => []),
+    guest ? [] : getAllPetitions().catch(() => []),
+    getIssueDirectoryForUser(user, { communityId: defaultCommunity.id }).catch(() => []),
+    getPollsForCommunity(user.id, defaultCommunity.id, 4).catch(() => []),
+    guest ? { upcoming_meetings: [], recent_decisions: [] } : getCommunityMeetingSummary(defaultCommunity).catch(() => ({
       community_name: defaultCommunity.name,
       matching_public_body_count: 0,
       upcoming_meetings: [],
@@ -262,7 +271,7 @@ export default async function HomePage() {
 
   const upcomingElections = getUpcomingElectionsForUser(elections, defaultCommunity, user);
   const upcomingElectionItems = buildUpcomingElectionItems(upcomingElections, defaultCommunity, user);
-  const canVoteNow = canUserVote(user);
+  const canVoteNow = !guest && canUserVote(user);
   const votePreviewQuestions = dailyVotes.dailyQuestions.slice(0, 3);
   const generatedIssues = issueDirectory.filter((issue) => issue.sourceBacked && (issue.sourceCount ?? 0) > 0);
   const generatedIssueIds = new Set(generatedIssues.map((issue) => issue.id));
@@ -304,6 +313,7 @@ export default async function HomePage() {
     petitions.find((petition) => defaultCommunity.jurisdictionMatches.includes(petition.jurisdictionName)) ?? petitions[0] ?? null;
 
   const meetingItems: HomeTakeActionMeeting[] = [
+    ...(guest || !meetingSummary.upcoming_meetings.length ? upcomingMeetings(defaultCommunity.id) : []),
     ...meetingSummary.upcoming_meetings.slice(0, 4).map((meeting) => ({
       id: `upcoming-${meeting.id}`,
       title: meeting.title,
@@ -372,7 +382,7 @@ export default async function HomePage() {
     title: poll.question,
     summary: `${poll.totalVotes} response${poll.totalVotes === 1 ? "" : "s"} so far. ${poll.viewerVote ? `You answered: ${poll.viewerVote}.` : "You have not answered yet."}`,
     meta: `${poll.jurisdictionName} · ${poll.votingPeriodStatus ?? "open"}`,
-    href: `/polls`,
+    href: `/polls?communityId=${defaultCommunity.id}`,
   }));
 
   const petitionItems: HomeTakeActionPetition[] = [
@@ -386,20 +396,27 @@ export default async function HomePage() {
     href: `/petitions/${petition.id}`,
   }));
 
+  const place = { communityId: defaultCommunity.id, communityName: defaultCommunity.name };
   return (
-    <div className="space-y-6 py-8">
-      <HomeGuidedActionCard
-        communityId={defaultCommunity.id}
-        communityName={defaultCommunity.name}
+    <div className={`civic-home ${styles.home}`} key={place.communityId}>
+      <section className={styles.main}>
+        <div className={styles.heading}>
+          <h1>Your civic action card</h1>
+          <HomeGuidedActionCard
+        {...place}
         localCommunityLabel={localCommunityLabel}
         communityHref={`/my-community?communityId=${defaultCommunity.id}`}
         availableCommunities={availableCommunities}
         primaryElectionHref={upcomingElectionItems[0]?.href ?? "/elections"}
         primaryIssueHref={generatedIssues[0] ? `/issues/${slugifyIssueText(generatedIssues[0].issueText)}` : "/issues"}
       />
-      <RecordsAndDebates />
+        </div>
       <HomeTakeActionCard
-        communityName={defaultCommunity.name}
+        {...place}
+        guest={guest}
+        voteUnavailable={"unavailable" in dailyVotes}
+        voices={<Suspense fallback={<p>Loading public contributions…</p>}><LocalVoices {...place} compact /></Suspense>}
+        meetingFinder={<MeetingFirstLanding communityId={place.communityId} />}
         voteQuestions={votePreviewQuestions}
         canVote={canVoteNow}
         activeIssues={activeIssues}
@@ -409,6 +426,10 @@ export default async function HomePage() {
         polls={pollItems}
         petitions={petitionItems}
       />
+      <div className={styles.more}><Link href="/take-action">Full action center →</Link><Link href="/explore">Explore all topics →</Link></div>
+      </section>
+      <div className={styles.brief}><LocalBrief {...place} /></div>
+      <div className={styles.debates}><Suspense fallback={<Link href="/debates">Video debates →</Link>}><HomeDebates /></Suspense></div>
     </div>
   );
 }

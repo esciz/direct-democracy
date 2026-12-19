@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import Link from "next/link";
+import { ArrowUpRight, ClipboardCheck, Landmark, Search, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
 import { carsonGrants } from "./carson-grants";
@@ -41,6 +42,46 @@ const sections = {
   },
 };
 type Section = keyof typeof sections;
+const questions = [
+  { title: "Who funded the campaign?", icon: Landmark, keys: ["campaigns", "businesses"] },
+  { title: "Was the decision fair?", icon: ClipboardCheck, keys: ["trails", "motions", "minutes"] },
+  { title: "Where did the money go?", icon: WalletCards, keys: ["invoices", "grants", "payments"] },
+] as const;
+
+const followUp: Record<Section, { question: string; label: string; href: string }> = {
+  trails: {
+    question: "Did a commissioner disclose a potential conflict or step aside? Check the minutes for the award date.",
+    label: "Check meeting minutes", href: "/records?section=minutes",
+  },
+  campaigns: {
+    question: "Which donors gave through a company? Compare the itemized receipts with the amended filing.",
+    label: "Look up LLC contributions", href: "/records?section=businesses",
+  },
+  businesses: {
+    question: "Who received the contribution? Check the candidate’s office and filing period before comparing votes.",
+    label: "Review campaign reports", href: "/records?section=campaigns",
+  },
+  minutes: {
+    question: "Whose vote is still unclear? Check the recording and look for corrections at the next meeting.",
+    label: "Find pending roll calls", href: "/actions?rollCall=1",
+  },
+  motions: {
+    question: "Did your representative support the motion? Check the names in the vote panel before drawing conclusions from the tally.",
+    label: "Find your representatives", href: "/who-represents-me",
+  },
+  invoices: {
+    question: "Does the invoice match the approved work? Compare the contract, purchase order and any changes.",
+    label: "Compare contracts", href: "/records?section=trails",
+  },
+  grants: {
+    question: "Can you match a payment to the award? Look for a voucher with the grant reference.",
+    label: "Check commission votes", href: "/records?section=motions",
+  },
+  payments: {
+    question: "What did the board authorize? Compare the motion with the contract limit and the dates of the checks.",
+    label: "Review fiscal decisions", href: "/actions?fiscal=1",
+  },
+};
 const scope = (value: string) => value === "Washoe" ? "Washoe office" : value === "Other office" ? "Sparks office" : "Office unspecified";
 
 type Row = { title: string; value: string; meta: string; note: string; sources: ReactNode; search?: string; content?: ReactNode };
@@ -151,17 +192,41 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   // baseline may fill that gap. Keep its dates and distinguish it in the header.
   const runtime = release ?? readRuntime(join(process.cwd(), "data/seed/nevada-checkbook-review.json"));
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
-  const list = rows(section, runtime).filter(r => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const matches = (r: Row) => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase());
+  const list = rows(section, runtime).filter(matches);
+  const related = query ? (Object.keys(sections) as Section[]).filter(key =>
+    key !== section && rows(key, runtime).some(matches)) : [];
+  const next = followUp[section];
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(sections).map(([key, tab]) => <Link key={key} href={"/records?section=" + key} aria-current={section === key ? "page" : undefined}
-          className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " rounded-full px-4 py-2.5 text-sm font-semibold"}>{tab.label}</Link>)}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Carson City · Washoe County</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Accountability</h1>
+        </div>
+        <nav aria-label="Follow up with local government" className="flex flex-wrap gap-x-5 text-sm font-semibold text-cyan-200">
+          {([["Officials", "/officials"], ["Tracked votes", "/actions?outcome=1"], ["Elections", "/elections"]] as const).map(([label, href]) =>
+            <Link key={href} href={href} className="inline-flex min-h-10 items-center gap-1 hover:underline">{label}<ArrowUpRight size={15} aria-hidden /></Link>
+          )}
+        </nav>
       </div>
+      <nav aria-label="Investigate public records" className="dd-panel grid gap-4 rounded-3xl p-4 md:grid-cols-3 md:gap-6 md:p-5">
+        {questions.map(({title, icon: Icon, keys}) => <div key={title} className="min-w-0">
+          <p className="mb-2 flex items-center gap-2 font-semibold text-slate-100"><Icon size={17} aria-hidden className="shrink-0 text-teal-200" />{title}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {keys.map(key => <Link key={key} href={"/records?section=" + key} aria-current={section === key ? "page" : undefined}
+              className={(section === key ? "dd-button-primary" : "dd-button-secondary") + " inline-flex min-h-10 items-center rounded-full px-3 py-2 text-sm font-semibold"}>{sections[key].label}</Link>)}
+          </div>
+        </div>)}
+      </nav>
       <header className="max-w-3xl space-y-3">
         <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Baseline reviewed {snapshot.asOf}</p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{sections[section].heading}</h1>
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{sections[section].heading}</h2>
         <p className="text-sm leading-6 text-slate-300 sm:text-base">{sections[section].intro}</p>
+        <p className="border-l-2 border-teal-300/60 pl-3 text-sm leading-6 text-slate-200">
+          {next.question}{" "}
+          <Link className="font-semibold text-cyan-200 hover:underline" href={next.href}>{next.label} →</Link>
+        </p>
         {!release && runtime && <p className="text-sm text-amber-200">Showing the {snapshot.asOf} review. A newer automated release hasn’t been verified.</p>}
         {["trails", "payments", "invoices", "grants"].includes(section) && <Freshness runtime={runtime} city={section === "payments"} />}
         {section === "trails" && <Watch runtime={runtime} category="roles" />}
@@ -174,10 +239,18 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
       <form action="/records" className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="section" value={section}/>
         <input className="dd-input min-w-0 flex-1 rounded-xl px-4 py-3" aria-label="Search this collection" name="q" maxLength={100} defaultValue={query} placeholder="Search this collection" />
-        <button className="dd-button-primary rounded-xl px-5 py-3 text-sm font-bold">Search</button>
+        <button className="dd-button-primary inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold"><Search size={16} aria-hidden />Search</button>
         {query && <Link href={"/records?section=" + section} className="px-2 text-sm text-cyan-200">Clear</Link>}
       </form>
-      <p className="text-sm text-slate-400">{list.length} matching {list.length === 1 ? "record" : "records"}</p>
+      <div className="space-y-1 text-sm text-slate-400">
+        <p>{list.length} matching {list.length === 1 ? "record" : "records"}</p>
+        {related.length > 0 && <nav aria-label="Same search in other collections" className="flex flex-wrap items-center gap-x-4">
+          <span>Also found in</span>
+          {related.map(key => <Link key={key} href={"/records?section=" + key + "&q=" + encodeURIComponent(query)}
+            className="inline-flex min-h-10 items-center font-semibold text-cyan-200 hover:underline">{sections[key].label} →</Link>)}
+        </nav>}
+        {!list.length && !related.length && <p>Try a surname, company name or document number. These collections cover selected records.</p>}
+      </div>
       <div className={section === "trails" ? "grid gap-6" : "grid gap-4 sm:grid-cols-2"}>
         {list.map((row, i) => <article key={section + "-" + i + "-" + row.title} className="dd-panel flex min-w-0 flex-col gap-2 rounded-3xl p-5">
           <h2 className="break-words text-lg font-bold">{row.title}</h2>

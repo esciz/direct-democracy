@@ -1,221 +1,85 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { CalendarDays, ChevronDown, House, MapPin, MessagesSquare, Scale, UserRound, Vote, X } from "lucide-react";
+import styles from "./civic-nav.module.css";
 
-type PrimaryNavItem = {
-  href: string;
-  label: string;
-  matches: string[];
-};
-
-type MobileNavItem = PrimaryNavItem & {
-  icon: "home" | "vote" | "explore" | "profile" | "meetings";
-};
-
-export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
-  {
-    href: "/",
-    label: "Home",
-    matches: ["/", "/take-action", "/feed", "/community-pulse"],
-  },
-  {
-    href: "/voting",
-    label: "Vote",
-    matches: ["/voting"],
-  },
-  {
-    href: "/events?source=official",
-    label: "Meetings",
-    matches: ["/events"],
-  },
-  { href: "/debates", label: "Debates", matches: ["/debates"] },
-  {
-    href: "/explore",
-    label: "Explore",
-    matches: [
-      "/explore",
-      "/actions",
-      "/communities",
-      "/organizations",
-      "/people",
-      "/officials",
-      "/who-represents-me",
-      "/representatives",
-      "/candidates",
-      "/elections",
-      "/cases",
-      "/petitions",
-      "/schools",
-      "/services",
-      "/top-issues",
-      "/issues",
-      "/ads",
-    ],
-  },
-  {
-    href: "/profile",
-    label: "Profile",
-    matches: ["/profile"],
-  },
+export const PRIMARY_NAV_ITEMS = [
+  { href: "/", label: "Home", icon: House, matches: ["/", "/take-action", "/feed", "/community-pulse", "/voices"] },
+  { href: "/events?source=official", label: "Meetings", icon: CalendarDays, matches: ["/events"] },
+  { href: "/voting", label: "Vote", icon: Vote, matches: ["/voting", "/vote"] },
+  { href: "/debates", label: "Debates", icon: MessagesSquare, matches: ["/debates"] },
+  { href: "/accountability", label: "Accountability", icon: Scale, matches: ["/records", "/accountability"] },
 ];
 
-const MOBILE_NAV_ITEMS: MobileNavItem[] = [
-  {
-    href: "/",
-    label: "Home",
-    matches: ["/", "/take-action", "/feed", "/community-pulse"],
-    icon: "home",
-  },
-  {
-    href: "/vote",
-    label: "Vote",
-    matches: ["/vote", "/voting"],
-    icon: "vote",
-  },
-  {
-    href: "/events?source=official",
-    label: "Meetings",
-    matches: ["/events"],
-    icon: "meetings",
-  },
-  {
-    href: "/explore",
-    label: "Explore",
-    matches: [
-      "/explore",
-      "/actions",
-      "/communities",
-      "/organizations",
-      "/people",
-      "/officials",
-      "/who-represents-me",
-      "/representatives",
-      "/candidates",
-      "/elections",
-      "/cases",
-      "/petitions",
-      "/schools",
-      "/services",
-      "/top-issues",
-      "/issues",
-      "/debates",
-      "/ads",
-    ],
-    icon: "explore",
-  },
-  {
-    href: "/profile",
-    label: "Profile",
-    matches: ["/profile"],
-    icon: "profile",
-  },
-];
-
-function isNavItemActive(pathname: string, matches: string[]) {
-  return matches.some((match) => pathname === match || pathname.startsWith(`${match}/`));
-}
-
-function MobileNavIcon({ icon }: { icon: MobileNavItem["icon"] }) {
-  switch (icon) {
-    case "home":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <path
-            d="M3.5 8.5 10 3.5l6.5 5v7a1 1 0 0 1-1 1h-3.25v-4.25h-4.5v4.25H4.5a1 1 0 0 1-1-1v-7Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case "vote":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <path d="M4.25 5.25h11.5v9.5H4.25z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="m7 9.75 1.75 1.75L13 7.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-    case "explore":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <circle cx="9" cy="9" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-          <path d="m12.5 12.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      );
-    case "meetings":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <rect x="3.5" y="4.5" width="13" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M6.5 3v3M13.5 3v3M3.5 8.5h13M7 12h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      );
-    case "profile":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-          <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M4.75 16a5.25 5.25 0 0 1 10.5 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      );
-  }
-}
-
-export function NavLinks() {
+export function NavLinks({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
-
+  const community = useSearchParams().get("communityId");
   return (
-    <nav aria-label="Primary navigation" className="dd-nav-shell hidden min-w-max flex-nowrap items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1 md:flex">
-      {PRIMARY_NAV_ITEMS.map((link) => {
-        const isActive = isNavItemActive(pathname, link.matches);
-
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={isActive ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition ${
-              isActive
-                ? "dd-nav-link-active bg-[linear-gradient(135deg,rgba(52,211,153,0.92),rgba(34,211,238,0.82))] text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.75)]"
-                : "dd-nav-link-idle text-slate-300 hover:bg-white/8 hover:text-white"
-            }`}
-          >
-            <span>{link.label}</span>
-          </Link>
-        );
+    <nav aria-label={mobile ? "Mobile navigation" : "Primary navigation"} className={mobile ? styles.mobile : styles.primary}>
+      {PRIMARY_NAV_ITEMS.map(({ href, label, icon: Icon, matches }) => {
+        const active = matches.some(path => path === pathname || pathname.startsWith(path + "/"));
+        const url = community && ["/", "/events?source=official"].includes(href)
+          ? href + (href === "/" ? "?" : "&") + "communityId=" + encodeURIComponent(community) : href;
+        return <Link key={href} href={url} prefetch={false} className={label === "Vote" ? styles.vote : undefined} aria-current={active ? "page" : undefined}>
+          <Icon size={18} aria-hidden />{label}
+        </Link>;
       })}
     </nav>
   );
 }
 
 export function MobileBottomNav() {
-  const pathname = usePathname();
+  return <NavLinks mobile />;
+}
 
-  return (
-    <nav aria-label="Mobile navigation" className="dd-mobile-nav mobile-bottom-nav fixed inset-x-3 z-30 rounded-[1.4rem] border border-white/10 bg-[rgba(5,11,22,0.92)] p-1 shadow-[0_24px_50px_-26px_rgba(2,8,23,0.95)] backdrop-blur md:hidden">
-      <div className="grid grid-cols-5 gap-1">
-        {MOBILE_NAV_ITEMS.map((link) => {
-          const isActive = isNavItemActive(pathname, link.matches);
-
-          return (
-            <Link
-              key={`mobile-${link.href}`}
-              href={link.href}
-              aria-current={isActive ? "page" : undefined}
-              className={`rounded-[1.05rem] px-1.5 py-2 text-center text-[11px] font-semibold transition ${
-                isActive
-                  ? "dd-nav-link-active bg-[linear-gradient(135deg,rgba(52,211,153,0.92),rgba(34,211,238,0.84))] text-slate-950 shadow-[0_14px_28px_-18px_rgba(45,212,191,0.7)]"
-                  : "dd-nav-link-idle text-slate-300 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <span className="flex flex-col items-center gap-1">
-                <MobileNavIcon icon={link.icon} />
-                <span>{link.label}</span>
-              </span>
-            </Link>
-          );
-        })}
+type Place = { id: string; name: string };
+export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultId: string }) {
+  const selected = useSearchParams().get("communityId");
+  const current = places.find(place => place.id === selected) ?? places.find(place => place.id === defaultId) ?? places[0];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [id, setId] = useState(current.id);
+  return <>
+    <button className={styles.location} aria-haspopup="dialog" onClick={() => { setId(current.id); dialog.current?.showModal(); }}>
+      <MapPin size={17} aria-hidden /><span>{current.name}</span><ChevronDown size={15} aria-hidden />
+    </button>
+    <dialog ref={dialog} className={styles.popup} aria-labelledby="areaTitle" onClick={e => { if ((e.target as Element).closest("a")) dialog.current?.close(); }}>
+      <div className={styles.top}><h2 id="areaTitle">Choose a community</h2>
+        <button aria-label="Close" onClick={() => dialog.current?.close()}><X size={19}/></button>
       </div>
-    </nav>
-  );
+      <label>Your Nevada city or county
+        <select id="landing-community" value={id} onChange={e=>setId(e.target.value)}>
+          {places.map(place=><option key={place.id} value={place.id}>{place.name}</option>)}
+        </select>
+      </label>
+      <Link href={"/?communityId=" + id}>View local brief and actions</Link>
+      <Link href={"/events?source=official&communityId=" + id}>Find local meetings</Link>
+      <Link href={"/community/" + id}>Community page</Link>
+      <Link href="/events?source=official">Browse official meetings</Link>
+      <p>Browsing a community leaves your voter eligibility and saved address unchanged.</p>
+    </dialog>
+  </>;
+}
+
+export function AccountMenu({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  return <>
+    <button aria-label={signedIn ? "Profile and more" : "Sign in, create account or explore"} className={styles.account}
+      onClick={()=>ref.current?.showModal()} aria-haspopup="dialog"><UserRound size={19} aria-hidden /></button>
+    <dialog ref={ref} className={styles.popup} aria-labelledby="accountTitle" onClick={e=>{ if ((e.target as Element).closest("a")) ref.current?.close(); }}>
+      <div className={styles.top}><h2 id="accountTitle">Explore Direct Democracy</h2>
+        <button aria-label="Close" onClick={()=>ref.current?.close()}><X size={19}/></button>
+      </div>
+      {children}
+      <Link href="/explore">Explore all topics</Link>
+      <Link href="/take-action">Full action center</Link>
+      <Link href="/voices">Local voices</Link>
+      <Link href="/officials">Officials</Link>
+      <Link href="/elections">Elections</Link>
+      <Link href="/communities">Communities</Link>
+      <Link href="/profile">Profile</Link>
+    </dialog>
+  </>;
 }

@@ -914,6 +914,28 @@ export type VotingQuestionWindow = {
   total: number;
 };
 
+// Use the voting center's review and election filters for the public homepage.
+// An anonymous reader has no personal answer or access to unpublished responses.
+export async function getPublicVotePreview(communityId: string) {
+  const local = getLocalCommunityBundle(communityId).jurisdictionNames;
+  const base = {
+    generatedFromRealData: true,
+    reviewStatus: { in: [...PUBLIC_REVIEW_STATUSES] },
+    sourceUrl: { not: null },
+    AND: [await currentElectionQuestionWhere(prisma)],
+  } satisfies Prisma.VoteQuestionWhereInput;
+  const read = (scope: Prisma.VoteQuestionWhereInput, take: number) =>
+    prisma.voteQuestion.findMany({
+      where: { ...base, ...scope },
+      include: { jurisdiction: true, source: true },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      take,
+    });
+  const rows = await read({ scope: "local", jurisdiction: { name: { in: local } } }, 3);
+  if (rows.length < 3) rows.push(...await read({ scope: { in: ["state", "national"] } }, 3 - rows.length));
+  return { dailyQuestions: rows.map(row => mapQuestionWithSparseResponses({ ...row, responses: [] }, "")) };
+}
+
 export async function getVotingQuestionWindow(
   user: AuthUser,
   options: {

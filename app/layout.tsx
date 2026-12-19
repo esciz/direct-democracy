@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, Suspense } from "react";
 
 import "./globals.css";
 import { AdminPreviewBanner } from "@/components/ui/admin-preview-banner";
@@ -59,12 +59,12 @@ export default function RootLayout({ children }: PropsWithChildren) {
         />
       </head>
       <body className="antialiased">
+        <MainNav />
         <div className="app-shell mx-auto flex min-h-screen w-full max-w-7xl flex-col px-3 sm:px-5 lg:px-8">
-          <MainNav />
           <AdminPreviewBanner />
           <main className="flex-1">{children}</main>
           <FloatingCreateMenu />
-          <MobileBottomNav />
+          <Suspense><MobileBottomNav /></Suspense>
         </div>
       </body>
     </html>

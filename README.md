@@ -239,3 +239,13 @@ The five Carson City Board of Supervisors profiles have a dated roster check and
 To extend the record, check the roster for the meeting date and review the motion, item number and decision in the minutes. Add a plain-language title, source URL, PDF hash, page, result block ordinal and the seven recorded fields to `lib/officials/carson-roll-calls.json`. The ordinal starts at one and counts all complete result blocks, including skipped motions. Run `node --import tsx scripts/verify-carson-roll-calls.ts` and repeat with `--archive` in the evidence workspace to check each PDF, text hash, date and named result. Keep different rosters separate. The daily feed does not automatically add votes or promote extracted names into the official record.
 
 Directory profiles match financial coverage by a unique official name, office, jurisdiction and seat. Published period totals retain their sources and retrieval status. Missing figures stay unknown. Directory source confidence is separate from follow-through on promises.
+
+### Civic homepage and Accountability
+
+The public homepage opens on Carson City. Signed-in members start in their saved local community. The location picker changes the URL for browsing without changing the member's voting jurisdiction. Visitors get up to three reviewed, sourced questions with no response data. Members keep their existing daily queue and verification requirements. Debate choices are separate from civic votes.
+
+The brief reads the deployed meeting calendar, reviewed source references and the same financial runtime as `/records`. `/accountability` is an alias for that full collection. Coverage dates and unresolved payment matches stay visible. Do not treat an unmatched payment as savings or an association as a finding of misconduct.
+
+The Voices directory requires a public profile and a separate, removable public community selection. The existing UserTag and Follow tables store the selection and account follows. Public resident work is ordered by recency and name, without paid placement. Browser-only drafts, personal votes and follower identities are excluded.
+
+Run `node --import tsx scripts/test-local-voices.ts`, `node --import tsx scripts/test-nevada-records.ts`, and `npm run events:browser-smoke` with a running application. Verify all collections and the public release ID after deployment.

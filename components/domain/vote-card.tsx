@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./civic-home.module.css";
+import { Check, X, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import type { ReactNode } from "react";
@@ -16,6 +18,7 @@ import type { VoteQuestionCardSummary } from "@/types/domain";
 type VoteCardProps = {
   question: VoteQuestionCardSummary;
   compact?: boolean;
+  home?: { guest: boolean; index: number; total: number };
   returnPath?: string;
   canAnswer?: boolean;
   onVoteRecorded?: (question: VoteQuestionCardSummary) => void;
@@ -346,6 +349,7 @@ function ContextDetails({
 export function VoteCard({
   question,
   compact = false,
+  home,
   returnPath = "/my-community",
   canAnswer = true,
   onVoteRecorded,
@@ -417,9 +421,8 @@ export function VoteCard({
     });
   }
 
-  return (
-    <article className="relative overflow-hidden rounded-lg border border-white/10 bg-[#0b1525] p-5 shadow-[0_24px_60px_-42px_rgba(2,8,23,0.96)] sm:p-6">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#34d399,#22d3ee,#fbbf24)]" />
+  const metadata = (
+    <>
       <div className="relative flex flex-wrap items-center gap-2">
         <span className="rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
           {getVoteObjectLabel(currentQuestion)}
@@ -479,16 +482,32 @@ export function VoteCard({
           )}
         </div>
       ) : null}
+    </>
+  );
+
+  return (
+    <article className={home ? styles.question : "relative overflow-hidden rounded-lg border border-white/10 bg-[#0b1525] p-5 shadow-[0_24px_60px_-42px_rgba(2,8,23,0.96)] sm:p-6"}>
+      {home ? (
+        <div className={styles.questionMeta}>
+          <b>{getVoteObjectLabel(currentQuestion)} · {currentQuestion.jurisdictionName}</b>
+          <span>{home.index} of {home.total}</span>
+        </div>
+      ) : <>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#34d399,#22d3ee,#fbbf24)]" />
+        {metadata}
+      </>}
       <h2 className={`relative mt-3 font-semibold tracking-tight text-slate-50 ${compact ? "text-xl" : "text-2xl leading-8 sm:text-[1.75rem]"}`}>
         {displayQuestion}
       </h2>
-      {contextPreview ? (
+      {home ? (
+        <p className={styles.summary}>{contextPreview ? highLevelSummary(contextPreview, contextPreview) : "Review the evidence before you decide."}</p>
+      ) : contextPreview ? (
         <div className="relative mt-5 border-l-2 border-cyan-300/50 pl-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Why this matters</p>
           <p className="mt-2 text-sm leading-6 text-slate-300">{highLevelSummary(contextPreview, contextPreview)}</p>
         </div>
       ) : null}
-      {taxCostImpact ? (
+      {taxCostImpact && !home ? (
         <div className="relative mt-4">
           <TaxCostImpactBlock summary={taxCostImpact} compact />
         </div>
@@ -558,7 +577,7 @@ export function VoteCard({
               Update your vote for this current voting period. Your earlier vote will be replaced, not duplicated.
             </div>
           ) : null}
-          <div className="flex flex-wrap gap-3">
+          <div className={home ? styles.choices : "flex flex-wrap gap-3"}>
             <button
               type="button"
               disabled={!canAnswer || isPending}
@@ -569,7 +588,7 @@ export function VoteCard({
               }}
               className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.yes}`}
             >
-              <span>{responseLabels.yes}</span>
+              {home && !currentQuestion.priorityOptions?.length && <Check size={18} aria-hidden />}<span>{responseLabels.yes}</span>
             </button>
             <button
               type="button"
@@ -581,7 +600,7 @@ export function VoteCard({
               }}
               className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.no}`}
             >
-              <span>{responseLabels.no}</span>
+              {home && !currentQuestion.priorityOptions?.length && <X size={18} aria-hidden />}<span>{responseLabels.no}</span>
             </button>
             <button
               type="button"
@@ -593,10 +612,16 @@ export function VoteCard({
               }}
               className={`flex min-h-14 min-w-[12rem] flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-semibold transition ${!canAnswer || isPending ? "cursor-not-allowed opacity-55" : ""} ${optionStyles.skip}`}
             >
-              <span>{responseLabels.skip}</span>
+              {home && !currentQuestion.priorityOptions?.length && <CircleHelp size={18} aria-hidden />}<span>{responseLabels.skip}</span>
             </button>
           </div>
-          {!canAnswer ? (
+          {home ? (
+            <p className={styles.eligibility}>
+              {canAnswer ? "Your civic opinion is separate from an official ballot." :
+              home.guest ? <><Link href="/auth?next=/voting">Sign in</Link> and verify to vote. Browse questions freely.</> :
+              <><Link href="/account/verification">Verify your account</Link> to vote.</>}
+            </p>
+          ) : !canAnswer ? (
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-400">
               Browse this question now. Voting unlocks after voter verification is complete.
             </div>
@@ -615,18 +640,21 @@ export function VoteCard({
         </div>
       )}
 
-      <div className="relative mt-5 rounded-lg border border-white/10 bg-white/[0.03]">
+      <div className={home ? styles.evidence : "relative mt-5 rounded-lg border border-white/10 bg-white/[0.03]"}>
         <button
           type="button"
           onClick={() => setShowContext((value) => !value)}
           aria-expanded={showContext}
           className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left text-sm font-semibold text-slate-200 transition hover:text-cyan-100"
         >
-          <span>Evidence and details</span>
+          <span>{home ? "Why it matters · Evidence" : "Evidence and details"}</span>
           <span className="text-xs uppercase tracking-[0.16em] text-slate-500">{showContext ? "Hide" : "Open"}</span>
         </button>
         {showContext ? (
           <div className="space-y-4 border-t border-white/10 px-4 pb-4 pt-4">
+            {home && metadata}
+            {home && contextPreview && <p>{contextPreview}</p>}
+            {home && taxCostImpact && <TaxCostImpactBlock summary={taxCostImpact} compact />}
             <p className="text-sm leading-6 text-slate-400">{getVoteParticipationPrompt(currentQuestion)} Your individual answer stays private; dashboards show only qualifying groups.</p>
             <p className="text-xs text-slate-500">{jurisdictionContext.primaryLabel}{currentQuestion.shortTitle ? ` · ${currentQuestion.shortTitle}` : ""}</p>
             {displayQuestion !== currentQuestion.questionText ? <p className="text-xs leading-5 text-slate-500"><span className="font-semibold text-slate-300">Official wording:</span> {currentQuestion.questionText}</p> : null}

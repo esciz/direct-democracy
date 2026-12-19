@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
   };
   try {
     assert.equal((await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 })).status(), 200);
-    await page.getByRole('heading', { name: 'Know what is being decided. Know how to take part.', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Your civic action card', exact: true }).waitFor();
     assert.equal(await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'Meetings', exact: true }).count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: '.local/meeting-first-review/home-desktop.png', fullPage: true });
@@ -28,10 +28,25 @@ const { chromium } = require('playwright');
     assert.equal(await page.getByRole('navigation', { name: 'Mobile navigation', exact: true }).getByRole('link').count(), 5);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: '.local/meeting-first-review/home-mobile.png', fullPage: true });
-    await page.getByLabel('Your Nevada city or county', { exact: true }).selectOption('carson-city');
+    const tabs = page.getByRole('tablist', {name:'Civic actions'}).getByRole('tab');
+    assert.deepEqual(await tabs.allTextContents(), ['Vote','Issues','Meetings','Voices','Polls','Petitions']);
+    assert.equal(await tabs.first().getAttribute('aria-selected'), 'true');
+    for(const tab of await tabs.all()) {
+      await tab.click();
+      assert.equal(await tab.getAttribute('aria-selected'), 'true');
+      assert.equal(await page.getByRole('tabpanel').count(), 1);
+      assert.ok((await page.getByRole('tabpanel').innerText()).length > 40);
+    }
+    await tabs.first().click();
+    await page.getByRole('button', { name:'I want to…' }).click();
+    assert.equal(await page.getByRole('dialog').getByRole('button').count(), 11);
+    await page.keyboard.press('Escape');
+    await page.getByRole('heading', { name:'Your local brief', exact:true }).waitFor();
+    await page.locator('header button[aria-haspopup=dialog]').first().click();
+    await page.getByRole('combobox', { name: 'Your Nevada city or county', exact: true }).selectOption('carson-city');
     await Promise.all([
       page.waitForURL(url => url.pathname === '/events' && url.searchParams.get('communityId') === 'carson-city'),
-      click(page.getByRole('button', { name: 'Find local meetings', exact: true })),
+      click(page.getByRole('dialog').getByRole('link', { name: 'Find local meetings', exact: true })),
     ]);
     await page.getByRole('heading', { name: 'Meetings in Carson City', exact: true }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('source'), 'official');

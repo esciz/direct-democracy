@@ -1,0 +1,53 @@
+.header,.mobile,.popup { color:#112842; background:white; color-scheme:light }
+.header { border-bottom:1px solid #dce3eb; padding-top:env(safe-area-inset-top); position:relative; z-index:35 }
+.inner,.primary,.actions,.location,.primary a,.mobile a,.top,.account,.top button { display:flex; align-items:center }
+.inner,.top { justify-content:space-between }
+.inner { height:84px; max-width:1198px; margin:auto; padding-inline:34px; gap:14px }
+.brand,.brand>span { display:block; width:174px; height:auto; aspect-ratio:3.48; flex-shrink:0 }
+.brand img { position:absolute; max-width:none; width:128%; height:auto; top:-51%; left:-3% }
+.actions { gap:14px; min-width:0 }
+.account,.top button { flex:none; border-radius:50%; background:#edf2f9; width:38px; height:38px; justify-content:center }
+.location { gap:5px; font-size:14px; font-weight:650; min-width:0; min-height:44px }
+.location span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px }
+.location svg { flex-shrink:0 }
+.location svg:first-child { color:#104ebe }
+.primary { gap:4px }
+.primary a,.mobile a { justify-content:center; color:#52677d; font-size:14px; font-weight:650; border-radius:11px; gap:8px; padding:11px 13px }
+.primary a[aria-current],.primary a:hover,.account:hover,.mobile a[aria-current] { color:#104ebe; background:#edf3ff }
+.primary a.vote,.mobile a.vote { background:#104ebe; color:white; padding-inline:20px; box-shadow:0 3px 7px #103d9c18 }
+.notifications { background:#142c4e; border-radius:50%; color:white }
+.mobile { display:none }
+.popup { margin:auto; padding:20px 24px; border-radius:20px; width:min(445px,calc(100vw - 28px)); max-height:86dvh; overscroll-behavior:contain }
+.popup::backdrop { background:#081a32a8 }
+.top h2 { font-size:20px; font-weight:700; letter-spacing:-.5px }
+.top { margin-bottom:12px; gap:10px }
+.popup label,.popup a,.popup form button { font-size:15px; font-weight:620; display:block; padding-block:13px }
+.popup a,.popup form { border-top:1px solid #dce3eb; color:#114dae }
+.popup a:hover { text-decoration:underline }
+.popup select { margin-top:8px; width:100%; border-radius:10px; padding:12px; border:1px solid #cad5e3; background:white; font-size:16px }
+.popup p { font-size:14px; color:#52677d; padding:7px 0 13px }
+@media (max-width:1150px) {
+ .inner { padding-inline:24px }.primary a { padding-inline:10px }.primary a:not(.vote) svg { display:none }.primary a.vote { padding-inline:13px }
+ .actions { gap:8px }.location span { max-width:105px }
+}
+@media (max-width:950px) {
+ .primary { display:none }
+ .mobile { display:grid; position:fixed; bottom:0; inset-inline:0; z-index:30; grid-template-columns:1fr 1.12fr 1.05fr 1.05fr 1.52fr; border-top:1px solid #dce3eb; box-shadow:0 -5px 15px #092b5309; padding:7px max(5px,calc((100vw - 660px)/2)) calc(7px + env(safe-area-inset-bottom)) }
+ .mobile a,.mobile a.vote { padding:6px 0; gap:4px; font-size:clamp(10px,2.85vw,12px); flex-direction:column; letter-spacing:-.15px; min-height:53px }
+ .mobile a svg { width:21px; height:21px }
+ .mobile a:not(.vote)[aria-current] { background:transparent }
+ .inner { max-width:690px; height:70px }
+ .brand,.brand>span { width:152px }
+}
+@media (max-width:540px) {
+ .inner { height:64px; padding-inline:14px; gap:10px }
+ .brand,.brand>span { width:136px }
+ .location { gap:3px; font-size:13px }
+ .account { width:33px; height:33px }
+ .notifications { display:none }
+}
+@media (max-width:365px) {
+ .inner { padding-inline:10px }
+ .brand,.brand>span { width:118px }
+ .mobile { grid-template-columns:.9fr 1.12fr .95fr 1fr 1.55fr }
+}

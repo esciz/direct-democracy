@@ -1,0 +1,128 @@
+.home {
+  --ink:#112842; --muted:#52677d; --blue:#104ebe; --mint:#84ecd3; --line:#ffffff2b;
+  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(350px,1fr);
+  gap:22px 24px; grid-template-areas:"action brief" "debate brief" ". brief";
+  grid-template-rows:auto auto 1fr; align-items:start; color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+.main { grid-area:action; min-width:0 }
+.debates { grid-area:debate; min-width:0 }
+.brief { grid-area:brief; min-width:0 }
+.heading,.actions,.more,.sectionTitle,.questionMeta,.queueControls,.dialogTop,.goals button { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.heading { height:46px; margin-bottom:16px }
+.heading h1 { font-size:25px; font-weight:720; letter-spacing:-.85px; line-height:1.14 }
+.guide,.tabs button,.switcher,.switcher button,.entry,.queueControls button,.queueControls a { display:flex; align-items:center; gap:8px }
+.guide { background:#fff; border:1px solid #bfd0ec; color:var(--blue); font-weight:650; border-radius:12px; height:44px; padding:0 14px; box-shadow:0 2px 4px #17336106 }
+.guide svg:last-child { margin-left:22px }
+.guide:hover { background:#e9f0fe }
+.dialog { margin:auto; width:min(90vw,575px); max-height:88dvh; border-radius:22px; background:white; color:var(--ink); color-scheme:light; overscroll-behavior:contain }
+.dialog:has(.flow) { width:min(95vw,960px) }
+.dialog::backdrop { background:#06182d88; backdrop-filter:blur(3px) }
+.dialogTop { position:sticky; top:0; z-index:1; background:white; padding:15px 21px; border-bottom:1px solid #dce3eb }
+.dialogTop h2 { font-size:21px; font-weight:720; letter-spacing:-.5px }
+.dialogTop button { display:grid; place-items:center; width:36px; height:36px; background:#edf2f9; border-radius:50% }
+.goals { padding:6px 21px 12px }
+.goals button { width:100%; text-align:left; padding:12px 0; min-height:51px; font-size:15px; font-weight:600 }
+.goals button+button { border-top:1px solid #dce3eb }
+.goals button:hover,.goals svg { color:var(--blue) }
+.goals svg { flex-shrink:0 }
+.flow { padding:20px; background:var(--dd-panel-strong); color:var(--dd-text); color-scheme:dark }
+.card { color:#fff; border-radius:21px; background:linear-gradient(115deg,#0c203d 2%,#103563 100%); box-shadow:0 6px 14px #19325710; overflow:hidden; overflow-wrap:anywhere; color-scheme:dark }
+.tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:0 16px; background:#00183b42; border-bottom:1px solid var(--line) }
+.tabs button { font-size:13px; font-weight:630; gap:6px; padding:16px 0 13px; flex-direction:column; color:#d2def4; border-bottom:3px solid transparent }
+.tabs svg { width:21px; height:21px }
+.tabs button[aria-selected=true] { border-color:var(--mint); color:var(--mint); background:linear-gradient(transparent,#84ecd310) }
+.tabs button:hover,.switcher button:hover { background-color:#ffffff12 }
+.tabs button:focus-visible { outline:2px solid #fdb665; outline-offset:-3px }
+.more,.actions { flex-wrap:wrap; font-size:14px; font-weight:650; margin-top:16px }
+.more { margin:12px 6px -4px; color:var(--blue); font-size:13px }
+.voices .how { padding:16px 24px; margin:0 }
+.section,.queue { padding:26px 30px 22px }
+.sectionTitle { margin-bottom:14px }
+.sectionTitle h2 { font-size:23px; font-weight:710; line-height:1.2; letter-spacing:-.55px }
+.sectionTitle a,.actions a,.empty a,.section>p a,.how summary { color:var(--mint); font-weight:650; font-size:14px }
+.sectionTitle a { flex-shrink:0 }
+.section h3 { margin:15px 0 5px; font-size:17px; font-weight:660 }
+.section>p,.empty p,.how p { font-size:15px; color:#d4e3f6; margin:12px 0 }
+.switcher { margin-block:18px }
+.switcher button { font-weight:620; border:1px solid var(--line); border-radius:9px; padding:8px 14px; font-size:14px }
+.switcher button[aria-pressed=true] { color:#0d2b3b; background:var(--mint) }
+.entry { color:#d4e3f6; justify-content:space-between; padding:15px 0; border-top:1px solid var(--line); font-size:14px; gap:14px }
+.entry strong,.entry span,.entry small { display:block }
+.entry svg { flex-shrink:0; color:var(--mint) }
+.entry strong { color:white; font-size:17px; margin:3px 0 }
+.entry small { color:#9fe8de; font-size:12px }
+.entry:hover strong,.home a:hover { text-decoration:underline }
+.empty { padding:18px; margin-top:20px; border-radius:15px; background:#ffffff0c; border:1px solid var(--line) }
+.empty svg { color:var(--mint) }
+.categories { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0 }
+.categories a { display:flex; align-items:center; background:#ffffff09; border-radius:12px; min-height:62px; padding:10px 15px; border:1px solid var(--line); font-size:14px; font-weight:630 }
+.how { border-top:1px solid var(--line); margin-top:14px; padding-top:14px }
+.how summary { cursor:pointer }
+.queue { background:repeating-radial-gradient(ellipse 350px 300px at 108% 10%,transparent 0 13px,#89bdd525 13px 14px,transparent 14px 15px) top right / 42% 100% no-repeat; padding-bottom:14px }
+.questionMeta b { color:var(--mint); font-size:11px; font-weight:760; text-transform:uppercase; letter-spacing:1.35px }
+.questionMeta span { flex:none; color:#cfdef4; font-size:13px; font-weight:600 }
+.question>h2 { font:700 clamp(29px,3vw,42px)/1.1 Georgia,serif; letter-spacing:-.035em; text-wrap:balance; margin:16px 0 12px; color:white }
+.question>h2:has(+.summary) { max-width:610px }
+.summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; color:#d4e3f6; font-size:15px; line-height:1.5 }
+.choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.choices button { justify-content:center; min-width:0; color:var(--ink); background:white; font-size:16px; text-align:center; padding:9px 3px; gap:7px; border:2px solid transparent; border-radius:12px; font-weight:700; line-height:1.25; opacity:1 }
+.choices button:disabled { background:#edf3fb; color:#334862 }
+.choices button:enabled:hover { background:var(--mint) }
+.choices svg { flex-shrink:0; stroke-width:2.35 }
+.eligibility { color:#d4e3f6; font-size:13px }
+.eligibility a { color:var(--mint); font-weight:700; text-decoration:underline }
+.evidence { margin-top:12px; font-size:14px }
+.evidence>button { color:var(--mint); padding:10px 0 }
+.evidence>button span:last-child { color:#d4e3f6; font-size:11px }
+.evidence>div { padding-inline:0 }
+.queueControls { border-top:1px solid var(--line); margin-top:4px; padding-top:8px; font-size:14px; font-weight:620 }
+.queueControls>span { font-size:13px; font-weight:450; color:#d4e3f6; margin-right:auto }
+.queueControls>button,.queueControls>a { min-height:36px }
+.queueControls button[aria-label] { width:34px; min-height:34px; border-radius:50%; border:1px solid #ffffff48; justify-content:center }
+.queueControls button:disabled { opacity:.4 }
+@media (max-width:1080px) {
+ .home { gap:19px }
+ .section,.queue { padding:22px }
+ .heading h1 { font-size:22px }
+ .guide svg:last-child { margin-left:5px }
+}
+@media (max-width:950px) {
+ .home { grid-template-columns:minmax(0,1fr); grid-template-areas:"action" "brief" "debate"; grid-template-rows:auto; gap:18px }
+ .heading { margin-bottom:12px }
+ .question>h2 { font-size:34px }
+}
+@media (max-width:540px) {
+ .heading { height:42px; margin:0 2px 12px }
+ .heading h1 { font-size:20px; letter-spacing:-.6px }
+ .guide { height:41px; font-size:14px; padding-inline:12px; gap:7px }
+ .guide svg:first-child { display:none }
+ .guide svg:last-child { margin:0 }
+ .tabs { padding:0 3px }
+ .tabs button { padding:14px 0 10px; font-size:11px; letter-spacing:-.18px; font-weight:600 }
+ .tabs svg { width:19px; height:19px }
+ .card { border-radius:18px }
+ .section { padding:19px 17px }
+ .sectionTitle h2 { font-size:20px }
+ .queue { padding:19px 17px 12px }
+ .questionMeta b { font-size:10px; letter-spacing:1.1px }
+ .question>h2 { font-size:clamp(25px,7vw,32px); margin-top:13px }
+ .summary { font-size:14px }
+ .choices { gap:7px }
+ .choices button { font-size:14px; min-height:50px; flex-direction:column; gap:3px }
+ .choices svg { width:16px; height:16px }
+ .eligibility,.queueControls>span,.more { font-size:12px }
+ .queueControls,.actions { font-size:13px; gap:8px }
+ .categories a { padding:10px; font-size:13px }
+ .goals { padding-inline:17px }
+ .flow { padding:12px }
+}
+@media (max-width:370px) {
+ .heading h1 { font-size:18px }
+ .guide { padding-inline:8px; font-size:13px }
+ .tabs button { font-size:10px }
+ .choices button { font-size:12px }
+ .section,.queue { padding-inline:13px }
+ .queueControls>span { display:none }
+ .queueControls>a:first-child { margin-right:auto }
+}

@@ -567,3 +567,14 @@ html[data-theme="civic-light"] .dd-civic-details-icon {
   top: auto;
   margin-bottom: 1.25rem;
 }
+
+body:has(dialog[open]) { overflow: hidden; }
+html body:has(.civic-home) { background: #f5f7fa; }
+.app-shell:has(.civic-home) { max-width:1198px; padding:30px 34px 40px; }
+@media (max-width: 1080px) { .app-shell:has(.civic-home) { padding-inline:24px; } }
+@media (max-width: 950px) {
+  .app-shell, .app-shell:has(.civic-home) { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+  .app-shell:has(.civic-home) { max-width:690px; padding-top:18px; }
+}
+@media (max-width: 540px) { .app-shell:has(.civic-home) { padding:13px 14px calc(5.5rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 370px) { .app-shell:has(.civic-home) { padding-inline:10px; } }

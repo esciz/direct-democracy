@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, ListFilter, X } from "lucide-react";
+import styles from "./civic-home.module.css";
+import { useMemo, useRef, useState } from "react";
 import { LOCAL_SCOPE_LABEL } from "@/lib/community/scope-labels";
 
 type GuidedActionStepType = "select" | "search" | "location" | "text" | "community-scope";
@@ -795,6 +797,7 @@ export function HomeGuidedActionCard(props: HomeGuidedActionCardProps) {
     props.primaryElectionHref,
     props.primaryIssueHref,
   ]);
+  const modal = useRef<HTMLDialogElement>(null);
   const [selectedIntentId, setSelectedIntentId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
@@ -814,6 +817,7 @@ export function HomeGuidedActionCard(props: HomeGuidedActionCardProps) {
   }).length ?? 0;
 
   function updateIntent(intentId: string) {
+    modal.current?.scrollTo(0, 0);
     setSelectedIntentId(intentId);
     setAnswers(intentId === "community-sentiment" ? { communityScope: "local" } : {});
   }
@@ -823,53 +827,17 @@ export function HomeGuidedActionCard(props: HomeGuidedActionCardProps) {
   }
 
   return (
-    <section className="dd-panel relative overflow-hidden rounded-[2rem] p-5 sm:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(45,212,191,0.16),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.12),transparent_30%)]" />
-      <div className="relative space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">Civic action guide</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">I want to</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              Pick a goal and we'll guide you to the right place.
-            </p>
-          </div>
-          {selectedIntent ? (
-            <button
-              type="button"
-              onClick={() => updateIntent("")}
-              className="rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/25 hover:text-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300/40"
-            >
-              Change goal
-            </button>
-          ) : null}
+    <>
+      <button type="button" className={styles.guide} aria-haspopup="dialog" onClick={()=>modal.current?.showModal()}>
+        <ListFilter size={18} aria-hidden /> I want to… <ChevronDown size={17} aria-hidden />
+      </button>
+      <dialog aria-labelledby="guide-title" className={styles.dialog} ref={modal} onClick={event=>{ if ((event.target as Element).closest("a")) modal.current?.close(); }}>
+        <div className={styles.dialogTop}>
+          <h2 id="guide-title">I want to…</h2>
+          <button type="button" onClick={()=>modal.current?.close()} aria-label="Close"><X size={20}/></button>
         </div>
-
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-          <label className="block" htmlFor="home-guided-action-intent">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Choose an action
-            </span>
-            <select
-              id="home-guided-action-intent"
-              value={selectedIntentId}
-              onChange={(event) => updateIntent(event.target.value)}
-              className="dd-input min-h-14 w-full rounded-2xl px-4 py-3 text-base font-semibold normal-case tracking-normal text-slate-50 outline-none focus:border-cyan-300/40"
-            >
-              <option value="">Choose what you want to do</option>
-              {civicActionIntents.map((intent) => (
-                <option key={intent.id} value={intent.id}>
-                  {intent.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-400">
-            <span className="font-semibold text-slate-200">Neutral guide.</span> We help you navigate, not choose a side.
-          </div>
-        </div>
-
-        {selectedIntent ? (
+        {selectedIntent ? <div className={styles.flow}>
+          <button type="button" className="mb-4 font-semibold" onClick={()=>updateIntent("")}>← Change goal</button>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]">
             <div className="space-y-4 rounded-[1.5rem] border border-white/10 bg-black/15 p-4">
               <div>
@@ -1031,24 +999,14 @@ export function HomeGuidedActionCard(props: HomeGuidedActionCardProps) {
               )}
             </div>
           </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {civicActionIntents.slice(0, 5).map((intent) => (
-              <button
-                key={intent.id}
-                type="button"
-                onClick={() => updateIntent(intent.id)}
-                className="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-4 text-left transition hover:-translate-y-0.5 hover:border-cyan-300/25 hover:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-cyan-300/40"
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200">
-                  {intent.category}
-                </span>
-                <span className="mt-2 block text-sm font-semibold leading-5 text-slate-100">{intent.label}</span>
-              </button>
-            ))}
+        </div> : (
+          <div className={styles.goals}>
+            {civicActionIntents.map(intent=><button type="button" key={intent.id} onClick={()=>updateIntent(intent.id)}>
+              {intent.label}<ChevronRight size={18} aria-hidden />
+            </button>)}
           </div>
         )}
-      </div>
-    </section>
+      </dialog>
+    </>
   );
 }

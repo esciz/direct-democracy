@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowRight, ChevronLeft, Vote } from "lucide-react";
+import styles from "./civic-home.module.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -9,6 +11,8 @@ import type { VoteQuestionCardSummary } from "@/types/domain";
 type HomeVotePreviewPaneProps = {
   questions: VoteQuestionCardSummary[];
   canVote: boolean;
+  guest: boolean;
+  unavailable: boolean;
 };
 
 function withQueueProgress(questions: VoteQuestionCardSummary[]) {
@@ -19,7 +23,7 @@ function withQueueProgress(questions: VoteQuestionCardSummary[]) {
   }));
 }
 
-export function HomeVotePreviewPane({ questions, canVote }: HomeVotePreviewPaneProps) {
+export function HomeVotePreviewPane({ questions, canVote, guest, unavailable }: HomeVotePreviewPaneProps) {
   const [queuedQuestions, setQueuedQuestions] = useState(() => withQueueProgress(questions));
   const [currentQuestionId, setCurrentQuestionId] = useState<string | null>(
     () => questions.find((question) => !question.userAnswer)?.id ?? questions[0]?.id ?? null,
@@ -74,67 +78,36 @@ export function HomeVotePreviewPane({ questions, canVote }: HomeVotePreviewPaneP
 
   if (!queuedQuestions.length || !currentQuestion) {
     return (
-      <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">
-        No active votes are waiting right now.
+      <div className={styles.section}>
+        <div className={styles.sectionTitle}><h2>Vote</h2><Vote aria-hidden /></div>
+        <h3>{unavailable ? "The daily queue is temporarily unavailable." : "No active questions are waiting right now."}</h3>
+        <p>Explore reviewed civic questions, their sources and voting history. In-app votes express public opinion and do not cast a government ballot.</p>
+        <div className={styles.actions}><Link href="/voting">Open voting center →</Link><Link href="/actions">Browse action cards →</Link></div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.04] px-4 py-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-100">
-            {currentQuestion.onboardingPosition && currentQuestion.onboardingTotal
-              ? `Question ${currentQuestion.onboardingPosition} of ${currentQuestion.onboardingTotal}`
-              : "Featured vote"}
-          </p>
-          <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-500">
-            {answeredCount} answered · {unansweredCount} waiting
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={moveToPreviousQuestion}
-            disabled={currentIndex <= 0}
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={moveToNextQuestion}
-            disabled={currentIndex >= queuedQuestions.length - 1}
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            Skip
-          </button>
-          <Link
-            href="/voting"
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100"
-          >
-            View all
-          </Link>
-        </div>
-      </div>
-
-      <div className="h-2 overflow-hidden rounded-full bg-white/8">
-        <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,#22d3ee,#34d399,#818cf8)] transition-all"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
-
+    <div className={styles.queue}>
       <VoteCard
+        key={currentQuestion.id}
         question={currentQuestion}
         compact
+        home={{ guest, index: currentIndex+1, total: queuedQuestions.length }}
         returnPath="/"
         canAnswer={canVote}
         onVoteRecorded={handleVoteRecorded}
         onAdvance={moveToNextQuestion}
         autoAdvance
       />
+      <div className={styles.queueControls}>
+        <Link href="/voting">View all votes</Link>
+        <span aria-label={answeredCount+" answered"} title={progressPercent+"% answered"}>{answeredCount} answered</span>
+        <button type="button" onClick={moveToPreviousQuestion} disabled={currentIndex === 0} aria-label="Previous question"><ChevronLeft size={17}/></button>
+        {currentIndex < queuedQuestions.length - 1 ?
+          <button type="button" onClick={moveToNextQuestion}>{currentQuestion.userAnswer ? "Next" : "Skip"}<ArrowRight size={16}/></button>
+          : <Link href="/voting">More <ArrowRight size={16}/></Link>}
+      </div>
     </div>
   );
 }
