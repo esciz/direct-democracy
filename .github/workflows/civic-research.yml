@@ -1,0 +1,98 @@
+name: Private Civic Research
+
+on:
+  schedule:
+    - cron: '7 10 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/civic-research.yml'
+      - 'scripts/research/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-civic-research-v1
+  cancel-in-progress: false
+
+jobs:
+  investigate:
+    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.CIVIC_RESEARCH_PAUSED != 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/research
+            lib/dataops
+            data/seed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare a private scratch directory
+        run: |
+          umask 077
+          echo "DESK=$(mktemp -d "$RUNNER_TEMP/desk.XXXXXXXX")" >> "$GITHUB_ENV"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check offline research fixtures
+        run: |
+          node --import tsx scripts/research/test-inputs.ts
+          node --import tsx scripts/research/test-store.ts
+          python3 -B -m unittest discover -s scripts/research
+      - name: Read the last private checkpoint
+        id: prior
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          node --import tsx scripts/research/store.ts read "$DESK"
+          if test ! -f "$DESK/complete"; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Verify the published release and select its source files
+        if: steps.prior.outputs.due == 'true'
+        env:
+          CIVIC_ARCHIVE_BACKEND: ${{ vars.CIVIC_ARCHIVE_BACKEND }}
+          CIVIC_R2_ACCOUNT_ID: ${{ vars.CIVIC_R2_ACCOUNT_ID }}
+          CIVIC_R2_BUCKET: ${{ vars.CIVIC_R2_BUCKET }}
+          CIVIC_R2_ACCESS_KEY_ID: ${{ secrets.CIVIC_R2_ACCESS_KEY_ID }}
+          CIVIC_R2_SECRET_ACCESS_KEY: ${{ secrets.CIVIC_R2_SECRET_ACCESS_KEY }}
+        run: |
+          test "$CIVIC_ARCHIVE_BACKEND" = r2
+          node --import tsx scripts/research/inputs.ts "$DESK"
+      - name: Rotate jurisdictions and prioritize new documents
+        if: steps.prior.outputs.due == 'true'
+        run: python3 -B scripts/research/cloud.py plan "$DESK"
+      - name: Retrieve selected archived PDFs by digest
+        if: steps.prior.outputs.due == 'true'
+        env:
+          CIVIC_ARCHIVE_BACKEND: ${{ vars.CIVIC_ARCHIVE_BACKEND }}
+          CIVIC_R2_ACCOUNT_ID: ${{ vars.CIVIC_R2_ACCOUNT_ID }}
+          CIVIC_R2_BUCKET: ${{ vars.CIVIC_R2_BUCKET }}
+          CIVIC_R2_ACCESS_KEY_ID: ${{ secrets.CIVIC_R2_ACCESS_KEY_ID }}
+          CIVIC_R2_SECRET_ACCESS_KEY: ${{ secrets.CIVIC_R2_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/research/inputs.ts "$DESK" docs
+      - name: Compare primary sources and itemized records
+        if: steps.prior.outputs.due == 'true'
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+          fi
+          ulimit -v 2500000
+          python3 -B scripts/research/cloud.py review "$DESK"
+      - name: Choose follow-up questions offline
+        if: steps.prior.outputs.due == 'true' && vars.CIVIC_RESEARCH_MODEL_DISABLED != 'true'
+        timeout-minutes: 7
+        continue-on-error: true
+        run: python3 -B scripts/research/model.py "$DESK"
+      - name: Prepare the private brief
+        if: steps.prior.outputs.due == 'true'
+        run: python3 -B scripts/research/cloud.py finish "$DESK"
+      - name: Save and verify the private daily result
+        if: steps.prior.outputs.due == 'true'
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/research/store.ts write "$DESK"
