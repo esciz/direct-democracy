@@ -106,7 +106,7 @@ const noIndexSignals = {
     sourceIncludes("app/layout.tsx", "robots:") &&
     sourceIncludes("app/layout.tsx", "index: false") &&
     sourceIncludes("app/layout.tsx", "follow: false"),
-  robotsTxtDisallowsAll:
+  robotsTxtDisallowsByDefault:
     sourceIncludes("app/robots.ts", "MetadataRoute.Robots") &&
     sourceMatches("app/robots.ts", /userAgent:\s*["']\*["']/) &&
     sourceMatches("app/robots.ts", /disallow:\s*["']\/["']/),

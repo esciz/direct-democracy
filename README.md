@@ -240,6 +240,16 @@ To extend the record, check the roster for the meeting date and review the motio
 
 Directory profiles match financial coverage by a unique official name, office, jurisdiction and seat. Published period totals retain their sources and retrieval status. Missing figures stay unknown. Directory source confidence is separate from follow-through on promises.
 
+### Public research for AI assistants
+
+See [Research with AI](https://www.directyourdemocracy.com/ai) for a working example. The home page advertises the public catalog. The rest of the beta keeps its default crawler restrictions. The allowlist in `lib/ai/site.ts` is shared by the robots file and response headers.
+
+- `/llms.txt` explains the site. `/.well-known/ai-catalog.json` and `/.well-known/ard.json` serve the same Agentic Resource Discovery entries. `/mcp/server-card` describes the connection.
+- Connect a Streamable HTTP MCP client to `https://www.directyourdemocracy.com/mcp` with no credentials. It exposes only `get_site_guide`, `search_records` and `get_record`. The HTTP equivalents are documented at `/openapi.json`. Send only public search terms.
+- The plugin at `/ai/direct-democracy.zip` and the standalone skill at `/.well-known/agent-skills/direct-democracy/SKILL.md` come from `plugins/direct-democracy`. The build generates the skill digest and packages only explicitly named files. A download is independent of any third-party directory listing.
+- The guide describes the whole site. Record lookup covers only reviewed public timelines. The same jurisdiction registry and reviewed checkbook data power Accountability and the research tools. Dates, partial matches, gaps and conflicting sources travel with the evidence. Inspect the timeline link when `truncated` is true. Never infer clearance, ownership, personal votes or influence from proximity alone.
+- Run `npm run ai:test` to check the skill, catalog, plugin, schemas, endpoint behavior, public citations and SDK client. The existing financial runtime regression step runs these checks in CI. Run `node --import tsx scripts/smoke-ai.ts http://127.0.0.1:3000` against a running build to check the served plugin and compare MCP and HTTP answers. Review new citation hosts or query parameters in `lib/ai/records.ts` before extending source coverage. No private records, arbitrary file lookups, network fetches, messages or account changes belong in these tools.
+
 ### Signed-in checks
 
 The account menu links to Profile, saved items, watchlist, voting history, activity, messages, notifications and verification. A member's session uses the account ID. Public citizen links and vote responses use the linked User ID. Profile visibility changes require a confirmed database write. Email, MFA and verification gates remain separate.

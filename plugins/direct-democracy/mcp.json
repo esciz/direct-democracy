@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "direct-democracy": {
+      "type": "streamable-http",
+      "url": "https://www.directyourdemocracy.com/mcp"
+    }
+  }
+}

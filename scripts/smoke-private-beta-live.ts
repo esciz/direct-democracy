@@ -186,7 +186,7 @@ async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<Rou
       };
     }
 
-    const robotsOk = response.status === 200 && /User-Agent:\s*\*/i.test(body) && /Disallow:\s*\//i.test(body);
+    const robotsOk = response.status === 200 && /User-Agent:\s*\*/i.test(body) && /^Disallow:\s*\/\s*$/im.test(body);
     return {
       path: route.path,
       label: route.label,
@@ -198,7 +198,7 @@ async function checkRoute(baseUrl: string, route: RouteExpectation): Promise<Rou
       xRobotsTag,
       ok: robotsOk,
       warning: !robotsOk,
-      reason: robotsOk ? "robots.txt disallows crawling." : "robots.txt did not clearly disallow crawling.",
+      reason: robotsOk ? "robots.txt disallows crawling by default, with public AI discovery exceptions." : "robots.txt did not clearly disallow crawling.",
     };
   } catch (error) {
     return {

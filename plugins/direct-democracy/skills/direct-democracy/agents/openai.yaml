@@ -1,0 +1,4 @@
+interface:
+  display_name: "Direct Democracy"
+  short_description: "Trace local votes, payments and campaign funding"
+  default_prompt: "Use $direct-democracy to compare a Carson City contract approval with documented payments and link the public records."

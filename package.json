@@ -356,7 +356,8 @@
     "ads:nevada:test": "node --import tsx scripts/test-political-ad-collection.ts",
     "auth:sessions:test": "node --import tsx scripts/test-durable-sessions.ts && node --import tsx scripts/test-vote-profile-identity.ts",
     "auth:recovery:test": "NODE_ENV=test node --import tsx scripts/test-account-recovery.ts",
-    "financials:runtime:test": "NODE_ENV=test node --import tsx scripts/test-finance-runtime-fallback.ts",
+    "financials:runtime:test": "NODE_ENV=test node --import tsx scripts/test-finance-runtime-fallback.ts && npm run ai:test",
+    "ai:test": "node --import tsx scripts/test-ai-records.ts && node --import tsx scripts/test-ai-mcp.ts && node --import tsx scripts/test-ai-discovery.ts",
     "sources:public:test": "node --import tsx scripts/test-public-source-collection.ts",
     "meetings:priority-sources:test": "node --import tsx scripts/public-meetings-priority-sources-test.ts",
     "worker:boundaries:test": "node --import tsx scripts/test-worker-boundaries.ts",
@@ -366,13 +367,16 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1168.0",
     "@aws-sdk/lib-storage": "^3.1168.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/client": "^6.19.3",
     "@vercel/blob": "^2.5.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.27.0",
     "next": "^16.2.9",
     "pdf-parse": "^2.4.5",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+    "react-dom": "^19.2.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

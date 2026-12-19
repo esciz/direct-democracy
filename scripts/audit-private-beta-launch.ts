@@ -79,7 +79,7 @@ const validation = {
     sourceIncludes("app/layout.tsx", "robots:") &&
     sourceIncludes("app/layout.tsx", "index: false") &&
     sourceIncludes("app/layout.tsx", "follow: false"),
-  robotsTxtDisallowsAll:
+  robotsTxtDisallowsByDefault:
     sourceIncludes("app/robots.ts", "MetadataRoute.Robots") &&
     sourceMatches("app/robots.ts", /disallow:\s*["']\/["']/),
   xRobotsHeader:
@@ -107,7 +107,7 @@ const blockers = Object.entries({
   adminLaunchRouteExists: validation.adminLaunchRouteExists,
   testerHubRequiresAuth: validation.testerHubRequiresAuth,
   metadataNoIndex: validation.metadataNoIndex,
-  robotsTxtDisallowsAll: validation.robotsTxtDisallowsAll,
+  robotsTxtDisallowsByDefault: validation.robotsTxtDisallowsByDefault,
   xRobotsHeader: validation.xRobotsHeader,
   productionGateBlocksUnauthed: validation.productionGateBlocksUnauthed,
   demoModeNotEnabled: validation.demoModeNotEnabled,

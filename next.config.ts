@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 import { PACKED_CIVIC_FILES, packedCivicPath } from "./lib/dataops/packed-runtime";
+import { paths } from "./lib/ai/site";
+
+const financialData = [
+  "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json",
+  "./data/generated/nevada-financial-records-runtime.json",
+];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -10,6 +16,9 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
+    "/ai": financialData,
+    "/mcp": financialData,
+    "/api/ai/**": financialData,
     "/": [
       "./data/generated/events-runtime.json", "./data/generated/public-meeting-bodies.json",
       "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json",
@@ -102,6 +111,15 @@ const nextConfig: NextConfig = {
             value: "noindex, nofollow",
           },
         ],
+      },
+      // Keep the beta closed to indexing except for the public AI interface.
+      ...[...Object.values(paths), paths.records + "/:id"].map(source => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "index, follow" }],
+      })),
+      {
+        source: "/",
+        headers: [{ key: "Link", value: '<' + paths.catalog + '>; rel="ai-catalog", <' + paths.overview + '>; rel="describedby"' }],
       },
     ];
   },

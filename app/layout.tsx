@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { PropsWithChildren, Suspense } from "react";
 
 import "./globals.css";
+import { paths } from "@/lib/ai/site";
 import { AdminPreviewBanner } from "@/components/ui/admin-preview-banner";
 import { MobileBottomNav } from "@/components/ui/nav-links";
 import { MainNav } from "@/components/ui/main-nav";
@@ -50,6 +51,10 @@ export default function RootLayout({ children }: PropsWithChildren) {
   return (
     <html lang="en" data-scroll-behavior="smooth" data-theme="civic-light" suppressHydrationWarning>
       <head>
+        <link rel="ai-catalog" href={paths.catalog} />
+        <link rel="ard" href={paths.ard} />
+        <link rel="describedby" type="text/plain" href={paths.overview} />
+        <link rel="service-desc" type="application/vnd.oai.openapi+json" href={paths.schema} />
         <script
           dangerouslySetInnerHTML={{
             __html:

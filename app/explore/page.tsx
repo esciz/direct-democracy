@@ -545,6 +545,13 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         </div>
       </section>
       <RecordsAndDebates />
+      <Link href="/ai" className="dd-tile flex items-center justify-between gap-4 p-5">
+        <span>
+          <span className="block font-bold">Research with an AI assistant</span>
+          <span className="mt-1 block text-sm text-[var(--dd-muted)]">Trace a vote or payment to its source. See examples and connection options.</span>
+        </span>
+        <ArrowRight aria-hidden className="shrink-0 text-[var(--dd-blue)]" size={19} />
+      </Link>
     </div>
   );
 }
