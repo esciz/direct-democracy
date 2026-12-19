@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import hashlib
+from refresh import activity_checks
 from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
 from refresh import monitors, district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
@@ -122,6 +123,27 @@ class Tests(unittest.TestCase):
         self.assertFalse(recording_minutes(cell.format(link), "2026-12-15"))
         self.assertFalse(recording_minutes(cell.replace("County", "Fire").format(link), "2026-12-08"))
         self.assertTrue(recording_minutes(cell.format(link), "2026-12-08"))
+
+    def test_activity_changes_never_confirm_a_filing(self):
+        profile = dict(id=42, profile="42-example", label="Example", office="Unknown",
+                       contributions=2, expenses=1, receivedCents=10500, spentCents=9322)
+        row = dict(id=42, slug="42-example", name="Example", office="Unknown",
+                   contribution_count=2, expenditure_count=1, total_received=105, total_spent=93.22)
+
+        def probe(*rows):
+            raw = json.dumps(dict(total=len(rows), candidates=rows))
+            return activity_checks(raw, [profile])["activity-42"]
+
+        self.assertEqual(probe(row), "unchanged")
+        for changes in (dict(id=43), dict(slug="new"), dict(office="Another"), dict(name="Other"),
+                        dict(total_spent=93.21), dict(total_received=104.99),
+                        dict(expenditure_count=0), dict(contribution_count=3)):
+            self.assertEqual(probe(dict(row, **changes)), "review")
+        self.assertEqual(probe(row, row), "review")
+        for changes in (dict(total_spent=None), dict(total_spent=93.221), dict(expenditure_count=True)):
+            self.assertEqual(probe(dict(row, **changes)), "unavailable")
+        for raw in (b"blocked", b"{}", b'{"candidates":[],"total":9144}', b"null", b"[]"):
+            self.assertEqual(activity_checks(raw, [profile]), {"activity-42": "unavailable"})
 
     def test_plateau_documents(self):
         baseline = b"%PDF-1.7 unchanged"

@@ -1,0 +1,61 @@
+{
+  "observedOn": "2026-12-18",
+  "source": "https://nevadacampaigncontributions.com/data/candidates.json",
+  "profiles": [
+    {
+      "candidate": "Tammy Holt-Still",
+      "id": 24709,
+      "profile": "24709-tammy-holt-still",
+      "label": "Tammy Holt-Still",
+      "office": "Office Not Specified",
+      "contributions": 7,
+      "receivedCents": 1581106,
+      "expenses": 19,
+      "spentCents": 1581106
+    },
+    {
+      "candidate": "Katherine Yriarte",
+      "id": 24494,
+      "profile": "24494-katherine-yriarte",
+      "label": "Katherine Yriarte",
+      "office": "Office Not Specified",
+      "contributions": 30,
+      "receivedCents": 1471115,
+      "expenses": 23,
+      "spentCents": 909934
+    },
+    {
+      "candidate": "Susan Broili Kamesch",
+      "id": 24727,
+      "profile": "24727-susan-broili-kamesch",
+      "label": "Susan Broili Kamesch",
+      "office": "Office Not Specified",
+      "contributions": 0,
+      "receivedCents": 0,
+      "expenses": 0,
+      "spentCents": 0
+    },
+    {
+      "candidate": "Michael E. Clark",
+      "id": 6427,
+      "profile": "6427-michael-clark",
+      "label": "Michael Clark",
+      "office": "Washoe County Commissioner, District 2",
+      "contributions": 120,
+      "receivedCents": 24727058,
+      "expenses": 84,
+      "spentCents": 22008098
+    },
+    {
+      "candidate": "Wes Duncan",
+      "id": 21673,
+      "profile": "21673-wesley-duncan",
+      "label": "Wesley Duncan",
+      "office": "City of Sparks, Attorney",
+      "contributions": 517,
+      "receivedCents": 79477645,
+      "expenses": 707,
+      "spentCents": 62519753
+    }
+  ]
+}

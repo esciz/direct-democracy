@@ -1,4 +1,5 @@
 import clark from "../../data/seed/clark-calendar-observations.json";
+import eureka from "../../data/seed/eureka-calendar-observations.json";
 import observations from "../../data/seed/washoe-calendar-observations.json";
 import { createHash } from "node:crypto";
 import { legistarMeetingDocuments } from "./document-links";
@@ -559,6 +560,7 @@ export function reconcilePriorityMeetingIdentities(incoming: PriorityMeeting[], 
     (!r.meeting_summary?.startsWith("Schedule checked on ") || r.meeting_status === "cancelled" || r.meeting_status === "rescheduled"))
     .flatMap(r => [r.id, ...(r.meeting_alias_ids ?? [])]));
   incoming = incoming.filter(row => !row.meetingSummary?.startsWith("Schedule checked on ") || !official.has(row.id));
+  incoming = reconcileEurekaPlans(incoming, previous);
   // A reviewed Finalsite event can be superseded by a posted agenda even
   // while the Finalsite host remains inaccessible.
   const [event, start] = observations.district.occurrence.split("_");
@@ -774,7 +776,7 @@ export function parseEurekaCalendarEvent(html: string, seed: PublicMeetingSource
   const dated = content.match(/<h3\b[^>]*>\s*Dates\s*(?:&amp;|&)\s*Times\s*<\/h3>\s*<\/div>\s*<p\b[^>]*>([\s\S]*?)<\/p>\s*(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/i);
   const date = nevadaMeetingDate(clean(dated?.[1] ?? ""));
   if (!date || date !== identity.slice(0, 10) || !/\b(?:commission(?:ers)?|committee|board|council|district)\b/i.test(title)) return [];
-  const bodyTitle = title.replace(/^(?:cancelled|canceled|rescheduled|postponed)\s*[-:–]?\s*/i, "").replace(/\s+(?:regular |special )?meeting$/i, "").replace(/^Heatlh\b/, "Health");
+  const bodyTitle = title.replace(/^(?:cancelled|canceled|rescheduled|postponed)\s*[-:–]?\s*/i, "").replace(/\s*[-:–]\s*(?:cancelled|canceled|rescheduled|postponed)$/i, "").replace(/\s+(?:regular |special )?meeting$/i, "").replace(/^Heatlh\b/, "Health");
   const body = /^Board of County Commissioners$/i.test(bodyTitle) ? seed.name
     : /^(?:Eureka County|Diamond Valley)\b/i.test(bodyTitle) ? bodyTitle : `Eureka County ${bodyTitle}`;
   const row = record(seed, `calendar-${hash(identity)}`, title, date, url, body);
@@ -793,19 +795,114 @@ export function parseEurekaCalendarEvent(html: string, seed: PublicMeetingSource
   return finish([row]);
 }
 
+const eurekaHome = "https://www.eurekacountynv.gov/";
+const eurekaPlanPrefix = "meeting-eureka-county-commission-plan-";
+
+// The county homepage publishes a month, day and title even when Govstack
+// blocks the detail page. Never read a start time from a link. Require a
+// second source for active dates. A cancellation also has to match its slug.
+function eurekaBoardCards(html: string) {
+  const cards = new Map<string, { date: string; cancelled: boolean; link: string }>();
+  for (const [, block] of html.matchAll(/<li\b[^>]*class=["'][^"']*\bgs-feed-list-item\b[^"']*["'][^>]*>([\s\S]*?)<\/li>/gi)) {
+    const month = block.match(/class=["']gs-feed-list-month["']>\s*([a-z]{3})\s*<\/span>/i)?.[1];
+    const number = block.match(/class=["']gs-feed-list-day["']>\s*(\d\d?)\s*<\/span>/i)?.[1];
+    const links = sourceLinks(block, eurekaHome);
+    if (!month || !number || links.length !== 1) continue;
+    const [{ href, label }] = links;
+    const identity = eurekaCalendarIdentity(href);
+    const title = label.match(/^Board of County Commissioners(?:\s*[-–]\s*(cancell?ed))?$/i);
+    if (!identity || !title || !/^\d{4}-\d\d-\d\d-\d{4}-board-of-county-commissioners(?:-cancelled|-canceled)?$/.test(identity)) continue;
+    const date = identity.slice(0, 10);
+    const cancelled = !!title[1];
+    if (cancelled !== /-cancell?ed$/.test(identity) || nevadaMeetingDate(month + " " + number + ", " + date.slice(0, 4)) !== date) continue;
+    if (!cancelled && !eureka.dates.includes(date)) continue;
+    if (!cards.has(identity) || new URL(href).pathname.startsWith("/default/")) {
+      cards.set(identity, { date, cancelled, link: href });
+    }
+  }
+  return cards;
+}
+
+function addEurekaPlans(seed: PublicMeetingSourceSeed, rows: PriorityMeeting[], cards: ReturnType<typeof eurekaBoardCards>, today: string, warn: (message: string) => void) {
+  if (today < eureka.observedOn) return;
+  const { schedule, minutesInPacket } = eureka;
+  const calendar = schedule.url + "#page=" + schedule.page;
+  const minutes = minutesInPacket.url + "#page=" + minutesInPacket.page;
+  const planned = new Set(eureka.dates);
+  const dates = new Set([...planned, ...Array.from(cards.values(), c => c.date)]);
+  let saved = 0;
+  for (const date of dates) {
+    if (date < today) continue;
+    const notices = [...cards.values()].filter(c => c.date === date);
+    const cancellation = notices.find(c => c.cancelled);
+    const native = rows.filter(r => r.publicBodyName === seed.name && day(r.meetingDate) === date);
+    if (native.length) {
+      if (cancellation && !native.some(r => r.meetingStatus === "cancelled")) warn("Eureka cancellation conflicts with another notice for " + date);
+      continue;
+    }
+    const notice = cancellation ?? notices[0];
+    const r = record(seed, "plan-" + date, cancellation ? "Board of County Commissioners — Canceled" : "Board of County Commissioners", date, notice ? eurekaHome : calendar);
+    if (planned.has(date)) {
+      r.sourceUrls.push(calendar, minutes);
+      r.sourceIdentityEvidence = ["The December 1 packet lists this date on page 39. The December 15 packet includes the draft minutes recording approval on page 14."];
+    }
+    if (notice) {
+      r.sourceUrls.push(notice.link);
+      r.meetingSummary = cancellation ? "The county calendar marks this meeting canceled." : "The county calendar lists this date. Check the agenda for the start time and location.";
+      r.sourceIdentityEvidence = [...(r.sourceIdentityEvidence ?? []), "Published county homepage title and date agree with the linked event."];
+    } else {
+      saved++;
+      r.meetingSummary = "Schedule checked on " + eureka.observedOn + ". The county listed this date in its 2027 schedule. Check the current agenda for changes, time and location.";
+    }
+    rows.push(r);
+  }
+  if (saved) warn("Eureka has " + saved + " dates from the calendar reviewed on " + eureka.observedOn + " awaiting individual notices.");
+}
+
+// Only a date-only plan may yield to a single commission notice. Never
+// merge two real meetings on a common date, or undo a retained cancellation.
+function reconcileEurekaPlans(incoming: PriorityMeeting[], previous: PublicMeetingRecord[]) {
+  if (!incoming.some(r => r.sourceId === "eureka-county-commission")) return incoming;
+  const prior = previous.filter(r => r.public_body_id === "body-eureka-county-commission-eureka-county-commission" && r.meeting_date && Number.isFinite(Date.parse(r.meeting_date)));
+  const replaced = new Set<string>();
+  for (const old of prior) {
+    const date = day(old.meeting_date!);
+    const id = eurekaPlanPrefix + date;
+    if (old.id !== id || old.meeting_status === "cancelled" || old.meeting_status === "rescheduled") replaced.add(id);
+    if (old.id !== id || old.agenda_url || old.minutes_url || old.packet_url || old.video_url || old.meeting_time_known) continue;
+    const arrivals = incoming.filter(r => r.sourceId === "eureka-county-commission" && r.publicBodyName === "Eureka County Commission" && day(r.meetingDate) === date && r.id !== id);
+    if (arrivals.length !== 1 || (old.meeting_status === "cancelled" && arrivals[0].meetingStatus !== "cancelled") ||
+        (old.meeting_status === "rescheduled" && arrivals[0].meetingStatus === "scheduled")) continue;
+    const [row] = arrivals;
+    row.aliasMeetingIds = [...new Set([...(row.aliasMeetingIds ?? []), id])];
+    row.sourceIdentityEvidence = [...(row.sourceIdentityEvidence ?? []), "One commission notice supersedes the date-only plan for " + date + "."];
+  }
+  return incoming.filter(r => !replaced.has(r.id) || r.meetingStatus === "cancelled");
+}
+
 async function discoverEurekaMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchText, now: Date, warn: (message: string) => void) {
   const archives = new Map<string, PriorityMeeting>();
   for (const url of [seed.meetingIndexUrl!, seed.minutesArchiveUrl!].filter(Boolean)) {
-    for (const row of parseEurekaDocuments(await fetchText(url), seed, url)) {
+    let documents: PriorityMeeting[];
+    try {
+      documents = parseEurekaDocuments(await fetchText(url), seed, url);
+    } catch (error) {
+      warn(`Eureka archive failed for ${url}: ${String(error)}`);
+      continue;
+    }
+    for (const row of documents) {
       const old = archives.get(row.id);
       archives.set(row.id, old ? { ...old, ...row, agendaUrl: row.agendaUrl ?? old.agendaUrl, packetUrl: row.packetUrl ?? old.packetUrl, minutesUrl: row.minutesUrl ?? old.minutesUrl, sourceUrls: [...old.sourceUrls, ...row.sourceUrls] } : row);
     }
   }
-  const calendarSources = ["https://www.eurekacountynv.gov/", "https://events.eurekacountynv.gov/meetings"];
+  let cards: ReturnType<typeof eurekaBoardCards> = new Map();
+  const calendarSources = [eurekaHome, "https://events.eurekacountynv.gov/meetings"];
   const occurrences = new Map<string, Set<string>>();
   for (const source of calendarSources) {
     try {
-      for (const link of sourceLinks(await fetchText(source), source)) {
+      const listing = await fetchText(source);
+      if (source === eurekaHome) cards = eurekaBoardCards(listing);
+      for (const link of sourceLinks(listing, source)) {
         const identity = eurekaCalendarIdentity(link.href);
         if (!identity || identity.slice(0, 10) < day(now.toISOString())) continue;
         const urls = occurrences.get(identity) ?? new Set<string>();
@@ -838,7 +935,9 @@ async function discoverEurekaMeetings(seed: PublicMeetingSourceSeed, fetchText: 
       aliasMeetingIds: [...new Set([...(old.aliasMeetingIds ?? []), row.id])],
       sourceIdentityEvidence: [...(old.sourceIdentityEvidence ?? []), ...(row.sourceIdentityEvidence ?? []), "Calendar and archive share the exact official document URL, body and date."] });
   }
-  return finish([...archives.values()]);
+  const rows = [...archives.values()];
+  addEurekaPlans(seed, rows, cards, day(now.toISOString()), warn);
+  return finish(rows);
 }
 
 export function parsePriorityGranicus(html: string, seed: PublicMeetingSourceSeed, url: string): PriorityMeeting[] {

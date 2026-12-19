@@ -363,3 +363,49 @@ async function verifyWashoeAccessRecovery() {
   console.log("Washoe reviewed events, live overrides, independent minutes, date-only notices and Sparks source passed.");
 }
 void verifyWashoeAccessRecovery();
+async function verifyEurekaBoardSchedule() {
+  const home = "https://www.eurekacountynv.gov/";
+  const card = (date: string, label: string, status = "", path = "default") =>
+    '<li class="gs-feed-list-item item"><span class="gs-feed-list-month">Jan</span><span class="gs-feed-list-day">' + label +
+    '</span><a href="https://events.eurekacountynv.gov/' + path + '/detail/2027-01-' + date + '-0930-Board-of-County-Commissioners' +
+    (status ? "-" + status : "") + '">Board of County Commissioners' + (status ? " - " + status : "") + '</a></li>';
+  const discover = (listing: string, archive = "", now = "2026-12-19T02:00Z") => discoverNevadaPriorityMeetings(eurekaSource, async url => {
+    if (url === home) return listing;
+    if (url === eurekaSource.meetingIndexUrl) return archive;
+    if (url === eurekaSource.minutesArchiveUrl) return "";
+    throw new Error("Govstack unavailable");
+  }, new Date(now));
+  const rows = await discover(card("05", "05", "CANCELED") + card("19", "19") + card("19", "19", "", "meetings"));
+  const scheduled = rows.filter(r => r.meetingStatus === "scheduled");
+  assert.equal(scheduled.length, 24);
+  assert.equal(new Set(scheduled.map(r => r.meetingDate)).size, 24);
+  assert.ok(rows.every(r => !r.meetingTimeKnown && !r.location && !r.sourceDocumentCount && !r.minutesUrl && !r.agendaUrl));
+  assert.deepEqual(rows.filter(r => r.meetingStatus === "cancelled").map(r => r.meetingDate), ["2027-01-05"]);
+  assert.equal(scheduled[0].meetingDate, "2027-01-04");
+  assert.ok(scheduled[0].sourceUrl?.endsWith("#page=39") && scheduled[0].sourceUrls.some(u => u.endsWith("#page=14")));
+  assert.deepEqual(scheduled.filter(r => r.sourceUrl === home).map(r => r.meetingDate), ["2027-01-19"]);
+  const invalid = await discover(card("19", "20") + card("05", "05") + card("04", "04").replace("events.eureka", "untrusted.eureka"));
+  assert.ok(invalid.length === 24 && invalid.every(r => r.meetingSummary?.startsWith("Schedule checked on ")));
+  const notice = await discover(card("19", "19", "CANCELLED"));
+  assert.equal(notice.find(r => r.meetingDate === "2027-01-19")?.meetingStatus, "cancelled");
+  const warnings: string[] = [];
+  const partial = await discoverNevadaPriorityMeetings(eurekaSource, async url => {
+    if (url === home) return card("19", "19");
+    throw new Error("offline");
+  }, new Date("2026-12-19T02:00Z"), w => warnings.push(w));
+  assert.equal(warnings.filter(w => w.includes("archive failed")).length, 2);
+  assert.deepEqual(partial, scheduled);
+  const prior = { id: scheduled[0].id, public_body_id: "body-eureka-county-commission-eureka-county-commission",
+    meeting_date: "2027-01-04", source_urls: scheduled[0].sourceUrls } as unknown as PublicMeetingRecord;
+  assert.ok(!reconcilePriorityMeetingIdentities(rows, [{ ...prior, meeting_status: "cancelled" }]).some(r => r.id === prior.id));
+  const archive = '<a href="/media/x/1-4-27-bocc-agenda-and-backup.pdf">January 4, 2027 BOCC Agenda</a>';
+  const posted = reconcilePriorityMeetingIdentities(await discover("", archive), [prior]);
+  assert.equal(posted.filter(r => r.meetingDate === prior.meeting_date).length, 1);
+  assert.ok(posted.some(r => r.agendaUrl && r.aliasMeetingIds?.includes(prior.id)));
+  assert.ok(!reconcilePriorityMeetingIdentities(rows, [{ ...prior, id: "native", agenda_url: "agenda" }]).some(r => r.id === prior.id));
+  assert.equal((await discover("", "", "2027-01-05T07:30Z")).length, 24);
+  assert.equal((await discover("", "", "2027-01-05T09:00Z")).length, 23);
+  assert.equal((await discover("", "", "2028-01-01T09:00Z")).length, 0);
+  console.log("Eureka annual schedule, published dates, cancellations and agenda replacement passed.");
+}
+void verifyEurekaBoardSchedule();

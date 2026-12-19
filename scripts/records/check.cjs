@@ -55,6 +55,11 @@ async function check() {
           await plateau.locator("summary").click();
           assert.equal(await plateau.locator("a[href*='download/pdf/']").count(), 5);
           const project = await plateau.innerText();
+          assert.match(project, /two 4–1 approvals/);
+          assert.match(project, /approval remains provisional/);
+          for (const seconds of [2408, 2671, 2905, 5526]) {
+            assert.equal(await plateau.locator('a[href$="9i206PBCZyY&t=' + seconds + 's"]').count(), 1);
+          }
           for (const term of ["$81,342.50", "$8,657.50", "$5,400.00", "$203.10", "uncleared", "excluded"]) assert.ok(project.includes(term), term);
           await fits();
           assert.equal(await page.locator("article a").filter({ hasText: "Official vote table" }).count(), 4);
@@ -77,6 +82,10 @@ async function check() {
           assert.match(await page.locator("body").innerText(), /13 summary lines/);
           await fits();
           assert.match(text, /19 of 21/);
+          await page.getByText("How we check for activity", { exact: false }).first().click();
+          const activity = await page.locator("body").innerText();
+          for (const term of ["$15,811.06", "$14,711.15", "$9,099.34", "$865.00", "$610.65", "79 transaction dates", "Q3 records remain open"]) assert.ok(activity.includes(term), term);
+          await fits();
           assert.match(text, /matched all 40 reviewed campaign report links/);
           assert.equal(await page.locator("article").count(), 70);
           await page.getByText("How the schedules compare", { exact: false }).first().click();

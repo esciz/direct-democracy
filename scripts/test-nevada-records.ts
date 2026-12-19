@@ -4,6 +4,7 @@ import contributorReview from "../data/seed/nevada-contributor-notes.json";
 import plateau from "../data/seed/carson-plateau-review.json";
 import roleReview from "../data/seed/nevada-company-roles.json";
 import indexReview from "../data/seed/nevada-filing-review.json";
+import activity from "../data/seed/nevada-activity-watch.json";
 import grantReview from "../data/seed/carson-grant-review.json";
 import watch from "../data/seed/carson-minutes-watch.json";
 import summaries from "../data/seed/washoe-county-summaries.json";
@@ -125,6 +126,25 @@ for (const [i, item] of evidence.versions.entries()) {
   assert.deepEqual(chosen.sort(), reports.map(r => code(r.url)).sort());
 }
 assert.equal(indexReview.commission.length, records.indexes.length);
+assert.equal(activity.source, "https://nevadacampaigncontributions.com/data/candidates.json");
+assert.equal(new Set(activity.profiles.map(p => p.id)).size, 5);
+assert.equal(activity.profiles.length, 5);
+for (const p of activity.profiles) {
+  assert.ok(records.reports.some(r => r.candidate === p.candidate));
+  assert.ok(p.profile.startsWith(p.id + "-") && /^[a-z0-9-]+$/.test(p.profile));
+  if (p.id !== 24709 && p.id !== 24494) continue;
+  const selected = records.reports.flatMap((r, i) => r.candidate === p.candidate ? [{ ...r, ...evidence.schedules[i] }] : []);
+  const holt = p.id === 24709;
+  assert.deepEqual([p.candidate, p.contributions, p.expenses, selected.length], holt ?
+    ["Tammy Holt-Still", 7, 19, 2] : ["Katherine Yriarte", 30, 23, 3]);
+  const totals = selected.reduce((a, r) => [a[0] + r.scheduled, a[1] + r.scheduledExpense,
+    a[2] + r.raised - r.scheduled, a[3] + r.spent - r.scheduledExpense], [0, 0, 0, 0]);
+  assert.deepEqual(totals.slice(0, 2), [p.receivedCents, p.spentCents]);
+  assert.deepEqual(totals, holt ? [1581106, 1581106, 0, 0] : [1471115, 909934, 86500, 61065]);
+  if (!holt) for (const r of selected.filter(r => r.period.includes("2026"))) {
+    assert.deepEqual([r.raised - r.scheduled, r.spent - r.scheduledExpense], [r.small, r.smallExpense]);
+  }
+}
 for (const [i, reviewed] of indexReview.commission.entries()) {
   const forms = records.indexes[i].forms.map(code).sort();
   assert.equal(evidence.versions[i].candidate, reviewed.candidate);

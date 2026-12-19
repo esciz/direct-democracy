@@ -318,6 +318,46 @@ def secondary_filing_checks(markup, reports, indexes=()):
     return result
 
 
+def activity_checks(raw, profiles):
+    """Watch published candidate totals across all periods without importing them as filings."""
+    ids = {p["id"] for p in profiles}
+    result = {"activity-" + str(i): "unavailable" for i in ids}
+    try:
+        source = json.loads(raw, parse_float=Decimal)
+        rows = source["candidates"]
+        if not isinstance(rows, list) or not rows or source["total"] != len(rows):
+            return result
+    except (ValueError, TypeError, KeyError, RecursionError):
+        return result
+    matches = {i: [] for i in ids}
+    for row in rows:
+        if isinstance(row, dict) and type(row.get("id")) is int and row["id"] in ids:
+            matches[row["id"]].append(row)
+    for p in profiles:
+        key = "activity-" + str(p["id"])
+        found = matches[p["id"]]
+        if len(found) != 1:
+            result[key] = "review"
+            continue
+        row = found[0]
+        fields = ("slug", "name", "office")
+        counts = ("contribution_count", "expenditure_count")
+        amounts = ("total_received", "total_spent")
+        if not all(isinstance(row.get(k), str) and row[k].strip() for k in fields) or \
+                not all(type(row.get(k)) is int and row[k] >= 0 for k in counts) or \
+                not all(type(row.get(k)) in (int, Decimal) for k in amounts):
+            continue
+        try:
+            pair = [cents(str(row[k])) for k in amounts]
+        except ValueError:
+            continue
+        same = [row[k] for k in fields] == [p["profile"], p["label"], p["office"]] and \
+            [row[k] for k in counts] == [p["contributions"], p["expenses"]] and \
+            pair == [p["receivedCents"], p["spentCents"]]
+        result[key] = "unchanged" if same else "review"
+    return result
+
+
 def recording_minutes(markup, day):
     # A recording can be posted before its minutes. Empty cells or a blocked
     # calendar say nothing about whether an official document exists elsewhere.
@@ -408,6 +448,20 @@ def monitors(seed, tmp):
     except (ValueError, OSError, subprocess.SubprocessError):
         markup = ""
     result.update(secondary_filing_checks(markup, seed["reports"], seed["indexes"]))
+    # One independent download covers the four gaps in the link directory
+    # and the profile containing Duncan's earlier Sparks filings. A change
+    # can prompt a state recheck even when the primary host is unavailable.
+    if seed["reports"]:
+        watch = json.loads((ROOT / "data/seed/nevada-activity-watch.json").read_bytes())
+        activity = tmp / "candidate-activity"
+        raw = b""
+        try:
+            fetch(watch["source"], activity)
+            if activity.stat().st_size <= 12_000_000:
+                raw = activity.read_bytes()
+        except (ValueError, OSError, subprocess.SubprocessError):
+            pass
+        result.update(activity_checks(raw, watch["profiles"]))
     return result
 
 
