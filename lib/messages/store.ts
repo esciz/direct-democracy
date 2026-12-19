@@ -495,12 +495,28 @@ export async function getExistingThreadForUsers(userAId: string, userBId: string
   );
 }
 
+// Notification counts are optional. A slow recommendation lookup must not
+// block the local conversation list or a direct thread link.
+async function getThreadNotifications(viewerId: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      getNotificationsForUser(viewerId),
+      new Promise<[]>(resolve => { timer = setTimeout(() => resolve([]), 500); }),
+    ]);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function buildThreadSummary(
   thread: ThreadRecord,
   messages: MessageRecord[],
   viewerId: string,
+  notifications: Awaited<ReturnType<typeof getThreadNotifications>>,
 ): Promise<MessageThreadSummary> {
-  const notifications = await getNotificationsForUser(viewerId);
   const threadMessages = messages
     .filter((message) => message.threadId === thread.id)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -536,7 +552,8 @@ async function buildThreadSummary(
 export async function getMessagingInbox(user: AuthUser): Promise<MessagingInboxSummary> {
   const [threads, messages, settings] = await Promise.all([getAllThreads(), getAllMessages(), getMessagingSettings(user.id)]);
   const relatedThreads = threads.filter((thread) => thread.participantOneUserId === user.id || thread.participantTwoUserId === user.id);
-  const summaries = await Promise.all(relatedThreads.map((thread) => buildThreadSummary(thread, messages, user.id)));
+  const notifications = relatedThreads.length ? await getThreadNotifications(user.id) : [];
+  const summaries = await Promise.all(relatedThreads.map((thread) => buildThreadSummary(thread, messages, user.id, notifications)));
 
   return {
     inbox: summaries
@@ -560,7 +577,7 @@ export async function getMessagingThreadDetail(threadId: string, user: AuthUser)
     return null;
   }
 
-  const summary = await buildThreadSummary(thread, messages, user.id);
+  const summary = await buildThreadSummary(thread, messages, user.id, await getThreadNotifications(user.id));
   const threadMessages = messages
     .filter((message) => message.threadId === threadId)
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
