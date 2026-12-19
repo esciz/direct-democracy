@@ -1,4 +1,5 @@
 import { CampaignFunding } from "@/components/domain/campaign-funding";
+import { MoneyTimeline } from "./money-timeline";
 import { AnnualSpending } from "./annual-spending";
 import { AccountabilityTabs } from "./accountability-tabs";
 import { join } from "node:path";
@@ -187,7 +188,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
   }));
 }
 
-export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string; view?: string; communityId?: string }> }) {
+export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string; view?: string; communityId?: string; case?: string; kind?: string }> }) {
   const params = await searchParams;
   const section = (Object.keys(sections) as Section[]).find(k => k === params.section) ?? "trails";
   const release = readRuntime();
@@ -195,7 +196,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   // baseline may fill that gap. Keep its dates and distinguish it in the header.
   const runtime = release ?? readRuntime(join(process.cwd(), "data/seed/nevada-checkbook-review.json"));
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
-  const view = !params.section && (params.view === "campaigns" || params.view === "spending") ? params.view : "records";
+  const view = !params.section && (params.view === "campaigns" || params.view === "spending" || params.view === "timeline") ? params.view : "records";
   const communityId = typeof params.communityId === "string" ? params.communityId : undefined;
   const matches = (r: Row) => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase());
   const list = view === "records" ? rows(section, runtime).filter(matches) : [];
@@ -206,6 +207,9 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
     <div className="mx-auto max-w-5xl space-y-6 pb-12" data-records-digest={runtimeDigest(runtime)} data-records-mode={release ? "release" : "review"}>
       <AccountabilityTabs view={view} communityId={communityId} />
       {view === "spending" ? <AnnualSpending communityId={communityId} runtime={runtime} /> :
+        view === "timeline" ? <MoneyTimeline runtime={runtime} communityId={communityId} query={query}
+          caseId={typeof params.case === "string" ? params.case : undefined}
+          kind={typeof params.kind === "string" ? params.kind : undefined} /> :
         view === "campaigns" ? <CampaignFunding key={query} query={query} communityId={communityId} /> :
         <>
       <nav aria-label="Investigate public records" className="dd-panel grid gap-4 rounded-3xl p-4 md:grid-cols-3 md:gap-6 md:p-5">
@@ -221,6 +225,10 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         <p className="text-xs font-bold uppercase tracking-widest text-teal-200">Nevada records · Baseline reviewed {snapshot.asOf}</p>
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{sections[section].heading}</h2>
         <p className="text-sm leading-6 text-slate-300 sm:text-base">{sections[section].intro}</p>
+        {["trails", "invoices", "payments"].includes(section) &&
+          <Link className="inline-flex min-h-10 items-center text-sm font-semibold text-cyan-200 hover:underline"
+            href={"/accountability?view=timeline&communityId=" + (section === "payments" ? "carson-city" : "washoe-county") +
+              (query ? "&q=" + encodeURIComponent(query) : "")}>View these cases on the money timeline →</Link>}
         <p className="border-l-2 border-teal-300/60 pl-3 text-sm leading-6 text-slate-200">
           {next.question}{" "}
           <Link className="font-semibold text-cyan-200 hover:underline" href={next.href}>{next.label} →</Link>

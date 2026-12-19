@@ -53,3 +53,5 @@ data/generated/*.json.gz
 
 # Reviewed seed is versioned. Generated comparisons travel with civic releases.
 data/generated/nevada-financial-records-runtime.json
+# Worker-only candidate matches. Never ship these as public findings.
+data/generated/nevada-financial-timeline-review-queue.json

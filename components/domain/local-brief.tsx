@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ChevronRight, Files, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronRight, Files, History, Wallet } from "lucide-react";
 import { briefDate, localBrief } from "@/lib/community/local-brief";
 import { money } from "@/lib/financials/nevada-records";
 import css from "./local-brief.module.css";
@@ -68,6 +68,7 @@ export function LocalBrief({ communityId, communityName }: Props) {
       <nav className={css.shelf} aria-label="Accountability resources">
         <Link href={"/accountability?communityId=" + encodeURIComponent(communityId)}><Files aria-hidden />Spending priorities</Link>
         <Link href={"/accountability?view=campaigns&communityId=" + encodeURIComponent(communityId)}>Campaign funding<ArrowUpRight aria-hidden /></Link>
+        <Link href={"/accountability?view=timeline&communityId=" + encodeURIComponent(communityId)}><History aria-hidden />Money timeline</Link>
       </nav>
     </aside>
   );

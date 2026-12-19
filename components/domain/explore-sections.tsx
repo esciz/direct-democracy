@@ -54,6 +54,7 @@ export function ExploreSections({ communityId, signedIn }: { communityId: string
     ] },
     { title: "Public records", links: [
       accountability,
+      { label: "Money timeline", href: "/accountability?view=timeline&communityId=" + encodeURIComponent(communityId), keywords: "campaign donations votes contracts checks vendors payments" },
       { label: "Campaign funding", href: "/accountability?view=campaigns&communityId=" + encodeURIComponent(communityId), keywords: "finance donations donors money contributions" },
       { label: "Meeting minutes", href: "/records?section=minutes", keywords: "board meetings" },
       { label: "Commission votes", href: "/records?section=motions", keywords: "voting motion roll call" },

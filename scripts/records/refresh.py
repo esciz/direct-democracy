@@ -16,6 +16,7 @@ import tempfile
 from urllib.parse import unquote, urlparse
 
 from checkbook_totals import totals as spending_totals
+from timeline_queue import QUEUE, scan_queue
 from carson_packets import monitor as packet_monitor, plain
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -495,7 +496,14 @@ def main():
                         help="Retry just one ledger against the current review, retaining other checks")
     parser.add_argument("--output", type=Path, default=RUNTIME)
     parser.add_argument("--report", type=Path, default=ROOT / ".local/nevada-records-status.json")
+    parser.add_argument("--timeline-queue", type=Path, help="Private discovery report for a separate output or replay")
     options = parser.parse_args()
+    queue = options.timeline_queue
+    if queue is None and not options.replay and options.output == RUNTIME:
+        queue = QUEUE
+    if queue and (queue.resolve() in {options.report.resolve(), options.output.resolve()} or
+                  options.replay and queue.resolve() == QUEUE.resolve()):
+        parser.error("Timeline review needs a separate private destination")
     seed = json.loads(SEED.read_bytes())
     seed_hash = digest(SEED)
     old = json.loads(options.output.read_text()) if options.output.exists() else {}
@@ -513,6 +521,12 @@ def main():
                 continue
             results[key] = refresh(key, (options.replay or tmp) / (key + ".csv"), seed, old.get(key, {}),
                                    not options.replay)
+        if queue and not options.only:
+            try:
+                scan_queue(options.replay or tmp, seed, results, replay=bool(options.replay),
+                           destination=queue, fetch=fetch, save=atomic)
+            except Exception as error:
+                print("::warning::Timeline review unavailable", type(error).__name__)
         probes = old.get("probes", {})
         if not options.replay and not options.only:
             probes = dict(attemptedAt=now.isoformat(timespec="seconds"), sources=monitors(seed, tmp))

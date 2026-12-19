@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
     "/*": [
       ...PACKED_CIVIC_FILES.map(name => `./data/generated/${name}`),
       "./data/generated/.*",
+      "./data/generated/nevada-financial-timeline-review-queue.json",
       "./data/manual-sources/**/*",
       "./data/raw/**/*",
       "./data/imports/**/*",

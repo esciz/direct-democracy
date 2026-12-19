@@ -372,5 +372,14 @@ class Tests(unittest.TestCase):
                 cents(text)
 
 
+def load_tests(loader, tests, pattern):
+    # The scheduled collection already runs this file before it touches any ledgers.
+    import test_timeline_discovery
+    import test_timeline_queue
+    tests.addTests(loader.loadTestsFromModule(test_timeline_discovery))
+    tests.addTests(loader.loadTestsFromModule(test_timeline_queue))
+    return tests
+
+
 if __name__ == "__main__":
     unittest.main()

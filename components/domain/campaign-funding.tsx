@@ -180,6 +180,10 @@ export function CampaignFunding({ query = "", communityId }: { query?: string; c
         {matches.map(row => <Breakdown key={row.source} row={row} open={!!q && matches.length <= 3} />)}
       </details> : <p className="text-sm text-slate-300">No matching directory lists. This leaves other donors and campaigns unexamined.</p>}
     </div>}
+    <Link className={link + " inline-flex min-h-10 items-center text-sm"} href={"/accountability?view=timeline" +
+      (communityId ? "&communityId=" + encodeURIComponent(communityId) : "")}>
+      Trace contributions, votes and payments on the timeline →
+    </Link>
     <StateForms query={q} />
   </section>;
 }

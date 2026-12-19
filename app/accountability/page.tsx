@@ -7,7 +7,7 @@ import RecordsPage from "../records/page";
 // in sync. Existing links to individual collections still open those records.
 export default async function AccountabilityPage({ searchParams }: Parameters<typeof RecordsPage>[0]) {
   const params = await searchParams;
-  const view = params.view === "campaigns" ? "campaigns" : params.q ? "records" : "spending";
+  const view = params.view === "timeline" || params.view === "campaigns" ? params.view : params.q ? "records" : "spending";
   let communityId = params.communityId;
   if (!communityId && !params.section) {
     const user = await getCurrentSessionUser();

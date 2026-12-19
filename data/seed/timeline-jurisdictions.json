@@ -1,0 +1,28 @@
+[
+  {
+    "id": "carson",
+    "name": "Carson City",
+    "communityId": "carson-city",
+    "countyId": "carson-city-county",
+    "jurisdictions": [
+      "Carson City"
+    ],
+    "scope": "Carson City",
+    "bodyIds": [
+      "body-carson-city-board-of-supervisors-board-of-supervisors"
+    ]
+  },
+  {
+    "id": "washoe",
+    "name": "Washoe County",
+    "communityId": "washoe-county",
+    "countyId": "washoe-county",
+    "jurisdictions": [
+      "Washoe County"
+    ],
+    "scope": "Washoe",
+    "bodyIds": [
+      "body-washoe-county-commission-board-of-county-commissioners"
+    ]
+  }
+]

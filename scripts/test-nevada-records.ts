@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./test-timelines";
 import { createHash } from "node:crypto";
 import contributorReview from "../data/seed/nevada-contributor-notes.json";
 import plateau from "../data/seed/carson-plateau-review.json";

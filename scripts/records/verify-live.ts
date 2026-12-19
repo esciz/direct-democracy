@@ -1,4 +1,5 @@
 import "../../lib/env/load-local-env";
+import { reviewedCases, timelineAreas, timelineDigest, timelineUrl } from "../../lib/financials/timelines";
 import { readRuntime, runtimeDigest } from "../../lib/financials/nevada-records";
 
 async function verify() {
@@ -14,6 +15,19 @@ async function verify() {
     throw new Error("Served /records data differs from the validated release");
   }
   console.log("Verified /records digest", digest);
+  for (const area of timelineAreas) {
+    const cases = reviewedCases(area, runtime);
+    const page = await fetch(new URL(timelineUrl(area), origin), {
+      cache: "no-store", signal: AbortSignal.timeout(20000),
+    });
+    const html = await page.text();
+    if (!page.ok || !html.includes('data-records-digest="' + digest + '"') ||
+        !html.includes('data-timeline-digest="' + timelineDigest(cases) + '"') ||
+        (cases.length > 0 && !html.includes('data-case="' + cases[0].id + '"'))) {
+      throw new Error("Served timeline differs from the validated release for " + area.id);
+    }
+    console.log("Verified", area.id, cases.length, "reviewed timelines");
+  }
 }
 
 verify().catch(error => {
