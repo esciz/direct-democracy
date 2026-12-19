@@ -1,0 +1,140 @@
+{
+  "resolution": "2026-R-17",
+  "day": "2026-06-18",
+  "reviewed": "2026-12-18",
+  "ledgerThrough": "2026-09-18",
+  "ledgerRows": 168347,
+  "ledgerHash": "cf8650ae3ef99a3997116f53ab767afb7e8552fdcb268a5267c8e7e091fb78a3",
+  "competitiveCents": 29342500,
+  "qualityOfLifeCents": 12000000,
+  "documents": {
+    "minutes": {
+      "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2897&doc_id=93c9a409-9294-11f1-bb61-005056a89546",
+      "sha256": "7ab5b7029a806e1539587d40bca000f60cfdfb8fee6c5c5d56b6d065fd271f74",
+      "board": "Board of Supervisors",
+      "day": "2026-06-18",
+      "page": 12
+    },
+    "staff": {
+      "url": "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/1e2b0b0faee441f505fd80b4efd340a40.pdf",
+      "sha256": "31e0fc8a6e5c21108767d15dfd1c108844124635712059c953b48b93251c3b58"
+    },
+    "schedule": {
+      "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4172026/CSSG_RESOLUTION_6_18_2026_-_three_years.pdf",
+      "sha256": "3474330f31f56565bec619498a88269cb803f431ba536e4bbd6b14d2e6b01623"
+    },
+    "memo": {
+      "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4176002/Memo_to_BOS-CSSG_FY2027_Funding_Recommendations.pdf",
+      "sha256": "503b577eae522190464af2fd7d877bf4027101cff2c86822bdf497cceb3dcafb"
+    },
+    "september": {
+      "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4349316/Ratify_the_Bills_Backup.pdf",
+      "sha256": "d0a8c9982f1e9005d57385b6df4c668d3cba2a70fadacb480e06ce27b585584b"
+    },
+    "october": {
+      "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4407424/Ratify_the_Bills_Backup.pdf",
+      "sha256": "d464fc80630964245345cdc82091ff3a94484e1495ce99bc78c6e938937f7a83"
+    }
+  },
+  "checks": [
+    {
+      "name": "Ron Wood Family Resource Center",
+      "annualCents": 5412000,
+      "check": "911118596",
+      "vendor": "001740",
+      "account": "2086550-501482",
+      "description": "CSSG funding for FY27",
+      "posted": "2026-08-05",
+      "invoices": [
+        {
+          "invoice": "1940293242",
+          "cents": 356721
+        }
+      ],
+      "register": "september",
+      "page": 4,
+      "issued": "2026-08-14",
+      "cleared": "2026-08-24"
+    },
+    {
+      "name": "Carson City Community Counseling Center",
+      "annualCents": 2300000,
+      "check": "911118455",
+      "vendor": "000477",
+      "account": "2086550-501435",
+      "description": "CSSG for FY27",
+      "posted": "2026-08-07",
+      "invoices": [
+        {
+          "invoice": "1940293866",
+          "cents": 193344
+        }
+      ],
+      "register": "september",
+      "page": 2,
+      "issued": "2026-08-14",
+      "cleared": "2026-08-19"
+    },
+    {
+      "name": "Boys & Girls Club of Western Nevada",
+      "annualCents": 12000000,
+      "check": "911118679",
+      "vendor": "000267",
+      "account": "2545012-501444",
+      "description": "FY27 BOYS & GIRLS ANNUAL PAYME",
+      "posted": "2026-08-14",
+      "invoices": [
+        {
+          "invoice": "1940294317",
+          "cents": 12000000
+        }
+      ],
+      "register": "september",
+      "page": 6,
+      "issued": "2026-08-21",
+      "cleared": "2026-08-24"
+    },
+    {
+      "name": "Carson City Senior Citizens Center",
+      "annualCents": 4880500,
+      "check": "911119037",
+      "vendor": "000356",
+      "account": "2086550-501427",
+      "description": "CSSG for FY27",
+      "posted": "2026-08-28",
+      "invoices": [
+        {
+          "invoice": "1940296382",
+          "cents": 210975
+        }
+      ],
+      "register": null,
+      "page": null,
+      "issued": null,
+      "cleared": null
+    },
+    {
+      "name": "Carson City Rural Child Advocacy Center",
+      "annualCents": 4500000,
+      "check": "911119232",
+      "vendor": "007530",
+      "account": "2086550-501452",
+      "description": "CSSG for FY27",
+      "posted": "2026-09-04",
+      "invoices": [
+        {
+          "invoice": "1940298592",
+          "cents": 250000
+        },
+        {
+          "invoice": "1940298593",
+          "cents": 500000
+        }
+      ],
+      "register": "october",
+      "page": 1,
+      "issued": "2026-09-11",
+      "cleared": "2026-09-15"
+    }
+  ]
+}

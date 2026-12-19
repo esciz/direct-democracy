@@ -4,6 +4,7 @@ import contributorReview from "../data/seed/nevada-contributor-notes.json";
 import plateau from "../data/seed/carson-plateau-review.json";
 import roleReview from "../data/seed/nevada-company-roles.json";
 import indexReview from "../data/seed/nevada-filing-review.json";
+import grantReview from "../data/seed/carson-grant-review.json";
 import watch from "../data/seed/carson-minutes-watch.json";
 import summaries from "../data/seed/washoe-county-summaries.json";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -212,7 +213,64 @@ for (const row of watch.pending) {
   assert.ok(!city.some(r => r.day === row.day));
   for (const u of row.documents) assert.ok(u.startsWith("https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=" + row.clip + "&doc_id="));
   if (row.doc !== undefined) assert.ok(row.documents[row.doc] && row.page);
+  const later = row.laterVotes ?? [];
+  for (const vote of later) {
+    assert.ok(vote.report.day <= vote.minutes.day && vote.topic && vote.outcome);
+    assert.ok(vote.minutes.url.startsWith("https://carsoncity.granicus.com/MinutesViewer.php?"));
+  }
+  for (const ref of [...(row.references ?? []), ...later.flatMap(v => [v.report, v.minutes])]) {
+    assert.ok(ref.day > row.day && ref.day <= watch.checkedOn);
+    assert.ok(Number.isInteger(ref.page) && ref.page > 0 && ref.label);
+    assert.match(ref.sha256, /^[a-f0-9]{64}$/);
+    const url = new URL(ref.url);
+    if (url.origin === "https://carsoncity.granicus.com" && url.pathname.endsWith(".pdf")) {
+      assert.match(url.pathname, /^\/services\/legistar\/download\/pdf\/\d+\/[\w.-]+\.pdf$/);
+    } else if (url.origin === "https://carsoncity.granicus.com") {
+      assert.equal(url.pathname, "/MinutesViewer.php");
+      assert.ok(url.searchParams.get("doc_id"));
+      assert.ok(Number(url.searchParams.get("clip_id")) > 0);
+      assert.notEqual(url.searchParams.get("clip_id"), String(row.clip));
+    } else {
+      assert.equal(url.origin, "https://d2kbkoa27fdvtw.cloudfront.net");
+      assert.match(url.pathname, /^\/carsoncity\/[a-f0-9]+\.pdf$/);
+    }
+  }
 }
+const workshop = watch.pending.find(r => r.day === "2026-02-20")!;
+assert.equal(workshop.status, "Minutes pending");
+assert.equal(workshop.documents.length, 0);
+assert.deepEqual(workshop.laterVotes?.map(v => v.minutes.day), ["2026-06-18", "2026-08-20", "2026-06-04"]);
+const grantVote = workshop.laterVotes?.find(v => v.resolution === grantReview.resolution);
+assert.ok(grantVote && grantVote.minutes.sha256 === grantReview.documents.minutes.sha256);
+assert.equal(grantVote.minutes.page, grantReview.documents.minutes.page);
+assert.equal(grantReview.day, grantVote.minutes.day);
+assert.equal(3 * (grantReview.competitiveCents + grantReview.qualityOfLifeCents), 124027500);
+const checks = grantReview.checks;
+assert.equal(new Set(checks.map(c => c.check)).size, 5);
+assert.equal(new Set(checks.flatMap(c => c.invoices.map(i => i.invoice))).size, 6);
+assert.equal(sum(checks.flatMap(c => c.invoices)), 13511040);
+assert.equal(sum(checks.filter(c => c.cleared).flatMap(c => c.invoices)), 13300065);
+for (const c of checks) {
+  assert.ok(c.posted > grantReview.day && c.posted <= grantReview.ledgerThrough);
+  assert.ok(sum(c.invoices) <= c.annualCents && c.invoices.every(i => i.cents > 0));
+  if (c.cleared) {
+    assert.ok(c.issued && c.posted <= c.issued && c.issued <= c.cleared);
+    assert.ok(c.page && c.page > 0 && ["september", "october"].includes(c.register!));
+  } else {
+    assert.ok(!c.register && !c.issued && !c.page);
+  }
+}
+for (const doc of Object.values(grantReview.documents)) {
+  assert.match(doc.sha256, /^[0-9a-f]{64}$/);
+  assert.match(doc.url, /^https:\/\/(?:carsoncity\.granicus\.com|d2kbkoa27fdvtw\.cloudfront\.net)\//);
+}
+const mayJoint = watch.pending.find(r => r.day === "2026-05-27")!;
+assert.equal(mayJoint.status, "One body outstanding");
+assert.equal(mayJoint.documents.length, 1);
+assert.deepEqual(mayJoint.references?.map(r => [r.day, r.page]), [
+  ["2026-07-02", 1], ["2026-07-02", 6], ["2026-06-24", 2],
+]);
+assert.match(mayJoint.note, /recommended .*6–0.*adopted Resolution 2026-R-20 .*4–0/);
 assert.equal(new Set(summaries.notes.map(r => r.event)).size, summaries.notes.length);
 for (const row of summaries.notes) {
   assert.ok(records.votes.some(r => r.event === row.event && r.day === row.day && r.minutesStatus === "Minutes pending"));
@@ -283,5 +341,10 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
-if (process.argv.includes("--runtime")) assert.ok(readRuntime(), "Generated comparison does not match this review");
+if (process.argv.includes("--runtime")) {
+  const runtime = readRuntime();
+  assert.ok(runtime, "Generated comparison does not match this review");
+  if (runtime.carson.data && runtime.carson.data.latest > grantReview.ledgerThrough)
+    console.warn("::warning::Newer city ledger postings need review for the FY 2027 grants.");
+}
 console.log("Nevada funding, board actions, payments, source boundaries and runtime checks passed.");

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
+import { carsonGrants } from "./carson-grants";
 import { Freshness, Source, Watch, trails } from "./trails";
 
 import { companyEvidence, companyNoteCount, FilingCoverage, minutesIntro, minutesRows, scheduleEvidence, voteEvidence } from "./evidence";
@@ -36,7 +37,7 @@ const sections = {
   },
   payments: {
     label: "City payments", heading: "Carson City approvals and payments",
-    intro: "Five purchases traced through the city ledger. A difference between an approval and the payments found so far can reflect timing, changes or incomplete records.",
+    intro: "Five purchases and a community grant program traced through the city ledger. A difference between an approval and the payments found so far can reflect timing, changes or incomplete records.",
   },
 };
 type Section = keyof typeof sections;
@@ -61,7 +62,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
     </details>,
     sources: <><Source url={p.portal} label="Contract" />{p.sources.map(s => <Source key={s.url} {...s}/>)}</>,
   }));
-  if (section === "payments") return snapshot.payments.map(p => {
+  if (section === "payments") return [carsonGrants(runtime), ...snapshot.payments.map(p => {
     const more = runtime?.carson.data?.added[p.project] ?? [];
     const total = p.paid + sum(more);
     const target = p.project.startsWith("Solenis") ? "minutes figure" : "approved limit";
@@ -79,7 +80,7 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
         {p.checks.map((url, i) => <Source key={url} url={url} label={"Register " + (i + 1)} />)}
       </>,
     };
-  });
+  })];
   if (section === "grants") return [
     ...snapshot.followups.map((g, i) => {
       const match = runtime?.washoe.data?.grantLinks[i];
@@ -178,7 +179,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
       </form>
       <p className="text-sm text-slate-400">{list.length} matching {list.length === 1 ? "record" : "records"}</p>
       <div className={section === "trails" ? "grid gap-6" : "grid gap-4 sm:grid-cols-2"}>
-        {list.map((row, i) => <article key={i} className="dd-panel flex min-w-0 flex-col gap-2 rounded-3xl p-5">
+        {list.map((row, i) => <article key={section + "-" + i + "-" + row.title} className="dd-panel flex min-w-0 flex-col gap-2 rounded-3xl p-5">
           <h2 className="break-words text-lg font-bold">{row.title}</h2>
           <p className="text-base font-semibold tabular-nums text-teal-200">{row.value}</p>
           <p className="text-sm leading-6 text-slate-200">{row.meta}</p>

@@ -32,7 +32,7 @@
       "body": "Board of Supervisors and Board of Health",
       "clip": 2979,
       "status": "Minutes pending",
-      "note": "Both bodies met. Check the board and health minutes separately for items 9.a and 9.b.",
+      "note": "Items 9.a and 9.b were before the supervisors. The Board of Health agenda listed its September 3 minutes separately as item 22.a. Both bodies’ December minutes remain open.",
       "documents": []
     },
     {
@@ -40,8 +40,17 @@
       "body": "Planning Commission Workshop",
       "clip": 2980,
       "status": "Minutes pending",
-      "note": "The agenda labels 5.a as discussion and 5.b as possible action on the Master Plan. The record does not yet establish a vote.",
-      "documents": []
+      "note": "Item 5.b covered the Master Plan. The December 15 staff report confirms that planners asked commissioners about priorities, progress and which departments should lead each action. It gives no workshop vote.",
+      "documents": [],
+      "references": [
+        {
+          "label": "December 15 Master Plan report · p. 7",
+          "day": "2026-12-15",
+          "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4549130/MPA-2026-0201_MP_annual_report_SR.pdf",
+          "page": 7,
+          "sha256": "a3349bcf4eb3d936954386283edfc4781b39b6d2b32c81ae51819066f8b5cd7d"
+        }
+      ]
     },
     {
       "day": "2026-09-03",
@@ -61,58 +70,172 @@
       "body": "Board of Supervisors and Board of Health",
       "clip": 2889,
       "status": "Conflicting approval text",
-      "note": "The Board of Health document names the supervisors in the closing approval. The two bodies’ records remain separate.",
+      "note": "The Board of Health approved its June 4 minutes 7–0 on September 3. The June document still names the supervisors in its closing sentence.",
       "documents": [
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2889&doc_id=177fbd0c-7f05-11f1-94fc-005056a89546",
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2889&doc_id=b308dc6d-ecf4-11f1-ae93-005056a84798"
       ],
       "page": 4,
-      "doc": 1
+      "doc": 1,
+      "references": [
+        {
+          "label": "September 3 health board approval",
+          "day": "2026-09-03",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2931&doc_id=c7f4621f-f014-11f1-ae93-005056a84798",
+          "page": 2,
+          "sha256": "58b598e81da4c611daee0b48498f335b773dcc853bf91156fe58ff6bda0569b9"
+        }
+      ]
     },
     {
       "day": "2026-05-27",
       "body": "Growth Management Commission and Planning Commission",
       "clip": 2885,
       "status": "One body outstanding",
-      "note": "Planning Commission minutes are available. The Growth Management Commission’s separate record remains open.",
+      "note": "The July 2 staff report says the Growth Management Commission recommended the building permit resolution 6–0 on May 27 under item 6.a, with one absent. The supervisors adopted Resolution 2026-R-20 on July 2 by 4–0. The Planning Commission approved its own minutes 5–0 on June 24. The Growth Management Commission’s minutes are still missing.",
       "documents": [
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2885&doc_id=289e86ed-70a9-11f1-9494-005056a89546"
       ],
       "page": 6,
-      "doc": 0
+      "doc": 0,
+      "references": [
+        {
+          "label": "July 2 staff report · item 13.a",
+          "day": "2026-07-02",
+          "url": "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/90d425f648128c3dd1f955c8daaf41370.pdf",
+          "page": 1,
+          "sha256": "6857f93b00111f6503ccf9436fa3fe681f813dfa29e89865a2f5c2546aba0068"
+        },
+        {
+          "label": "July 2 resolution vote",
+          "day": "2026-07-02",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2904&doc_id=c129d7ca-9294-11f1-bb61-005056a89546",
+          "page": 6,
+          "sha256": "97fc3491fd58472a1a0c5208ecf439b55a2c3fec1a3f48f00c113e82d72f7c0f"
+        },
+        {
+          "label": "June 24 planning approval",
+          "day": "2026-06-24",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2902&doc_id=9cf0a1ab-8c33-11f1-bb61-005056a89546",
+          "page": 2,
+          "sha256": "c36b4d0809cbb6b4ead9f3df087986cf071d3ee86837f8593f8e0e3970821484"
+        }
+      ]
     },
     {
       "day": "2026-05-21",
       "body": "Board of Supervisors and Redevelopment Authority",
       "clip": 2882,
       "status": "One body outstanding",
-      "note": "Supervisors’ minutes are available. The Redevelopment Authority’s separate record remains open.",
+      "note": "On item 30.a, supervisors voted 4–1 to authorize $6,938,803 from the FY 2027 redevelopment fund (Resolution 2026-R-10). They approved their minutes 5–0 on June 18. The Redevelopment Authority’s separate votes and the amounts paid remain unverified.",
       "documents": [
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2882&doc_id=65753767-70aa-11f1-9494-005056a89546"
       ],
-      "page": 15,
-      "doc": 0
+      "page": 14,
+      "doc": 0,
+      "references": [
+        {
+          "label": "June 18 supervisors’ approval",
+          "day": "2026-06-18",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2897&doc_id=93c9a409-9294-11f1-bb61-005056a89546",
+          "page": 3,
+          "sha256": "7ab5b7029a806e1539587d40bca000f60cfdfb8fee6c5c5d56b6d065fd271f74"
+        }
+      ]
     },
     {
       "day": "2026-02-20",
       "body": "Board of Supervisors Work Session",
       "clip": 2832,
       "status": "Minutes pending",
-      "note": "The agenda presents strategic planning, community grants and short-term rentals for possible action. Later decisions do not establish a workshop vote.",
-      "documents": []
+      "note": "The work session covered strategic planning, community grants, short-term rentals and special events. Later reports describe the discussions. The three votes below occurred at later meetings. The February minutes remain open.",
+      "documents": [],
+      "laterVotes": [
+        {
+          "topic": "Community grants · 5.B",
+          "resolution": "2026-R-17",
+          "outcome": "On June 18, Resolution 2026-R-17 passed 4–0 with one abstention. It authorizes up to $1,240,275 across fiscal years 2027–29, including $880,275 in competitive grants. The city ledger identifies several payments under these programs.",
+          "report": {
+            "label": "April 2 staff report",
+            "day": "2026-04-02",
+            "url": "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/5714a646d2da0d1bbae22c0f08a0316b0.pdf",
+            "page": 1,
+            "sha256": "4449e9d7c10c636159150ed84e9feaa07ff3575135a40242c21fe6548e2f86d4"
+          },
+          "minutes": {
+            "label": "June 18 vote · 22.b",
+            "day": "2026-06-18",
+            "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2897&doc_id=93c9a409-9294-11f1-bb61-005056a89546",
+            "page": 12,
+            "sha256": "7ab5b7029a806e1539587d40bca000f60cfdfb8fee6c5c5d56b6d065fd271f74"
+          }
+        },
+        {
+          "topic": "Short-term rentals · 5.C",
+          "outcome": "Staff described the workshop’s proposed enforcement schedule. Supervisors later adopted Ordinance 2026-11 by 5–0 on August 20.",
+          "report": {
+            "label": "May 21 staff report",
+            "day": "2026-05-21",
+            "url": "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/bc52d62fc85a2cc86ce2d800948ebf970.pdf",
+            "page": 4,
+            "sha256": "aec5e4e2b93950dea7aa62b2baefc986080f69d450c79c61799710de7f91f384"
+          },
+          "minutes": {
+            "label": "August 20 vote · 17.c",
+            "day": "2026-08-20",
+            "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2924&doc_id=0d938fdb-c97b-11f1-89ef-005056a84798",
+            "page": 7,
+            "sha256": "0981d9f0687798300f5049dbb0c51c67e2209e7ff6220ebbca89b14fbea20ef5"
+          }
+        },
+        {
+          "topic": "Special events · 5.D",
+          "outcome": "Supervisors approved the policy amendments on June 4 as part of a 5–0 consent vote.",
+          "report": {
+            "label": "June 4 staff report",
+            "day": "2026-06-04",
+            "url": "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/81beb854c1e7b0df5ee3906f768c28360.pdf",
+            "page": 1,
+            "sha256": "2b59329efbc205302a52a56d40555a6a09afb68ef0d0139ad44631bc6a9c8f67"
+          },
+          "minutes": {
+            "label": "June 4 consent vote · 9.b",
+            "day": "2026-06-04",
+            "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2889&doc_id=177fbd0c-7f05-11f1-94fc-005056a89546",
+            "page": 3,
+            "sha256": "55c44fee793cd8aa5d0b750b63a3a7f8ecc266bf44944e62f4e4743f9abe07fe"
+          }
+        }
+      ]
     },
     {
       "day": "2026-01-06",
       "body": "Board of Supervisors and Redevelopment Authority",
       "clip": 2798,
       "status": "Conflicting approval text",
-      "note": "The supervisors’ minutes identify the meeting as 2026. The closing approval sentence refers to 2025. Both dates are preserved.",
+      "note": "The supervisors’ minutes say 2026 in the heading and 2025 in the closing sentence. On February 5, supervisors approved the January 6, 2026 minutes 5–0 with a spelling correction. The Redevelopment Authority separately approved its own minutes 5–0.",
       "documents": [
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2798&doc_id=38849dbb-02dc-11f1-bb28-005056a89546",
         "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2798&doc_id=50e5cb9c-02dc-11f1-bb28-005056a89546"
       ],
       "page": 13,
-      "doc": 0
+      "doc": 0,
+      "references": [
+        {
+          "label": "February 5 supervisors’ approval",
+          "day": "2026-02-05",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2813&doc_id=d4d29f38-18ef-11f1-bb28-005056a89546",
+          "page": 2,
+          "sha256": "37716ee51b1e0482a30270e9c086f5eac494d61b245dc059d449c06cd454d091"
+        },
+        {
+          "label": "February 5 authority approval",
+          "day": "2026-02-05",
+          "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2813&doc_id=a7b5a085-3d99-11f1-bb28-005056a89546",
+          "page": 1,
+          "sha256": "c04be523dbc41c89586ba8ac3399451840a73dc38bb586bb8e5aec18043dd19a"
+        }
+      ]
     }
   ]
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import watch from "@/data/seed/carson-minutes-watch.json";
 import roles from "@/data/seed/nevada-company-roles.json";
 import review from "@/data/seed/nevada-filing-review.json";
@@ -127,17 +128,32 @@ export function carsonOpenRecords(runtime: Runtime | null) {
     const city = "https://carsoncity.granicus.com/";
     const clip = "?view_id=2&clip_id=" + r.clip;
     const water = r.clip === plateau.clip;
+    const later = r.laterVotes ?? [];
     const document = r.doc === undefined ? undefined : r.documents[r.doc];
     return {
       title: "Carson City · " + r.day, value: r.status, meta: r.body + " · Checked " + watch.checkedOn, note: r.note,
-      search: water ? ["Plateau water main", plateau.project, plateau.possibleCheck.number, "Campbell", "easements", money(plateau.limit), money(plateau.bid10 - plateau.bid8)].join(" ") : "",
+      search: water ? ["Plateau water main", plateau.project, plateau.possibleCheck.number, "Campbell", "easements", money(plateau.limit), money(plateau.bid10 - plateau.bid8)].join(" ") :
+        later.flatMap(v => [v.topic, v.outcome]).join(" "),
       content: <>
         {water && <PlateauEvidence runtime={runtime} />}
+        {later.length > 0 && <details className="mt-2 space-y-3 text-sm">
+          <summary className="cursor-pointer text-cyan-200">What supervisors approved later</summary>
+          {later.map(v => <div key={v.topic} className="border-l-2 border-teal-300/50 pl-3">
+            <h3 className="font-semibold">{v.topic}</h3>
+            <p className="mt-1 leading-6">{v.outcome}</p>
+            {v.resolution && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline"
+              href={"/records?section=payments&q=" + v.resolution}>Trace the grant payments</Link>}
+            <div className="flex flex-wrap gap-x-3">
+              {[v.report, v.minutes].map(ref => <Source key={ref.url} url={ref.url + "#page=" + ref.page} label={ref.label} />)}
+            </div>
+          </div>)}
+        </details>}
         {status === "review" ? <p className="text-sm text-amber-200">The archive changed. The new record needs review before it can confirm a vote.</p> :
         status === "unavailable" ? <p className="text-sm text-amber-200">The latest automated check could not verify this listing.</p> : null}
       </>,
       sources: <>
         {document && <Source url={document + "#page=" + r.page} label={r.documents.length === 2 ? "Conflicting approval" : "Available minutes"} />}
+        {r.references?.map(ref => <Source key={ref.url} url={ref.url + "#page=" + ref.page} label={ref.label} />)}
         <Source url={r.agenda ?? city + "AgendaViewer.php" + clip} label="Agenda" />
         <Source url={city + "MediaPlayer.php" + clip} label="Recording" />
         {r.agenda && <Source url={watch.district} label="District minutes archive" />}
