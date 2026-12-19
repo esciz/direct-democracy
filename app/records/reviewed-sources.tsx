@@ -3,6 +3,7 @@ import watch from "@/data/seed/carson-minutes-watch.json";
 import roles from "@/data/seed/nevada-company-roles.json";
 import review from "@/data/seed/nevada-filing-review.json";
 import activity from "@/data/seed/nevada-activity-watch.json";
+import references from "@/data/seed/nevada-meeting-references.json";
 import plateau from "@/data/seed/carson-plateau-review.json";
 import { money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
@@ -158,6 +159,7 @@ export function carsonOpenRecords(runtime: Runtime | null) {
     const status = runtime?.probes.sources?.["carson-watch-" + r.day];
     const city = "https://carsoncity.granicus.com/";
     const clip = "?view_id=2&clip_id=" + r.clip;
+    const points = references.carson.filter(point => point.clip === r.clip);
     const water = r.clip === plateau.clip;
     const later = r.laterVotes ?? [];
     const document = r.doc === undefined ? undefined : r.documents[r.doc];
@@ -202,6 +204,9 @@ export function carsonOpenRecords(runtime: Runtime | null) {
         {r.references?.map(ref => <Source key={ref.url} url={ref.url + "#page=" + ref.page} label={ref.label} />)}
         <Source url={r.agenda ?? city + "AgendaViewer.php" + clip} label="Agenda" />
         <Source url={city + "MediaPlayer.php" + clip} label="Recording" />
+        {points.map(point => <Source key={point.start}
+          url={city + "MediaPlayer.php" + clip + "&entrytime=" + point.start}
+          label={"Jump to " + point.item + " · " + point.title} />)}
         {r.agenda && <Source url={watch.district} label="District minutes archive" />}
       </>,
     };

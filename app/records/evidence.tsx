@@ -6,6 +6,7 @@ import city from "@/data/seed/carson-draft-minutes.json";
 import notes from "@/data/seed/nevada-contributor-notes.json";
 import businessRecords from "@/data/seed/nevada-business-evidence.json";
 import coverage from "@/data/seed/nevada-records-coverage.json";
+import references from "@/data/seed/nevada-meeting-references.json";
 import { records, money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
 
@@ -19,6 +20,24 @@ const provisional = city.filter(d => !d.final).flatMap(d => d.actions).length;
 export const minutesIntro = "In the reviewed Carson City votes, signed minutes confirm " + confirmed + " votes. " +
   (provisional ? provisional + (provisional === 1 ? " vote remains" : " votes remain") + " provisional. " : "") + "The Washoe County Commission has " +
   published.length + " sets of published minutes with " + statements + " written vote statements. A single vote may cover several statements. County summaries support parts of seven December decisions. School board votes appear separately.";
+
+function InvestmentCommitteeRecord() {
+  const docs = references.washoe.documents;
+  return <aside aria-label="Separate Investment Committee record" className="mt-3 space-y-2 border-l-2 border-teal-400/60 pl-3 text-sm leading-6">
+    <h3 className="font-semibold text-teal-200">Separate record · Washoe County Investment Committee</h3>
+    <p>The committee met at 9 a.m. and adjourned at 9:51. Its records do not confirm that the county commission met. These actions stay outside the commission vote counts.</p>
+    <p>Item 4 · Treasurer Justin Taylor moved to revise the investment plan. Chair Clara Andriola seconded. The motion passed with Comptroller Cathy Hill opposed. The minutes give no numeric tally.</p>
+    <p>The adopted plan limits a single security’s effective maturity to 10 years. That measure accounts for when the county expects to receive the cash flows. The vote changed investment rules and gives no amount spent.</p>
+    <p className="text-slate-400">The posted April minutes still say pending approval. The July 29 draft records unanimous approval under item 3. Checked {references.reviewed}.</p>
+    <div className="flex flex-wrap gap-x-3">
+      <Source url={docs.agenda.url} label="Committee agenda · Word" />
+      <Source url={docs.minutes.url} label="April minutes · Word" />
+      <Source url={docs.july.url + "#page=1"} label="July draft · p. 1" />
+      <Source url={docs.plan.url + "#page=9"} label="Adopted plan · PDF p. 9" />
+      <Source url={docs.plan.url + "#page=25"} label="Definition · PDF p. 25" />
+    </div>
+  </aside>;
+}
 
 export function minutesRows(runtime: Runtime | null) {
   const carson = city.map(d => {
@@ -47,6 +66,7 @@ export function minutesRows(runtime: Runtime | null) {
     };
   });
   const calendar = coverage.meetings.map(m => {
+    const sameDay = m.date === references.washoe.date && m.status === "No documents";
     const indexed = records.votes.filter(v => v.day === m.date);
     const pending = m.status === "Minutes pending";
     const checked = summaries.notes.filter(n => n.day === m.date);
@@ -57,6 +77,7 @@ export function minutesRows(runtime: Runtime | null) {
     });
     const count = m.date === "2026-10-27" ? records.motions.length : indexed.length;
     const note = pending ? "The county’s summary corroborates at least part of " + checked.length + " selected outcomes. On December 18 the meeting file said minutes were unfinished. Recording-based tallies remain provisional."
+      : sameDay ? "The commission calendar lists 9–10 a.m. without a location, description or supporting documents. The commission meeting remains unverified."
       : m.statements === null ? "The calendar entry has no linked agenda, minutes or recording. Whether the meeting took place is unverified."
       : m.statements === 0 ? "Workshop minutes are available. The extractor found no standard tally statements."
       : m.date === "2026-11-10" ? "The Lemmon Drive item contains two written actions under one recorded result."
@@ -66,8 +87,9 @@ export function minutesRows(runtime: Runtime | null) {
       title: "Washoe County · " + m.date,
       value: m.statements === null ? m.status : m.statements + (m.statements === 1 ? " written statement" : " written statements"),
       meta: "Board of County Commissioners · " + m.status + (count ? " · " + count + (count === 1 ? " selected vote" : " selected votes") : ""),
-      note, search: [...indexed.map(v => v.subject), ...unpaired.flatMap(a => [a.file.file, a.bill, a.reference, a.subject, a.file.status])].join(" "),
-      content: unpaired.length > 0 && <details className="text-sm">
+      note, search: [sameDay ? "Investment Committee investment plan effective maturity Cathy Hill 1409706" : "",
+        ...indexed.map(v => v.subject), ...unpaired.flatMap(a => [a.file.file, a.bill, a.reference, a.subject, a.file.status])].join(" "),
+      content: sameDay ? <InvestmentCommitteeRecord /> : unpaired.length > 0 && <details className="text-sm">
         <summary className="cursor-pointer text-cyan-200">Files without a separate result ({unpaired.length})</summary>
         <p className="mt-2 text-slate-300">A presentation or first reading may have no vote. An unmatched file gives no evidence of rejection.</p>
         {unpaired.map(a => <div key={a.file.file} className="mt-2 border-t border-white/10 pt-1">
@@ -80,6 +102,7 @@ export function minutesRows(runtime: Runtime | null) {
       </details>,
       sources: <>{checked.length > 0 && <Source url={summaries.dates[m.date as keyof typeof summaries.dates]} label="County summary" />}<Source url={m.published} label="Minutes" /><Source url={m.recording} label="Recording" />
         <Source url={m.detail || countyCalendar} label={m.detail ? "Meeting file" : "County calendar"} />
+        {sameDay && <Source url={references.washoe.calendar} label="Commission calendar entry · ICS" />}
         {count > 0 && <Link className="inline-flex min-h-9 items-center text-sm font-semibold text-cyan-200 hover:underline"
           href={"/records?section=motions&q=" + m.date}>See votes</Link>}</>,
     };

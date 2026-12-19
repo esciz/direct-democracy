@@ -5,6 +5,7 @@ import plateau from "../data/seed/carson-plateau-review.json";
 import roleReview from "../data/seed/nevada-company-roles.json";
 import indexReview from "../data/seed/nevada-filing-review.json";
 import activity from "../data/seed/nevada-activity-watch.json";
+import references from "../data/seed/nevada-meeting-references.json";
 import grantReview from "../data/seed/carson-grant-review.json";
 import watch from "../data/seed/carson-minutes-watch.json";
 import summaries from "../data/seed/washoe-county-summaries.json";
@@ -20,6 +21,25 @@ import city from "../data/seed/carson-draft-minutes.json";
 import evidence from "../data/seed/nevada-records-coverage.json";
 
 const file = "data/generated/nevada-financial-records-runtime.json";
+const [calendarOnly] = evidence.meetings.filter(m => m.date === references.washoe.date);
+assert.equal(calendarOnly.date, "2026-04-29");
+assert.equal(calendarOnly.status, "No documents");
+assert.equal(calendarOnly.statements, null);
+assert.ok(!calendarOnly.published && !calendarOnly.agenda && !calendarOnly.recording);
+assert.ok(!records.votes.some(v => v.day === calendarOnly.date));
+assert.equal(new URL(references.washoe.calendar).searchParams.get("ID"), "1409706");
+for (const doc of Object.values(references.washoe.documents)) {
+  assert.match(doc.url, /^https:\/\/www\.washoecounty\.gov\/treas\/.+\.(docx|pdf)$/);
+  assert.match(doc.sha256, /^[a-f0-9]{64}$/);
+}
+assert.equal(references.carson.length, 10);
+assert.equal(new Set(references.carson.map(r => r.clip + "-" + r.item)).size, 10);
+for (const point of references.carson) {
+  assert.ok(watch.pending.some(r => r.clip === point.clip));
+  assert.ok(Number.isInteger(point.start) && point.start > 0);
+}
+assert.deepEqual(references.carson.filter(r => r.clip === 2882).map(r => [r.item, r.start]),
+  [["25.a", 12301], ["26.a", 12479], ["30.a", 12564]]);
 assert.ok(workerArtifactAllowed(file) && releaseArtifactAllowed(file));
 const workflow = readFileSync(".github/workflows/civic-data-production.yml", "utf8");
 const commands = ["dataops:checkpoint:restore", "dataops:runtime:compact", "python3 -B scripts/records/refresh.py",

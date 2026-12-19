@@ -1,0 +1,87 @@
+{
+  "reviewed": "2026-12-18",
+  "washoe": {
+    "date": "2026-04-29",
+    "calendar": "https://washoe-nv.legistar.com/View.ashx?M=IC&ID=1409706&GUID=03F41023-FDE9-4552-A2EC-213F97EF4663",
+    "documents": {
+      "minutes": {
+        "url": "https://www.washoecounty.gov/treas/Washoe_County_Investment_Committee/2026/Files/Agenda%20Item%203%20-%202026%2004%2029%20Minutes%20pending%20approval.docx",
+        "sha256": "d96a07013de6f29e5bdcbd1c86c1d94bbe7024c52f8bbfc541724271d9ae9c6b"
+      },
+      "agenda": {
+        "url": "https://www.washoecounty.gov/treas/Washoe_County_Investment_Committee/2026/Files/2026-4-29_Agenda.docx",
+        "sha256": "709ea55a60d47743d699fe599e55b0b49e597292624e117adf0a426efb4d9608"
+      },
+      "july": {
+        "url": "https://www.washoecounty.gov/treas/files/Agenda%20Item%203%20-%202026%2007%2029%20Minutes%20pending%20approval.pdf",
+        "sha256": "4c459b0302071a98d9c85d31f29c408a3999b63a9e34c012a41b15a18ac0851a"
+      },
+      "plan": {
+        "url": "https://www.washoecounty.gov/treas/files/Washoe%20County%20Investment%20Management%20Plan%20revised%204.29.26.pdf",
+        "sha256": "c70a4c9e6f3f541f0d63b3f568dd69a637a92823a9b91e5aa30857170892ec55"
+      }
+    }
+  },
+  "carson": [
+    {
+      "clip": 2987,
+      "start": 904,
+      "item": "5.B",
+      "title": "November 2 minutes"
+    },
+    {
+      "clip": 2882,
+      "start": 12301,
+      "item": "25.a",
+      "title": "Authority budget"
+    },
+    {
+      "clip": 2882,
+      "start": 12479,
+      "item": "26.a",
+      "title": "Authority recommendation"
+    },
+    {
+      "clip": 2882,
+      "start": 12564,
+      "item": "30.a",
+      "title": "Supervisors’ decision"
+    },
+    {
+      "clip": 2979,
+      "start": 761,
+      "item": "9.a",
+      "title": "Water main"
+    },
+    {
+      "clip": 2979,
+      "start": 2850,
+      "item": "9.b",
+      "title": "Easements"
+    },
+    {
+      "clip": 2979,
+      "start": 5683,
+      "item": "22.a",
+      "title": "Health board minutes"
+    },
+    {
+      "clip": 2885,
+      "start": 183,
+      "item": "6.a",
+      "title": "Permit recommendation"
+    },
+    {
+      "clip": 2988,
+      "start": 296,
+      "item": "6.a",
+      "title": "November 13 minutes"
+    },
+    {
+      "clip": 2988,
+      "start": 316,
+      "item": "6.b",
+      "title": "November 19 minutes"
+    }
+  ]
+}

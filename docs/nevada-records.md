@@ -104,3 +104,9 @@ For the December 18 comparison, match dates with multiplicities and compare coun
 ### Carson City on December 3
 
 Compare the [joint agenda](https://carsoncity.granicus.com/AgendaViewer.php?view_id=2&clip_id=2979) with the [city broadcast](https://www.youtube.com/watch?v=9i206PBCZyY&t=2408s). The captions place the agreement motion at 40:08, its tally at 44:31–44:42, the easement vote at 48:25–48:42 and the health minutes approval at 1:32:06–1:32:19. Keep all three separate from verified written outcomes and individual voting records. Recheck both boards when the archive changes. The September document’s conflicting closing text still needs review.
+
+### Calendar entries and related meeting evidence
+
+The commissioners’ April 29, 2026 calendar entry 1409706 has no supporting documents. The [treasurer’s archive](https://www.washoecounty.gov/treas/Washoe_County_Investment_Committee/index.php) identifies an Investment Committee meeting at the same hour. Keep the committee’s plan change, recorded dissent and later approval evidence separate from the commission. Check the April Word minutes under item 4, July draft under item 3 and adopted plan on PDF pages 9 and 25. The April source still carries a pending approval watermark. The July copy is itself a draft.
+
+For each Carson City reference in `data/seed/nevada-meeting-references.json`, compare the agenda number and seconds against the index point in that clip’s public Granicus player. Verify the linked player seeks to the same second. Its clock differs from Carson TV’s. Each link establishes where an item begins. Verify outcomes and individual votes against the correct body’s minutes.
