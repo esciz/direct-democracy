@@ -1,0 +1,218 @@
+import assert from "node:assert/strict";
+import { forumDestination, canRead, canReadThread, emptyBoard, ForumError, positions, square, updateBoard,
+  type Actor, type Board } from "../lib/participation/forum";
+
+const forum = "/discussions?communityId=carson-city";
+const source = forum + "&source=%2Fevents%2Fcity-1&q=Should+we+add+a+route%3F";
+assert.equal(forumDestination(source), source);
+assert.equal(forumDestination(forum + "&source=https://other.invalid&q=bad"), forum);
+assert.equal(forumDestination(forum + "&redirect=https://other.invalid"), forum);
+assert.equal(forumDestination("//other.invalid" + forum), null);
+assert.equal(forumDestination("/groups?communityId=../"), null);
+assert.equal(forumDestination("/groups?communityId=reno&organization=local"), "/groups?communityId=reno&organization=local");
+
+// Pure state transitions. These actors and directory entries exist only here.
+const founder: Actor = { id: "founder", moderator: false };
+const member: Actor = { id: "member", moderator: false };
+const neighbor: Actor = { id: "neighbor", moderator: false };
+const mod: Actor = { id: "moderator", moderator: true };
+const directory = { id: "listing", name: "Directory example" };
+const purpose = "Discuss routes and schedules together.";
+const question = "Should buses run later on weeknights?";
+type Fields = Record<string, string>;
+
+function act(board: Board, actor: Actor | null, action: string, fields: Fields = {}, listing?: typeof directory) {
+  const form = new FormData();
+  form.set("action", action);
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  return updateBoard(board, actor, form, listing);
+}
+
+function denied(board: Board, actor: Actor | null, action: string, fields: Fields, code: string, listing?: typeof directory) {
+  const before = structuredClone(board);
+  assert.throws(() => act(board, actor, action, fields, listing), err => err instanceof ForumError && err.message === code);
+  assert.deepEqual(board, before, "Rejected " + action + " must not mutate the board");
+}
+
+function group(board: Board, actor: Actor = founder, name = "Transit group", approval = true) {
+  assert.equal(act(board, actor, "create-group", { name, purpose, approval: approval ? "on" : "" }).status, "created");
+  return board.groups[0];
+}
+
+function debate(board: Board, actor: Actor, audience = "", partner = "") {
+  const result = act(board, actor, "create-topic", { question, audience, partner });
+  assert.equal(result.status, "started");
+  assert.equal(result.topic, board.topics[0].id);
+  return board.topics[0];
+}
+
+function admit(board: Board, id: string, actor = member, owner = founder) {
+  assert.equal(act(board, actor, "join", { group: id }).status, "requested");
+  const request = board.groups.find(g => g.id === id)!.requests.find(r => r.user === actor.id)!;
+  assert.equal(act(board, owner, "approve", { group: id, request: request.id }).status, "reviewed");
+}
+
+{
+  const board = emptyBoard();
+  assert.equal(canReadThread(board, square, null), true);
+  assert.equal(canReadThread(board, "unknown", founder), false);
+  for (const action of ["create-group", "join", "leave", "approve", "decline", "create-topic", "comment",
+    "flag", "remove", "hide-group", "flag-group"]) denied(board, null, action, {}, "signin");
+  denied(board, founder, "create-group", { name: "a", purpose }, "invalid");
+  denied(board, founder, "create-group", { name: "Group", purpose: "too short" }, "invalid");
+  denied(board, founder, "create-topic", { question: "Short" }, "invalid");
+  denied(board, founder, "create-topic", { question, context: "x".repeat(901) }, "invalid");
+  for (const source of ["https://example.org", "//other", "/profile", "/issues/../profile", "/events/1?private=1"]) {
+    denied(board, founder, "create-topic", { question, source }, "invalid");
+  }
+  for (const source of ["/events/meeting-123", "/issues/example:issue_2"]) {
+    act(board, founder, "create-topic", { question, source });
+    assert.equal(board.topics[0].source, source);
+  }
+  denied(board, founder, "comment", { topic: square, text: "bad\u202etext" }, "invalid");
+  denied(board, founder, "comment", { topic: square, text: "x".repeat(1601) }, "invalid");
+  denied(board, founder, "comment", { topic: square, text: "Test", position: "Spurious label" }, "invalid");
+  denied(board, founder, "comment", { topic: "unknown", text: "Test" }, "restricted");
+  assert.equal(act(board, founder, "comment", { topic: square, text: "  cafe\u0301  " }).status, "added");
+  assert.equal(board.replies[0].text, "café");
+  denied(board, founder, "comment", { topic: square, text: "café" }, "duplicate");
+  const topic = debate(board, founder);
+  assert.equal(canRead(board, topic, null), true);
+  assert.equal(canReadThread(board, topic.id, neighbor), true);
+  denied(board, member, "comment", { topic: topic.id, text: "Another", parent: board.replies[0].id }, "unavailable");
+  for (const position of positions) {
+    act(board, member, "comment", { topic: topic.id, text: "Perspective " + position, position });
+    assert.equal(board.replies[0].position, position);
+  }
+  const parent = board.replies[0].id;
+  act(board, neighbor, "comment", { topic: topic.id, parent, text: "A response" });
+  assert.equal(board.replies[0].parent, parent);
+  denied(board, neighbor, "remove", { topic: square, target: parent }, "unavailable");
+  denied(board, neighbor, "remove", { topic: topic.id, target: parent }, "restricted");
+  denied(board, member, "flag", { topic: topic.id, target: parent }, "restricted");
+  denied(board, founder, "remove", { topic: topic.id, target: topic.id }, "has-replies");
+  act(board, member, "remove", { topic: topic.id, target: parent });
+  assert.ok(!board.replies.some(r => r.id === parent));
+  act(board, mod, "remove", { topic: topic.id, target: topic.id });
+  assert.equal(canReadThread(board, topic.id, member), false);
+  assert.deepEqual(board.replies.map(r => r.topic), [square]);
+}
+
+{
+  const board = emptyBoard();
+  const closed = group(board, founder, "  Transit    group ");
+  const id = closed.id;
+  assert.equal(closed.name, "Transit group");
+  assert.deepEqual(closed.members, [founder.id]);
+  denied(board, neighbor, "create-group", { name: "TRANSIT GROUP", purpose }, "duplicate");
+  denied(board, founder, "join", { group: id }, "duplicate");
+  const hidden = debate(board, founder, id);
+  for (const actor of [null, member, mod]) assert.equal(canReadThread(board, hidden.id, actor), false);
+  assert.equal(act(board, member, "join", { group: id }).status, "requested");
+  assert.equal(canRead(board, hidden, member), false);
+  denied(board, member, "join", { group: id }, "duplicate");
+  denied(board, member, "comment", { topic: hidden.id, text: "A request" }, "restricted");
+  denied(board, member, "create-topic", { audience: id, question }, "restricted");
+  const pending = { group: id, request: closed.requests[0].id };
+  denied(board, member, "approve", pending, "restricted");
+  denied(board, mod, "approve", pending, "restricted");
+  act(board, member, "leave", { group: id });
+  denied(board, founder, "approve", pending, "unavailable");
+  act(board, member, "join", { group: id });
+  act(board, founder, "decline", { group: id, request: closed.requests[0].id });
+  assert.equal(canRead(board, hidden, member), false);
+  admit(board, id);
+  assert.equal(canRead(board, hidden, member), true);
+  act(board, founder, "leave", { group: id });
+  assert.equal(closed.author, member.id);
+  assert.equal(canRead(board, hidden, founder), false);
+  act(board, neighbor, "join", { group: id });
+  const later = { group: id, request: closed.requests[0].id };
+  denied(board, founder, "approve", later, "restricted");
+  act(board, member, "decline", later);
+  act(board, member, "leave", { group: id });
+  denied(board, founder, "join", { group: id }, "inactive");
+  assert.equal(act(board, member, "join", { group: id }).status, "joined");
+}
+
+{
+  const board = emptyBoard();
+  const closed = group(board);
+  const input = { name: "Spoofed name", organization: directory.id, purpose, approval: "on" };
+  act(board, member, "create-group", input, directory);
+  const affiliated = board.groups[0];
+  assert.equal(affiliated.organization, directory.id);
+  assert.equal(affiliated.name, directory.name);
+  assert.equal(affiliated.approval, false);
+  denied(board, neighbor, "create-group", input, "duplicate", { ...directory, name: "Renamed" });
+  denied(board, founder, "create-topic", { question, partner: affiliated.id }, "audience");
+  denied(board, founder, "create-topic", { question, audience: closed.id, partner: closed.id }, "audience");
+  denied(board, founder, "create-topic", { question, audience: closed.id, partner: "missing" }, "audience");
+  const privateTopic = debate(board, founder, closed.id);
+  const shared = debate(board, founder, closed.id, affiliated.id);
+  assert.deepEqual(shared.groups, [closed.id, affiliated.id]);
+  assert.ok(canRead(board, shared, founder) && canRead(board, shared, member));
+  assert.ok(!canRead(board, shared, null) && !canRead(board, shared, neighbor));
+  assert.equal(act(board, neighbor, "join", { group: affiliated.id }).status, "joined");
+  assert.equal(canRead(board, shared, neighbor), true);
+  assert.equal(canRead(board, privateTopic, neighbor), false);
+  act(board, neighbor, "leave", { group: affiliated.id });
+  assert.equal(canRead(board, shared, neighbor), false);
+  act(board, neighbor, "join", { group: closed.id });
+  denied(board, founder, "flag-group", { group: closed.id }, "restricted");
+  denied(board, mod, "hide-group", { group: closed.id }, "restricted");
+  for (let i = 0; i < 2; i++) act(board, member, "flag-group", { group: closed.id });
+  assert.deepEqual(closed.flags, [member.id]);
+  denied(board, founder, "hide-group", { group: closed.id }, "restricted");
+  act(board, mod, "hide-group", { group: closed.id });
+  assert.ok(closed.removed && !closed.members.length && !closed.requests.length && !closed.purpose);
+  denied(board, founder, "join", { group: closed.id }, "unavailable");
+  assert.equal(canRead(board, privateTopic, founder), false);
+  assert.equal(canRead(board, privateTopic, null), false);
+  assert.equal(canRead(board, shared, member), true);
+  assert.equal(canRead(board, shared, founder), false);
+}
+
+{
+  const board = emptyBoard();
+  const closed = group(board);
+  admit(board, closed.id);
+  const hidden = debate(board, founder, closed.id);
+  const topic = hidden.id;
+  act(board, member, "comment", { topic, text: "Message for review" });
+  const target = board.replies[0].id;
+  denied(board, mod, "remove", { topic, target }, "restricted");
+  denied(board, neighbor, "flag", { topic, target }, "restricted");
+  for (let i = 0; i < 2; i++) act(board, founder, "flag", { topic, target });
+  assert.deepEqual(board.replies[0].flags, [founder.id]);
+  assert.equal(canReadThread(board, topic, mod), false);
+  denied(board, mod, "comment", { topic, text: "Moderator reply" }, "restricted");
+  // Reporting a private reply never authorizes a nonmember to delete the
+  // whole thread, other replies, or unflagged content after removing it.
+  act(board, founder, "comment", { topic, text: "Independent response" });
+  const independent = board.replies[0].id;
+  denied(board, mod, "remove", { topic, target: topic }, "restricted");
+  denied(board, mod, "remove", { topic, target: independent }, "restricted");
+  act(board, mod, "remove", { topic, target });
+  assert.deepEqual(board.replies.map(r => r.id), [independent]);
+  denied(board, mod, "remove", { topic, target: independent }, "restricted");
+  act(board, member, "flag", { topic, target: topic });
+  denied(board, mod, "remove", { topic, target: independent }, "restricted");
+  act(board, mod, "remove", { topic, target: topic });
+  assert.equal(board.replies.length, 0);
+  assert.equal(board.topics.length, 0);
+}
+
+{
+  const board = emptyBoard();
+  for (let i = 0; i < 5; i++) group(board, founder, "Sample " + i, false);
+  denied(board, founder, "create-group", { name: "More", purpose }, "limit");
+  for (let i = 0; i < 10; i++) debate(board, founder);
+  denied(board, founder, "create-topic", { question }, "limit");
+  for (let i = 0; i < 40; i++) act(board, founder, "comment", { topic: square, text: "Sample " + i });
+  act(board, founder, "remove", { topic: square, target: board.replies[0].id });
+  denied(board, founder, "comment", { topic: square, text: "One more" }, "limit");
+  assert.equal(act(board, member, "comment", { topic: square, text: "Different actor" }).status, "added");
+}
+
+console.log("Local group, affiliation, discussion privacy, moderation and abuse-control checks passed.");

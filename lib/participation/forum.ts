@@ -1,0 +1,188 @@
+import { randomUUID } from "node:crypto";
+
+export type Actor = { id: string; moderator: boolean };
+type Authored = { id: string; author: string; date: string; flags: string[] };
+export type Group = Authored & {
+  removed?: boolean; name: string; purpose: string; members: string[]; approval: boolean;
+  requests: { id: string; user: string }[]; organization?: string;
+};
+export type Topic = Authored & { source?: string; question: string; context: string; groups: string[] };
+export const positions = ["In favor", "Against", "Another view", "Question"] as const;
+export type Reply = Authored & {
+  topic: string; text: string; position: string; parent?: string;
+};
+export type Board = { recent?: { author: string; action: string; time: number }[]; groups: Group[]; topics: Topic[]; replies: Reply[] };
+export const emptyBoard = (): Board => ({ groups: [], topics: [], replies: [] });
+export class ForumError extends Error {}
+export const square = "square";
+
+export function validSubject(value: string) {
+  return /^\/(events|issues)\/[a-zA-Z0-9_:-]{1,300}$/.test(value);
+}
+
+// Carry a discussion link through sign-in without accepting arbitrary redirect targets.
+export function forumDestination(value: string) {
+  const match = /^\/(groups|discussions)\?(.+)$/.exec(value);
+  if (!match || value.length > 3000) return null;
+  const params = new URLSearchParams(match[2]);
+  const communityId = params.get("communityId") ?? "";
+  if (!/^[a-z0-9-]{1,90}$/.test(communityId)) return null;
+  const next = new URLSearchParams({ communityId });
+  if (match[1] === "groups") {
+    const org = params.get("organization");
+    if (org && /^[a-zA-Z0-9_:-]{1,160}$/.test(org)) next.set("organization", org);
+  } else {
+    const source = params.get("source");
+    const topic = params.get("topic") ?? "";
+    if (/^[a-f0-9-]{36}$/.test(topic)) next.set("topic", topic);
+    else if (source && validSubject(source)) {
+      next.set("source", source);
+      if (params.get("q")) next.set("q", params.get("q")!.slice(0, 160));
+    }
+  }
+  return "/" + match[1] + "?" + next.toString();
+}
+
+export function canRead(board: Board, topic: Topic, viewer: Actor | null): boolean {
+  if (!topic.groups.length) return true;
+  return Boolean(viewer && board.groups.some(group =>
+    topic.groups.includes(group.id) && group.members.includes(viewer.id)));
+}
+
+export function canReadThread(board: Board, id: string, viewer: Actor | null) {
+  return id === square || board.topics.some(t => t.id === id && canRead(board, t, viewer));
+}
+
+function check(condition: unknown, code: string): asserts condition {
+  if (!condition) throw new ForumError(code);
+}
+function field(form: FormData, name: string, min: number, max: number) {
+  const value = form.get(name);
+  const clean = typeof value === "string" ? value.normalize("NFC").trim() : "";
+  check(clean.length >= min && clean.length <= max && !/[\u0000-\u0008\u202a-\u202e]/u.test(clean), "invalid");
+  return clean;
+}
+
+export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string }) {
+  check(viewer?.id, "signin");
+  const action = form.get("action");
+  const group = board.groups.find(g => g.id === form.get("group"));
+  const id = viewer.id;
+  const authored = () => ({ id: randomUUID(), author: id, date: new Date().toISOString(), flags: [] as string[] });
+  const now = Date.now();
+  let recent = board.recent;
+  const limited = (threshold: number) => {
+    const window = (board.recent ?? []).filter(row => row.time > now - 3600000);
+    if (window.filter(row => row.author === id && row.action === action).length >= threshold) return true;
+    recent = [...window, { author: id, action: String(action), time: now }];
+    return false;
+  };
+  const result = (status: string, topic?: string) => {
+    if (recent) board.recent = recent;
+    return { status, topic };
+  };
+
+  if (action === "create-group") {
+    check(!limited(5), "limit");
+    const name = listed?.name ?? field(form, "name", 3, 90).replace(/\s+/g, " ");
+    const purpose = field(form, "purpose", 12, 400);
+    check(!board.groups.some(g => g.name.toLowerCase() === name.toLowerCase() ||
+      (listed && listed.id === g.organization)), "duplicate");
+    board.groups.unshift({ ...authored(), name, purpose, members: [id], requests: [],
+      approval: !listed && form.get("approval") === "on", organization: listed?.id });
+    return result("created");
+  }
+
+  if (action === "flag-group" || action === "hide-group") {
+    check(group && !group.removed, "unavailable");
+    if (action === "flag-group") {
+      check(group.author !== id, "restricted");
+      if (!group.flags.includes(id)) group.flags.push(id);
+      return result("flagged");
+    }
+    check(viewer.moderator && group.flags.length, "restricted");
+    group.name = "Removed group";
+    group.purpose = "";
+    group.removed = true;
+    group.members = [];
+    group.requests = [];
+    return result("removed");
+  }
+  if (action === "join" || action === "leave") {
+    check(group && !group.removed, "unavailable");
+    if (action === "leave") {
+      group.members = group.members.filter(member => member !== id);
+      group.requests = group.requests.filter(req => req.user !== id);
+      // Never strand a private group or make a past founder its permanent gatekeeper.
+      if (group.author === id && group.members.length) group.author = group.members[0];
+      return result("left");
+    }
+    check(!group.members.includes(id) && !group.requests.some(r => r.user === id), "duplicate");
+    if (group.approval && group.author !== id) {
+      check(group.members.length, "inactive");
+      group.requests.push({ id: randomUUID(), user: id });
+      return result("requested");
+    }
+    if (!group.members.length) group.author = id;
+    group.members.push(id);
+    return result("joined");
+  }
+
+  if (action === "approve" || action === "decline") {
+    check(group && group.author === id && group.members.includes(id), "restricted");
+    const request = group.requests.find(r => r.id === form.get("request"));
+    check(request, "unavailable");
+    group.requests = group.requests.filter(req => req.id !== request.id);
+    if (action === "approve") group.members.push(request.user);
+    return result("reviewed");
+  }
+
+  if (action === "create-topic") {
+    check(!limited(10), "limit");
+    const question = field(form, "question", 8, 160);
+    const context = field(form, "context", 0, 900);
+    const first = field(form, "audience", 0, 64);
+    const second = field(form, "partner", 0, 64);
+    check(!second || (first && first !== second), "audience");
+    if (first) check(board.groups.some(g => g.id === first && g.members.includes(id)), "restricted");
+    if (second) check(board.groups.some(g => g.id === second && g.members.length), "audience");
+    const source = field(form, "source", 0, 320);
+    check(!source || validSubject(source), "invalid");
+    const topic = { ...authored(), question, context, source: source || undefined, groups: [first, second].filter(Boolean) };
+    board.topics.unshift(topic);
+    return result("started", topic.id);
+  }
+
+  const thread = field(form, "topic", 1, 64);
+  const topic = board.topics.find(t => t.id === thread);
+  const reply = board.replies.find(r => r.id === form.get("target") && r.topic === thread);
+  const flagged = Boolean(reply?.flags.length || (form.get("target") === thread && topic?.flags.length));
+  check(canReadThread(board, thread, viewer) || (viewer.moderator && flagged && action === "remove"), "restricted");
+  if (action === "comment") {
+    check(!limited(40), "limit");
+    const position = field(form, "position", 0, 25);
+    check(!position || positions.some(p => p === position), "invalid");
+    const parent = field(form, "parent", 0, 64);
+    check(!parent || board.replies.some(r => r.id === parent && r.topic === thread), "unavailable");
+    const text = field(form, "text", 2, 1600);
+    check(!board.replies.some(r => r.author === id && r.topic === thread && r.text === text), "duplicate");
+    board.replies.unshift({ ...authored(), topic: thread, position, text, parent: parent || undefined });
+    return result("added", thread);
+  }
+  const target = reply ?? (form.get("target") === thread ? topic : null);
+  check(target, "unavailable");
+  if (action === "flag") {
+    check(target.author !== id, "restricted");
+    if (!target.flags.includes(id)) target.flags.push(id);
+    return result("flagged", thread);
+  }
+  check(action === "remove" && (target.author === id || viewer.moderator), "restricted");
+  if (reply) {
+    board.replies = board.replies.filter(r => r.id !== reply.id);
+    return result("removed", thread);
+  }
+  check(viewer.moderator || !board.replies.some(r => r.topic === thread && r.author !== id), "has-replies");
+  board.replies = board.replies.filter(r => r.topic !== thread);
+  board.topics = board.topics.filter(t => t.id !== thread);
+  return result("removed");
+}

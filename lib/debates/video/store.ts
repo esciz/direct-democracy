@@ -4,15 +4,8 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
-import { cookies } from "next/headers";
-import { getActivePreviewContext } from "@/lib/admin-preview/context";
-import { MOCK_AUTH_COOKIE } from "@/lib/auth/constants";
-import { canUserCreateDebate } from "@/lib/auth/guards";
-import { isGuestUser } from "@/lib/auth/session";
-import { getDurableAuthUserById } from "@/lib/identity/durable-accounts";
-import { resolveDurableSession } from "@/lib/identity/durable-sessions";
+import { getVoiceAccess } from "@/lib/voices/access";
 import { profileMediaBlobStorageIsConfigured } from "@/lib/profile/media-storage";
-import { getRawCurrentSessionUser } from "@/lib/server/auth-session";
 import { examples } from "./examples";
 import { applyRoundChange, emptyBoard, feedFor, maxVideoBytes, RoundError, videoExtension, type Board, type Viewer } from "./rounds";
 
@@ -22,18 +15,12 @@ const localPath = (file: string) => path.join(process.cwd(), ".local", folder, f
 const indexFile = "rounds-v1.json";
 
 async function getViewer(): Promise<Viewer | null> {
-  if (await getActivePreviewContext()) return null;
-  const session = await resolveDurableSession((await cookies()).get(MOCK_AUTH_COOKIE)?.value);
-  // Public writes must never rely on a switchable demo profile, a role preview or a verification cookie.
-  const user = session ? await getDurableAuthUserById(session.accountId)
-    : cloud ? null : await getRawCurrentSessionUser();
-  if (!user || isGuestUser(user)) return null;
-  const trusted = canUserCreateDebate(user);
+  const actor = await getVoiceAccess();
+  if (!actor) return null;
   return {
-    id: user.id,
-    name: user.isAnonymousPublic ? (trusted ? "Trusted Citizen" : "Community member") : user.name,
-    trusted,
-    moderator: ["moderator", "admin", "platform_admin"].includes(user.role),
+    id: actor.accountId,
+    name: actor.anonymous ? (actor.trusted ? "Trusted voice" : "Community member") : actor.name,
+    trusted: actor.trusted, moderator: actor.moderator,
   };
 }
 
@@ -69,7 +56,7 @@ async function storeBoard(board: Board, version?: string) {
 
 export async function readVideoFeed() {
   try {
-    const [{ board }, viewer] = await Promise.all([readBoard(), getViewer()]);
+    const [{ board }, viewer] = await Promise.all([readBoard(), getViewer().catch(() => null)]);
     return {
       rounds: feedFor(board, examples, viewer),
       viewer: viewer && { name: viewer.name, trusted: viewer.trusted, moderator: viewer.moderator },
@@ -93,7 +80,7 @@ async function change(viewer: Viewer, data: FormData) {
   const file = data.get("video");
   let media: { filename: string; bytes: Buffer; type: string } | undefined;
   if (["start", "reply", "continue"].includes(String(data.get("action")))) {
-    if (!viewer.trusted) throw new RoundError("Only verified Trusted Citizens can publish a clip.");
+    if (!viewer.trusted) throw new RoundError("Publishing a clip requires current trusted voice access.");
     if (!(file instanceof File) || file.size > maxVideoBytes) throw new RoundError("Choose a video up to 4 MB.");
     const bytes = Buffer.from(await file.arrayBuffer());
     const ext = videoExtension(bytes);

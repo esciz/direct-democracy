@@ -49,8 +49,8 @@ export function canUserApproveEventProposal(user: Pick<AuthUser, "role">) {
   return user.role === "trustedCitizen" || user.role === "admin";
 }
 
-export function canUserCommentOnPosts(user: Pick<AuthUser, "role">) {
-  return user.role === "trustedCitizen" || user.role === "candidate" || user.role === "official";
+export function canUserCommentOnPosts(user: Pick<AuthUser, "id" | "role"> | null) {
+  return Boolean(user?.id && !isGuestUser(user));
 }
 
 export function canUserVote(user: Pick<AuthUser, "verificationState" | "isVerifiedVoter">) {

@@ -1,3 +1,4 @@
+import { ForumNav } from "@/components/domain/participation";
 import Link from "next/link";
 import { ArrowRight, MessagesSquare } from "lucide-react";
 
@@ -17,7 +18,7 @@ function formatDateLabel(value: string) {
   });
 }
 
-export default async function DebatesPage({ searchParams }: { searchParams: Promise<{ round?: string; from?: string }> }) {
+export default async function DebatesPage({ searchParams }: { searchParams: Promise<{ round?: string; from?: string; communityId?: string }> }) {
   const params = await searchParams;
   const user = await getCurrentUser();
   const [debates, recommendedDebates, feed] = await Promise.all([
@@ -29,12 +30,13 @@ export default async function DebatesPage({ searchParams }: { searchParams: Prom
   const from = debates.find(d => d.id === params.from);
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10" data-video-debates>
+      <ForumNav current="debates" place={params.communityId ?? user.primaryCommunityId ?? undefined} />
       <VideoDebates feed={feed} initialRound={params.round} initialTopic={from && {
         question: from.title, a: from.sideAName, b: from.sideBName,
       }} />
       {(debates.length > 0 || recommendedDebates.length > 0 || canUserCreateDebate(user)) && <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-2xl font-bold tracking-tight"><span className="dd-icon"><MessagesSquare size={21} aria-hidden /></span> Written debates</h2>
-        {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">Start written debate</Link>}
+        <h2 className="flex items-center gap-3 text-2xl font-bold tracking-tight"><span className="dd-icon"><MessagesSquare size={21} aria-hidden /></span> Structured debates</h2>
+        {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">Set up a structured debate</Link>}
       </div>}
       <RecommendedDebatePanel
         title="Recommended for your civic record"

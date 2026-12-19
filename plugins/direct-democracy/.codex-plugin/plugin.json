@@ -1,7 +1,7 @@
 {
   "name": "direct-democracy",
-  "version": "1.0.0",
-  "description": "Explore Direct Democracy and trace local votes, contracts, payments and campaign contributions to public records.",
+  "version": "1.1.0",
+  "description": "Search public agendas and roll calls, trace spending and campaign reports, and compare candidate finances.",
   "author": {
     "name": "Direct Democracy",
     "url": "https://www.directyourdemocracy.com"
@@ -21,7 +21,7 @@
     "defaultPrompt": [
       "What did Carson City approve for Lumos, and which payments can we verify?",
       "Which Washoe County contracts have campaign filings in the timeline?",
-      "Where can I find upcoming public meetings on Direct Democracy?"
+      "Compare the reporting periods of two Washoe County campaigns."
     ]
   }
 }

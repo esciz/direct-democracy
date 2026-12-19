@@ -1,3 +1,4 @@
+import { CommentNotice } from "@/components/domain/comment-notice";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
@@ -26,6 +27,7 @@ import { getDefaultCommunityForJurisdiction, getLocalCommunityBundle } from "@/l
 import { LOCAL_SCOPE_LABEL } from "@/lib/community/scope-labels";
 import { getCivicJurisdictionTag } from "@/lib/civic/jurisdiction-context";
 import { getFeedDebatePreviews, type DebateFeedPreview } from "@/lib/debates/store";
+import { getStoredComments } from "@/lib/feed/comments";
 import { getFeedPostPreviews, type FeedMode } from "@/lib/feed/posts";
 import { slugifyIssueText } from "@/lib/issues/utils";
 import { getFeedMediaPreviews, type MediaFeedPreview } from "@/lib/media/store";
@@ -711,7 +713,7 @@ function renderDebatePreview(debate: DebateFeedPreview) {
   );
 }
 
-function renderMediaPreview(mediaItem: MediaFeedPreview, viewerUserId?: string) {
+function renderMediaPreview(mediaItem: MediaFeedPreview, viewerRole: UserRole, count: number, viewerUserId?: string) {
   const guestMode = isGuestUserId(viewerUserId);
   const newsTheme = getContentTypeTheme("News Story");
 
@@ -748,6 +750,13 @@ function renderMediaPreview(mediaItem: MediaFeedPreview, viewerUserId?: string) 
           initialDown={mediaItem.reactionTotals.down}
           initialSelection={mediaItem.viewerReaction}
           canReact={!guestMode}
+        />
+        <FeedPostCommentsPanel
+          postId={mediaItem.id}
+          viewerRole={viewerRole}
+          initialCommentCount={count}
+          detailHref={getNewsStoryHref(mediaItem.id)}
+          guestMode={guestMode}
         />
         <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
           <p className="text-sm text-slate-500">Source-led preview with lightweight feed rendering.</p>
@@ -803,6 +812,7 @@ function renderEventPreview(event: FeedEventPreview) {
 }
 
 function buildFeedItems(input: {
+  localCounts: Map<string, number>;
   posts: PostSummary[];
   polls: PollSummary[];
   petitions: FeedPetitionPreview[];
@@ -821,7 +831,7 @@ function buildFeedItems(input: {
       scope: getItemScope(post.jurisdictionName, input.localJurisdiction),
       jurisdictionName: post.jurisdictionName,
       createdAt: post.createdAt,
-      preview: renderPostPreview(post, input.viewerRole, input.returnPath, input.viewerUserId),
+      preview: renderPostPreview({ ...post, commentCount: input.localCounts.get(post.id) ?? 0 }, input.viewerRole, input.returnPath, input.viewerUserId),
     })),
     ...input.polls.map((poll) => ({
       id: `poll-${poll.id}`,
@@ -853,7 +863,7 @@ function buildFeedItems(input: {
       scope: getItemScope(mediaItem.jurisdictionName, input.localJurisdiction),
       jurisdictionName: mediaItem.jurisdictionName,
       createdAt: mediaItem.createdAt,
-      preview: renderMediaPreview(mediaItem, input.viewerUserId),
+      preview: renderMediaPreview(mediaItem, input.viewerRole, input.localCounts.get(mediaItem.id) ?? 0, input.viewerUserId),
     })),
     ...input.events.map((event) => ({
       id: `event-${event.id}`,
@@ -900,7 +910,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     getSafeFeedMedia(queryScope, user.jurisdictionName, user.id),
     getSafeFeedEvents(queryScope, user.jurisdictionName),
   ]);
+  const localCounts = new Map<string, number>();
+  for (const { postId } of await getStoredComments()) localCounts.set(postId, (localCounts.get(postId) ?? 0) + 1);
   const feedItems = buildFeedItems({
+    localCounts,
     posts,
     polls,
     petitions,
@@ -990,20 +1003,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
       {civicBrief ? <CivicBriefPanel brief={civicBrief} cadenceLinks={briefCadenceLinks} /> : null}
 
-      {params?.comment === "success" ? (
-        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
-          Your commentary was added.
-        </section>
-      ) : null}
-      {params?.commentError ? (
-        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
-          {params.commentError === "denied" && "Only trusted citizens, candidates, and officials can comment on posts."}
-          {params.commentError === "short" && "Comments should be at least 8 characters."}
-          {params.commentError === "long" && "Comments should stay under 280 characters."}
-          {params.commentError === "limit" && "You have reached the comment limit for this post."}
-          {params.commentError === "invalid" && "That comment could not be posted. Please try again."}
-        </section>
-      ) : null}
+      <CommentNotice comment={params?.comment} commentError={params?.commentError} />
       {params?.truth === "saved" ? (
         <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           Your community-rated accuracy response was saved.

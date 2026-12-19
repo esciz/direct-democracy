@@ -1,3 +1,4 @@
+import { CommentNotice } from "@/components/domain/comment-notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -22,7 +23,7 @@ import { slugifyIssueText } from "@/lib/issues/utils";
 import { getContentDetailHref } from "@/lib/news/links";
 import { getEffectivePostContentType, getPostClaimFlagState } from "@/lib/truth/claim-flags";
 import { getRawTruthMeter, getTruthBadgeFromMeter, getTruthIdeologyBreakdown } from "@/lib/truth/ratings";
-import type { PostSummary, UserRole } from "@/types/domain";
+import type { PostSummary } from "@/types/domain";
 
 type PostDetailPageProps = {
   params: Promise<{
@@ -77,22 +78,7 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
           </>
         }
       />
-      {query?.comment === "success" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
-          Your commentary was added.
-        </section>
-      ) : null}
-      {query?.commentError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
-          {query.commentError === "denied" && "Only trusted citizens, candidates, and officials can comment on posts."}
-          {query.commentError === "empty" && "Add a short caption, an image, or both before posting your comment."}
-          {query.commentError === "short" && "Comments should be at least 8 characters."}
-          {query.commentError === "long" && "Comments should stay under 280 characters."}
-          {query.commentError === "limit" && "You have reached the comment limit for this post."}
-          {query.commentError === "media" && "Comment images need one valid http or https URL."}
-          {query.commentError === "invalid" && "That comment could not be posted. Please try again."}
-        </section>
-      ) : null}
+      <CommentNotice comment={query?.comment} commentError={query?.commentError} />
       {query?.truth === "saved" ? (
         <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
           Your community-rated accuracy response was saved.
@@ -511,12 +497,10 @@ function PostTruthDetailsFallback({ failed = false }: { failed?: boolean }) {
 async function PostCommentsDetailSection({ postId, returnPath }: { postId: string; returnPath: string }) {
   try {
     const comments = await withSectionTimeout(getCommentsForPost(postId), "comments lookup");
-    let viewerRole: UserRole = "citizen";
     let viewerUserId: string | undefined;
 
     try {
       const viewer = await withSectionTimeout(getCurrentFeedViewer(), "comments viewer lookup", 1200);
-      viewerRole = viewer.role;
       viewerUserId = viewer.id;
     } catch (viewerError) {
       console.error(`[post-detail] comments viewer fallback for ${postId}`, viewerError);
@@ -527,7 +511,6 @@ async function PostCommentsDetailSection({ postId, returnPath }: { postId: strin
         <PostCommentsSection
           postId={postId}
           comments={comments}
-          viewerRole={viewerRole}
           viewerUserId={viewerUserId}
           returnPath={`${returnPath}#comments`}
         />

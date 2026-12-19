@@ -21,7 +21,10 @@ export async function FloatingCreateMenu({ user }: { user: AuthUser }) {
     canUserCreateCommunityEvent(user),
   ]);
 
-  const actions: FloatingCreateAction[] = [];
+  const actions: FloatingCreateAction[] = [
+    { href: "/discussions?new=1", label: "Start a text debate", description: "Ask a public question or debate within groups.", group: "Organize" },
+    { href: "/groups", label: "Create or join a group", description: "Organize around an interest or affiliation.", group: "Organize" },
+  ];
 
   if (canCreatePost) {
     actions.push({
@@ -53,7 +56,7 @@ export async function FloatingCreateMenu({ user }: { user: AuthUser }) {
   if (canUserCreateDebate(user)) {
     actions.push({
       href: "/debates/new",
-      label: "Start Debate",
+      label: "Structured challenge",
       description: "Set up a two-side civic debate.",
       group: "Organize",
     });

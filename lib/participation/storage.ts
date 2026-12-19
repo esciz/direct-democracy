@@ -1,0 +1,60 @@
+import { get, put } from "@vercel/blob";
+import { mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+
+const cloud = Boolean(process.env.VERCEL_ENV || process.env.VERCEL);
+const root = join(process.cwd(), ".local", "participation");
+function filename(key: string) {
+  if (!/^[a-z0-9-]{1,150}$/.test(key)) throw new Error("invalid_collection");
+  return key + ".json";
+}
+const remote = (key: string) => "participation/" + (process.env.VERCEL_ENV || "hosted") + "/" + filename(key);
+
+async function load<T>(key: string, empty: () => T): Promise<{ value: T; etag?: string }> {
+  if (!cloud) {
+    try {
+      return { value: JSON.parse(await readFile(join(root, filename(key)), "utf8")) };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return { value: empty() };
+    }
+  }
+  // Private membership changes must be visible before any audience check.
+  const data = await get(remote(key), { access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000) });
+  if (!data) return { value: empty() };
+  if (data.statusCode !== 200 || !data.blob.etag) throw new Error("read_unavailable");
+  return { value: await new Response(data.stream).json(), etag: data.blob.etag };
+}
+
+export async function readCollection<T>(key: string, empty: () => T) {
+  return (await load(key, empty)).value;
+}
+
+// Mutate the freshly read data in place. A concurrent change must never be
+// overwritten by a stale permission check or a retry of the original input.
+export async function changeCollection<T, R>(key: string, empty: () => T, update: (data: T) => R): Promise<R> {
+  const file = join(root, filename(key));
+  if (!cloud) await mkdir(root, { recursive: true });
+  const lock = cloud ? null : await open(file + ".lock", "wx");
+  try {
+    const { value, etag } = await load(key, empty);
+    const result = await update(value);
+    const body = JSON.stringify(value);
+    if (Buffer.byteLength(body) > 8_000_000) throw new Error("collection_full");
+    if (cloud) {
+      await put(remote(key), body, {
+        access: "private", contentType: "application/json", addRandomSuffix: false,
+        abortSignal: AbortSignal.timeout(8000),
+        ...(etag ? { ifMatch: etag, allowOverwrite: true } : { allowOverwrite: false }),
+      });
+    } else {
+      const temp = file + "." + randomUUID();
+      await writeFile(temp, body, { mode: 0o600 });
+      await rename(temp, file);
+    }
+    return result;
+  } finally {
+    if (lock) { await lock.close(); await unlink(file + ".lock"); }
+  }
+}

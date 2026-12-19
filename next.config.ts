@@ -7,6 +7,12 @@ const financialData = [
   "./data/generated/nevada-financial-records-runtime.json",
 ];
 
+const researchData = [
+  ...financialData, "./data/generated/nevada-financial-coverage.json",
+  "./data/generated/events-runtime.json", "./data/generated/public-meeting-items-runtime.json",
+  "./data/generated/public-meeting-bodies.json", "./data/generated/officials-runtime.json",
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: {
@@ -16,9 +22,10 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
-    "/ai": financialData,
-    "/mcp": financialData,
-    "/api/ai/**": financialData,
+    "/ai": researchData,
+    "/groups": ["./data/generated/nevada-public-organizations.json"],
+    "/mcp": researchData,
+    "/api/ai/**": researchData,
     "/": [
       "./data/generated/events-runtime.json", "./data/generated/public-meeting-bodies.json",
       "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json",

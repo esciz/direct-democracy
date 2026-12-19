@@ -43,13 +43,13 @@ async function verify() {
   assert.equal(skill.digest, "sha256:" + createHash("sha256").update(markdown).digest("hex"));
   const rules = robots().rules;
   assert.ok(Array.isArray(rules) && rules.length === 1 && rules[0].disallow === "/");
-  assert.deepEqual(rules[0].allow, [...Object.values(paths).map(path => path + "$"), paths.records + "?", paths.records + "/"]);
+  assert.deepEqual(rules[0].allow, [...Object.values(paths).map(path => path + "$"), ...Object.values(paths).filter(path => path.startsWith("/api/ai/")).map(path => path + "?"), paths.records + "/"]);
   assert.ok(overview().startsWith("# Direct Democracy\n\n> "));
   const spec = await readSpec().json();
   assert.deepEqual(Object.values(spec.paths).map(entry => {
     assert.deepEqual(Object.keys(entry as object), ["get"]);
     return (entry as {get: {operationId:string}}).get.operationId;
-  }).sort(), ["get_record", "get_site_guide", "search_records"]);
+  }).sort(), ["compare_candidates", "get_record", "get_site_guide", "search_agendas", "search_campaigns", "search_official_votes", "search_records"]);
   const guide = await (await readGuide()).json();
   assert.ok(guide.coverage.length > 0);
   for (const section of guide.sections) assert.ok(overview().includes(section.url));

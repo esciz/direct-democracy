@@ -1,19 +1,21 @@
 import Link from "next/link";
 
 import { PageIntro } from "@/components/ui/page-intro";
+import { getVoiceAccess } from "@/lib/voices/access";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import { getLatestCandidateDraftForUser, getRunForOfficeOpportunities } from "@/lib/candidates/drafts";
 
 export default async function RunForOfficePage() {
-  const currentUser = await getCurrentUser();
+  const [currentUser, actor] = await Promise.all([getCurrentUser(), getVoiceAccess().catch(() => null)]);
   const [draft, opportunities] = await Promise.all([
-    getLatestCandidateDraftForUser(currentUser.id),
+    actor ? getLatestCandidateDraftForUser(actor.accountId) : null,
     getRunForOfficeOpportunities(currentUser),
   ]);
-  const startPath = draft ? `/run-for-office/races/${draft.electionId}` : opportunities[0] ? `/run-for-office/races/${opportunities[0].electionId}` : "/run-for-office/races";
+  const electionId = draft?.electionId ?? opportunities[0]?.electionId;
+  const startPath = electionId ? "/run-for-office/races/" + encodeURIComponent(electionId) : "/run-for-office/races";
 
   return (
-    <div className="space-y-6 py-8">
+    <div className="space-y-6 pb-8">
       <PageIntro
         eyebrow="Run for Office"
         title="Explore what running for office could look like"
@@ -31,7 +33,7 @@ export default async function RunForOfficePage() {
       />
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <article className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+        <article className="dd-panel p-4 sm:p-6">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Learn</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Learn how it works</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -45,7 +47,7 @@ export default async function RunForOfficePage() {
           </Link>
         </article>
 
-        <article className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+        <article className="dd-panel p-4 sm:p-6">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Races</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Explore available races</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -59,7 +61,7 @@ export default async function RunForOfficePage() {
           </Link>
         </article>
 
-        <article className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-6 shadow-card">
+        <article className="dd-panel dd-inverse p-4 sm:p-6">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Draft</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Start candidate profile</h2>
           <p className="mt-3 text-sm leading-6 text-slate-700">
@@ -74,15 +76,16 @@ export default async function RunForOfficePage() {
         </article>
       </section>
 
-      {currentUser.role === "trustedCitizen" ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">Why this starts with trusted citizens</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
-            Trusted citizens already have visible issue interests, community followers, and public credibility on the platform. This flow helps
-            you explore whether that civic foundation should turn into a public candidate presence.
-          </p>
-        </section>
-      ) : null}
+      <section className="dd-panel space-y-3 p-4 sm:p-6">
+        <h2 className="text-xl font-bold">Public announcements</h2>
+        <p className="max-w-3xl text-sm leading-6 text-[var(--dd-secondary)]">
+          Anyone can read the guidance. Sign in to prepare a draft. Public announcements require a visible profile and current trusted voice access. Announcing here does not file election paperwork.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm" href="/voices/review">Check trusted voice access</Link>
+          <Link className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm" href="/voices/announcements">View announcements</Link>
+        </div>
+      </section>
     </div>
   );
 }

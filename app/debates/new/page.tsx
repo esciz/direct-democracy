@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { IssuePickerField } from "@/components/domain/issue-picker-field";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
@@ -30,7 +30,7 @@ export default async function NewDebatePage({ searchParams }: NewDebatePageProps
   const params = searchParams ? await searchParams : undefined;
 
   if (!canUserCreateDebate(user)) {
-    notFound();
+    redirect("/discussions?new=1");
   }
 
   const trustedOpponents = seedUsers.filter(
@@ -59,7 +59,7 @@ export default async function NewDebatePage({ searchParams }: NewDebatePageProps
 
       {params?.debateCreateError ? (
         <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
-          {params.debateCreateError === "permissions" && "Only trusted citizens can create debates in this phase."}
+          {params.debateCreateError === "permissions" && "Structured challenges require trusted access. Any member can start a text debate."}
           {params.debateCreateError === "limit" && "You already have the maximum number of active debates for now."}
           {params.debateCreateError === "duplicate" && "A very similar active debate already exists."}
           {params.debateCreateError === "invalid" && "Please complete the title, description, and your side before creating the debate."}

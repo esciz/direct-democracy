@@ -1,3 +1,4 @@
+import { CommentNotice } from "@/components/domain/comment-notice";
 import Link from "next/link";
 
 import { PostFeedList } from "@/components/domain/post-feed-list";
@@ -89,20 +90,7 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
           Your current role cannot create public posts.
         </section>
       ) : null}
-      {params?.comment === "success" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
-          Your commentary was added.
-        </section>
-      ) : null}
-      {params?.commentError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
-          {params.commentError === "denied" && "Only trusted citizens, candidates, and officials can comment on posts."}
-          {params.commentError === "short" && "Comments should be at least 8 characters."}
-          {params.commentError === "long" && "Comments should stay under 280 characters."}
-          {params.commentError === "limit" && "You have reached the comment limit for this post."}
-          {params.commentError === "invalid" && "That comment could not be posted. Please try again."}
-        </section>
-      ) : null}
+      <CommentNotice comment={params?.comment} commentError={params?.commentError} />
       {params?.truth === "saved" ? (
         <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
           Your community-rated accuracy response was saved.

@@ -323,7 +323,6 @@ export async function PostCard({ post, viewerRole, viewerUserId, returnPath = "/
       <PostCommentsSection
         postId={post.id}
         comments={comments}
-        viewerRole={viewerRole}
         viewerUserId={viewerUserId}
         returnPath={returnPath}
       />

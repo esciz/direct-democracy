@@ -1,3 +1,4 @@
+import { subjectDiscussionHref } from "@/lib/participation/subject";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -2243,6 +2244,7 @@ export default async function IssueDetailPage({ params, searchParams }: IssueDet
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <IssueFollowControl targetId={issue.id} />
+            <Link className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm" href={subjectDiscussionHref(issue)}>Discuss this issue</Link>
             <ShareActionMenu
               target={{
                 entityType: "issue",

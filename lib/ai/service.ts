@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { description, guidance, paths, scope, sections, site } from "./site";
+import * as meetings from "./meetings";
+import * as campaigns from "./campaigns";
 import * as records from "./records";
 
 async function release() {
@@ -19,6 +21,7 @@ export async function getSiteGuide() {
   return {
     name: "Direct Democracy", url: site, description, scope, guidance, sections,
     coverage: records.coverage(), release: await release(),
+    meetings: meetings.meetingCoverage(), campaigns: campaigns.campaignCoverage(),
     freshness: "Release time describes the data package. Check event dates and sources for each case. A null release means the package date is unavailable.",
     research: { documentation: site + paths.guide, openapi: site + paths.schema, mcp: site + paths.mcp },
   };
@@ -26,7 +29,7 @@ export async function getSiteGuide() {
 
 export async function searchRecords(options: { query?: string; jurisdiction?: string; limit?: number } = {}) {
   return {
-    scope, records: records.searchRecords(options),
+    scope: "Reviewed evidence timelines only.", records: records.searchRecords(options),
     note: "Results are limited. Narrow by jurisdiction or keyword and use get_record with the returned ID for evidence. An empty list establishes no conclusion about activity.",
   };
 }
@@ -34,3 +37,8 @@ export async function searchRecords(options: { query?: string; jurisdiction?: st
 export async function getRecord(id: string) {
   return records.getRecord(id);
 }
+
+export async function searchAgendas(input: meetings.MeetingSearch) { return meetings.searchAgendas(input); }
+export async function searchVotes(input: meetings.MeetingSearch) { return meetings.searchVotes(input); }
+export async function searchCampaigns(input: Parameters<typeof campaigns.searchCampaigns>[0]) { return campaigns.searchCampaigns(input); }
+export async function compareCandidates(input: { ids: string[] }) { return campaigns.compareCandidates(input); }

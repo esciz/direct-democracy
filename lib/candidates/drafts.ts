@@ -1,3 +1,9 @@
+import "server-only";
+
+import { cache } from "react";
+import { getVoiceAccess } from "@/lib/voices/access";
+import { readCollection, changeCollection } from "@/lib/participation/storage";
+import { draftKey, ownedDrafts, savePrivateDraft, type PrivateDraft } from "./private-drafts";
 import { cookies } from "next/headers";
 
 import { getDefaultCommunityForUser } from "@/lib/community/communities";
@@ -47,7 +53,7 @@ function isCandidateDraft(value: unknown): value is CandidateDraftSummary {
   );
 }
 
-export async function getStoredCandidateDrafts() {
+async function browserDrafts(): Promise<CandidateDraftSummary[]> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(CANDIDATE_DRAFTS_COOKIE)?.value;
 
@@ -63,33 +69,30 @@ export async function getStoredCandidateDrafts() {
   }
 }
 
-export async function setStoredCandidateDrafts(drafts: CandidateDraftSummary[]) {
-  const cookieStore = await cookies();
-  cookieStore.set(CANDIDATE_DRAFTS_COOKIE, JSON.stringify(drafts.slice(0, 24)), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
-}
+const emptyDrafts = (): CandidateDraftSummary[] => [];
+
+// Browser drafts are owner-filtered previews only. Never upload the cookie or use it for authority.
+const getStoredCandidateDrafts = cache(async (userId: string): Promise<PrivateDraft[]> => {
+  const actor = await getVoiceAccess().catch(() => null);
+  if (!actor || actor.accountId !== userId) return [];
+  const stored = await readCollection(draftKey(userId), emptyDrafts).catch(() => []);
+  return ownedDrafts(userId, stored, await browserDrafts());
+});
 
 export async function getCandidateDraftForUser(userId: string, electionId: string) {
-  return (await getStoredCandidateDrafts()).find((draft) => draft.userId === userId && draft.electionId === electionId) ?? null;
+  return (await getStoredCandidateDrafts(userId)).find(draft => draft.electionId === electionId) ?? null;
 }
 
 export async function getLatestCandidateDraftForUser(userId: string) {
-  return [...(await getStoredCandidateDrafts())]
-    .filter((draft) => draft.userId === userId)
+  return [...(await getStoredCandidateDrafts(userId))]
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] ?? null;
 }
 
-export async function upsertCandidateDraft(nextDraft: CandidateDraftSummary) {
-  const drafts = await getStoredCandidateDrafts();
-  const nextDrafts = [
-    nextDraft,
-    ...drafts.filter((draft) => !(draft.userId === nextDraft.userId && draft.electionId === nextDraft.electionId)),
-  ];
-
-  await setStoredCandidateDrafts(nextDrafts);
+export async function upsertCandidateDraft(nextDraft: CandidateDraftSummary, revision: string) {
+  const actor = await getVoiceAccess();
+  if (!actor || actor.accountId !== nextDraft.userId) throw new Error("draft_owner_required");
+  return changeCollection(draftKey(actor.accountId), emptyDrafts,
+    rows => savePrivateDraft(rows, actor.accountId, nextDraft, revision));
 }
 
 function electionMatchesUserCommunity(user: AuthUser, jurisdictionName: string) {
@@ -113,7 +116,7 @@ function getElectionBasicInfo(jurisdictionName: string, officeTitle: string) {
 }
 
 export async function getRunForOfficeOpportunities(user: AuthUser): Promise<RunForOfficeOpportunitySummary[]> {
-  const [elections, drafts] = await Promise.all([getElectionSummaries(), getStoredCandidateDrafts()]);
+  const [elections, drafts] = await Promise.all([getElectionSummaries(), getStoredCandidateDrafts(user.id)]);
   const relevant = elections.filter((election) => electionMatchesUserCommunity(user, election.jurisdictionName));
   const source = relevant.length ? relevant : elections;
 
@@ -136,7 +139,7 @@ export async function getRunForOfficeOpportunities(user: AuthUser): Promise<RunF
   });
 }
 
-export async function buildDefaultCandidateDraft(user: AuthUser, electionId: string): Promise<CandidateDraftSummary | null> {
+export async function buildDefaultCandidateDraft(user: AuthUser, electionId: string): Promise<PrivateDraft | null> {
   const existingDraft = await getCandidateDraftForUser(user.id, electionId);
 
   if (existingDraft) {

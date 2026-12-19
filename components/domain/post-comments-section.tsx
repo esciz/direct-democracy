@@ -1,135 +1,75 @@
-import { ContentReportControlServer } from "@/components/domain/content-report-control-server";
+import Link from "next/link";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { ActionLabel, CommentBubbleIcon, CommentSpeakIcon } from "@/components/ui/action-icons";
 import { addPostComment } from "@/lib/feed/comment-actions";
 import { canUserCommentOnPosts } from "@/lib/auth/guards";
 import { isGuestUserId } from "@/lib/auth/session";
-import { MAX_COMMENTS_PER_USER_PER_POST } from "@/lib/feed/comments";
-import { RoleBadge } from "@/components/domain/role-badge";
-import type { CommentSummary, UserRole } from "@/types/domain";
+import { MAX_COMMENTS_PER_USER_PER_POST, type getCommentsForPost } from "@/lib/feed/comments";
+import { participationMember } from "@/lib/participation/member";
 
 type PostCommentsSectionProps = {
   postId: string;
-  comments: CommentSummary[];
-  viewerRole: UserRole;
+  comments: Awaited<ReturnType<typeof getCommentsForPost>>;
   viewerUserId?: string;
   returnPath: string;
 };
 
-export function PostCommentsSection({ postId, comments, viewerRole, viewerUserId, returnPath }: PostCommentsSectionProps) {
-  const isGuestViewer = isGuestUserId(viewerUserId);
-  const canComment = canUserCommentOnPosts({ role: viewerRole });
-
+export async function PostCommentsSection({ postId, comments, viewerUserId, returnPath }: PostCommentsSectionProps) {
+  const guest = !viewerUserId || isGuestUserId(viewerUserId);
+  const member = guest ? null : await participationMember().catch(() => null);
   return (
-    <section className="mt-6 rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">
-            <span className="inline-flex items-center gap-1.5">
-              <CommentBubbleIcon className="h-3.5 w-3.5" />
-              <span>Community Commentary</span>
-            </span>
-          </p>
-          <p className="mt-2 text-sm text-slate-600">
-            Flat commentary from trusted citizens, candidates, and officials. Citizens can read, but not post, in MVP.
-          </p>
-        </div>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-          {comments.length} comment{comments.length === 1 ? "" : "s"}
-        </span>
+    <section className="dd-panel-muted mt-6 space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="inline-flex items-center gap-2 text-base font-semibold text-[var(--dd-text)]">
+          <CommentBubbleIcon className="h-4 w-4" /> Comments on this browser
+        </h3>
+        <span className="dd-chip">{comments.length} saved</span>
       </div>
-
-      {comments.length ? (
-        <div className="mt-4 space-y-3">
-          {comments.map((comment) => (
-            <article key={comment.id} className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-ink">{comment.authorName}</p>
-                  <RoleBadge role={comment.authorRole} />
-                  <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">
-                    {new Date(comment.createdAt).toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-                {viewerUserId && !isGuestViewer ? (
-                  <ContentReportControlServer userId={viewerUserId} targetType="comment" targetId={comment.id} compact />
-                ) : null}
-              </div>
-              {comment.content ? <p className="mt-3 text-sm leading-6 text-slate-700">{comment.content}</p> : null}
-              {comment.mediaType === "IMAGE" && comment.mediaUrl ? (
-                <div className="mt-3 overflow-hidden rounded-[1.25rem] ring-1 ring-slate-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={comment.mediaUrl}
-                    alt={`${comment.authorName} attached image`}
-                    loading="lazy"
-                    className="max-h-96 w-full object-cover"
-                  />
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-4 rounded-2xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">
-          No commentary yet. Trusted community voices can add the first perspective here.
-        </div>
-      )}
-
-      {canComment ? (
-        <form action={addPostComment} className="mt-4 space-y-3">
+      <p className="text-sm leading-6 text-[var(--dd-muted)]">
+        This post and its comments stay in this browser. Anyone using it can read them. Clearing site data can remove them.{" "}
+        <Link href="/discussions" className="font-semibold text-[var(--dd-blue)] underline">Join a shared discussion</Link>
+      </p>
+      {comments.map(comment => (
+        <article key={comment.id} className="dd-tile p-4">
+          <time dateTime={comment.createdAt} className="text-xs text-[var(--dd-muted)]">
+            {new Date(comment.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+          </time>
+          {comment.content ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{comment.content}</p> : null}
+          {comment.mediaUrl ? (
+            <a className="mt-2 inline-block break-all text-sm text-[var(--dd-blue)] underline" href={comment.mediaUrl}
+              target="_blank" rel="noopener noreferrer nofollow ugc">Open attachment at {new URL(comment.mediaUrl).hostname}</a>
+          ) : null}
+        </article>
+      ))}
+      {canUserCommentOnPosts(member) ? (
+        <form action={addPostComment} className="space-y-3">
           <input type="hidden" name="postId" value={postId} />
           <input type="hidden" name="returnPath" value={returnPath} />
-          <div>
-            <label htmlFor={`comment-${postId}`} className="text-sm font-semibold text-ink">
-              Add a trusted perspective
+          <label className="block text-sm font-semibold">
+            Add a local comment
+            <textarea name="content" rows={3} maxLength={280} aria-describedby={`comment-help-${postId}`}
+              className="dd-input mt-2 block w-full font-normal" />
+          </label>
+          <p id={`comment-help-${postId}`} className="text-xs text-[var(--dd-muted)]">
+            Write 8–280 characters or add an image link. Up to {MAX_COMMENTS_PER_USER_PER_POST} comments per member on this post.
+          </p>
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-[var(--dd-blue)]">Add an image link</summary>
+            <label className="mt-2 block text-sm">
+              External URL
+              <input name="mediaUrl" type="url" maxLength={1024} placeholder="https://example.com/image.png"
+                className="dd-input mt-1 block w-full" />
             </label>
-            <textarea
-              id={`comment-${postId}`}
-              name="content"
-              rows={3}
-              maxLength={280}
-              placeholder="Add one concise, useful perspective."
-              className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-civic-500"
-            />
-            <p className="mt-2 text-xs text-slate-500">
-              Up to {MAX_COMMENTS_PER_USER_PER_POST} comments per post. Keep it short, useful, and specific.
-            </p>
-          </div>
-          <div>
-            <label htmlFor={`comment-media-${postId}`} className="text-sm font-semibold text-ink">
-              Meme / image URL
-            </label>
-            <input
-              id={`comment-media-${postId}`}
-              name="mediaUrl"
-              type="url"
-              placeholder="https://example.com/meme.png"
-              className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-civic-500"
-            />
-            <p className="mt-2 text-xs text-slate-500">
-              Add one meme or image attachment with an optional caption. Public commentary rules and reporting still apply.
-            </p>
-          </div>
+          </details>
           <FormSubmitButton
-            idleLabel={<ActionLabel icon={<CommentSpeakIcon className="h-4 w-4" />}>Post commentary</ActionLabel>}
-            pendingLabel={<ActionLabel icon={<CommentSpeakIcon className="h-4 w-4" />}>Posting...</ActionLabel>}
-            className="rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            idleLabel={<ActionLabel icon={<CommentSpeakIcon className="h-4 w-4" />}>Save on this browser</ActionLabel>}
+            pendingLabel="Saving…" className="dd-button-primary disabled:opacity-50"
           />
         </form>
-      ) : isGuestViewer ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm text-slate-500">
-          You are browsing in guest mode. Create an account and verify to join public commentary.
-        </div>
+      ) : guest ? (
+        <Link className="dd-button-secondary" href={"/auth?view=sign-in&next=" + encodeURIComponent(returnPath)}>Sign in to comment</Link>
       ) : (
-        <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm text-slate-500">
-          Commentary is limited to trusted citizens, candidates, and officials in MVP. Citizens can read comments but cannot post yet.
-        </div>
+        <p className="text-sm text-[var(--dd-muted)]">An active account is required to save comments. Check your account or leave preview mode.</p>
       )}
     </section>
   );

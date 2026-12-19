@@ -1,0 +1,34 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { getCommunityById } from "@/lib/community/communities";
+import { getPublicOrganizationById } from "@/lib/organizations/store";
+import { changeCollection } from "./storage";
+import { emptyBoard, ForumError, updateBoard } from "./forum";
+import { participationMember } from "./member";
+
+export async function participate(form: FormData) {
+  const place = getCommunityById(String(form.get("communityId")));
+  const path = form.get("page") === "groups" ? "/groups" : "/discussions";
+  if (!place) redirect(path + "?status=invalid");
+  const query = new URLSearchParams({ communityId: place.id });
+  try {
+    const viewer = await participationMember();
+    if (!viewer) throw new ForumError("signin");
+    const organization = String(form.get("organization") ?? "");
+    const listed = organization ? await getPublicOrganizationById(organization) : null;
+    if (organization && !listed) throw new ForumError("invalid");
+    const result = await changeCollection("forum-" + place.id, emptyBoard, board =>
+      updateBoard(board, viewer, form, listed ?? undefined));
+    query.set("status", result.status);
+    if (result.topic) query.set("topic", result.topic);
+  } catch (error) {
+    query.set("status", error instanceof ForumError ? error.message : "failed");
+    const thread = String(form.get("topic") ?? "");
+    if (/^(square|[a-f0-9-]{36})$/.test(thread)) query.set("topic", thread);
+  }
+  revalidatePath("/groups");
+  revalidatePath("/discussions");
+  redirect(path + "?" + query);
+}

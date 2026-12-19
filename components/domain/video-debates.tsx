@@ -48,7 +48,7 @@ function Speaker({ clip, side, label, player, sample, onPlay, onHeard, onEnd, he
       <div className="mt-2.5 px-0.5">
         <div className={"flex items-center gap-1.5 text-sm font-bold sm:text-base " + color}>
           <span className="truncate">{clip?.speaker ?? "Open side"}</span>
-          {clip && !sample && <BadgeCheck aria-label="Trusted Citizen" size={16} />}
+          {clip && !sample && <BadgeCheck aria-label="Trusted voice at publication" size={16} />}
           {heard && <Check size={15} aria-label="Reviewed" />}
         </div>
         <p className="mt-0.5 break-words text-sm font-medium text-[var(--dd-secondary)]">{label}</p>
@@ -240,6 +240,7 @@ export function VideoDebates({ feed, initialRound, initialTopic }: {
             <p className="mt-1 text-sm text-[var(--dd-muted)]">Hear both sides. Pick the stronger argument each round.</p>
           </div>
         </div>
+        {!viewer?.trusted && <Link href="/voices#service" className={secondary}>How to post a video <ArrowRight size={16} aria-hidden /></Link>}
         {viewer?.trusted && !form && <button disabled={busy} className={primary} onClick={() => { setForm("start"); setError(""); top(); }}><Plus size={18} />Start video debate</button>}
       </div>
       {!feed.available && <p className="mb-4 text-sm text-[var(--dd-amber)]">Community rounds are temporarily unavailable. You can still try the examples.</p>}
@@ -273,7 +274,7 @@ export function VideoDebates({ feed, initialRound, initialTopic }: {
           </section>
           <div className="dd-tile p-5 text-sm leading-6 text-[var(--dd-muted)]">
             <p className="flex items-center gap-2 font-bold text-[var(--dd-text)]"><BadgeCheck size={18} className="text-[var(--dd-teal)]" />Who can take the mic?</p>
-            <p className="mt-1">Verified Trusted Citizens can post video arguments. Anyone with an account can comment and score a round.</p>
+            <p className="mt-1">Trusted voices can publish video arguments. Sign in to comment or score a round.</p>
             <p className="mt-3">Leo and Maya are fictional speakers with synthetic voices. Guest picks stay on this device. Round scores are separate from civic votes.</p>
             <Link href="/voting" className="mt-3 inline-flex min-h-10 items-center gap-2 font-semibold text-[var(--dd-blue)] hover:underline">Vote on civic questions <ArrowRight size={15} /></Link>
           </div>

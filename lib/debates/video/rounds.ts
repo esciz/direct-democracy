@@ -106,7 +106,7 @@ export function applyRoundChange(board: Board, samples: Round[], viewer: Viewer,
     board.comments = board.comments.filter(c => !(c.id === data.get("commentId") && c.roundId === current.id && (c.author === author || viewer.moderator)));
     return current.id;
   }
-  if (!viewer.trusted || !video) throw new RoundError("Video responses are reserved for verified Trusted Citizens.");
+  if (!viewer.trusted || !video) throw new RoundError("Video responses require current trusted voice access.");
   const transcript = field(data, "transcript", 8, 1200);
   const source = field(data, "source", 0, 500);
   if (source) {

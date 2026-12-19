@@ -31,8 +31,10 @@ async function main() {
   const client = new Client({ name: "direct-democracy-read-check", version: "1.0.0" });
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(new URL(config.url).pathname, base)));
+    assert.equal(client.getServerVersion()?.version, "1.1.0");
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(t => t.name).sort(), ["get_record", "get_site_guide", "search_records"]);
+    assert.deepEqual(tools.map(t => t.name).sort(), ["compare_candidates", "get_record", "get_site_guide",
+      "search_agendas", "search_campaigns", "search_official_votes", "search_records"]);
     assert.ok(tools.every(t => t.annotations?.readOnlyHint && t.annotations.destructiveHint === false));
     async function call(name: string, args: Record<string, unknown>, path: string) {
       const response = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
@@ -52,7 +54,20 @@ async function main() {
       assert.ok(record.events.length && record.events.every((event: {sources: unknown[]}) => event.sources.length));
       events += record.events.length;
     }
-    console.log("Catalog, plugin, skill and MCP client passed. Matched REST results for both example cases.", { events, release: guide.release?.createdAt });
+    const { records: choices } = await call("search_official_votes", { official: "Giomi", limit: 1 },
+      paths.votes + "?official=Giomi&limit=1");
+    const { meetingId, sourceUrl, agendaUrl } = choices[0];
+    assert.match(sourceUrl, /^https:\/\/carsoncity\.granicus\.com\/MinutesViewer\.php/);
+    const agendas = await call("search_agendas", { meetingId }, paths.agendas + "?meetingId=" + encodeURIComponent(meetingId));
+    assert.equal(agendas.records[0].agendaUrl, agendaUrl);
+    const reports = await call("search_campaigns", { limit: 2 }, paths.campaigns + "?limit=2");
+    const ids = reports.records.map((r: { candidateId: string }) => r.candidateId);
+    assert.equal(new Set(ids).size, 2);
+    const comparison = await call("compare_candidates", { ids }, paths.compare + "?ids=" + encodeURIComponent(ids.join(",")));
+    assert.deepEqual(comparison.candidates, reports.records);
+    console.log("Catalog, plugin, skill and all seven MCP tools passed. REST responses matched.", {
+      events, agendas: guide.meetings.agendas, votes: guide.meetings.votes, release: guide.release?.createdAt,
+    });
   } finally {
     await client.close();
   }

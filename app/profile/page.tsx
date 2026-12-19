@@ -383,6 +383,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <div className="mt-5 grid gap-3">
             <ProfileAction href={primaryAction.href} label={primaryAction.label} detail={primaryAction.detail} primary />
             <ProfileAction href="/profile/updates" label="Check your updates" detail="See what changed on your watchlist." />
+            <ProfileAction href="/discussions" label="Join a discussion" detail="Debate a question or add a public comment." />
+            <ProfileAction href="/groups" label="My groups" detail="Manage local affiliations and group debates." />
+            <ProfileAction href="/voices" label="Path to public service" detail="See trusted voice requirements and next steps." />
             <ProfileAction href="/explore" label="Explore civic records" detail="Find issues, people, elections, meetings, and groups." />
             <ProfileAction href="/feedback" label="Send feedback" detail="Tell us what is confusing or missing." />
           </div>

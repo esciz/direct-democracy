@@ -25,7 +25,7 @@ export type VerificationClass = "anonymous_public" | "authenticated_unverified" 
 export const CAPABILITY_POLICY_VERSION = "identity-capability-policy-v1";
 
 const publicCapabilities: CivicCapability[] = ["browse_public_civic_information"];
-const accountCapabilities: CivicCapability[] = [...publicCapabilities, "manage_own_account", "manage_own_profile", "begin_verification"];
+const accountCapabilities: CivicCapability[] = [...publicCapabilities, "manage_own_account", "manage_own_profile", "begin_verification", "comment_publicly"];
 const verifiedCapabilities: CivicCapability[] = [
   ...accountCapabilities,
   "vote_on_eligible_civic_questions",
@@ -35,7 +35,6 @@ const verifiedCapabilities: CivicCapability[] = [
 const trustedCapabilities: CivicCapability[] = [
   ...verifiedCapabilities,
   "create_debates",
-  "comment_publicly",
   "curate_evidence",
   "flag_content",
   "moderate_limited_community_spaces",
@@ -43,13 +42,13 @@ const trustedCapabilities: CivicCapability[] = [
 
 export const ROLE_CAPABILITY_MATRIX: Record<UserRole | "anonymous", CivicCapability[]> = {
   anonymous: publicCapabilities,
-  public_user: publicCapabilities,
+  public_user: [...publicCapabilities, "comment_publicly"],
   citizen: accountCapabilities,
   verified_resident: verifiedCapabilities,
   trustedCitizen: trustedCapabilities,
-  candidate: [...verifiedCapabilities, "comment_publicly"],
-  official: [...verifiedCapabilities, "comment_publicly"],
-  media: [...verifiedCapabilities, "comment_publicly"],
+  candidate: [...verifiedCapabilities],
+  official: [...verifiedCapabilities],
+  media: [...verifiedCapabilities],
   moderator: [...trustedCapabilities],
   admin: [...trustedCapabilities, "access_public_platform_admin_tools"],
   platform_admin: [...trustedCapabilities, "access_public_platform_admin_tools"],

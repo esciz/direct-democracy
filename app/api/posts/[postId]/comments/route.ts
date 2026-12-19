@@ -1,47 +1,22 @@
 import { NextResponse } from "next/server";
-
-import { getCurrentFeedViewer } from "@/lib/server/auth-session";
 import { getCommentsForPost } from "@/lib/feed/comments";
-import { getReportedTargetIdsForUser } from "@/lib/server/content-reports";
+import { validCommentTarget } from "@/lib/feed/comment-policy";
+import { getCreatedPosts } from "@/lib/feed/posts";
 
-type RouteContext = {
-  params: Promise<{
-    postId: string;
-  }>;
-};
+type RouteContext = { params: Promise<{ postId: string }> };
 
 export async function GET(_request: Request, context: RouteContext) {
   const { postId } = await context.params;
-
-  if (!postId) {
-    return NextResponse.json({ error: "invalid" }, { status: 400 });
-  }
-
+  const headers = { "Cache-Control": "private, no-store" };
   try {
-    const comments = await getCommentsForPost(postId);
-    let reportedCommentIds = new Set<string>();
-
-    try {
-      const viewer = await getCurrentFeedViewer();
-      reportedCommentIds = await getReportedTargetIdsForUser(viewer.id, "comment");
-    } catch (error) {
-      console.error(`[api/comments] viewer lookup failed for ${postId}`, error);
+    if (!validCommentTarget(postId) || !(await getCreatedPosts()).some(post => post.id === postId)) {
+      return NextResponse.json({ error: "unavailable" }, { status: 404, headers });
     }
-
-    const previews = comments
-      .slice()
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .slice(0, 3);
-
+    const comments = await getCommentsForPost(postId);
     return NextResponse.json({
-      totalCount: comments.length,
-      comments: previews.map((comment) => ({
-        ...comment,
-        viewerHasReported: reportedCommentIds.has(comment.id),
-      })),
-    });
-  } catch (error) {
-    console.error(`[api/comments] failed for ${postId}`, error);
-    return NextResponse.json({ error: "failed" }, { status: 500 });
+      localOnly: true, totalCount: comments.length, comments: comments.slice(-3).reverse(),
+    }, { headers });
+  } catch {
+    return NextResponse.json({ error: "failed" }, { status: 500, headers });
   }
 }

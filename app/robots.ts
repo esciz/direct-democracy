@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: [...Object.values(paths).map(path => path + "$"), paths.records + "?", paths.records + "/"],
+        allow: [...Object.values(paths).map(path => path + "$"), ...Object.values(paths).filter(path => path.startsWith("/api/ai/")).map(path => path + "?"), paths.records + "/"],
         disallow: "/",
       },
     ],

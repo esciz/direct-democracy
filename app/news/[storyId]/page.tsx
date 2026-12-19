@@ -1,3 +1,4 @@
+import { CommentNotice } from "@/components/domain/comment-notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,7 +17,7 @@ import { slugifyIssueText } from "@/lib/issues/utils";
 import { getMediaBiasSummary, getMediaTierLabel } from "@/lib/media/store";
 import { getNewsStoryById } from "@/lib/server/news";
 import { getRawTruthMeter, getTruthBadgeFromMeter } from "@/lib/truth/ratings";
-import type { PostSummary, UserRole } from "@/types/domain";
+import type { PostSummary } from "@/types/domain";
 
 type NewsDetailPageProps = {
   params: Promise<{
@@ -84,20 +85,7 @@ export default async function NewsDetailPage({ params, searchParams }: NewsDetai
         }
       />
 
-      {query?.comment === "success" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
-          Your commentary was added.
-        </section>
-      ) : null}
-      {query?.commentError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
-          {query.commentError === "denied" && "Only trusted citizens, candidates, and officials can comment on news stories."}
-          {query.commentError === "short" && "Comments should be at least 8 characters."}
-          {query.commentError === "long" && "Comments should stay under 280 characters."}
-          {query.commentError === "limit" && "You have reached the comment limit for this story."}
-          {query.commentError === "invalid" && "That comment could not be posted. Please try again."}
-        </section>
-      ) : null}
+      <CommentNotice comment={query?.comment} commentError={query?.commentError} />
       {query?.truth === "saved" ? (
         <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
           Your community-rated accuracy response was saved.
@@ -273,12 +261,10 @@ async function NewsTruthSection({ story, returnPath }: { story: PostSummary; ret
 async function NewsCommentsSection({ storyId, returnPath }: { storyId: string; returnPath: string }) {
   try {
     const comments = await withSectionTimeout(getCommentsForPost(storyId), "news comments lookup");
-    let viewerRole: UserRole = "citizen";
     let viewerUserId: string | undefined;
 
     try {
       const viewer = await withSectionTimeout(getCurrentFeedViewer(), "news comments viewer lookup", 1200);
-      viewerRole = viewer.role;
       viewerUserId = viewer.id;
     } catch (viewerError) {
       console.error(`[news-detail] comments viewer fallback for ${storyId}`, viewerError);
@@ -289,7 +275,6 @@ async function NewsCommentsSection({ storyId, returnPath }: { storyId: string; r
         <PostCommentsSection
           postId={storyId}
           comments={comments}
-          viewerRole={viewerRole}
           viewerUserId={viewerUserId}
           returnPath={`${returnPath}#comments`}
         />

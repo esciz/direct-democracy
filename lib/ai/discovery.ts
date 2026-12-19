@@ -1,8 +1,10 @@
 import { paths, site } from "./site";
 
-const server = "Search Nevada public records and trace campaign filings, votes, contracts and payments.";
+const server = "Search agendas, named votes, campaigns and payments. Compare candidate funding records.";
 const questions = [
   "What did Carson City approve for Lumos and how much has the city paid?",
+  "Which agenda items and named votes appear in the minutes?",
+  "Can I compare two candidates’ campaign spending over the same period?",
   "Which Washoe County timelines include campaign filings and board actions?",
 ];
 
@@ -10,7 +12,7 @@ export const serverCard = {
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   name: "com.directyourdemocracy/direct-democracy",
   title: "Direct Democracy",
-  description: server, websiteUrl: site + paths.guide, version: "1.0.0",
+  description: server, websiteUrl: site + paths.guide, version: "1.1.0",
   remotes: [{ type: "streamable-http", url: site + paths.mcp, supportedProtocolVersions: ["2025-11-25"] }],
 };
 

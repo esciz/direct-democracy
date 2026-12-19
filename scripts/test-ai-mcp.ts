@@ -3,7 +3,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import * as route from "../app/mcp/route";
+import { GET as agendas } from "../app/api/ai/agendas/route";
+import { GET as votes } from "../app/api/ai/official-votes/route";
+import { GET as campaigns } from "../app/api/ai/campaigns/route";
+import { GET as compare } from "../app/api/ai/compare/route";
 import { handleMcp } from "../lib/ai/mcp";
+import { paths } from "../lib/ai/site";
 
 const endpoint = new URL("https://www.directyourdemocracy.com/mcp");
 const headers = { accept: "application/json, text/event-stream", "content-type": "application/json" };
@@ -20,6 +25,13 @@ const catalog = {
     calls.push("record");
     if (id === "unavailable") throw new Error("internal-only details");
     return id === record.id ? record : null;
+  },
+  async searchAgendas(options: object) { calls.push("agendas"); return { options, category: "agendas" }; },
+  async searchVotes(options: object) { calls.push("votes"); return { options, category: "votes" }; },
+  async searchCampaigns(options: object) { calls.push("campaigns"); return { options, category: "campaigns" }; },
+  async compareCandidates({ ids }: { ids: string[] }) {
+    calls.push("compare");
+    return ids.includes("missing") ? null : { ids };
   },
 };
 
@@ -41,9 +53,10 @@ async function testClient() {
   });
   try {
     await client.connect(transport);
-    assert.deepEqual(client.getServerVersion(), { name: "direct-democracy", title: "Direct Democracy", version: "1.0.0" });
+    assert.deepEqual(client.getServerVersion(), { name: "direct-democracy", title: "Direct Democracy", version: "1.1.0" });
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(t => t.name).sort(), ["get_record", "get_site_guide", "search_records"]);
+    assert.deepEqual(tools.map(t => t.name).sort(), ["compare_candidates", "get_record", "get_site_guide",
+      "search_agendas", "search_campaigns", "search_official_votes", "search_records"]);
     for (const t of tools) {
       assert.equal(t.annotations?.readOnlyHint, true);
       assert.equal(t.annotations?.destructiveHint, false);
@@ -60,6 +73,22 @@ async function testClient() {
     const result = await client.callTool({ name: "get_record", arguments: { id: record.id } });
     assert.deepEqual(result.structuredContent, record);
     assert.deepEqual(result.content, [{ type: "text", text: JSON.stringify(record) }]);
+    for (const [name, category, args] of [
+      ["search_agendas", "agendas", { meetingId: "a".repeat(240) }],
+      ["search_official_votes", "votes", { meetingId: "meeting-1", official: "a".repeat(100) }],
+      ["search_campaigns", "campaigns", { candidateId: "a".repeat(100) }],
+    ] as const) {
+      const basic = await client.callTool({ name });
+      assert.deepEqual(basic.structuredContent, { category, options: { limit: 10 } });
+      const filtered = await client.callTool({ name, arguments: { ...options, ...args } });
+      assert.deepEqual(filtered.structuredContent, { category, options: { ...options, ...args } });
+    }
+    for (const ids of [["a", "b"], ["a", "b", "c", "d"]]) {
+      assert.deepEqual((await client.callTool({ name: "compare_candidates", arguments: { ids } })).structuredContent, { ids });
+    }
+    const error = await client.callTool({ name: "compare_candidates", arguments: { ids: ["a", "missing"] } });
+    assert.equal(error.isError, true);
+    assert.match(JSON.stringify(error.content), /search_campaigns/);
     for (const id of ["missing", "unavailable"]) {
       const error = await client.callTool({ name: "get_record", arguments: { id } });
       assert.equal(error.isError, true);
@@ -71,6 +100,12 @@ async function testClient() {
       ["get_record", { id: "a".repeat(101) }], ["search_records", { query: "a".repeat(101) }],
       ["search_records", { jurisdiction: "a".repeat(81) }], ["search_records", { limit: -1 }],
       ["search_records", { limit: 21 }], ["search_records", { limit: 2.5 }], ["search_records", { limit: "1" }],
+      ["search_agendas", { meetingId: "a".repeat(241) }], ["search_agendas", { official: "a" }],
+      ["search_official_votes", { official: "a".repeat(101) }], ["search_official_votes", { userId: "a" }],
+      ["search_campaigns", { candidateId: "a".repeat(101) }], ["search_campaigns", { limit: 0 }],
+      ["compare_candidates", { ids: ["a"] }], ["compare_candidates", { ids: ["a", "b", "c", "d", "e"] }],
+      ["compare_candidates", { ids: ["a", "a"] }], ["compare_candidates", { ids: ["a", "a".repeat(101)] }],
+      ["compare_candidates", { ids: "a,b" }], ["compare_candidates", { ids: ["a", "other/id"] }],
       ["unknown_tool", {}],
     ] as const) {
       assert.equal((await client.callTool({ name, arguments: args })).isError, true);
@@ -139,6 +174,30 @@ async function testRoute() {
     const item = CallToolResultSchema.parse(await client.callTool({ name: "get_record", arguments: { id } }));
     assert.equal(item.structuredContent?.id, id);
     assert.ok(Array.isArray(item.structuredContent?.events));
+    async function parity(name: string, args: Record<string, unknown>, path: string, get: typeof agendas) {
+      const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
+      assert.ok(!result.isError, name);
+      const url = new URL(path, endpoint);
+      for (const [key, value] of Object.entries(args)) url.searchParams.set(key, String(value));
+      const response = await get(new Request(url));
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.deepEqual(result.structuredContent, data, name);
+      assert.deepEqual(result.content, [{ type: "text", text: JSON.stringify(data) }]);
+      return data;
+    }
+    const choices = await parity("search_official_votes", { official: "Giomi", limit: 1 }, paths.votes, votes);
+    const choice = choices.records[0];
+    assert.ok(choice.sourceUrl.startsWith("https://"));
+    const listing = await parity("search_agendas", { meetingId: choice.meetingId }, paths.agendas, agendas);
+    assert.equal(listing.records[0].agendaUrl, choice.agendaUrl);
+    const reports = await parity("search_campaigns", { limit: 2 }, paths.campaigns, campaigns);
+    const ids = reports.records.map((r: { candidateId: string }) => r.candidateId);
+    assert.equal(ids.length, 2);
+    const report = await parity("search_campaigns", { candidateId: ids[0] }, paths.campaigns, campaigns);
+    assert.deepEqual(report.records, [reports.records[0]]);
+    const comparison = await parity("compare_candidates", { ids }, paths.compare, compare);
+    assert.deepEqual(comparison.candidates, reports.records);
   } finally {
     await client.close();
   }

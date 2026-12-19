@@ -1,3 +1,4 @@
+import { subjectDiscussionHref } from "@/lib/participation/subject";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -311,6 +312,7 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
         }
       />
 
+      <Link className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm" href={subjectDiscussionHref(event)}>Discuss this meeting</Link>
       <MeetingBriefPanel items={agendaItems} event={event} />
       <MeetingRecord event={event} guestMode={guestMode} />
       <MeetingParticipationGuide event={event} />

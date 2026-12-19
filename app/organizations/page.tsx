@@ -197,6 +197,15 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         }
       />
 
+      <section className="dd-panel flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="max-w-2xl">
+          <p className="dd-kicker">Member groups</p>
+          <h2 className="mt-2 text-xl font-bold">Organize around a shared interest</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">Create a self-identified group or join an affiliation and debate a topic together. Any member can participate.</p>
+        </div>
+        <Link className="dd-button-primary inline-flex items-center px-4 py-2 text-sm" href={"/groups?communityId=" + currentCommunity.id}>Create or join a group</Link>
+      </section>
+
       <section className="dd-panel dd-inverse p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-3xl">

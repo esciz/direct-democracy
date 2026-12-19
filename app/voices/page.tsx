@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Landmark, MessageCircle } from "lucide-react";
+import { ArrowRight, BookOpen, Landmark, MessageCircle, BadgeCheck, Vote } from "lucide-react";
 import Link from "next/link";
 import { LocalVoices } from "@/components/domain/local-voices";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -6,6 +6,7 @@ import { isGuestUser } from "@/lib/auth/session";
 import { getCommunityById, getDefaultCommunityForUser, getGeographicCommunities } from "@/lib/community/communities";
 import { briefDate, localBrief } from "@/lib/community/local-brief";
 import { getVoiceViewer } from "@/lib/profile/local-voices";
+import { getVoiceAccess } from "@/lib/voices/access";
 import { getCurrentSessionUser } from "@/lib/server/auth-session";
 
 export const metadata = { title: "Local voices" };
@@ -13,8 +14,9 @@ export const metadata = { title: "Local voices" };
 type Params = { communityId?: string; view?: string; change?: string };
 
 export default async function VoicesPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const [params, user, viewer] = await Promise.all([
+  const [params, user, viewer, access] = await Promise.all([
     searchParams, getCurrentSessionUser().catch(() => null), getVoiceViewer().catch(() => null),
+    getVoiceAccess().catch(() => null),
   ]);
   const community = getCommunityById(params.communityId) ??
     (user && !isGuestUser(user) ? getDefaultCommunityForUser(user) : getCommunityById("carson-city")!);
@@ -27,25 +29,34 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
     : params.change === "unavailable" ? "The change couldn’t be saved. Refresh the profiles and try again." : "";
   const steps = [
     {
-      icon: BookOpen, title: "Make your case",
-      detail: "Choose one proposal. Say who it affects, cite the agenda page and explain one tradeoff. What evidence would change your mind?",
-      href: recent?.href ?? meetings,
-      action: recent ? `${recent.body} · ${briefDate(recent.day)}` : "Find a meeting",
+      icon: BookOpen, title: "Participate as a citizen",
+      detail: "Choose an issue, read a proposal and bring a question to a discussion. Join a group to keep working on it.",
+      links: [["Discussions", "/discussions"], ["Groups", "/groups"], [recent ? `${recent.body} · ${briefDate(recent.day)}` : "Find a meeting", recent?.href ?? meetings]],
     },
     {
       icon: MessageCircle, title: "Build a public record",
-      detail: "Choose which priorities to share under Profile and privacy. Respond to a different view, then follow up with what the board decided and how the result affected residents.",
-      href: viewer ? "/profile" : "/auth", action: viewer ? "Manage profile visibility" : "Sign in to set up a profile",
+      detail: "Share a source, answer a different point of view and follow up on the decision. Choose what others can see on your profile.",
+      links: [[viewer ? "Manage profile visibility" : "Set up your profile", viewer ? "/profile#profile-visibility" : "/auth"], ["Check voter verification", "/account/verification"]],
     },
     {
-      icon: Landmark, title: "Consider serving",
-      detail: "Attend a board meeting, learn how public comment works and look for advisory committee openings. If you’re considering office, explore the role and its filing requirements.",
-      href: "/run-for-office/guide", action: "Explore public service",
+      icon: BadgeCheck, title: "Become a trusted voice",
+      detail: "Verify your email and voter record. Ask a reviewer to check an example of your civic work. Approval unlocks video arguments and candidacy announcements.",
+      links: [[access?.canReview ? "Review requests" : access?.trusted ? "Check your access" : access?.pending ? "Review pending" : "Request review", "/voices/review"], ["Video debates", "/debates"]],
+    },
+    {
+      icon: Vote, title: "Consider candidacy",
+      detail: "Explore races and draft a platform. An announcement shares your intent. Check filing and ballot requirements with the election office.",
+      links: [["Explore public service", "/run-for-office/guide"], ["Browse races", "/run-for-office/races"], ["View announcements", "/voices/announcements"]],
+    },
+    {
+      icon: Landmark, title: "Represent your community",
+      detail: "Public office comes through election or appointment. See who serves now and compare their decisions with the commitments they made.",
+      links: [["Find officials", "/officials"], ["Track decisions", "/accountability"]],
     },
   ];
 
   return (
-    <div className="space-y-6 py-8">
+    <div className="space-y-6 pb-8">
       <PageIntro
         eyebrow="Local voices"
         title={`Who’s speaking up in ${community.name}?`}
@@ -64,25 +75,36 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
         }
       />
       {status ? <p role="status" className="dd-panel-muted rounded-xl p-4 text-sm text-slate-100">{status}</p> : null}
+      <Link href="#service" className="dd-panel dd-inverse flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--dd-mint)]">Your path to public service</p>
+          <p className="mt-1 font-bold">From citizen to representative</p>
+        </div>
+        <span className="flex items-center gap-2 text-sm font-semibold">{access?.trusted ? "Trusted voice · active" : access?.pending ? "Trust review pending" : "See how to get involved"} <ArrowRight size={16} aria-hidden /></span>
+      </Link>
       <LocalVoices communityId={community.id} communityName={community.name} followingOnly={params.view === "following"} />
       <section id="service" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-50">From a local issue to public service</h2>
-        <div className="grid items-stretch gap-4 lg:grid-cols-3">
-          {steps.map(({ icon: Icon, title, detail, href, action }, index) => (
-            <article key={title} className="dd-panel flex min-w-0 flex-col rounded-3xl p-5 sm:p-6">
+        <ol className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {steps.map(({ icon: Icon, title, detail, links }, index) => (
+            <li key={title} className="dd-tile flex flex-col p-4">
               <div className="flex items-center justify-between">
                 <span className="dd-icon"><Icon aria-hidden size={21} /></span>
                 <span className="dd-kicker">Step {index + 1}</span>
               </div>
               <h3 className="mt-4 text-lg font-semibold text-slate-50">{title}</h3>
               <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-300">{detail}</p>
-              <Link className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 hover:underline" href={href}>
-                {action} <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
-              </Link>
-            </article>
+              <div className="grid gap-1">
+                {links.map(([action, href]) => (
+                  <Link key={href} className="inline-flex min-h-9 items-center justify-between gap-2 text-sm font-semibold text-[var(--dd-blue)] hover:underline" href={href}>
+                    {action} <ArrowRight aria-hidden className="size-4 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            </li>
           ))}
-        </div>
-        <p className="text-sm leading-6 text-slate-400">People decide who to follow. Follower counts confer no office, eligibility or endorsement.</p>
+        </ol>
+        <p className="text-sm leading-6 text-slate-400">Followers show interest. They grant no permissions, extra voting power or public office.</p>
       </section>
     </div>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { forumDestination } from "@/lib/participation/forum";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -91,9 +92,12 @@ export async function signInWithDemoCredentials(_previousState: AuthFormState, f
     if (localResult.account.mfaEnabled) redirect("/account/security/mfa/challenge");
     const destination = getFormString(formData, "destination");
     const memberPages = [
+      "/groups", "/discussions", "/voices", "/voices/announcements", "/voices/review", "/debates", "/run-for-office", "/run-for-office/races",
       "/voting", "/voting/history", "/profile", "/profile/updates", "/profile/reputation", "/profile/activity",
       "/messages", "/notifications", "/feedback", "/account/verification", "/get-started", "/my-community",
     ];
+    const forum = forumDestination(destination);
+    if (forum) redirect(forum);
     redirect(memberPages.find(path => path === destination) ?? "/");
   }
 
