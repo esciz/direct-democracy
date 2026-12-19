@@ -1,4 +1,5 @@
 import { PREDEFINED_ISSUE_OPTIONS } from "@/lib/profile/options";
+import { getProfileUserId } from "@/lib/auth/session";
 import { getRecentVotesForUser, getStructuredValueText, getUserProfileContent } from "@/lib/profile/details";
 import { getAllPolls } from "@/lib/polls/store";
 import type {
@@ -100,7 +101,7 @@ function getCandidateIssueSignals(candidate: CandidateProfileDetail, campaign: C
 async function getUserIssueSignals(user: AuthUser, scope: VoteQuestionScope) {
   const [content, recentVotes, polls] = await Promise.all([
     getUserProfileContent(user.id),
-    getRecentVotesForUser(user.id, 12),
+    getRecentVotesForUser(getProfileUserId(user), 12),
     getAllPolls(user.id),
   ]);
   const scopedIssueEntries =

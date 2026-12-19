@@ -188,7 +188,9 @@ export default async function VotingPage({ searchParams }: VotingPageProps) {
         <section role="alert" className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm text-[var(--dd-amber)]">
           {params.voteError === "verification"
             ? "Voter verification is required before platform votes count toward civic outcomes."
-            : "That vote could not be recorded. Please try again."}
+            : params.voteError === "profile"
+              ? "Your account needs a linked profile before you can record a vote."
+              : "That vote could not be recorded. Please try again."}
         </section>
       ) : null}
 

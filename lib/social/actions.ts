@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { getProfileUserId } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import { seedUsers } from "@/lib/auth/mock-users";
 import { prisma } from "@/lib/prisma";
@@ -33,7 +34,7 @@ export async function followUser(formData: FormData) {
     redirect("/profile");
   }
 
-  if (targetUserId === currentUser.id) {
+  if (targetUserId === currentUser.id || targetUserId === getProfileUserId(currentUser)) {
     redirect(buildReturnPath(returnPath, "self"));
   }
 

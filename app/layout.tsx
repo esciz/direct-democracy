@@ -3,7 +3,6 @@ import { PropsWithChildren, Suspense } from "react";
 
 import "./globals.css";
 import { AdminPreviewBanner } from "@/components/ui/admin-preview-banner";
-import { FloatingCreateMenu } from "@/components/ui/floating-create-menu";
 import { MobileBottomNav } from "@/components/ui/nav-links";
 import { MainNav } from "@/components/ui/main-nav";
 
@@ -63,7 +62,6 @@ export default function RootLayout({ children }: PropsWithChildren) {
         <div className="app-shell mx-auto flex min-h-screen w-full max-w-7xl flex-col px-3 sm:px-5 lg:px-8">
           <AdminPreviewBanner />
           <main className="flex-1">{children}</main>
-          <FloatingCreateMenu />
           <Suspense><MobileBottomNav /></Suspense>
         </div>
       </body>

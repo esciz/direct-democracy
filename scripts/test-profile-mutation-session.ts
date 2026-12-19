@@ -7,7 +7,11 @@ import type { UserProfileContentSummary } from "../types/domain";
 
 type ProfileAction = (formData: FormData) => Promise<never>;
 type ProfileActions = Record<"togglePublicCitizenVisibility" | "updateProfileDetails" | "toggleBookmarkedScope", ProfileAction>;
-type SessionUser = { id: string };
+type SessionUser = { id: string; role?: string; profileUserId?: string | null };
+type VisibilityUpdate = {
+  where: { id: string; role: { in: string[] } };
+  data: { isAnonymousPublic: boolean };
+};
 
 class RedirectSignal extends Error {
   constructor(readonly destination: string) { super(`redirect:${destination}`); }
@@ -42,13 +46,16 @@ function loadIsolatedActions() {
   let session: SessionUser | null = null;
   const calls: string[] = [];
   const profiles = new Map(["user_demo_a", "user_demo_b"].map((id) => [id, profile(id)]));
+  const visibility = {
+    result: 1 as number | "error",
+    overrides: {} as Record<string, boolean>,
+    writes: [] as VisibilityUpdate[],
+  };
   const blockedModules = new Set([
     "@/lib/community/communities",
-    "@/lib/prisma",
     "@/lib/issues/utils",
     "@/lib/profile/external-links",
     "@/lib/profile/media-storage",
-    "@/lib/profile/visibility",
   ]);
   function forbidden(label: string): never {
     calls.push(`forbidden:${label}`);
@@ -65,8 +72,30 @@ function loadIsolatedActions() {
       getCurrentSessionUser: async () => { calls.push("session:read"); return session; },
       getCurrentUser: () => forbidden("guest-fallback authentication"),
     },
+    "@/lib/auth/constants": { DEV_ONLY_AUTH_ENABLED: true },
+    "@/lib/auth/mock-users": { getSeedUserById: (id: string) => profiles.get(id) },
+    "@/lib/auth/session": { isGuestUser: (user: SessionUser) => user.id === "user_guest_browse" },
+    "@/lib/prisma": {
+      prisma: { user: { updateMany: async (update: VisibilityUpdate) => {
+        calls.push("visibility:write");
+        visibility.writes.push(structuredClone(update));
+        if (visibility.result === "error") throw new Error("Simulated database outage");
+        return { count: visibility.result };
+      } } },
+    },
+    "@/lib/profile/visibility": {
+      getVisibilityOverrides: async () => {
+        calls.push("cookie:read");
+        return { ...visibility.overrides };
+      },
+      setVisibilityOverrides: async (overrides: Record<string, boolean>) => {
+        calls.push("cookie:write");
+        visibility.overrides = { ...overrides };
+      },
+    },
     "@/lib/profile/details": new Proxy({
-      getUserProfileContent: async (userId: string) => {
+      getOwnerProfileContent: async (user: SessionUser) => {
+        const userId = user.id;
         calls.push(`profile:read:${userId}`);
         assert.ok(session, "Profile reads require an authenticated session");
         assert.equal(userId, session.id, "Read the active profile, not an ID submitted by the browser");
@@ -104,6 +133,7 @@ function loadIsolatedActions() {
     actions: module.exports,
     calls,
     profiles,
+    visibility,
     selectSession(user: SessionUser | null) { session = user; calls.length = 0; },
   };
 }
@@ -112,7 +142,59 @@ async function expectRedirect(action: ProfileAction, formData: FormData, destina
   await assert.rejects(action(formData), (error: unknown) => error instanceof RedirectSignal && error.destination === destination);
 }
 
+async function testVisibility() {
+  const { actions, visibility, calls, selectSession } = loadIsolatedActions();
+  const owner = { id: "identity_a", profileUserId: "linked_a", role: "citizen" };
+  const form = new FormData();
+  form.set("userId", "linked_b");
+  form.set("nextVisible", "false");
+  const toggle = actions.togglePublicCitizenVisibility;
+
+  selectSession({ id: "user_guest_browse", role: "citizen" });
+  await expectRedirect(toggle, form, "/auth");
+  await expectRedirect(actions.updateProfileDetails, form, "/auth");
+  selectSession({ ...owner, profileUserId: null });
+  await expectRedirect(toggle, form, "/profile?visibility=unlinked");
+  await expectRedirect(actions.updateProfileDetails, form, "/profile?details=unlinked");
+  selectSession({ ...owner, role: "official" });
+  await expectRedirect(toggle, form, "/profile");
+  selectSession(owner);
+  await expectRedirect(toggle, new FormData(), "/profile");
+  assert.equal(visibility.writes.length, 0);
+  assert.deepEqual(visibility.overrides, {});
+
+  const original = { identity_a: true, linked_a: true, user_demo_b: false };
+  visibility.overrides = { ...original };
+  for (const result of [0, "error", 2] as const) {
+    visibility.result = result;
+    selectSession(owner);
+    await expectRedirect(toggle, form, "/profile?visibility=failed");
+    assert.deepEqual(calls, ["session:read", "visibility:write", "redirect:/profile?visibility=failed"]);
+    assert.deepEqual(visibility.overrides, original, "A failed privacy change must not be simulated in the browser");
+  }
+  visibility.result = 1;
+  selectSession(owner);
+  await expectRedirect(toggle, form, "/profile?visibility=updated");
+  assert.deepEqual(visibility.writes.at(-1), {
+    where: { id: "linked_a", role: { in: ["citizen", "trustedCitizen"] } },
+    data: { isAnonymousPublic: true },
+  });
+  assert.deepEqual(calls, ["session:read", "visibility:write", "cookie:read", "cookie:write", "redirect:/profile?visibility=updated"]);
+  assert.deepEqual(visibility.overrides, { user_demo_b: false });
+
+  form.set("nextVisible", "true");
+  selectSession({ ...owner, role: "trustedCitizen" });
+  await expectRedirect(toggle, form, "/profile?visibility=updated");
+  assert.equal(visibility.writes.at(-1)?.data.isAnonymousPublic, false);
+  assert.deepEqual(visibility.overrides, { user_demo_b: false });
+  selectSession({ id: "user_demo_a", role: "citizen" });
+  await expectRedirect(toggle, form, "/profile?visibility=demo");
+  assert.deepEqual(calls, ["session:read", "cookie:read", "cookie:write", "redirect:/profile?visibility=demo"]);
+  assert.deepEqual(visibility.overrides, { user_demo_b: false, user_demo_a: true });
+}
+
 async function main() {
+  await testVisibility();
   const fixture = loadIsolatedActions();
   const originalProfiles = structuredClone(fixture.profiles);
   for (const actionName of ["togglePublicCitizenVisibility", "updateProfileDetails", "toggleBookmarkedScope"] as const) {
@@ -144,7 +226,7 @@ async function main() {
   await bookmarkAs("user_demo_a", "state");
   assert.deepEqual(fixture.profiles.get("user_demo_a"), originalProfiles.get("user_demo_a"), "Switching back must update the original demo profile only");
   assert.deepEqual(fixture.profiles.get("user_demo_b")?.bookmarkedScopes, ["local", "national"]);
-  console.log("Profile mutation session checks passed: all three anonymous actions redirect before side effects; authenticated bookmark edits stay scoped to the selected demo profile. Actual action source ran with isolated imports only.");
+  console.log("Profile visibility, failed writes, anonymous access and bookmark isolation passed with in-memory dependencies.");
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });

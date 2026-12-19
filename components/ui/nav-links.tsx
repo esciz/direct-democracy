@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronDown, Compass, House, MapPin, MessagesSquare, Moon, Scale, Sun, UserRound, Vote, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, Bell, Bookmark, CalendarDays, ChevronDown, Compass, House, LockKeyhole, MapPin, MessagesSquare, Moon, Newspaper, Scale, Sun, UserRound, Vote, X } from "lucide-react";
 import { APP_THEME_STORAGE_KEY, applyAppTheme } from "@/lib/ui/app-theme";
 import styles from "./civic-nav.module.css";
 
@@ -76,31 +76,67 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
   </>;
 }
 
-export function AccountMenu({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
+const memberLinks = [
+  ["/notifications", "Notifications", Bell],
+  ["/messages", "Messages", MessagesSquare],
+  ["/explore?category=communities&favorites=1", "Saved items", Bookmark],
+  ["/voting/history", "Voting history", Vote],
+  ["/profile/activity", "My activity", Activity],
+  ["/profile/updates", "Watchlist", Newspaper],
+  ["/account/verification", "Verification", BadgeCheck],
+  ["/account/security/change-password", "Password", LockKeyhole],
+] as const;
+
+export function AccountMenu({ children, member }: { children: ReactNode; member: { name: string; role: string } | null }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const initials = member?.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+  const close = () => ref.current?.close();
   return <>
-    <button aria-label={signedIn ? "Profile and more" : "Sign in, create account or explore"} className={styles.account}
-      onClick={()=>ref.current?.showModal()} aria-haspopup="dialog"><UserRound size={19} aria-hidden /></button>
-    <dialog ref={ref} className={styles.popup} aria-labelledby="accountTitle" onClick={e=>{ if ((e.target as Element).closest("a")) ref.current?.close(); }}>
-      <div className={styles.top}><h2 id="accountTitle">Explore Direct Democracy</h2>
-        <button aria-label="Close" onClick={()=>ref.current?.close()}><X size={19}/></button>
+    <button aria-label={member ? "Profile and more" : "Sign in, create account or explore"} className={styles.account}
+      onClick={()=>ref.current?.showModal()} aria-haspopup="dialog">
+      {initials ? <span className={styles.initials} aria-hidden>{initials}</span> : <UserRound size={19} aria-hidden />}
+    </button>
+    <dialog ref={ref} className={styles.popup + " " + styles.accountMenu} aria-labelledby="accountTitle" onClick={e=>{ if ((e.target as Element).closest("a")) close(); }}>
+      <div className={styles.top}>
+        <h2 id="accountTitle">{member ? "Your account" : "Explore Direct Democracy"}</h2>
+        <button aria-label="Close" onClick={close}><X size={19}/></button>
       </div>
-      {children}
-      <Link href="/explore">Explore all topics</Link>
-      <Link href="/take-action">Full action center</Link>
-      <Link href="/voices">Local voices</Link>
-      <Link href="/officials">Officials</Link>
-      <Link href="/elections">Elections</Link>
-      <Link href="/communities">Communities</Link>
-      <Link href="/profile">Profile</Link>
-      <button className={styles.appearance} type="button" onClick={() => {
-        const next = document.documentElement.dataset.theme === "dark" ? "civic-light" : "dark";
-        applyAppTheme(next);
-        try { window.localStorage.setItem(APP_THEME_STORAGE_KEY, next); } catch { /* The current page still updates. */ }
-      }}>
-        <span className={styles.useNight}><Moon size={17} aria-hidden />Use dark mode</span>
-        <span className={styles.useDay}><Sun size={17} aria-hidden />Use light mode</span>
-      </button>
+      {member ? <>
+        <Link href="/profile" prefetch={false} className={styles.member} aria-label="Profile">
+          <div><strong>{member.name}</strong><small>{member.role} · View or edit profile</small></div>
+          <ArrowRight size={19} aria-hidden />
+        </Link>
+        <nav className={styles.shortcuts} aria-label="Personal shortcuts">
+          {memberLinks.map(([href,label,Icon]) => (
+            <Link key={href} href={href} prefetch={false}><Icon size={16} aria-hidden />{label}</Link>
+          ))}
+        </nav>
+      </> : children}
+      <nav className={styles.browse} aria-label="More places">
+        <Link href="/explore">Explore all topics</Link>
+        <Link href="/take-action">Full action center</Link>
+        <Link href="/voices">Local voices</Link>
+        <Link href="/officials">Officials</Link>
+        <Link href="/elections">Elections</Link>
+        <Link href="/communities">Communities</Link>
+        {member ? <>
+          <Link href="/my-community">My community</Link>
+          <Link href="/feed">My feed</Link>
+          <Link href="/private-beta">Beta Hub</Link>
+          <Link href="/notifications#notification-preferences">Alert settings</Link>
+        </> : <Link href="/profile">Profile</Link>}
+      </nav>
+      <div className={styles.preferences}>
+        <button className={styles.appearance} type="button" onClick={() => {
+          const next = document.documentElement.dataset.theme === "dark" ? "civic-light" : "dark";
+          applyAppTheme(next);
+          try { window.localStorage.setItem(APP_THEME_STORAGE_KEY, next); } catch { /* The current page still updates. */ }
+        }}>
+          <span className={styles.useNight}><Moon size={17} aria-hidden />Use dark mode</span>
+          <span className={styles.useDay}><Sun size={17} aria-hidden />Use light mode</span>
+        </button>
+        {member ? children : null}
+      </div>
     </dialog>
   </>;
 }

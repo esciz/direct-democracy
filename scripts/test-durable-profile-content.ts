@@ -54,6 +54,8 @@ function isolatedDatabase() {
         },
     },
     userProfileContent: {
+      findUnique: async ({ where }: { where: { userId: string } }) =>
+        structuredClone(users.get(where.userId)?.profileContent ?? null),
       upsert: ({ where, create, update }: { where: { userId: string }; create: Preferences; update: Partial<Preferences> }): TransactionOperation =>
         (state) => {
           if (failTransaction) throw transactionFailure;
@@ -123,6 +125,10 @@ async function main() {
 
     const updated = content({
       primaryCommunityId: "community_reno",
+      background: { ...content().background, profession: "Planner", experience: "Public meetings" },
+      groupTags: [{ value: "Transit", isCustom: true }],
+      bookmarkedScopes: ["state"],
+      recentVotesPublic: true,
       localIssues: [{ value: "Transportation", isCustom: false }, { value: "Water", isCustom: false }],
       stateIssues: [{ value: "Tax policy", isCustom: false }],
       nationalIssues: [{ value: "Public health", isCustom: false }],
@@ -130,6 +136,14 @@ async function main() {
     assert.equal(await service.write("identity_account_a", updated), true);
     const freshSession = createDurableProfileContentService(fixture.database);
     const saved = await freshSession.read("identity_account_a");
+    const preferences = await freshSession.readOwnerPreferences("user_account_a");
+    assert.equal(preferences?.profession, "Planner");
+    assert.equal(preferences?.experience, "Public meetings");
+    assert.equal(preferences?.experiencePublic, false);
+    assert.equal(preferences?.recentVotesPublic, true);
+    assert.deepEqual(preferences?.groupTags, ["Transit"]);
+    assert.deepEqual(preferences?.bookmarkedScopes, ["state"]);
+    assert.equal(await freshSession.readOwnerPreferences("user_account_b"), null);
     assert.equal(saved?.profileContent?.primaryCommunityId, "community_reno");
     assert.deepEqual(saved?.profileContent?.localIssues, ["Transportation", "Water"]);
     assert.deepEqual(saved?.profileContent?.stateIssues, ["Tax policy"]);

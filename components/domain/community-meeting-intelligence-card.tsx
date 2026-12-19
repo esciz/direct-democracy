@@ -23,12 +23,12 @@ export function CommunityMeetingIntelligenceCard({ summary }: { summary: Communi
     summary.public_comment_opportunities.length;
 
   return (
-    <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+    <section id="meetings" className="dd-panel scroll-mt-24 p-4 sm:p-6">
       <div>
-        <p className="text-xs font-semibold text-cyan-200">Local meetings</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50">What is happening in {summary.community_name}?</h2>
+        <p className="dd-kicker">Local meetings</p>
+        <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">What is happening in {summary.community_name}?</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-          Start with the next meetings and recent decisions. Open the extra records only when you want more detail.
+          See upcoming meetings, recent decisions and opportunities to comment.
         </p>
       </div>
 

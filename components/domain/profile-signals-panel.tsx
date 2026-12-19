@@ -82,10 +82,10 @@ function SignalScale({ label, value }: { label: string; value: string }) {
         : "border-slate-700 bg-slate-700 shadow-slate-300/80";
   const stopTone =
     tone === "civic"
-      ? "text-civic-700"
+      ? "text-[color:var(--dd-blue)]"
       : tone === "orange"
-        ? "text-orange-700"
-        : "text-slate-600";
+        ? "text-[color:var(--dd-amber)]"
+        : "text-[color:var(--dd-muted)]";
 
   return (
     <div className="mt-4 space-y-2">
@@ -133,13 +133,13 @@ function SignalCard({
   const scoreLabel = formatSignalScore(label, score);
 
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-[1.4rem] border border-white/10 bg-white/[0.04] p-4 shadow-[0_10px_30px_-24px_rgba(2,8,23,0.72)]">
+    <div className="flex h-full min-w-0 flex-col rounded-[1.4rem] border border-[color:var(--dd-border)] bg-[var(--dd-panel-muted)] p-4 shadow-[0_10px_30px_-24px_rgba(2,8,23,0.72)]">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</p>
-        <p className="mt-3 text-xl font-semibold leading-tight text-slate-50">{value}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--dd-muted)]">{label}</p>
+        <p className="mt-3 text-xl font-bold tracking-tight leading-tight text-[color:var(--dd-text)]">{value}</p>
         <SignalScale label={label} value={value} />
         {scoreLabel ? (
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">{scoreLabel}</p>
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">{scoreLabel}</p>
         ) : null}
       </div>
     </div>
@@ -173,8 +173,8 @@ export function ProfileSignalsPanel({ signals, cards }: ProfileSignalsPanelProps
     <div className="dd-panel-muted rounded-[1.6rem] p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Profile Signals</p>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{signals.transparencyNote}</p>
+          <p className="dd-kicker">Profile Signals</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[color:var(--dd-muted)]">{signals.transparencyNote}</p>
         </div>
       </div>
       <div className={`mt-5 grid gap-4 ${gridClass}`}>

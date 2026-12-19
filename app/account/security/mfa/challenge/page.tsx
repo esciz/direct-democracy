@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/ui/page-intro";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -13,20 +14,20 @@ export default async function MfaChallengePage() {
   if (account.mfaEnrollmentRequired || !account.mfaEnabled) redirect("/account/security/mfa/enroll");
 
   return (
-    <main className="mx-auto max-w-2xl py-10">
-      <section className="dd-panel rounded-[2rem] p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">Account security</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50">Confirm MFA</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-400">
-          Enter a six-digit authenticator code or one unused recovery code. Password-only sessions cannot access admin pages or admin APIs.
-        </p>
+    <div className="mx-auto max-w-2xl space-y-5 pb-10">
+      <PageIntro
+        eyebrow="Account security"
+        title="Confirm MFA"
+        description="Enter a six-digit authenticator code or one unused recovery code. Password-only sessions cannot access admin pages or admin APIs."
+      />
+      <section className="dd-panel p-4 sm:p-6">
         <MfaChallengeForm />
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/profile" className="rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-slate-200">
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--dd-border)] pt-4">
+          <Link href="/profile" className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm">
             Back to profile
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

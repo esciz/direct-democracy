@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { getQuickVoteCardsForUser } from "@/lib/feed/quick-votes";
+import { getRecordedVoteQuestion } from "@/lib/feed/quick-votes";
 import { recordSourceBackedCivicVoteForUser } from "@/lib/feed/vote-recording";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import type { VoteAnswer, VoteQuestionCardSummary } from "@/types/domain";
@@ -32,13 +32,15 @@ export async function submitQuickVoteInline(input: {
     return {
       ok: false,
       message:
-        result.code === "verification"
+        result.code === "profile"
+          ? "Your account needs a linked profile before you can vote. Your vote was not saved."
+          : result.code === "verification"
           ? "Voter verification is required before platform votes count toward civic outcomes."
           : "That vote question could not be found.",
     };
   }
 
-  const updatedQuestion = (await getQuickVoteCardsForUser(result.user)).find((question) => question.id === input.questionId);
+  const updatedQuestion = await getRecordedVoteQuestion(result.user, input.questionId);
 
   if (!updatedQuestion) {
     return {
@@ -78,7 +80,7 @@ export async function submitQuickVote(formData: FormData) {
 
   if (!result.ok) {
     redirect(
-      `${safeReturnPath}${safeReturnPath.includes("?") ? "&" : "?"}voteError=${result.code === "verification" ? "verification" : "question"}`,
+      `${safeReturnPath}${safeReturnPath.includes("?") ? "&" : "?"}voteError=${result.code}`,
     );
   }
 

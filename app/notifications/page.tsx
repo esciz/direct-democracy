@@ -1,3 +1,4 @@
+import { Bell, Settings2 } from "lucide-react";
 import { NotificationList } from "@/components/ui/notification-list";
 import { PageIntro } from "@/components/ui/page-intro";
 import { markAllNotificationsReadAction } from "@/lib/notifications/actions";
@@ -22,60 +23,54 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
   ]);
 
   return (
-    <div className="space-y-6 py-8">
+    <div className="space-y-5 pb-10">
       <PageIntro
-        eyebrow="Notifications"
-        title="Civic activity updates"
-        description="Track petition progress, new posts from people you follow, major civic actions, and recommended debates that fit your issue priorities."
-        meta={
-          <span className="rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700">
-            {unreadCount} unread
-          </span>
-        }
+        eyebrow="Account"
+        title="Notifications"
+        description="Follow petition progress, recommended debates and updates from people you follow."
+        meta={<span className="dd-chip rounded-full px-3 py-1 text-xs">{unreadCount.toLocaleString()} unread</span>}
         actions={
-          unreadCount ? (
-            <form action={markAllNotificationsReadAction}>
-              <button
-                type="submit"
-                className="inline-flex rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
-              >
-                Mark all read
-              </button>
-            </form>
-          ) : null
+          <>
+            <a href="#notification-preferences" className="dd-button-secondary inline-flex items-center gap-2 px-4 py-2 text-sm">
+              <Settings2 size={16} aria-hidden /> Settings
+            </a>
+            {unreadCount ? (
+              <form action={markAllNotificationsReadAction}>
+                <button type="submit" className="dd-button-primary px-4 py-2 text-sm">Mark all read</button>
+              </form>
+            ) : null}
+          </>
         }
       />
-
       {params?.preferences === "updated" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <p role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm font-medium text-[var(--dd-teal)]">
           Notification preferences updated.
-        </section>
+        </p>
       ) : null}
-
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">Follow-based notifications</h2>
-        <p className="mt-2 text-sm text-slate-600">Choose whether followed people trigger updates for new posts, major civic actions, or both.</p>
-        <form action={updateNotificationPreferencesAction} className="mt-5 grid gap-4">
-          <label className="flex items-center gap-3 rounded-3xl bg-slate-50 px-4 py-4 text-sm text-slate-700">
-            <input type="checkbox" name="posts" defaultChecked={preferences.posts} className="h-4 w-4 rounded border-slate-300" />
-            Notify me when people I follow create posts
-          </label>
-          <label className="flex items-center gap-3 rounded-3xl bg-slate-50 px-4 py-4 text-sm text-slate-700">
-            <input type="checkbox" name="majorActions" defaultChecked={preferences.majorActions} className="h-4 w-4 rounded border-slate-300" />
-            Notify me when people I follow take major civic actions
-          </label>
-          <button
-            type="submit"
-            className="w-fit rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
-          >
-            Save notification settings
-          </button>
-        </form>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-        <NotificationList notifications={notifications} />
-      </section>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+        <section className="dd-panel p-4 sm:p-6" aria-labelledby="activity-title">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="dd-icon" aria-hidden><Bell size={19} /></span>
+            <h2 id="activity-title" className="text-xl font-bold tracking-tight">Recent activity</h2>
+          </div>
+          <NotificationList notifications={notifications} />
+        </section>
+        <section id="notification-preferences" aria-labelledby="preferences-title" className="dd-panel scroll-mt-28 p-4 sm:p-5">
+          <h2 id="preferences-title" className="text-lg font-bold tracking-tight">Notification settings</h2>
+          <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">Choose which updates you want from the people you follow.</p>
+          <form action={updateNotificationPreferencesAction} className="mt-4 grid gap-3">
+            <label className="dd-panel-muted flex cursor-pointer items-start gap-3 p-3 text-sm leading-5">
+              <input type="checkbox" name="posts" defaultChecked={preferences.posts} className="mt-0.5 size-4 shrink-0 accent-[var(--dd-action)]" />
+              New posts from people I follow
+            </label>
+            <label className="dd-panel-muted flex cursor-pointer items-start gap-3 p-3 text-sm leading-5">
+              <input type="checkbox" name="majorActions" defaultChecked={preferences.majorActions} className="mt-0.5 size-4 shrink-0 accent-[var(--dd-action)]" />
+              Major civic actions by people I follow
+            </label>
+            <button type="submit" className="dd-button-primary px-4 py-2 text-sm">Save notification settings</button>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }

@@ -63,13 +63,14 @@ function FormMessage({ state }: { state: AuthFormState }) {
   );
 }
 
-function SignInForm({ onForgot }: { onForgot: () => void }) {
+function SignInForm({ onForgot, destination }: { onForgot: () => void; destination: string }) {
   const [state, action] = useActionState(signInWithDemoCredentials, initialState);
   const emailErrorId = useId();
   const passwordErrorId = useId();
 
   return (
     <form action={action} className="space-y-4" noValidate>
+      <input type="hidden" name="destination" value={destination} />
       <FormMessage state={state} />
       <div className="space-y-2">
         <label htmlFor="sign-in-email" className="text-sm font-semibold text-slate-100">
@@ -234,8 +235,8 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function AuthEntryClient({ demoEnabled = false }: { demoEnabled?: boolean }) {
-  const [view, setView] = useState<AuthView>("register");
+export function AuthEntryClient({ demoEnabled = false, signIn = false, destination = "" }: { demoEnabled?: boolean; signIn?: boolean; destination?: string }) {
+  const [view, setView] = useState<AuthView>(signIn ? "sign-in" : "register");
 
   return (
     <section className="dd-panel relative overflow-hidden rounded-[2rem] p-5 sm:p-7">
@@ -268,7 +269,7 @@ export function AuthEntryClient({ demoEnabled = false }: { demoEnabled?: boolean
         </div>
 
         <div className="mt-6">
-          {view === "sign-in" ? <SignInForm onForgot={() => setView("forgot")} /> : null}
+          {view === "sign-in" ? <SignInForm destination={destination} onForgot={() => setView("forgot")} /> : null}
           {view === "register" ? <RegisterForm /> : null}
           {view === "forgot" ? <ForgotPasswordForm onBack={() => setView("sign-in")} /> : null}
         </div>

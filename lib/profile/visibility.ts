@@ -49,6 +49,8 @@ export async function setVisibilityOverrides(overrides: VisibilityOverride) {
 }
 
 export async function resolveUserVisibility(user: AuthUser): Promise<AuthUser> {
+  // The database is authoritative across devices for linked accounts.
+  if (user.profileUserId !== undefined) return user;
   const overrides = await getVisibilityOverrides();
 
   if (typeof overrides[user.id] !== "boolean") {

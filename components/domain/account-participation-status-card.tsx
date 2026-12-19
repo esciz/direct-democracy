@@ -1,3 +1,4 @@
+import { ArrowRight, Vote } from "lucide-react";
 import Link from "next/link";
 
 import type { AccountParticipationStatus } from "@/lib/civic-signals/account-participation-status";
@@ -10,73 +11,42 @@ function yesNo(value: boolean) {
   return value ? "Yes" : "No";
 }
 
-function badgeClass(value: boolean) {
-  return value
-    ? "border-civic-200 bg-civic-50 text-civic-800"
-    : "border-amber-200 bg-amber-50 text-amber-800";
-}
-
-function metricClass(value: boolean) {
-  return value ? "text-civic-900" : "text-amber-900";
-}
-
 export function AccountParticipationStatusCard({ status }: AccountParticipationStatusCardProps) {
+  const metrics = [
+    ["Can vote", yesNo(status.canCastSourceBackedVotes)],
+    ["Verified analytics", yesNo(status.countsAsVerifiedStakeholderSignal)],
+    ["Vote weight", status.voteWeight],
+    ["Hidden weighting", status.hiddenWeighting ? "Enabled" : "Never"],
+    ["Source-backed questions", status.sourceBackedQuestionsAvailable.toLocaleString()],
+    ["Your real responses", status.existingRealResponses.toLocaleString()],
+    ["Verified responses", status.existingVerifiedAnalyticsResponses.toLocaleString()],
+  ] as const;
+
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Civic signal status</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">How your votes count</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">{status.explanation}</p>
+    <section className="dd-panel p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="dd-icon" aria-hidden><Vote size={19} /></span>
+          <h2 className="text-xl font-bold tracking-tight">How your votes count</h2>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${badgeClass(status.countsAsVerifiedStakeholderSignal)}`}>
+        <span className={(status.countsAsVerifiedStakeholderSignal ? "dd-chip-accent " : "dd-chip-warning ") + "rounded-full px-3 py-1 text-xs"}>
           {status.countsAsVerifiedStakeholderSignal ? "Verified signal ready" : "Verification needed"}
         </span>
       </div>
-
-      <div className="mt-5 grid gap-4 md:grid-cols-4">
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Can vote</p>
-          <p className={`mt-2 text-lg font-semibold ${metricClass(status.canCastSourceBackedVotes)}`}>
-            {yesNo(status.canCastSourceBackedVotes)}
-          </p>
-        </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Verified analytics</p>
-          <p className={`mt-2 text-lg font-semibold ${metricClass(status.countsAsVerifiedStakeholderSignal)}`}>
-            {yesNo(status.countsAsVerifiedStakeholderSignal)}
-          </p>
-        </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Vote weight</p>
-          <p className="mt-2 text-lg font-semibold text-ink">{status.voteWeight}</p>
-        </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Hidden weighting</p>
-          <p className="mt-2 text-lg font-semibold text-ink">{status.hiddenWeighting ? "Enabled" : "Never"}</p>
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
-        <div className="rounded-3xl bg-civic-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Source-backed questions</p>
-          <p className="mt-2 text-lg font-semibold text-civic-900">{status.sourceBackedQuestionsAvailable.toLocaleString()}</p>
-        </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your real responses</p>
-          <p className="mt-2 text-lg font-semibold text-ink">{status.existingRealResponses.toLocaleString()}</p>
-        </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Verified responses</p>
-          <p className="mt-2 text-lg font-semibold text-ink">{status.existingVerifiedAnalyticsResponses.toLocaleString()}</p>
-        </div>
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-sky-200 bg-sky-50 p-5 text-sm leading-6 text-sky-900">
-        <p>{status.nextStep}</p>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--dd-muted)]">{status.explanation}</p>
+      <dl className="dd-panel-muted mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-4 p-4">
+        {metrics.map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse justify-end gap-1">
+            <dt className="text-xs font-medium leading-4 text-[var(--dd-muted)]">{label}</dt>
+            <dd className="text-lg font-bold tabular-nums leading-6">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm leading-6">
+        <p className="max-w-3xl text-[var(--dd-secondary)]">{status.nextStep}</p>
         {!status.countsAsVerifiedStakeholderSignal && status.signedIn ? (
-          <Link href="/account/verification#residency-review" className="rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">
-            Verify residency
+          <Link href="/account/verification#residency-review" className="dd-button-secondary inline-flex items-center gap-2 px-4 py-2 text-sm">
+            Verify residency <ArrowRight size={15} aria-hidden />
           </Link>
         ) : null}
       </div>

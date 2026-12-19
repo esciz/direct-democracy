@@ -1,4 +1,5 @@
 import { canUserVote } from "@/lib/auth/guards";
+import { getProfileUserId } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { getVerificationClassForSubject, type PublicVerificationClass } from "@/lib/identity/verification-class";
 import type { AuthUser } from "@/types/domain";
@@ -73,18 +74,18 @@ export async function getAccountParticipationStatus(user: AuthUser, options: { s
         sourceUrl: { not: null },
       },
     }),
-    options.signedIn
+    options.signedIn && user.profileUserId !== null
       ? prisma.voteResponse.count({
           where: {
-            userId: user.id,
+            userId: getProfileUserId(user),
             provenance: "real_participant",
           },
         })
       : Promise.resolve(0),
-    options.signedIn
+    options.signedIn && user.profileUserId !== null
       ? prisma.voteResponse.findMany({
           where: {
-            userId: user.id,
+            userId: getProfileUserId(user),
             provenance: "real_participant",
             countsInAnalytics: true,
           },

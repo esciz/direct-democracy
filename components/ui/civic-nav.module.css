@@ -16,7 +16,7 @@
 .primary a,.mobile a { justify-content:center; color:var(--dd-muted); font-size:14px; font-weight:650; border-radius:11px; gap:8px; padding:11px 13px }
 .primary a[aria-current],.primary a:hover,.account:hover,.mobile a[aria-current] { color:var(--dd-blue); background:var(--dd-blue-soft) }
 .primary a.vote,.mobile a.vote { background:var(--dd-action); color:white; padding-inline:20px; box-shadow:0 3px 7px #103d9c18 }
-.notifications { background:#142c4e; border-radius:50%; color:white }
+.notifications { flex:none; color:var(--dd-text) }
 .mobile,.explore { display:none }
 .popup { margin:auto; padding:20px 24px; border-radius:20px; width:min(445px,calc(100vw - 28px)); max-height:86dvh; overscroll-behavior:contain }
 .popup::backdrop { background:#081a32a8 }
@@ -59,8 +59,53 @@
  .location svg:first-child { display:none }
  .mobile { grid-template-columns:.9fr 1.12fr .95fr 1fr 1.55fr }
 }
-.appearance { color:var(--dd-blue); border-top:1px solid var(--dd-border); padding:14px 0 4px; width:100%; font-weight:650; font-size:15px }
+.appearance { color:var(--dd-blue); font-weight:650; font-size:14px; min-height:44px }
 .appearance:hover { text-decoration:underline }
 .useNight,.useDay { display:flex; align-items:center; gap:8px }
 .useDay,:global(html[data-theme="dark"]) .useNight { display:none }
 :global(html[data-theme="dark"]) .useDay { display:flex }
+
+.initials { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; color:var(--dd-blue); background:var(--dd-blue-soft); font-size:13px; font-weight:750; border:1px solid var(--dd-control-border) }
+.accountMenu { width:min(460px,calc(100vw - 20px)); padding:18px 20px 10px; overflow:auto }
+.accountMenu .member { background:linear-gradient(115deg,#0c203d,#103563); border:0; border-radius:15px; padding:15px 17px; color:white; display:flex; gap:10px; align-items:center; justify-content:space-between; overflow-wrap:anywhere }
+.member strong { font-size:17px }
+.member small { display:block; margin-top:2px; color:#cce4ff; font-weight:500; font-size:13px }
+.shortcuts,.browse { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding:13px 0; border-top:1px solid var(--dd-border) }
+.shortcuts { border:none }
+.shortcuts a,.browse a { border:none; font-size:14px; display:flex; align-items:center; gap:8px; padding:7px 9px; min-height:42px; border-radius:10px; overflow-wrap:anywhere }
+.shortcuts a { background:var(--dd-panel-muted); color:var(--dd-text) }
+.shortcuts svg { color:var(--dd-blue) }
+.browse { row-gap:0; padding-block:10px }
+.browse a { min-height:40px }
+.shortcuts a:hover,.browse a:hover { background:var(--dd-blue-soft); text-decoration:none }
+.preferences { border-top:1px solid var(--dd-border); display:flex; align-items:center; gap:10px; justify-content:space-between; padding-top:5px }
+.preferences form { border:none; color:var(--dd-muted) }
+.preferences form button { font-size:14px }
+@media (max-width:420px) {
+ .accountMenu { padding:13px 12px 7px }
+ .shortcuts a,.browse a { font-size:13px; padding:6px; gap:5px }
+ .shortcuts a svg { width:15px }
+}
+
+.create { display:grid; place-items:center; flex:none; border-radius:50%; width:37px; height:37px; background:var(--dd-action); color:white }
+.create:hover { background:var(--dd-action-hover) }
+.createMenu { overflow-y:auto }
+.createMenu section { margin-top:16px }
+.createMenu h3 { margin-bottom:6px }
+.createMenu a { color:var(--dd-text); padding:10px 6px }
+.createMenu a:hover { text-decoration:none; background:var(--dd-panel-muted); color:var(--dd-blue) }
+.createMenu small { display:block; font-size:13px; font-weight:450; line-height:1.45; color:var(--dd-muted); margin-top:3px }
+.inner:has(.create) .actions { gap:9px }
+@media (min-width:951px) and (max-width:1240px) {
+ .inner:has(.create) .primary a { padding-inline:8px }
+ .inner:has(.create) .location span { max-width:85px }
+}
+@media (max-width:540px) {
+ .create { height:33px; width:33px }
+ .inner:has(.create) .actions { gap:7px }
+ .inner:has(.create) .brand,.inner:has(.create) .brand>span { width:clamp(94px,29vw,133px) }
+ .inner:has(.create) .location svg:first-child { display:none }
+}
+@media (max-width:365px) {
+ .inner:has(.create) .actions { gap:5px }
+}

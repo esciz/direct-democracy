@@ -27,57 +27,48 @@ function BriefInlineLink({
 
 export function CivicBriefPanel({ brief, cadenceLinks }: CivicBriefPanelProps) {
   return (
-    <section className="rounded-[1.9rem] border border-civic-100 bg-[radial-gradient(circle_at_top_left,_rgba(191,219,254,0.65),_rgba(255,255,255,0.97)_45%,_rgba(240,249,255,0.98))] p-6 shadow-card backdrop-blur sm:p-7">
+    <section className="dd-panel p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-civic-700">Your Civic Brief</p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-ink">{brief.headline}</h2>
+        <div className="min-w-0 flex-1 basis-96">
+          <p className="dd-kicker">Your Civic Brief</p>
+          <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">{brief.headline}</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">{brief.intro}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <nav aria-label="Brief frequency" className="dd-filter-tabs">
           {cadenceLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              scroll={false}
-              className={
-                link.active
-                  ? "rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white"
-                  : "rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
-              }
-            >
+            <Link key={link.label} href={link.href} scroll={false} aria-current={link.active ? "page" : undefined}>
               {link.label}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
         {brief.personalization.topIssues.length ? (
-          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+          <span className="dd-chip rounded-full px-3 py-1 text-xs">
             Top issues: {brief.personalization.topIssues.join(" · ")}
           </span>
         ) : null}
         {brief.personalization.followedPeopleCount ? (
-          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+          <span className="dd-chip rounded-full px-3 py-1 text-xs">
             Following {brief.personalization.followedPeopleCount} civic voice{brief.personalization.followedPeopleCount === 1 ? "" : "s"}
           </span>
         ) : null}
         {brief.personalization.followedCommunityNames.map((communityName) => (
-          <span key={communityName} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+          <span key={communityName} className="dd-chip rounded-full px-3 py-1 text-xs">
             Watching {communityName}
           </span>
         ))}
       </div>
 
       {brief.stakesLine ? (
-        <div className="mt-4 rounded-[1.35rem] border border-white/70 bg-slate-950 px-4 py-3 text-sm font-medium text-white">
+        <div className="mt-4 dd-inverse rounded-2xl px-4 py-3 text-sm font-medium text-white">
           {brief.stakesLine}
         </div>
       ) : null}
 
-      <div className="mt-6 rounded-[1.5rem] border border-white/70 bg-white/85 p-5">
-        <p className="text-sm font-semibold text-ink">What moved in your civic world</p>
+      <div className="mt-6 dd-panel-muted p-4">
+        <p className="text-sm font-semibold text-ink">What changed</p>
         {brief.keyDevelopments.length ? (
           <ul className="mt-3 space-y-3 text-sm leading-6 text-slate-700">
             {brief.keyDevelopments.map((item) => (
@@ -107,7 +98,7 @@ export function CivicBriefPanel({ brief, cadenceLinks }: CivicBriefPanelProps) {
         )}
       </div>
 
-      <div className="mt-4 rounded-[1.5rem] border border-white/70 bg-white/80 p-5">
+      <div className="mt-4 dd-panel-muted p-4">
         <p className="text-sm font-semibold text-ink">Who responded</p>
         {brief.responses.length ? (
           <ul className="mt-3 space-y-3 text-sm leading-6 text-slate-700">
@@ -126,11 +117,11 @@ export function CivicBriefPanel({ brief, cadenceLinks }: CivicBriefPanelProps) {
         )}
       </div>
 
-      <details className="group mt-4 rounded-[1.5rem] border border-white/70 bg-white/80 p-5">
+      <details className="group mt-4 dd-panel-muted p-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-ink">Expand this brief</p>
-            <p className="mt-1 text-sm text-slate-600">See what is gaining momentum and the one next step most worth your attention.</p>
+            <p className="mt-1 text-sm text-slate-600">See what’s gaining attention and what you can do next.</p>
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 transition group-open:bg-civic-50 group-open:text-civic-700">
             More detail
@@ -167,12 +158,12 @@ export function CivicBriefPanel({ brief, cadenceLinks }: CivicBriefPanelProps) {
             )}
           </div>
 
-          <div className="rounded-[1.25rem] bg-slate-950 p-4 text-white">
+          <div className="dd-inverse rounded-2xl p-4 text-white">
             <p className="text-sm font-semibold">What may need your attention</p>
             {brief.attention ? (
               <p className="mt-3 text-sm leading-6 text-slate-200">
                 <span className="font-semibold text-white">{brief.attention.title}.</span> {brief.attention.detail}{" "}
-                <span className="text-civic-200">({brief.attention.reason})</span>{" "}
+                <span className="text-[var(--dd-mint)]">({brief.attention.reason})</span>{" "}
                 <Link href={brief.attention.href} className="font-semibold text-white underline decoration-civic-200 underline-offset-4 hover:text-civic-100">
                   Open now
                 </Link>

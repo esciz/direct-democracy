@@ -3,12 +3,15 @@
 import { redirect } from "next/navigation";
 
 import { getCurrentSessionUser } from "@/lib/server/auth-session";
+import { DEV_ONLY_AUTH_ENABLED } from "@/lib/auth/constants";
+import { getSeedUserById } from "@/lib/auth/mock-users";
+import { isGuestUser } from "@/lib/auth/session";
 import { getGeographicCommunities, getDefaultCommunityForJurisdiction } from "@/lib/community/communities";
 import { prisma } from "@/lib/prisma";
 import { getCanonicalIssueTextOrNull } from "@/lib/issues/utils";
 import { EXTERNAL_LINK_FIELDS, normalizeExternalLinkUrl } from "@/lib/profile/external-links";
 import {
-  getUserProfileContent,
+  getOwnerProfileContent,
   parseFavoriteSpots,
   parseGroupTags,
   parseIssueTextarea,
@@ -22,7 +25,7 @@ import {
   validateProfileMediaUpload,
 } from "@/lib/profile/media-storage";
 import { getVisibilityOverrides, setVisibilityOverrides } from "@/lib/profile/visibility";
-import type { PoliticalAffiliation, VoteQuestionScope } from "@/types/domain";
+import type { AuthUser, PoliticalAffiliation, VoteQuestionScope } from "@/types/domain";
 
 const POLITICAL_AFFILIATION_VALUES: PoliticalAffiliation[] = ["Democrat", "Republican", "Independent", "Other", "Prefer not to say"];
 
@@ -130,42 +133,57 @@ function isAppOwnedProfileMediaUrl(value: unknown) {
   }
 }
 
+function isDemoProfile(user: AuthUser) {
+  return DEV_ONLY_AUTH_ENABLED && user.profileUserId === undefined && Boolean(getSeedUserById(user.id));
+}
+
 export async function togglePublicCitizenVisibility(formData: FormData) {
   const currentUser = await getCurrentSessionUser();
-  if (!currentUser) redirect("/auth");
+  if (!currentUser || isGuestUser(currentUser)) redirect("/auth");
   const nextVisible = formData.get("nextVisible");
 
-  if (typeof nextVisible !== "string") {
+  if ((nextVisible !== "true" && nextVisible !== "false") ||
+      (currentUser.role !== "citizen" && currentUser.role !== "trustedCitizen")) {
     redirect("/profile");
   }
 
-  const overrides = await getVisibilityOverrides();
-  overrides[currentUser.id] = nextVisible === "true";
-  await setVisibilityOverrides(overrides);
+  if (isDemoProfile(currentUser)) {
+    const overrides = await getVisibilityOverrides();
+    overrides[currentUser.id] = nextVisible === "true";
+    await setVisibilityOverrides(overrides);
+    redirect("/profile?visibility=demo");
+  }
 
-  const account = await prisma.identityAccount.findUnique({
-    where: { id: currentUser.id },
-    select: { userId: true },
-  }).catch(() => null);
-  const durableUserId = account?.userId ?? currentUser.id;
-  await prisma.user.updateMany({
-    where: { id: durableUserId },
+  // The authenticated account provides its linked User.id. Never substitute
+  // the login ID or a browser preference when that link is missing.
+  if (!currentUser.profileUserId) redirect("/profile?visibility=unlinked");
+  const result = await prisma.user.updateMany({
+    where: { id: currentUser.profileUserId, role: { in: ["citizen", "trustedCitizen"] } },
     data: { isAnonymousPublic: nextVisible !== "true" },
   }).catch(() => null);
+  if (result?.count !== 1) redirect("/profile?visibility=failed");
+
+  const overrides = await getVisibilityOverrides();
+  if (currentUser.id in overrides || currentUser.profileUserId in overrides) {
+    delete overrides[currentUser.id];
+    delete overrides[currentUser.profileUserId];
+    await setVisibilityOverrides(overrides);
+  }
 
   redirect("/profile?visibility=updated");
 }
 
 export async function updateProfileDetails(formData: FormData) {
   const currentUser = await getCurrentSessionUser();
-  if (!currentUser) redirect("/auth");
+  if (!currentUser || isGuestUser(currentUser)) redirect("/auth");
+  if (!currentUser.profileUserId && !isDemoProfile(currentUser)) redirect("/profile?details=unlinked");
   const localIssues = formData.get("localIssues");
   const stateIssues = formData.get("stateIssues");
   const nationalIssues = formData.get("nationalIssues");
   const favoriteSpots = formData.get("favoriteSpots");
   const groupTags = formData.get("groupTags");
   const identityTags = formData.get("identityTags");
-  const currentContent = await getUserProfileContent(currentUser.id);
+  const currentContent = await getOwnerProfileContent(currentUser);
   const parsedLocalIssues = typeof localIssues === "string" ? dedupeCanonicalIssueValues(parseIssueTextarea(localIssues), 3) : currentContent.localIssues;
   const parsedStateIssues = typeof stateIssues === "string" ? dedupeCanonicalIssueValues(parseIssueTextarea(stateIssues), 3) : currentContent.stateIssues;
   const parsedNationalIssues =
@@ -283,7 +301,7 @@ export async function toggleBookmarkedScope(formData: FormData) {
   }
 
   const normalizedScope: VoteQuestionScope = scope === "state" || scope === "national" ? scope : "local";
-  const currentContent = await getUserProfileContent(currentUser.id);
+  const currentContent = await getOwnerProfileContent(currentUser);
   const nextBookmarkedScopes = currentContent.bookmarkedScopes.includes(normalizedScope)
     ? currentContent.bookmarkedScopes.filter((entry) => entry !== normalizedScope)
     : [...currentContent.bookmarkedScopes, normalizedScope];

@@ -23,7 +23,7 @@ export async function CivicLeadershipRecord({ userId, variant = "dark", isOwner 
 
   if (!record) {
     return (
-      <section className={dark ? "dd-panel-muted rounded-lg p-6" : "rounded-lg border border-slate-200 bg-white p-6 shadow-card"}>
+      <section className={dark ? "dd-panel-muted p-4 sm:p-6" : "dd-panel p-4 sm:p-6"}>
         <h2 className={dark ? "text-xl font-semibold text-slate-50" : "text-xl font-semibold text-ink"}>Civic leadership record</h2>
         <p className={dark ? "mt-2 text-sm text-slate-400" : "mt-2 text-sm text-slate-600"}>This record could not be assembled right now.</p>
       </section>
@@ -31,7 +31,7 @@ export async function CivicLeadershipRecord({ userId, variant = "dark", isOwner 
   }
 
   return (
-    <section className={dark ? "dd-panel-muted rounded-lg p-5 sm:p-6" : "rounded-lg border border-white/70 bg-white/90 p-5 shadow-card sm:p-6"}>
+    <section className={dark ? "dd-panel-muted p-4 sm:p-6" : "dd-panel p-4 sm:p-6"}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
           <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${dark ? "text-emerald-200" : "text-civic-700"}`}>Civic leadership record</p>
@@ -44,20 +44,20 @@ export async function CivicLeadershipRecord({ userId, variant = "dark", isOwner 
         </span>
       </div>
 
-      <div className={`mt-6 grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 xl:grid-cols-5 ${dark ? "border-white/10 bg-white/10" : "border-slate-200 bg-slate-200"}`}>
+      <div className="mt-5 grid gap-px overflow-hidden rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-border)] sm:grid-cols-2 xl:grid-cols-5">
         {record.dimensions.map((dimension) => {
           const Icon = DIMENSION_ICONS[dimension.key];
           return (
-            <article key={dimension.key} className={dark ? "min-w-0 bg-[#0c1728] p-4" : "min-w-0 bg-white p-4"}>
+            <article key={dimension.key} className="min-w-0 bg-[var(--dd-panel)] p-4 text-[var(--dd-text)]">
               <div className="flex items-center justify-between gap-2">
-                <Icon size={18} className={dark ? "text-cyan-200" : "text-civic-700"} aria-hidden="true" />
-                <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${dimension.state === "Demonstrated" ? (dark ? "text-emerald-200" : "text-emerald-700") : dark ? "text-slate-500" : "text-slate-500"}`}>
+                <Icon size={18} className="shrink-0 text-[var(--dd-blue)]" aria-hidden="true" />
+                <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${dimension.state === "Demonstrated" ? "text-[var(--dd-teal)]" : "text-[var(--dd-muted)]"}`}>
                   {dimension.state}
                 </span>
               </div>
-              <h3 className={`mt-3 text-sm font-semibold ${dark ? "text-slate-100" : "text-ink"}`}>{dimension.label}</h3>
-              <p className={`mt-2 text-xs leading-5 ${dark ? "text-slate-400" : "text-slate-600"}`}>{dimension.detail}</p>
-              <p className={`mt-3 text-xs font-semibold ${dark ? "text-slate-300" : "text-slate-700"}`}>{dimension.evidenceCount} recorded signal{dimension.evidenceCount === 1 ? "" : "s"}</p>
+              <h3 className="mt-3 text-sm font-bold">{dimension.label}</h3>
+              <p className="mt-2 text-sm leading-5 text-[var(--dd-secondary)]">{dimension.detail}</p>
+              <p className="mt-3 text-xs font-semibold text-[var(--dd-muted)]">{dimension.evidenceCount} recorded signal{dimension.evidenceCount === 1 ? "" : "s"}</p>
             </article>
           );
         })}
@@ -90,7 +90,7 @@ export async function CivicLeadershipRecord({ userId, variant = "dark", isOwner 
           ) : null}
         </div>
 
-        <aside className={`rounded-lg border p-4 ${dark ? "border-amber-300/18 bg-amber-500/8" : "border-amber-200 bg-amber-50"}`}>
+        <aside className="rounded-2xl bg-[var(--dd-amber-soft)] p-4">
           <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${dark ? "text-amber-200" : "text-amber-800"}`}>{isOwner ? "Your next practice" : "A useful next step"}</p>
           <h3 className={`mt-2 text-base font-semibold ${dark ? "text-slate-50" : "text-ink"}`}>{record.nextPractice.title}</h3>
           <p className={`mt-2 text-sm leading-6 ${dark ? "text-slate-400" : "text-slate-600"}`}>{record.nextPractice.detail}</p>

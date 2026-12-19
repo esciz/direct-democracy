@@ -21,22 +21,22 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
   const defaultCommunityId = getDefaultCommunityForUser(user)?.id ?? "carson-city";
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-      <div className="relative mb-6 overflow-hidden rounded-[1.75rem] bg-slate-100">
+    <section className="dd-panel p-4 sm:p-6">
+      <div className="dd-inverse relative mb-5 grid min-h-52 items-end overflow-hidden rounded-2xl">
         <div
-          className="h-40 w-full bg-cover bg-center sm:h-52"
-          style={{ backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.15), rgba(15,23,42,0.7)), url(${profile?.bannerImageUrl || "/community/cc.webp"})` }}
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `linear-gradient(180deg, rgba(12,32,61,0.58), rgba(12,32,61,0.94)), url(${profile?.bannerImageUrl || "/community/cc.webp"})` }}
         />
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-          <div className="flex items-end gap-4">
+        <div className="relative p-4 sm:p-6">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
             <ProfileImagePlaceholder name={user.name} size="lg" imageUrl={profile?.profileImageUrl} />
             <div className="pb-1">
               <div className="flex flex-wrap items-center gap-2">
                 <RoleBadge role={user.role} />
                 <ReputationBadges trustLevel={reputation.trustLevel} influenceLevel={reputation.influenceLevel} compact />
               </div>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">{user.name}</h2>
-              <p className="mt-1 text-sm text-slate-200">
+              <h2 className="dd-title mt-3">{user.name}</h2>
+              <p className="mt-1 text-sm text-[color:var(--dd-text)]">
                 @{user.username} · {user.jurisdictionName}
               </p>
             </div>
@@ -46,28 +46,28 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Profile overview</p>
-          <p className="max-w-2xl text-sm leading-7 text-slate-600">{user.bio}</p>
+          <p className="dd-kicker">Profile overview</p>
+          <p className="max-w-2xl text-sm leading-7 text-[color:var(--dd-muted)]">{user.bio}</p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="rounded-2xl bg-civic-50 p-4">
-            <p className="text-xs uppercase tracking-[0.16em] text-civic-700">Verification</p>
-            <p className="mt-2 text-xl font-semibold text-civic-900">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-blue)]">Verification</p>
+            <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-blue)]">
               {getVerificationLabel(user.verificationState)}
             </p>
           </div>
-          <div className="rounded-2xl bg-slate-950 p-4 text-white">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Followers</p>
-            <p className="mt-2 text-xl font-semibold">{social.followerCount.toLocaleString()}</p>
+          <div className="dd-inverse rounded-2xl p-4">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Followers</p>
+            <p className="mt-2 text-xl font-bold tracking-tight">{social.followerCount.toLocaleString()}</p>
           </div>
-          <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Following</p>
-            <p className="mt-2 text-xl font-semibold text-ink">{social.followingCount.toLocaleString()}</p>
+          <div className="rounded-2xl bg-white p-4 ring-1 ring-[color:var(--dd-border)]">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Following</p>
+            <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{social.followingCount.toLocaleString()}</p>
           </div>
           <div className="rounded-2xl bg-orange-50 p-4">
-            <p className="text-xs uppercase tracking-[0.16em] text-orange-700">Public mode</p>
-            <p className="mt-2 text-xl font-semibold text-orange-900">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-amber)]">Public mode</p>
+            <p className="mt-2 text-xl font-bold tracking-tight text-orange-900">
               {user.isAnonymousPublic ? "Anonymous" : "Named"}
             </p>
           </div>
@@ -75,103 +75,103 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Trust level</p>
-          <p className="mt-2 text-xl font-semibold text-ink">{reputation.trustLevel}</p>
-          <p className="mt-3 text-sm leading-6 text-slate-600">{reputation.trustSummary}</p>
+        <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+          <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Trust level</p>
+          <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{reputation.trustLevel}</p>
+          <p className="mt-3 text-sm leading-6 text-[color:var(--dd-muted)]">{reputation.trustSummary}</p>
         </div>
-        <div className="rounded-3xl bg-slate-50 p-5">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Influence level</p>
-          <p className="mt-2 text-xl font-semibold text-ink">{reputation.influenceLevel}</p>
-          <p className="mt-3 text-sm leading-6 text-slate-600">{reputation.influenceSummary}</p>
+        <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+          <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Influence level</p>
+          <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{reputation.influenceLevel}</p>
+          <p className="mt-3 text-sm leading-6 text-[color:var(--dd-muted)]">{reputation.influenceSummary}</p>
         </div>
       </div>
 
       {reputation.trustedCitizenReputation ? (
-        <div className="mt-6 rounded-3xl bg-slate-50 p-5">
+        <div className="mt-6 rounded-2xl bg-[var(--dd-panel-muted)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Trusted Citizen reputation</p>
-              <p className="mt-2 text-2xl font-semibold text-ink">
+              <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Trusted Citizen reputation</p>
+              <p className="mt-2 text-2xl font-semibold text-[color:var(--dd-text)]">
                 {reputation.trustedCitizenReputation.score} · {reputation.trustedCitizenReputation.tier}
               </p>
             </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[color:var(--dd-secondary)] ring-1 ring-[color:var(--dd-border)]">
               0-100 score
             </span>
           </div>
-          <p className="mt-3 text-sm leading-6 text-slate-600">{reputation.trustedCitizenReputation.summary}</p>
+          <p className="mt-3 text-sm leading-6 text-[color:var(--dd-muted)]">{reputation.trustedCitizenReputation.summary}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Truth</p>
-              <p className="mt-2 text-xl font-semibold text-ink">{reputation.trustedCitizenReputation.breakdown.truth}</p>
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-[color:var(--dd-border)]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Truth</p>
+              <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{reputation.trustedCitizenReputation.breakdown.truth}</p>
             </div>
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Debate</p>
-              <p className="mt-2 text-xl font-semibold text-ink">{reputation.trustedCitizenReputation.breakdown.debate}</p>
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-[color:var(--dd-border)]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Debate</p>
+              <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{reputation.trustedCitizenReputation.breakdown.debate}</p>
             </div>
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Community trust</p>
-              <p className="mt-2 text-xl font-semibold text-ink">{reputation.trustedCitizenReputation.breakdown.communityTrust}</p>
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-[color:var(--dd-border)]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Community trust</p>
+              <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{reputation.trustedCitizenReputation.breakdown.communityTrust}</p>
             </div>
           </div>
         </div>
       ) : null}
 
       {social.trustedProgressByCommunity.length ? (
-        <div className="mt-6 rounded-3xl bg-slate-50 p-5">
+        <div className="mt-6 rounded-2xl bg-[var(--dd-panel-muted)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Trusted status by community</p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="text-sm font-semibold text-[color:var(--dd-text)]">Trusted status by community</p>
+              <p className="mt-1 text-sm text-[color:var(--dd-muted)]">
                 Trusted Citizen status now depends on voter verification, follower support, and real engagement in each community.
               </p>
             </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[color:var(--dd-secondary)] ring-1 ring-[color:var(--dd-border)]">
               Community-scoped
             </span>
           </div>
           <div className="mt-5 grid gap-4 xl:grid-cols-2">
             {social.trustedProgressByCommunity.map((scope) => (
-              <div key={scope.communityId} className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
+              <div key={scope.communityId} className="rounded-3xl bg-white p-5 ring-1 ring-[color:var(--dd-border)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.16em] text-slate-500">{scope.communityScope}</p>
-                    <p className="mt-2 text-lg font-semibold text-ink">{scope.communityName}</p>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">{scope.communityScope}</p>
+                    <p className="mt-2 text-lg font-semibold text-[color:var(--dd-text)]">{scope.communityName}</p>
                   </div>
                   <span
                     className={
                       scope.alreadyTrusted
-                        ? "rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700"
+                        ? "rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-[color:var(--dd-blue)]"
                         : scope.eligible
-                          ? "rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700"
-                          : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
+                          ? "rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-[color:var(--dd-blue)]"
+                          : "rounded-full bg-[var(--dd-panel-muted)] px-3 py-1 text-xs font-semibold text-[color:var(--dd-secondary)]"
                     }
                   >
                     {scope.alreadyTrusted ? "Trusted here" : scope.eligible ? "Eligible now" : "In progress"}
                   </span>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl bg-slate-50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Verification</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">{scope.voterVerified ? "Complete" : "Needed"}</p>
+                  <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Verification</p>
+                    <p className="mt-2 text-sm font-semibold text-[color:var(--dd-text)]">{scope.voterVerified ? "Complete" : "Needed"}</p>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Followers</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">
+                  <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Followers</p>
+                    <p className="mt-2 text-sm font-semibold text-[color:var(--dd-text)]">
                       {scope.currentFollowers.toLocaleString()} / {scope.followerTarget.toLocaleString()}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Engaged supporters</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">
+                  <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Engaged supporters</p>
+                    <p className="mt-2 text-sm font-semibold text-[color:var(--dd-text)]">
                       {scope.engagedFollowerCount.toLocaleString()} / {scope.engagementTarget.toLocaleString()}
                     </p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div>
-                    <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">
                       <span>Follower threshold</span>
                       <span>{scope.followerProgressPercent}%</span>
                     </div>
@@ -180,19 +180,19 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
                     </div>
                   </div>
                   <div>
-                    <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">
                       <span>Engagement validation</span>
                       <span>{scope.engagementProgressPercent}%</span>
                     </div>
                     <div className="mt-2 h-2.5 rounded-full bg-slate-200">
                       <div className="h-2.5 rounded-full bg-orange-500" style={{ width: `${scope.engagementProgressPercent}%` }} />
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-2 text-xs text-[color:var(--dd-muted)]">
                       Requires about {scope.engagementThresholdPercent}% of followers engaging, with a minimum floor for real activity.
                     </p>
                   </div>
                 </div>
-                <p className="mt-4 text-sm leading-6 text-slate-600">{scope.explanation}</p>
+                <p className="mt-4 text-sm leading-6 text-[color:var(--dd-muted)]">{scope.explanation}</p>
               </div>
             ))}
           </div>
@@ -201,8 +201,8 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
 
       {profile ? (
         <div className="mt-6 grid gap-4 xl:grid-cols-4">
-          <div className="rounded-3xl bg-slate-50 p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Top local issues</p>
+          <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Top local issues</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {profile.topIssuesByScope.local.length ? (
                 profile.topIssuesByScope.local.map((issue) => (
@@ -214,18 +214,18 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
                   />
                 ))
               ) : (
-                <span className="text-sm text-slate-500">No local issues saved yet.</span>
+                <span className="text-sm text-[color:var(--dd-muted)]">No local issues saved yet.</span>
               )}
             </div>
           </div>
-          <div className="rounded-3xl bg-slate-50 p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Favorite spots</p>
+          <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Favorite spots</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {profile.favoriteSpots.length ? (
                 profile.favoriteSpots.map((spot) => (
                   <span
                     key={`${spot.name}-${spot.category}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[color:var(--dd-secondary)] ring-1 ring-[color:var(--dd-border)]"
                     title={`${spot.name} · ${getFavoriteSpotCategoryLabel(spot.category)}`}
                     aria-label={`${spot.name} · ${getFavoriteSpotCategoryLabel(spot.category)}`}
                   >
@@ -234,19 +234,19 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
                   </span>
                 ))
               ) : (
-                <span className="text-sm text-slate-500">No favorite spots saved yet.</span>
+                <span className="text-sm text-[color:var(--dd-muted)]">No favorite spots saved yet.</span>
               )}
             </div>
           </div>
-          <div className="rounded-3xl bg-slate-50 p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Groups and tags</p>
+          <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Groups and tags</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {profile.groupAffiliations.length
                 ? profile.groupAffiliations.map((group) => (
                     <Link
                       key={group.id}
                       href={`/my-community?communityId=${defaultCommunityId}&groupTag=${encodeURIComponent(group.name)}`}
-                      className="rounded-full border border-civic-200 bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700"
+                      className="rounded-full border border-civic-200 bg-civic-50 px-3 py-1 text-xs font-semibold text-[color:var(--dd-blue)]"
                     >
                       {group.name}
                     </Link>
@@ -262,58 +262,58 @@ export function ProfileSummary({ user, social, reputation, profile }: ProfileSum
                   />
                 ))
               ) : !profile.groupAffiliations.length ? (
-                <span className="text-sm text-slate-500">No group tags added yet.</span>
+                <span className="text-sm text-[color:var(--dd-muted)]">No group tags added yet.</span>
               ) : null}
               {!profile.groupTags.length && profile.groupAffiliations.length ? (
-                <span className="text-sm text-slate-500">Formal affiliations are shown above.</span>
+                <span className="text-sm text-[color:var(--dd-muted)]">Formal affiliations are shown above.</span>
               ) : null}
             </div>
             {profile.groupAffiliations.length ? (
-              <p className="mt-3 text-xs leading-6 text-slate-500">
+              <p className="mt-3 text-xs leading-6 text-[color:var(--dd-muted)]">
                 Formal civic affiliations are separate from personal profile tags so community issue views can show who is engaged.
               </p>
             ) : null}
           </div>
-          <div className="rounded-3xl bg-slate-50 p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Background and identity</p>
-            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">Self-reported</p>
+          <div className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+            <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Background and identity</p>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-amber)]">Self-reported</p>
             {profile.background.politicalAffiliation || profile.background.profession || profile.background.experience ? (
-                <div className="mt-3 space-y-3 text-sm text-slate-700">
+                <div className="mt-3 space-y-3 text-sm text-[color:var(--dd-secondary)]">
                   {profile.background.politicalAffiliation ? (
                     <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Political affiliation</p>
-                      <p className="mt-1 font-medium text-ink">{profile.background.politicalAffiliation}</p>
+                      <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Political affiliation</p>
+                      <p className="mt-1 font-medium text-[color:var(--dd-text)]">{profile.background.politicalAffiliation}</p>
                     </div>
                   ) : null}
                   {profile.background.profession ? (
                     <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Profession</p>
-                    <p className="mt-1 font-medium text-ink">{profile.background.profession}</p>
+                      <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Profession</p>
+                    <p className="mt-1 font-medium text-[color:var(--dd-text)]">{profile.background.profession}</p>
                   </div>
                 ) : null}
                 {profile.background.experience ? (
                   <div>
-                    <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Experience</p>
-                    <p className="mt-1 leading-6 text-slate-600">{profile.background.experience}</p>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">Experience</p>
+                    <p className="mt-1 leading-6 text-[color:var(--dd-muted)]">{profile.background.experience}</p>
                   </div>
                 ) : null}
               </div>
               ) : (
-                <p className="mt-3 text-sm text-slate-500">No public self-reported background shared yet.</p>
+                <p className="mt-3 text-sm text-[color:var(--dd-muted)]">No public self-reported background shared yet.</p>
               )}
             {profile.publicIdentityTags.length ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 {profile.publicIdentityTags.map((tag) => (
                   <span
                     key={`${tag.category}-${tag.value}`}
-                    className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200"
+                    className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[color:var(--dd-secondary)] ring-1 ring-[color:var(--dd-border)]"
                   >
                     {getProfileTagCategoryLabel(tag.category)} · {tag.value}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="mt-3 text-sm text-slate-500">No public identity or community tags shared yet.</p>
+              <p className="mt-3 text-sm text-[color:var(--dd-muted)]">No public identity or community tags shared yet.</p>
             )}
           </div>
         </div>

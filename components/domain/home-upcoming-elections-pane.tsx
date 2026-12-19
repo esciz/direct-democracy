@@ -37,7 +37,7 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
 
   if (!elections.length) {
     return (
-      <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">
+      <div className="dd-panel-muted p-4 text-sm text-slate-400">
         No upcoming elections found for your jurisdictions.
       </div>
     );
@@ -45,7 +45,7 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 bg-white/[0.04] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 dd-panel-muted px-4 py-3">
         <div>
           <p className="text-sm font-semibold text-slate-100">{progressLabel}</p>
           <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-500">{elections.length} applicable elections</p>
@@ -55,7 +55,7 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
             type="button"
             onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}
             disabled={currentIndex <= 0}
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-45"
+            className="dd-button-secondary px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-45"
           >
             Back
           </button>
@@ -63,13 +63,13 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
             type="button"
             onClick={() => setCurrentIndex((index) => Math.min(elections.length - 1, index + 1))}
             disabled={currentIndex >= elections.length - 1}
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-45"
+            className="dd-button-secondary px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-45"
           >
             Skip
           </button>
           <Link
             href="/elections"
-            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/20 hover:text-cyan-100"
+            className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm"
           >
             View all
           </Link>
@@ -77,7 +77,7 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
       </div>
 
       {currentElection ? (
-        <article className="dd-panel dd-inverse relative overflow-hidden p-6 sm:p-7">
+        <article className="dd-panel dd-inverse relative overflow-hidden p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-cyan-300/18 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
               Upcoming Election
@@ -98,10 +98,10 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
             </span>
           </div>
 
-          <h3 className="mt-4 text-2xl font-semibold tracking-tight text-slate-50">{currentElection.title}</h3>
+          <h3 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">{currentElection.title}</h3>
           <p className="mt-2 text-sm text-slate-400">{currentElection.dateLabel}</p>
 
-          <div className="mt-4 rounded-[1.25rem] border border-emerald-300/18 bg-emerald-500/10 px-4 py-4">
+          <div className="mt-4 rounded-2xl bg-[var(--dd-teal-soft)] px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-200">{currentElection.milestoneLabel}</p>
             <p className="mt-2 text-lg font-semibold text-slate-50">{currentElection.countdownLabel}</p>
           </div>
@@ -109,11 +109,11 @@ export function HomeUpcomingElectionsPane({ elections }: HomeUpcomingElectionsPa
           <p className="mt-4 text-sm leading-7 text-slate-400">{currentElection.summary}</p>
 
           <div className="mt-4 space-y-3">
-            <div className="rounded-[1.15rem] border border-white/10 bg-white/[0.04] px-4 py-4">
+            <div className="dd-panel-muted px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Key races</p>
               <p className="mt-2 text-sm leading-6 text-slate-300">{currentElection.keyRacesSummary}</p>
             </div>
-            <div className="rounded-[1.15rem] border border-white/10 bg-white/[0.04] px-4 py-4">
+            <div className="dd-panel-muted px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Ballot measures</p>
               <p className="mt-2 text-sm leading-6 text-slate-300">{currentElection.ballotMeasuresSummary}</p>
             </div>

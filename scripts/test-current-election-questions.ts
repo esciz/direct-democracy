@@ -20,7 +20,7 @@ async function main() {
     { civicEntityType: "CANDIDATE", civicEntityId: { in: ["current-candidate"] } },
     { civicEntityType: "BALLOT_MEASURE", civicEntityId: { in: ["current-ballotQuestion"] } },
   ]);
-  assert.match(readFileSync("app/voting/history/page.tsx", "utf8"), /getVotingLibrary\(user,.*true\)/, "History must opt into retained historical questions");
+  assert.match(readFileSync("app/voting/history/page.tsx", "utf8"), /getVotingHistoryForUser\(user\)/, "History must read the member’s retained answers, including closed elections");
   console.log("Current-election queue and retained-history tests passed");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

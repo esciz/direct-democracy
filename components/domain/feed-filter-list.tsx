@@ -41,8 +41,8 @@ const typeOptions: Array<{ value: FeedTypeFilter; label: string }> = [
 
 function pillClass(active: boolean) {
   return active
-    ? "inline-flex rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white"
-    : "inline-flex rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700";
+    ? "dd-button-primary inline-flex items-center px-3 py-2 text-sm"
+    : "dd-button-secondary inline-flex items-center px-3 py-2 text-sm";
 }
 
 function normalizeSelection<T extends "all" | string>(values: T[]) {
@@ -84,16 +84,23 @@ export function FeedFilterList({ initialScope, initialType = ["all"], initialCom
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-card backdrop-blur">
+      <section className="dd-panel p-4 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold tracking-tight">Filter updates</h2>
+          <span role="status" className="dd-chip-accent rounded-full px-3 py-1 text-xs">
+            {visibleIndexes.length} of {items.length} shown
+          </span>
+        </div>
         <div className="space-y-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Scope</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <p className="dd-kicker">Scope</p>
+            <div className="mt-2 flex flex-wrap gap-2">
               {scopeOptions.map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   onClick={() => setScope((current) => toggleSelection(current, option.value))}
+                  aria-pressed={scope.includes(option.value)}
                   className={pillClass(scope.includes(option.value))}
                 >
                   {option.label}
@@ -102,13 +109,14 @@ export function FeedFilterList({ initialScope, initialType = ["all"], initialCom
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Content Type</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <p className="dd-kicker">Content Type</p>
+            <div className="mt-2 flex flex-wrap gap-2">
               {typeOptions.map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   onClick={() => setType((current) => toggleSelection(current, option.value))}
+                  aria-pressed={type.includes(option.value)}
                   className={pillClass(type.includes(option.value))}
                 >
                   {option.label}
@@ -122,7 +130,7 @@ export function FeedFilterList({ initialScope, initialType = ["all"], initialCom
       {visibleIndexes.length ? (
         <div className="space-y-5">{visibleIndexes.map((index) => <div key={items[index]?.id ?? index}>{renderedChildren[index]}</div>)}</div>
       ) : (
-        <section className="rounded-[1.75rem] border border-dashed border-slate-300 bg-white/70 p-6 text-sm text-slate-500 shadow-card">
+        <section className="dd-panel p-5 text-sm text-[var(--dd-muted)]">
           No feed items match your current filters.
         </section>
       )}

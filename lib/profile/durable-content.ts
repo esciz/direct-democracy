@@ -40,26 +40,35 @@ export function createDurableProfileContentService(database: ProfileDatabase = p
       localIssues: content.localIssues.map(entry => entry.value),
       stateIssues: content.stateIssues.map(entry => entry.value),
       nationalIssues: content.nationalIssues.map(entry => entry.value),
+      groupTags: content.groupTags.map(entry => entry.value),
+      profession: content.background.profession || null,
+      experience: content.background.experience || null,
+      professionPublic: content.background.professionPublic,
+      experiencePublic: content.background.experiencePublic,
+      recentVotesPublic: content.recentVotesPublic,
+      bookmarkedScopes: content.bookmarkedScopes,
     };
     await database.$transaction([
       database.user.update({ where: { id: userId }, data: { avatarUrl: content.profileImageUrl || null } }),
       database.userProfileContent.upsert({ where: { userId },
-        create: {
-          userId, ...preferences,
-          groupTags: content.groupTags.map(entry => entry.value),
-          profession: content.background.profession || null,
-          experience: content.background.experience || null,
-          professionPublic: content.background.professionPublic,
-          experiencePublic: content.background.experiencePublic,
-          recentVotesPublic: content.recentVotesPublic,
-          bookmarkedScopes: content.bookmarkedScopes,
-        },
+        create: { userId, ...preferences },
         update: preferences,
       }),
     ]);
     return true;
   }
-  return { read, write };
+  // Private preferences never enter the public profile query above.
+  async function readOwnerPreferences(userId: string) {
+    return database.userProfileContent.findUnique({
+      where: { userId },
+      select: {
+        groupTags: true, profession: true, experience: true, professionPublic: true,
+        experiencePublic: true, recentVotesPublic: true, bookmarkedScopes: true,
+      },
+    });
+  }
+
+  return { read, readOwnerPreferences, write };
 }
 
 export const durableProfileContent = createDurableProfileContentService();

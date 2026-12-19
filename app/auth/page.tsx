@@ -6,7 +6,10 @@ import { DEV_ONLY_AUTH_ENABLED } from "@/lib/auth/constants";
 import { isGuestUser } from "@/lib/auth/session";
 import { getCurrentSessionUser } from "@/lib/server/auth-session";
 
-export default async function AuthPage() {
+export default async function AuthPage({ searchParams }: { searchParams: Promise<{ view?: string; next?: string }> }) {
+  const { view, next } = await searchParams;
+  const destination = typeof next === "string" && next.startsWith("/") ? next : "";
+  const signIn = view === "sign-in" || Boolean(destination);
   const currentUser = await getCurrentSessionUser();
 
   if (currentUser && !isGuestUser(currentUser)) {
@@ -45,7 +48,7 @@ export default async function AuthPage() {
           </div>
         </section>
 
-        <AuthEntryClient demoEnabled={DEV_ONLY_AUTH_ENABLED} />
+        <AuthEntryClient key={String(signIn)} demoEnabled={DEV_ONLY_AUTH_ENABLED} signIn={signIn} destination={destination} />
       </div>
 
       <section className="dd-panel rounded-[2rem] p-5 sm:p-6">

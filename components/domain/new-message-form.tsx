@@ -73,11 +73,11 @@ export function NewMessageForm({
   const [interviewFormat, setInterviewFormat] = useState<InterviewRequestFormat>("written");
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">{title}</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Message {recipientName}</h1>
+    <section className="dd-panel p-4 sm:p-6">
+      <p className="dd-kicker">{title}</p>
+      <h2 className="mt-2 text-xl font-bold tracking-tight">Message {recipientName}</h2>
       <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-        <span className="rounded-full bg-slate-950 px-3 py-1 text-white">{recipientRole}</span>
+        <span className="dd-chip rounded-full px-3 py-1">{recipientRole}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{recipientJurisdiction}</span>
         <span className="rounded-full bg-civic-50 px-3 py-1 text-civic-700">
           {audienceRule === "everyone"
@@ -107,10 +107,10 @@ export function NewMessageForm({
             name="subjectLine"
             defaultValue={subjectLineDefault}
             placeholder="Summarize the reason for your message"
-            className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+            className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
           />
         </div>
-        <div className="space-y-3 rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
+        <div className="dd-panel-muted space-y-3 p-3 sm:p-4">
           <label className="block text-sm font-semibold text-ink" htmlFor="subjectType">
             What is this about?
           </label>
@@ -119,7 +119,7 @@ export function NewMessageForm({
             name="subjectType"
             value={subjectType}
             onChange={(event) => setSubjectType(event.target.value as MessageSubjectType)}
-            className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+            className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
           >
             <option value="needHelp">Need help with something</option>
             <option value="supportOppose">Support / Oppose an issue</option>
@@ -130,10 +130,11 @@ export function NewMessageForm({
 
           {subjectType === "needHelp" ? (
             <select
+              aria-label="Help category"
               name="issueCategory"
               required
               defaultValue={defaultIssueCategory ?? ""}
-              className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+              className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
             >
               <option value="">Choose a help category</option>
               {helpOptions.map((option) => (
@@ -147,10 +148,11 @@ export function NewMessageForm({
           {subjectType === "supportOppose" ? (
             <div className="space-y-3">
               <select
+                aria-label="Issue"
                 name="issueId"
                 defaultValue={defaultIssueId ?? ""}
                 onChange={(event) => setSelectedIssueText(issues.find((issue) => issue.id === event.target.value)?.issueText ?? "")}
-                className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+                className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
               >
                 <option value="">Choose an issue</option>
                 {issues.map((issue) => (
@@ -176,10 +178,11 @@ export function NewMessageForm({
           {subjectType === "feedbackConcern" ? (
             <div className="space-y-3">
               <select
+                aria-label="Issue"
                 name="issueId"
                 defaultValue={defaultIssueId ?? ""}
                 onChange={(event) => setSelectedIssueText(issues.find((issue) => issue.id === event.target.value)?.issueText ?? "")}
-                className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+                className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
               >
                 <option value="">Optional issue selection</option>
                 {issues.map((issue) => (
@@ -195,10 +198,11 @@ export function NewMessageForm({
           {subjectType === "interviewRequest" ? (
             <div className="space-y-3">
               <select
+                aria-label="Interview format"
                 name="interviewFormat"
                 value={interviewFormat}
                 onChange={(event) => setInterviewFormat(event.target.value as InterviewRequestFormat)}
-                className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+                className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
               >
                 <option value="written">Written interview</option>
                 <option value="video">Video interview</option>
@@ -206,10 +210,11 @@ export function NewMessageForm({
                 <option value="inPerson">In-person interview</option>
               </select>
               <select
+                aria-label="Issue"
                 name="issueId"
                 defaultValue={defaultIssueId ?? ""}
                 onChange={(event) => setSelectedIssueText(issues.find((issue) => issue.id === event.target.value)?.issueText ?? "")}
-                className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+                className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
               >
                 <option value="">Optional primary issue tag</option>
                 {issues.map((issue) => (
@@ -221,8 +226,9 @@ export function NewMessageForm({
               <input type="hidden" name="issueText" value={selectedIssueText} />
               <input
                 name="interviewIssueTags"
+                aria-label="Extra issue tags"
                 placeholder="Extra issue tags, separated by commas"
-                className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+                className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
               />
               <p className="text-xs text-slate-500">
                 Trusted citizens can request interviews with candidates and officials through this structured message type.
@@ -246,12 +252,12 @@ export function NewMessageForm({
               ? "Share the interview angle, a few proposed questions, and any timing context."
               : "Write a clear, respectful message tied to a public issue or campaign question."
           }
-          className="w-full rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+          className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
         />
         <FormSubmitButton
           idleLabel={subjectType === "interviewRequest" ? "Send interview request" : "Send message request"}
           pendingLabel="Sending..."
-          className="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="dd-button-primary inline-flex items-center px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
         />
       </form>
     </section>

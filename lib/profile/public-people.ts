@@ -1,3 +1,4 @@
+import { getProfileUserId } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import type { AuthUser, PublicCitizenDirectorySummary, UserRole } from "@/types/domain";
 
@@ -54,7 +55,7 @@ function credibilitySummary(input: { role: PublicDirectoryRole; isVerifiedVoter:
   return "This public profile is still building a civic record.";
 }
 
-export async function getDurablePublicPeopleDirectory(viewer: Pick<AuthUser, "id">): Promise<PublicCitizenDirectorySummary[]> {
+export async function getDurablePublicPeopleDirectory(viewer: Pick<AuthUser, "id" | "profileUserId">): Promise<PublicCitizenDirectorySummary[]> {
   const accounts = await prisma.identityAccount.findMany({
     where: {
       status: "active",
@@ -115,7 +116,7 @@ export async function getDurablePublicPeopleDirectory(viewer: Pick<AuthUser, "id
           label: user.isVerifiedVoter ? "Verified voter" : "Registered account",
         },
         viewerIsFollowing: followState.viewerIsFollowing,
-        viewerCanFollow: followState.viewerCanFollow,
+        viewerCanFollow: getProfileUserId(viewer) !== user.id && followState.viewerCanFollow,
       } satisfies PublicCitizenDirectorySummary;
     }),
   );

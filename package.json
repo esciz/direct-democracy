@@ -354,7 +354,7 @@
     "dataops:release:test": "node --import tsx scripts/test-civic-artifacts.ts",
     "financials:nevada:test": "node --import tsx scripts/test-nevada-financial-sources.ts",
     "ads:nevada:test": "node --import tsx scripts/test-political-ad-collection.ts",
-    "auth:sessions:test": "node --import tsx scripts/test-durable-sessions.ts",
+    "auth:sessions:test": "node --import tsx scripts/test-durable-sessions.ts && node --import tsx scripts/test-vote-profile-identity.ts",
     "auth:recovery:test": "NODE_ENV=test node --import tsx scripts/test-account-recovery.ts",
     "financials:runtime:test": "NODE_ENV=test node --import tsx scripts/test-finance-runtime-fallback.ts",
     "sources:public:test": "node --import tsx scripts/test-public-source-collection.ts",

@@ -99,7 +99,7 @@ export function FeedPollCard({ poll }: FeedPollCardProps) {
   }
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+    <section className="dd-panel p-4 sm:p-6">
       <Link href="/polls" className="block rounded-2xl transition hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-civic-400">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${pollTheme.badge}`}>Poll</span>
@@ -125,7 +125,7 @@ export function FeedPollCard({ poll }: FeedPollCardProps) {
       ) : null}
 
       {showResults ? (
-        <div className="mt-4 space-y-3 rounded-2xl bg-slate-50/80 p-4">
+        <div className="mt-4 dd-panel-muted space-y-3 p-4">
           {currentPoll.viewerVote ? (
             <p className="text-sm text-slate-600">
               You chose <span className="font-semibold text-ink">{currentPoll.viewerVote}</span>. Results update as more people respond.
@@ -147,7 +147,7 @@ export function FeedPollCard({ poll }: FeedPollCardProps) {
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-white">
-                    <div className="h-full rounded-full bg-civic-500" style={{ width: `${Math.max(result.percentage, result.voteCount > 0 ? 6 : 0)}%` }} />
+                    <div className="h-full rounded-full bg-[var(--dd-blue)]" style={{ width: `${Math.max(result.percentage, result.voteCount > 0 ? 6 : 0)}%` }} />
                   </div>
                 </div>
               ))}
@@ -162,10 +162,10 @@ export function FeedPollCard({ poll }: FeedPollCardProps) {
               type="button"
               disabled={isPending}
               onClick={(event) => handleVote(option, event)}
-              className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700 disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--dd-control-border)] px-4 py-3 text-left text-sm font-semibold transition hover:border-[var(--dd-blue)] hover:bg-[var(--dd-blue-soft)] disabled:cursor-not-allowed disabled:opacity-70"
             >
               <span>{option}</span>
-              <span className="text-xs uppercase tracking-[0.16em] text-slate-400">Vote</span>
+              <span className="dd-kicker">Vote</span>
             </button>
           ))}
         </div>
@@ -173,7 +173,7 @@ export function FeedPollCard({ poll }: FeedPollCardProps) {
 
       {error ? <p className="mt-3 text-xs text-orange-700">{error}</p> : null}
 
-      <div className="mt-4 flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
         <p className="text-sm text-slate-500">{showResults ? getRelativeFeedDate(currentPoll.createdAt) : "Vote here, then open the full poll for deeper context."}</p>
         <Link href="/polls" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
           {showResults ? "View Poll" : "Open Poll"}

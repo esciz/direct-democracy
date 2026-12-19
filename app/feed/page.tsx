@@ -19,7 +19,8 @@ import { canUserFlagFactualClaim } from "@/lib/auth/guards";
 import { isGuestUserId } from "@/lib/auth/session";
 import { type CivicBriefCadence, getCivicBrief } from "@/lib/server/civic-brief";
 import { getCurrentFeedViewer } from "@/lib/server/auth-session";
-import { getDefaultSeedUser } from "@/lib/auth/mock-users";
+import { getSeedUserById } from "@/lib/auth/mock-users";
+import { GUEST_BROWSE_USER_ID } from "@/lib/auth/constants";
 import { getCommunityEventTypeLabel, getFeedEventPreviews, type FeedEventPreview } from "@/lib/community/events";
 import { getDefaultCommunityForJurisdiction, getLocalCommunityBundle } from "@/lib/community/communities";
 import { LOCAL_SCOPE_LABEL } from "@/lib/community/scope-labels";
@@ -245,15 +246,6 @@ function getPetitionProgressPercent(petition: FeedPetitionPreview) {
   return Math.min(100, Math.round((petition.signatureCount / petition.signatureGoal) * 100));
 }
 
-function timeoutAfter<T>(ms: number, label: string, fallback: T): Promise<T> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      console.error(`[feed] ${label} timed out after ${ms}ms`);
-      resolve(fallback);
-    }, ms);
-  });
-}
-
 async function runFeedQuery<T>({
   label,
   timeoutMs,
@@ -270,8 +262,15 @@ async function runFeedQuery<T>({
   const startedAt = Date.now();
   console.info(`[feed] ${label} started`);
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const data = await Promise.race([query(), timeoutAfter(timeoutMs, label, fallback)]);
+    const timeout = new Promise<T>(resolve => {
+      timer = setTimeout(() => {
+        console.error(`[feed] ${label} timed out after ${timeoutMs}ms`);
+        resolve(fallback);
+      }, timeoutMs);
+    });
+    const data = await Promise.race([query(), timeout]);
     const durationMs = Date.now() - startedAt;
 
     if (durationMs > slowMs) {
@@ -288,11 +287,14 @@ async function runFeedQuery<T>({
   } catch (error) {
     console.error(`[feed] ${label} failed`, error);
     return { data: fallback, usedFallback: true };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 async function getSafeCurrentUser() {
-  const fallbackUser = { ...getDefaultSeedUser() };
+  const fallbackUser = getSeedUserById(GUEST_BROWSE_USER_ID);
+  if (!fallbackUser) throw new Error("public_guest_profile_missing");
   const result = await runFeedQuery({
     label: "current user lookup",
     timeoutMs: 800,
@@ -415,8 +417,8 @@ function renderPostPreview(post: PostSummary, viewerRole: UserRole, returnPath: 
   const contentTheme = getContentTypeTheme(getPostContentTypeLabel(post));
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
-      <div className="flex items-start justify-between gap-4">
+    <section className="dd-panel p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${postTheme.badge}`}>Post</span>
@@ -461,8 +463,8 @@ function renderPostPreview(post: PostSummary, viewerRole: UserRole, returnPath: 
             isFollowing={Boolean(post.authorViewerIsFollowing)}
             className={
               post.authorViewerIsFollowing
-                ? "rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700 disabled:cursor-not-allowed disabled:bg-slate-100"
-                : "rounded-full bg-civic-500 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-civic-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                ? "dd-button-secondary px-3.5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                : "dd-button-primary px-3.5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             }
           />
         ) : null}
@@ -481,7 +483,7 @@ function renderPostPreview(post: PostSummary, viewerRole: UserRole, returnPath: 
         ) : null}
         <p className="text-base leading-7 text-slate-700">{getPostPreviewText(post)}</p>
         {post.sharedItem ? (
-          <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
+          <div className="dd-panel-muted p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">
               {post.shareMode === "repost" ? "Re-posted inside Direct Democracy" : "Post about this civic item"}
             </p>
@@ -606,7 +608,7 @@ function renderPetitionPreview(petition: FeedPetitionPreview, viewerUserId?: str
   const petitionTheme = getContentTypeTheme("Petition");
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+    <section className="dd-panel p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${petitionTheme.badge}`}>
           Petition
@@ -674,7 +676,7 @@ function renderDebatePreview(debate: DebateFeedPreview) {
   const debateTheme = getContentTypeTheme("Debate");
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+    <section className="dd-panel p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${debateTheme.badge}`}>
           Debate
@@ -714,7 +716,7 @@ function renderMediaPreview(mediaItem: MediaFeedPreview, viewerUserId?: string) 
   const newsTheme = getContentTypeTheme("News Story");
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+    <section className="dd-panel p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${newsTheme.badge}`}>
           News Story
@@ -762,7 +764,7 @@ function renderEventPreview(event: FeedEventPreview) {
   const eventTheme = getContentTypeTheme("Event");
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/90 p-6 shadow-card backdrop-blur">
+    <section className="dd-panel p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${eventTheme.badge}`}>Event</span>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{formatFeedDate(event.startsAt)}</span>
@@ -947,73 +949,41 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         : "Read the short civic brief";
 
   return (
-    <div className="space-y-6 py-8">
+    <div className="mx-auto max-w-5xl space-y-5 pb-8">
       <PageIntro
         eyebrow="Feed"
         title="What changed in your world"
-        description="Start with the clearest civic changes around you, see why they matter, and take one simple next step before diving deeper."
+        description="Read your civic brief and filter updates by scope or content type."
         actions={<FilterTabs tabs={modeTabs} />}
       />
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Start here</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">A simpler way to read the civic feed</h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              Treat this as a running answer to three questions: what changed, why it matters, and what you can do next. The deeper post threads, debates,
-              evidence, and case history stay available after that first layer.
-            </p>
-            <div className="mt-5 grid gap-3 md:grid-cols-3">
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">What changed</p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  {feedItems.length ? `${feedItems.length} current civic updates are surfaced across posts, polls, events, petitions, and public responses.` : "This feed will fill in as civic activity is posted."}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-civic-50/70 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Why it matters</p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  {featuredIssue ? `${featuredIssue} is one of the clearest issue threads running through the current feed.` : "The short civic brief below pulls the most useful context to the top so you do not have to decode everything yourself."}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-amber-50/80 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">Do this next</p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">{nextLowFrictionAction}. Then come back here to see who responded and what moved.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[1.5rem] border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Participation ladder</p>
-            <h2 className="mt-3 text-xl font-semibold tracking-tight text-ink">Move from casual to deeper engagement</h2>
-            <div className="mt-4 space-y-2">
-              {["Read the brief", "Vote on one public decision", "See both sides on one issue", "Follow an issue", "Open the related cases"].map((step) => (
-                <div key={step} className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
-                  {step}
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link
-                href="/take-action"
-                className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
-                Take one action
-              </Link>
-              {featuredIssue ? (
-                <Link
-                  href={`/issues/${slugifyIssueText(featuredIssue)}`}
-                  className="inline-flex rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
-                >
-                  Read the short issue explainer
-                </Link>
-              ) : null}
-            </div>
-          </div>
+      <section className="dd-panel dd-inverse flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--dd-mint)]">In your feed</p>
+          <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
+            {feedItems.length ? `${feedItems.length} civic ${feedItems.length === 1 ? "update" : "updates"}` : "No new updates"}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-[var(--dd-secondary)]">{nextLowFrictionAction}.</p>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {featuredIssue ? (
+            <Link
+              href={`/issues/${slugifyIssueText(featuredIssue)}`}
+              className="inline-flex min-h-11 max-w-sm flex-col justify-center text-sm font-bold text-[var(--dd-mint)] hover:underline"
+            >
+              <span className="text-xs font-normal text-[var(--dd-secondary)]">Read the short issue explainer</span>
+              {featuredIssue}
+            </Link>
+          ) : null}
+          <Link
+            href="/take-action"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--dd-mint)] px-4 py-2 text-sm font-bold text-[var(--dd-navy)] hover:brightness-105"
+          >
+            Take one action
+          </Link>
         </div>
       </section>
       {userFallback || postsFallback || pollsFallback || petitionsFallback || debatesFallback || mediaFallback || eventsFallback ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           Some feed sections loaded with fallback data so the page could stay responsive.
         </section>
       ) : null}
@@ -1021,12 +991,12 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
       {civicBrief ? <CivicBriefPanel brief={civicBrief} cadenceLinks={briefCadenceLinks} /> : null}
 
       {params?.comment === "success" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           Your commentary was added.
         </section>
       ) : null}
       {params?.commentError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {params.commentError === "denied" && "Only trusted citizens, candidates, and officials can comment on posts."}
           {params.commentError === "short" && "Comments should be at least 8 characters."}
           {params.commentError === "long" && "Comments should stay under 280 characters."}
@@ -1035,31 +1005,31 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         </section>
       ) : null}
       {params?.truth === "saved" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           Your community-rated accuracy response was saved.
         </section>
       ) : null}
       {params?.truthError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {params.truthError === "denied" && "Only trusted citizens, candidates, and officials can submit truth ratings."}
           {params.truthError === "invalid" && "That truth rating could not be saved. Please try again."}
         </section>
       ) : null}
       {params?.claimFlag ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           {params.claimFlag === "saved" && "Your factual-claim flag was recorded."}
           {params.claimFlag === "already" && "You already flagged this post as containing a factual claim."}
           {params.claimFlag === "reclassified" && "Trusted-citizen flags reached the threshold. This post is now treated as a Statement / Claim."}
         </section>
       ) : null}
       {params?.claimFlagError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {params.claimFlagError === "denied" && "Only trusted citizens can flag a post as containing a factual claim."}
           {params.claimFlagError === "invalid" && "That flag could not be recorded. Please try again."}
         </section>
       ) : null}
       {params?.event ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           {params.event === "post-created" && "Your event post is now live in the feed."}
           {params.event === "rsvp-saved" && "Your RSVP was saved."}
           {params.event === "attendance-confirmed" && "Your attendance was confirmed."}
@@ -1067,7 +1037,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         </section>
       ) : null}
       {params?.eventError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {params.eventError === "attendance" && "Attendance could not be confirmed yet."}
           {params.eventError === "posting" && "Only confirmed attendees can publish event posts during the event window."}
           {params.eventError === "sentiment" && "Only confirmed attendees can submit attendee sentiment for this event."}
@@ -1091,30 +1061,30 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           {feedItems.map((item) => item.preview)}
         </FeedFilterList>
       ) : (
-        <section className="rounded-[1.75rem] border border-dashed border-slate-300 bg-white/70 p-6 text-sm text-slate-500 shadow-card">
+        <section className="dd-panel p-5 text-sm text-[var(--dd-muted)]">
           No items yet. Try another scope or check back after more civic activity is posted.
         </section>
       )}
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Go deeper</h2>
+      <section className="dd-panel p-4 sm:p-6">
+        <h2 className="dd-kicker">Go deeper</h2>
         <p className="mt-2 text-sm text-slate-600">
-          When you want the heavier civic layers, each content type still has a dedicated page for full detail, debate, evidence, and structured interaction.
+          Browse the full collection for each type of update.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/posts" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
+          <Link href="/posts" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open posts
           </Link>
-          <Link href="/polls" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
+          <Link href="/polls" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open polls
           </Link>
-          <Link href="/petitions" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
+          <Link href="/petitions" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open petitions
           </Link>
-          <Link href="/debates" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
+          <Link href="/debates" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open debates
           </Link>
-          <Link href="/events" className="text-sm font-semibold text-civic-700 hover:text-civic-900">
+          <Link href="/events" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open events
           </Link>
         </div>

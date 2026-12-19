@@ -39,14 +39,14 @@ export default async function NewMessagePage({ searchParams }: NewMessagePagePro
     });
 
     return (
-      <div className="space-y-6 py-8">
+      <div className="mx-auto max-w-4xl space-y-5 pb-8 [overflow-wrap:anywhere]">
         <PageIntro
           eyebrow="New message"
           title="Write a message"
-          description="Choose the right level, route by office or issue, and then compose a verified civic message to the best public recipient."
+          description="Find a recipient by office or issue, then write your message."
         />
         {!canMessage ? (
-          <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+          <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
             Voter verification is required before contacting officials or candidates directly. Campus participation and event activity stay open, but civic messaging unlocks after verification.
           </section>
         ) : null}
@@ -70,15 +70,15 @@ export default async function NewMessagePage({ searchParams }: NewMessagePagePro
 
   const settings = await getMessagingSettings(resolvedSearchParams.recipientUserId);
   return (
-    <div className="space-y-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-5 pb-8 [overflow-wrap:anywhere]">
       <PageIntro
         eyebrow="New message"
         title={`Message ${eligibility.recipient.name}`}
-        description="Messaging is tied to verified identities and limited to civic conversations between citizens and public figures, plus direct official-to-official coordination."
+        description="Verified residents can contact officials and candidates. Officials can also coordinate with one another."
       />
 
       {!eligibility.allowed ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {eligibility.reason === "followersOnly" && "This public figure only accepts first-time messages from followers."}
           {eligibility.reason === "jurisdictionOnly" && "This public figure only accepts first-time messages from people in the same jurisdiction."}
           {eligibility.reason === "sender" && "Voter verification is required before starting a new civic message to an official or candidate."}

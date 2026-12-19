@@ -88,37 +88,37 @@ export default async function ProfileReputationPage() {
     : [];
 
   return (
-    <div className="space-y-8 py-8">
+    <div className="space-y-5">
       <PageIntro
         eyebrow="Reputation Details"
-        title="How your current reputation summary is being interpreted"
-        description="This page explains the current tier in plain language and shows the main types of public signals that are helping or hurting it."
+        title="Your civic reputation"
+        description="See what your current tier means and which public activities affect it."
         actions={
           <Link
             href="/profile"
-            className="inline-flex rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+            className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
           >
             Back to Profile
           </Link>
         }
       />
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+      <section className="dd-panel p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Current Tier</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{safeSummary.tier}</h2>
-            <p className="mt-2 text-sm text-slate-600">{safeSummary.summary}</p>
+            <p className="dd-kicker">Current Tier</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[color:var(--dd-text)]">{safeSummary.tier}</h2>
+            <p className="mt-2 text-sm text-[color:var(--dd-muted)]">{safeSummary.summary}</p>
           </div>
-          <span className="rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-civic-700">{safeSummary.label}</span>
+          <span className="rounded-full bg-civic-50 px-3 py-1 text-xs font-semibold text-[color:var(--dd-blue)]">{safeSummary.label}</span>
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Tier Guide</p>
+      <section className="dd-panel p-4 sm:p-6">
+        <p className="dd-kicker">Tier Guide</p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {TIER_EXPLANATIONS.map((entry) => (
-            <article key={entry.tier} className={`rounded-3xl p-5 ${entry.tier === safeSummary.tier ? "bg-civic-50 text-civic-900" : "bg-slate-50 text-slate-700"}`}>
+            <article key={entry.tier} className={`rounded-3xl p-5 ${entry.tier === safeSummary.tier ? "dd-inverse" : "bg-[var(--dd-panel-muted)] text-[color:var(--dd-secondary)]"}`}>
               <h3 className="text-lg font-semibold">{entry.tier}</h3>
               <p className="mt-2 text-sm leading-7">{entry.description}</p>
             </article>
@@ -126,33 +126,33 @@ export default async function ProfileReputationPage() {
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Main Contributing Signals</p>
+      <section className="dd-panel p-4 sm:p-6">
+        <p className="dd-kicker">Main Contributing Signals</p>
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {contributionCards.map((card) => (
-            <article key={card.title} className="rounded-3xl bg-slate-50 p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">{card.title}</p>
-              <p className="mt-2 text-lg font-semibold text-ink">{card.value}</p>
-              <p className="mt-3 text-sm leading-7 text-slate-600">{card.description}</p>
+            <article key={card.title} className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">{card.title}</p>
+              <p className="mt-2 text-lg font-semibold text-[color:var(--dd-text)]">{card.value}</p>
+              <p className="mt-3 text-sm leading-7 text-[color:var(--dd-muted)]">{card.description}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">What Helped or Hurt</p>
+      <section className="dd-panel p-4 sm:p-6">
+        <p className="dd-kicker">What Helped or Hurt</p>
         {plainLanguageBreakdown.length ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
             {plainLanguageBreakdown.map((entry) => (
-              <article key={entry.title} className="rounded-3xl bg-slate-50 p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-500">{entry.title}</p>
-                <p className="mt-2 text-lg font-semibold text-ink">{entry.value}</p>
-                <p className="mt-3 text-sm leading-7 text-slate-600">{entry.description}</p>
+              <article key={entry.title} className="rounded-2xl bg-[var(--dd-panel-muted)] p-5">
+                <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">{entry.title}</p>
+                <p className="mt-2 text-lg font-semibold text-[color:var(--dd-text)]">{entry.value}</p>
+                <p className="mt-3 text-sm leading-7 text-[color:var(--dd-muted)]">{entry.description}</p>
               </article>
             ))}
           </div>
         ) : (
-          <div className="mt-5 rounded-3xl bg-slate-50 p-5 text-sm leading-7 text-slate-600">
+          <div className="mt-5 rounded-2xl bg-[var(--dd-panel-muted)] p-5 text-sm leading-7 text-[color:var(--dd-muted)]">
             A deeper quantitative breakdown is not available for this account yet, but the platform still shows the main signals that shape the current tier: public statement quality, debate integrity, community trust context, and interview responsiveness where applicable.
           </div>
         )}

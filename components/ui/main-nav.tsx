@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui/brand-logo";
 import { AccountMenu, CommunityMenu, MobileExplore, NavLinks } from "@/components/ui/nav-links";
+import { FloatingCreateMenu } from "@/components/ui/floating-create-menu";
 import { NotificationMenu } from "@/components/ui/notification-menu";
 import { signOutCurrentUser } from "@/lib/auth/actions";
 import { getRoleLabel } from "@/lib/auth/roles";
@@ -25,14 +26,10 @@ export async function MainNav() {
           <Suspense><CommunityMenu defaultId={home && home.scope === "local" ? home.id : "carson-city"} places={places} /></Suspense>
           {member && <div className={styles.notifications}><Suspense><NotificationMenu userId={member.id} /></Suspense></div>}
           <Suspense><MobileExplore /></Suspense>
-          <AccountMenu signedIn={!!member}>
-            {member ? <>
-              <p>{member.name} · {getRoleLabel(member.role)}</p>
-              <Link href="/private-beta">Beta Hub</Link>
-              <Link href="/messages">Messages</Link>
-              <Link href="/notifications">Notifications</Link>
-              <form action={signOutCurrentUser}><button type="submit">Sign out</button></form>
-            </> : <><Link href="/auth">Sign in</Link><Link href="/auth">Create account</Link></>}
+          {member && <Suspense><FloatingCreateMenu user={member} /></Suspense>}
+          <AccountMenu member={member ? { name: member.name, role: getRoleLabel(member.role) } : null}>
+            {member ? <form action={signOutCurrentUser}><button type="submit">Sign out</button></form>
+              : <><Link href="/auth?view=sign-in">Sign in</Link><Link href="/auth">Create account</Link></>}
           </AccountMenu>
         </div>
       </div>

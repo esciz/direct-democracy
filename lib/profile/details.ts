@@ -641,6 +641,28 @@ export async function getUserProfileContent(userId: string): Promise<UserProfile
   );
 }
 
+/** Use only for the current member's editor and settings actions. */
+export async function getOwnerProfileContent(member: AuthUser): Promise<UserProfileContentSummary> {
+  const [content, preferences] = await Promise.all([
+    getUserProfileContent(member.id),
+    member.profileUserId ? durableProfileContent.readOwnerPreferences(member.profileUserId) : null,
+  ]);
+  if (!preferences) return content;
+  return {
+    ...content,
+    groupTags: preferences.groupTags.map(value => entry(value)),
+    background: {
+      ...content.background,
+      profession: preferences.profession ?? "",
+      experience: preferences.experience ?? "",
+      professionPublic: preferences.professionPublic,
+      experiencePublic: preferences.experiencePublic,
+    },
+    recentVotesPublic: preferences.recentVotesPublic,
+    bookmarkedScopes: preferences.bookmarkedScopes,
+  };
+}
+
 export async function updateUserProfileContent(
   userId: string,
   nextContent: Omit<UserProfileContentSummary, "userId">,

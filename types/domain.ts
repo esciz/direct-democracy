@@ -664,6 +664,8 @@ export type ProfileSignalsSummary = {
 };
 
 export type AuthUser = UserSummary & {
+  /** Linked User row. Unlinked login accounts have null, seed profiles omit it. */
+  profileUserId?: string | null;
   email: string;
   verifiedJurisdictionIds?: string[];
   verifiedCommunityIds?: string[];

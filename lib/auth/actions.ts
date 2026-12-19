@@ -14,7 +14,7 @@ import { getEmailProviderStatus } from "@/lib/identity/email";
 import { accountRecovery, identityEmailOrigin } from "@/lib/identity/account-recovery";
 import { MFA_SESSION_COOKIE } from "@/lib/identity/mfa-session";
 import { evaluateVoterVerification } from "@/lib/onboarding/voter-provider";
-import { getUserProfileContent, updateUserProfileContent } from "@/lib/profile/details";
+import { getOwnerProfileContent, updateUserProfileContent } from "@/lib/profile/details";
 import { getCurrentSessionUser } from "@/lib/server/auth-session";
 import { setStoredPublicProfiles, getAllPublicProfiles } from "@/lib/server/elections-context";
 import {
@@ -89,7 +89,12 @@ export async function signInWithDemoCredentials(_previousState: AuthFormState, f
     if (localResult.account.mustChangePassword) redirect("/account/security/change-password");
     if (localResult.account.mfaEnrollmentRequired && !localResult.account.mfaEnrolledAt) redirect("/account/security/mfa/enroll");
     if (localResult.account.mfaEnabled) redirect("/account/security/mfa/challenge");
-    redirect("/");
+    const destination = getFormString(formData, "destination");
+    const memberPages = [
+      "/voting", "/voting/history", "/profile", "/profile/updates", "/profile/reputation", "/profile/activity",
+      "/messages", "/notifications", "/feedback", "/account/verification", "/get-started", "/my-community",
+    ];
+    redirect(memberPages.find(path => path === destination) ?? "/");
   }
 
   const matchedUser = DEV_ONLY_AUTH_ENABLED ? seedUsers.find((user) => user.email.toLowerCase() === email && user.id !== GUEST_BROWSE_USER_ID) : null;
@@ -382,7 +387,7 @@ export async function submitCommunityAndIssuesSetup(formData: FormData) {
     || topIssueTitles.some((title) => !getCanonicalOnboardingIssues().includes(title))) redirect(`${setupUrl}&error=preferences`);
   const previous = (await getOnboardingDraft()) ?? {};
   try {
-    const currentContent = await getUserProfileContent(currentUser.id);
+    const currentContent = await getOwnerProfileContent(currentUser);
     await updateUserProfileContent(currentUser.id, {
       ...currentContent,
       primaryCommunityId: selectedCommunityId,

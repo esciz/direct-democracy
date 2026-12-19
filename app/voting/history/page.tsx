@@ -1,14 +1,12 @@
 import Link from "next/link";
 
 import { getCurrentUser } from "@/lib/server/auth-session";
-import { getVotingLibrary } from "@/lib/feed/quick-votes";
+import { getVotingHistoryForUser } from "@/lib/feed/quick-votes";
 import { getVoteObjectLabel, getVoteResponseLabels } from "@/lib/votes/presentation";
 
 export default async function VotingHistoryPage() {
   const user = await getCurrentUser();
-  const answeredQuestions = (await getVotingLibrary(user, { scope: "all", category: "all", objectType: "all" }, true)).filter(
-    (question) => Boolean(question.userAnswer),
-  );
+  const answeredQuestions = await getVotingHistoryForUser(user);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-10 pt-2 sm:pt-4">
@@ -66,7 +64,9 @@ export default async function VotingHistoryPage() {
           })
         ) : (
           <div className="rounded-[1.6rem] border border-slate-200 bg-slate-50 p-6 text-sm text-slate-600">
-            No votes recorded yet. Head back to the queue to cast your first vote.
+            {user.profileUserId === null
+              ? "Your account needs a linked profile to show voting history."
+              : "No votes recorded yet. Head back to the queue to cast your first vote."}
           </div>
         )}
       </section>

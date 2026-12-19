@@ -1,9 +1,11 @@
+import { ArrowLeft, ArrowUpRight, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { requestGuidedVoterPortalVerificationAction, requestResidencyVerificationAction } from "@/app/account/verification/actions";
+import { PageIntro } from "@/components/ui/page-intro";
 import { AccountParticipationStatusCard } from "@/components/domain/account-participation-status-card";
 import { requestCurrentEmailVerificationAction } from "@/lib/auth/actions";
 import { getAccountParticipationStatus } from "@/lib/civic-signals/account-participation-status";
@@ -41,15 +43,15 @@ function statusClass(status: string) {
   switch (status) {
     case "verified":
     case "matched":
-      return "border-civic-200 bg-civic-50 text-civic-900";
+      return "border-transparent bg-[var(--dd-teal-soft)] text-[var(--dd-teal)]";
     case "pending":
     case "pending_manual_review":
-      return "border-amber-200 bg-amber-50 text-amber-900";
+      return "border-transparent bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]";
     case "rejected":
     case "revoked":
-      return "border-rose-200 bg-rose-50 text-rose-900";
+      return "border-transparent bg-[var(--dd-danger-soft)] text-[var(--dd-danger)]";
     default:
-      return "border-slate-200 bg-slate-50 text-slate-700";
+      return "border-[var(--dd-border)] bg-[var(--dd-panel-muted)] text-[var(--dd-muted)]";
   }
 }
 
@@ -103,101 +105,106 @@ export default async function AccountVerificationPage({ searchParams }: AccountV
   const activeStep = hasVerifiedVoter || hasPendingVoter ? "residency" : "voter";
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 py-8">
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Account verification</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Verify your Nevada voter or residency status</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">
-              Use this page when you need voter-only civic actions or Nevada resident context. Submissions are private, reviewed before approval, and never published automatically.
-            </p>
-            <p className="mt-4 rounded-2xl border border-civic-200 bg-civic-50 p-4 text-sm leading-6 text-civic-900">
-              Verification is currently Nevada-only. Submit voter or residency details only if you are a Nevada resident using Nevada official records. Non-Nevada testers can continue browsing and account testing without verification.
-            </p>
-          </div>
-          <Link href="/profile" className="inline-flex rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
-            Back to profile
+    <div className="mx-auto max-w-5xl space-y-5 pb-10">
+      <PageIntro
+        eyebrow="Account verification"
+        title="Verify your Nevada voter or residency status"
+        description="Your application is private. Direct Democracy checks your details before approval and never publishes your submission automatically."
+        actions={
+          <Link href="/profile" className="dd-button-secondary inline-flex items-center gap-2 px-4 py-2 text-sm">
+            <ArrowLeft size={16} aria-hidden /> Back to profile
           </Link>
-        </div>
-      </section>
+        }
+        meta={
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[var(--dd-blue)]" aria-label="Verification sections">
+            <a href="#email-verification" className="py-2 hover:underline">Email</a>
+            <a href="#voter-review" className="py-2 hover:underline">Voter lookup</a>
+            <a href="#residency-review" className="py-2 hover:underline">Residency</a>
+            <a href="#claim-history" className="py-2 hover:underline">Claim history</a>
+          </nav>
+        }
+      />
+      <div className="flex items-start gap-3 rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6">
+        <LockKeyhole className="mt-0.5 shrink-0 text-[var(--dd-blue)]" size={18} aria-hidden />
+        <p><strong>Verification is currently Nevada-only.</strong> Submit details from official Nevada records only if you live in the state. If you live elsewhere, you can browse and test your account without submitting voter or residency information.</p>
+      </div>
 
       {params?.status === "submitted" || params?.status === "residency-submitted" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
           Your residency review request was submitted successfully. It now appears in your private claim history and in the admin review queue.
         </section>
       ) : null}
       {params?.status === "voter-submitted" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
           Your guided voter portal verification was submitted successfully. Direct Democracy prepared a structured review packet from your official-source fields so an authorized reviewer can focus on exceptions instead of retyping the whole lookup.
         </section>
       ) : null}
       {params?.status === "voter-auto-matched" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
           Your voter registration matched an imported official voter-file record. Your account now has a verified voter claim.
         </section>
       ) : null}
       {params?.status === "email-sent" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
           Email verification link sent. Check your inbox and use the link within 24 hours.
         </section>
       ) : null}
       {params?.status === "email-verified" || params?.status === "email-already-verified" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
           Your email address is verified.
         </section>
       ) : null}
-      {params?.status === "email-rate-limited" ? <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">A verification link was requested recently. Wait a minute before requesting another; up to three requests are allowed per half hour.</p> : null}
+      {params?.status === "email-rate-limited" ? <p role="status" className="rounded-2xl bg-[var(--dd-amber-soft)] p-5 text-sm text-[var(--dd-amber)]">A verification link was requested recently. Wait a minute before requesting another. Up to three requests are allowed per half hour.</p> : null}
       {params?.status === "email-send-failed" || params?.status === "email-error" ? (
-        <section className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           We could not send the email verification link. Please try again later.
         </section>
       ) : null}
       {params?.status === "email-invalid" || params?.status === "email-expired" ? (
-        <section className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           That email verification link is invalid or expired. Request a fresh link below.
         </section>
       ) : null}
       {params?.status === "missing" || params?.status === "residency-missing" ? (
-        <section className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           Add a residency area and accept the attestation before submitting the residency review.
         </section>
       ) : null}
       {params?.status === "voter-missing" ? (
-        <section className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 shadow-card">
+        <section role="status" className="rounded-xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           Add the county/jurisdiction, describe the official portal result, and accept the attestation before submitting.
         </section>
       ) : null}
       {params?.status === "voter-storage-error" ? (
-        <section className="rounded-[1.75rem] border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 shadow-card">
-          We could not save that guided voter review safely. Please try again in a moment; if it repeats, use the official lookup and contact an admin so the claim can be entered manually.
+        <section role="status" className="rounded-xl bg-[var(--dd-danger-soft)] p-4 text-sm leading-6 text-[var(--dd-danger)]">
+          We could not save that guided voter review safely. Please try again in a moment. If it repeats, use the official lookup and contact an admin so the claim can be entered manually.
         </section>
       ) : null}
 
       <AccountParticipationStatusCard status={participationStatus} />
 
-      <section id="email-verification" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur sm:p-8">
+      <section id="email-verification" className="dd-panel scroll-mt-28 p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Account security</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Email verification</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">
+            <p className="dd-kicker">Account security</p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight">Email verification</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--dd-muted)]">
               Email verification keeps account recovery, review updates, and admin notices attached to the right person. It is separate from voter verification and does not change vote weight.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className={`rounded-full border px-3 py-1 ${emailVerified ? "border-civic-200 bg-civic-50 text-civic-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+              <span className={`rounded-full border px-3 py-1 ${emailVerified ? "border-transparent bg-[var(--dd-teal-soft)] text-[var(--dd-teal)]" : "border-transparent bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]"}`}>
                 {emailVerified ? "Email verified" : "Email unverified"}
               </span>
               {emailRequest ? (
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-slate-700">
-                  Last request: {emailRequest.deliveryStatus.replaceAll("_", " ")}
+                <span className="dd-chip rounded-full px-3 py-1">
+                  Last request · {emailRequest.deliveryStatus.replaceAll("_", " ")}
                 </span>
               ) : null}
             </div>
           </div>
           {!emailVerified ? (
             <form action={requestCurrentEmailVerificationAction}>
-              <button type="submit" className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              <button type="submit" className="dd-button-primary inline-flex items-center gap-2 px-4 py-2 text-sm">
                 Send verification link
               </button>
             </form>
@@ -205,9 +212,9 @@ export default async function AccountVerificationPage({ searchParams }: AccountV
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-card backdrop-blur">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Verification steps</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <section className="dd-panel p-4 sm:p-6">
+        <p className="dd-kicker">Verification steps</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
           {[
             {
               id: "voter",
@@ -230,121 +237,121 @@ export default async function AccountVerificationPage({ searchParams }: AccountV
           ].map((step) => (
             <div
               key={step.id}
-              className={`rounded-3xl border p-4 ${
+              className={`rounded-2xl border p-4 ${
                 step.state === "complete"
-                  ? "border-civic-200 bg-civic-50 text-civic-900"
+                  ? "border-transparent bg-[var(--dd-teal-soft)] text-[var(--dd-teal)]"
                   : step.state === "pending"
-                    ? "border-amber-200 bg-amber-50 text-amber-900"
+                    ? "border-transparent bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]"
                     : step.state === "active"
-                      ? "border-slate-300 bg-white text-slate-900"
-                      : "border-slate-200 bg-slate-50 text-slate-500"
+                      ? "border-[var(--dd-control-border)] bg-[var(--dd-panel)] text-[var(--dd-text)]"
+                      : "border-[var(--dd-border)] bg-[var(--dd-panel-muted)] text-[var(--dd-muted)]"
               }`}
             >
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">{step.label}</p>
-                <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-700">{step.state}</span>
+                <span className="rounded-full bg-[var(--dd-panel)] px-2.5 py-1 text-xs font-semibold capitalize">{step.state}</span>
               </div>
-              <p className="mt-2 text-xs leading-5 opacity-80">{step.description}</p>
+              <p className="mt-2 text-xs leading-5">{step.description}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="grid gap-6">
-        <div id="voter-review" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur lg:col-span-2">
+      <section className="grid gap-5">
+        <div id="voter-review" className="dd-panel scroll-mt-28 p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Guided voter verification</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Use the official Nevada voter lookup</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">
+              <p className="dd-kicker">Guided voter verification</p>
+              <h2 className="mt-1 text-xl font-bold tracking-tight">Use the official Nevada voter lookup</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--dd-muted)]">
                 Direct Democracy first checks imported official voter-file records. If your county is not indexed yet, use the official Nevada voter search as the source step and submit a review-ready claim using the County Voter ID and Election Precinct shown by the lookup.
               </p>
-              <p className="mt-4 max-w-3xl rounded-2xl border border-civic-200 bg-civic-50 p-4 text-sm leading-6 text-civic-900">
-                This voter workflow is for Nevada residents only. If you live outside Nevada, do not submit voter ID or residency fields here; the feature will expand only after new state sources are added.
+              <p className="mt-4 max-w-3xl rounded-2xl bg-[var(--dd-teal-soft)] p-4 text-sm leading-6 text-[var(--dd-teal)]">
+                This voter workflow is for Nevada residents only. If you live outside Nevada, do not submit voter ID or residency fields here. The feature will expand only after new state sources are added.
               </p>
             </div>
             <a
               href="https://www.nvsos.gov/votersearch/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="dd-button-primary inline-flex items-center gap-2 px-4 py-2 text-sm"
             >
-              Open official lookup
+              Open official lookup <ArrowUpRight size={15} aria-hidden />
             </a>
           </div>
 
           {hasVerifiedVoter ? (
-            <div className="mt-5 rounded-3xl border border-civic-200 bg-civic-50 p-5 text-sm leading-6 text-civic-900">
+            <div className="mt-5 rounded-xl bg-[var(--dd-teal-soft)] p-5 text-sm leading-6 text-[var(--dd-teal)]">
               You already have an active verified voter claim. Your source-backed votes can count as verified voter signals when privacy thresholds are met.
             </div>
           ) : hasPendingVoter ? (
-            <div className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+            <div className="mt-5 rounded-xl bg-[var(--dd-amber-soft)] p-5 text-sm leading-6 text-[var(--dd-amber)]">
               A guided voter portal request is pending review. Once approved, your account becomes verified voter eligible without changing vote weight.
             </div>
           ) : (
-            <form action={requestGuidedVoterPortalVerificationAction} className="mt-5 grid gap-4 lg:grid-cols-2">
-              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 lg:col-span-2">
+            <form action={requestGuidedVoterPortalVerificationAction} className="mt-5 grid items-start gap-4 lg:grid-cols-2">
+              <div className="dd-panel-muted p-4 text-sm leading-6 lg:col-span-2">
                 {voterFileProvider?.totals?.activeRecords ? (
                   <>
-                    Automated matching is currently available for {voterFileProvider.providers?.map((provider) => provider.county).join(", ") || "indexed counties"} using {voterFileProvider.totals.activeRecords.toLocaleString()} active official records. Other Nevada counties continue through assisted guided review: the system prepares the review packet, but a human must confirm before approval.
+                    Automated matching is currently available for {voterFileProvider.providers?.map((provider) => provider.county).join(", ") || "indexed counties"} using {voterFileProvider.totals.activeRecords.toLocaleString()} active official records. For other Nevada counties, a reviewer must confirm the lookup before approval.
                   </>
                 ) : (
                   <>Automated voter-file matching is not indexed yet. This form will submit an assisted official-portal review request.</>
                 )}
               </div>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Registered first name
                 <input
                   name="registeredFirstName"
                   required
-                  placeholder="Example: Eli"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="First name as registered"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Registered last name
                 <input
                   name="registeredLastName"
                   required
-                  placeholder="Example: Scislowicz"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="Last name as registered"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 County or jurisdiction shown by the lookup
                 <input
                   name="countyOrJurisdiction"
                   required
-                  placeholder="Example: Carson City or Washoe County"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="Carson City or Washoe County"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 County Voter ID
                 <input
                   name="countyVoterId"
                   required
                   inputMode="numeric"
-                  placeholder="Example: 5060084"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="ID from the official lookup"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Election Precinct
                 <input
                   name="electionPrecinct"
                   required
-                  placeholder="Example: 309.1"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="Precinct from the official lookup"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Voting status shown by official lookup
                 <select
                   name="portalResultSummary"
                   required
                   defaultValue=""
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 >
                   <option value="" disabled>Select the status you saw</option>
                   <option value="Official Nevada voter lookup shows voting status active.">Active</option>
@@ -353,15 +360,15 @@ export default async function AccountVerificationPage({ searchParams }: AccountV
                   <option value="Official Nevada voter lookup shows a registered voter record, but the status needs reviewer confirmation.">Status shown, needs reviewer confirmation</option>
                   <option value="Official Nevada voter lookup did not show a clear voter-registration status.">No clear status shown</option>
                 </select>
-                <p className="mt-2 text-xs font-normal leading-5 text-slate-500">
+                <p className="mt-2 text-xs font-normal leading-5 text-[var(--dd-muted)]">
                   Choose the status exactly as the official lookup presents it. If unsure, choose "needs reviewer confirmation."
                 </p>
               </label>
-              <label className="flex gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 lg:col-span-2">
-                <input name="attestationAccepted" type="checkbox" className="mt-1 h-4 w-4 rounded border-slate-300" required />
+              <label className="flex gap-3 dd-panel-muted p-4 text-sm leading-6 lg:col-span-2">
+                <input name="attestationAccepted" type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--dd-action)]" required />
                 <span>I used the official Nevada voter lookup and attest that the submitted summary reflects my own voter-registration result. I understand this enters review and is not published automatically.</span>
               </label>
-              <button type="submit" className="w-fit rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              <button type="submit" className="w-fit dd-button-primary px-5 py-2.5 text-sm">
                 Submit guided voter review
               </button>
             </form>
@@ -369,94 +376,101 @@ export default async function AccountVerificationPage({ searchParams }: AccountV
         </div>
 
         {hasVerifiedVoter || hasPendingVoter ? (
-        <div id="residency-review" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Residency request</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Request manual review</h2>
-          <p className="mt-2 text-sm leading-7 text-slate-600">
+        <div id="residency-review" className="dd-panel scroll-mt-28 p-4 sm:p-6">
+          <p className="dd-kicker">Residency request</p>
+          <h2 className="mt-1 text-xl font-bold tracking-tight">Request manual review</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">
             Submit a Nevada residency review request for this account. This does not verify voter registration, does not publish your information, and does not change vote weight.
           </p>
 
           {hasVerifiedResidency ? (
-            <div className="mt-5 rounded-3xl border border-civic-200 bg-civic-50 p-5 text-sm leading-6 text-civic-900">
+            <div className="mt-5 rounded-xl bg-[var(--dd-teal-soft)] p-5 text-sm leading-6 text-[var(--dd-teal)]">
               You already have an active verified residency claim. Voter-provider matching can be added later without changing your vote weight.
             </div>
           ) : hasPendingResidency ? (
-            <div className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+            <div className="mt-5 rounded-xl bg-[var(--dd-amber-soft)] p-5 text-sm leading-6 text-[var(--dd-amber)]">
               A residency request is already pending manual review. You can submit a new request only after the current one is reviewed or expires.
             </div>
           ) : (
             <form action={requestResidencyVerificationAction} className="mt-5 space-y-4">
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Nevada residency area
                 <input
                   name="residencyArea"
                   required
-                  placeholder="Example: Carson City, Washoe County, Henderson"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="Carson City, Washoe County, Henderson"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Community ID or slug, optional
                 <input
                   name="communityId"
-                  placeholder="Example: carson-city"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  placeholder="carson-city"
+                  className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-semibold">
                 Evidence note, optional
                 <textarea
                   name="evidenceDescription"
                   rows={4}
                   placeholder="Describe the evidence an admin should review. Do not paste full SSNs, passwords, or private account numbers."
-                  className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-civic-500"
+                  className="dd-input mt-1.5 w-full px-3 py-2 text-base"
                 />
               </label>
-              <label className="flex gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                <input name="attestationAccepted" type="checkbox" className="mt-1 h-4 w-4 rounded border-slate-300" required />
+              <label className="flex gap-3 dd-panel-muted p-4 text-sm leading-6">
+                <input name="attestationAccepted" type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--dd-action)]" required />
                 <span>I attest that this request is for my current Nevada residency and understand it requires manual review before affecting verified stakeholder analytics.</span>
               </label>
-              <button type="submit" className="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              <button type="submit" className="dd-button-primary px-5 py-2.5 text-sm">
                 Submit residency review
               </button>
             </form>
           )}
         </div>
-        ) : null}
+        ) : (
+          <div id="residency-review" className="dd-panel scroll-mt-28 p-4 sm:p-6">
+            <h2 className="text-lg font-bold tracking-tight">Residency review</h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">
+              Manual review becomes available once your <a href="#voter-review" className="font-semibold text-[var(--dd-blue)] underline">voter lookup</a> is pending or verified.
+            </p>
+          </div>
+        )}
 
-        <div id="claim-history" className="scroll-mt-28 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Claim history</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Private verification status</h2>
+        <div id="claim-history" className="dd-panel scroll-mt-28 p-4 sm:p-6">
+          <p className="dd-kicker">Claim history</p>
+          <h2 className="mt-1 text-xl font-bold tracking-tight">Private verification status</h2>
           <div className="mt-5 space-y-3">
             {[...residencyClaims, ...voterClaims].length ? (
               [...residencyClaims, ...voterClaims].map((claim) => (
-                <div key={claim.id} className={`rounded-3xl border p-4 text-sm ${statusClass(claim.status)}`}>
+                <div key={claim.id} className={`rounded-2xl border p-4 text-sm ${statusClass(claim.status)}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold capitalize">{claim.claimType} claim</p>
-                    <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold">{claim.status.replaceAll("_", " ")}</span>
+                    <span className="rounded-full bg-[var(--dd-panel)] px-2.5 py-1 text-xs font-semibold">{claim.status.replaceAll("_", " ")}</span>
                   </div>
-                  <p className="mt-2 text-xs opacity-80">Method: {claim.method.replaceAll("_", " ")}</p>
-                  <p className="mt-1 text-xs opacity-80">Evidence: {claim.evidenceDisposition.replaceAll("_", " ")}</p>
-                  <p className="mt-2 text-xs leading-5 opacity-90">{claimStatusCopy(claim)}</p>
+                  <p className="mt-2 text-xs">Method · {claim.method.replaceAll("_", " ")}</p>
+                  <p className="mt-1 text-xs">Evidence · {claim.evidenceDisposition.replaceAll("_", " ")}</p>
+                  <p className="mt-2 text-xs leading-5">{claimStatusCopy(claim)}</p>
                   {claim.reviewContext ? (
-                    <div className="mt-3 grid gap-2 text-xs opacity-90 sm:grid-cols-3">
-                      <p className="rounded-2xl bg-white/60 p-2">County: {claim.reviewContext.countyOrJurisdiction ?? "not provided"}</p>
-                      <p className="rounded-2xl bg-white/60 p-2">Precinct: {claim.reviewContext.electionPrecinct ?? "not provided"}</p>
-                      <p className="rounded-2xl bg-white/60 p-2">Voter ID ending: {claim.reviewContext.countyVoterIdLast4 ?? "not provided"}</p>
+                    <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                      <p className="rounded-xl bg-[var(--dd-panel)] p-3">County · {claim.reviewContext.countyOrJurisdiction ?? "not provided"}</p>
+                      <p className="rounded-xl bg-[var(--dd-panel)] p-3">Precinct · {claim.reviewContext.electionPrecinct ?? "not provided"}</p>
+                      <p className="rounded-xl bg-[var(--dd-panel)] p-3">Voter ID ending · {claim.reviewContext.countyVoterIdLast4 ?? "not provided"}</p>
                     </div>
                   ) : null}
-                  {claim.verifiedAt ? <p className="mt-1 text-xs opacity-80">Verified: {claimDate(claim.verifiedAt)}</p> : null}
-                  {claim.expiresAt ? <p className="mt-1 text-xs opacity-80">Expires: {new Date(claim.expiresAt).toLocaleDateString()}</p> : null}
+                  {claim.verifiedAt ? <p className="mt-1 text-xs">Verified · {claimDate(claim.verifiedAt)}</p> : null}
+                  {claim.expiresAt ? <p className="mt-1 text-xs">Expires · {new Date(claim.expiresAt).toLocaleDateString()}</p> : null}
                 </div>
               ))
             ) : (
-              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5 text-sm leading-6 text-slate-600">
+              <div className="dd-panel-muted p-4 text-sm leading-6">
                 No residency or voter verification claims have been submitted for this account yet.
               </div>
             )}
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

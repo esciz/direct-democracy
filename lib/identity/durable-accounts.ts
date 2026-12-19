@@ -52,6 +52,7 @@ function accountToAuthUser(account: DurableAccount, userRecord: DurableUserRecor
 
   return {
     id: account.id,
+    profileUserId: account.userId ?? null,
     email: account.email,
     name: account.name,
     username: account.username,

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 
 import { Prisma, VoteAnswer } from "@prisma/client";
 
+import { getProfileUserId } from "@/lib/auth/session";
 import { getCommunityById, getDefaultCommunityForUser, getLocalCommunityBundle } from "@/lib/community/communities";
 import { communityMatchesJurisdiction } from "@/lib/community/membership";
 import { generateVoteQuestionsFromApprovedIssuePositions } from "@/lib/issue-positions/store";
@@ -383,7 +384,7 @@ async function getMeetingVotingQuestionSeeds(): Promise<RealQuestionSeed[]> {
   });
 }
 
-function mapQuestion(row: QuestionWithRelations, userId: string): VoteQuestionCardSummary {
+function mapQuestion(row: QuestionWithRelations, userId: string | null): VoteQuestionCardSummary {
   const responses = row.responses;
   const analyticsResponses = responses.filter((response) => response.provenance === "real_participant" && response.countsInAnalytics);
   const results = {
@@ -397,7 +398,7 @@ function mapQuestion(row: QuestionWithRelations, userId: string): VoteQuestionCa
     no: totalResponses ? Math.round((results.no / totalResponses) * 100) : 0,
     skip: totalResponses ? Math.round((results.skip / totalResponses) * 100) : 0,
   };
-  const userResponse = responses.find((response) => response.userId === userId);
+  const userResponse = userId === null ? undefined : responses.find((response) => response.userId === userId);
   const sourceUrlValue = row.sourceUrl ?? row.source?.url ?? null;
   const sourceNameValue = row.sourceName ?? row.source?.name ?? "Imported public civic data";
   const questionType = inferPublicQuestionType(row.civicQuestionType, row.questionText, row.civicEntityType);
@@ -486,7 +487,7 @@ function mapQuestion(row: QuestionWithRelations, userId: string): VoteQuestionCa
   };
 }
 
-function mapQuestionWithSparseResponses(row: QuestionWithUserResponse, userId: string): VoteQuestionCardSummary {
+function mapQuestionWithSparseResponses(row: QuestionWithUserResponse, userId: string | null): VoteQuestionCardSummary {
   return mapQuestion(row as QuestionWithRelations, userId);
 }
 
@@ -860,12 +861,47 @@ export async function getAllVoteQuestions() {
   return questions.map((question) => mapQuestion(question, ""));
 }
 
+function responseUserId(user: AuthUser) {
+  return user.profileUserId === null ? null : getProfileUserId(user);
+}
+
+const publicQuestionWhere = {
+  generatedFromRealData: true,
+  reviewStatus: { in: [...PUBLIC_REVIEW_STATUSES] },
+  sourceUrl: { not: null },
+} satisfies Prisma.VoteQuestionWhereInput;
+
+// The feed is capped and filtered by location. A submitted question can be
+// outside that window, so read its current state by ID after the write.
+export async function getRecordedVoteQuestion(user: AuthUser, questionId: string) {
+  const userId = responseUserId(user);
+  if (userId === null) return null;
+  const row = await prisma.voteQuestion.findFirst({
+    where: { ...publicQuestionWhere, id: questionId, responses: { some: { userId } } },
+    include: questionInclude,
+  });
+  return row ? mapQuestion(row, userId) : null;
+}
+
+// Start with the viewer's responses rather than today's suggestions. A change
+// of community or a closed election must not erase an answer from history.
+export async function getVotingHistoryForUser(user: AuthUser): Promise<VoteQuestionCardSummary[]> {
+  const userId = responseUserId(user);
+  if (userId === null) return [];
+  const answers = await prisma.voteResponse.findMany({
+    where: { userId, question: publicQuestionWhere },
+    include: { question: { include: { jurisdiction: true, source: true } } },
+    orderBy: [{ updatedAt: "desc" }, { questionId: "asc" }],
+  });
+  return answers.map((answer) =>
+    mapQuestionWithSparseResponses({ ...answer.question, responses: [answer] }, userId));
+}
+
 export async function getQuickVoteCardsForUser(user: AuthUser, communityId?: string, includeHistorical = false): Promise<VoteQuestionCardSummary[]> {
+  const userId = responseUserId(user);
   const questions = await prisma.voteQuestion.findMany({
     where: {
-      generatedFromRealData: true,
-      reviewStatus: { in: [...PUBLIC_REVIEW_STATUSES] },
-      sourceUrl: { not: null },
+      ...publicQuestionWhere,
       ...(includeHistorical ? {} : { AND: [await currentElectionQuestionWhere(prisma)] }),
     },
     include: questionInclude,
@@ -874,7 +910,7 @@ export async function getQuickVoteCardsForUser(user: AuthUser, communityId?: str
   });
 
   return questions
-    .map((question) => mapQuestion(question, user.id))
+    .map((question) => mapQuestion(question, userId))
     .filter((question) => isRelevantQuestion(question, user, communityId))
     .sort((left, right) => {
       const objectDelta = getObjectPriority(right) - getObjectPriority(left);
@@ -943,6 +979,7 @@ export async function getVotingQuestionWindow(
     index: number;
   },
 ): Promise<VotingQuestionWindow> {
+  const userId = responseUserId(user);
   const where = { ...votingQuestionWhere(user, options.filter), AND: [await currentElectionQuestionWhere(prisma)] };
   const total = await prisma.voteQuestion.count({ where });
   const index = Math.min(Math.max(options.index, 0), Math.max(total - 1, 0));
@@ -953,7 +990,7 @@ export async function getVotingQuestionWindow(
           jurisdiction: true,
           source: true,
           responses: {
-            where: { userId: user.id },
+            where: { userId: userId ?? { in: [] } },
             orderBy: { updatedAt: "desc" },
             take: 1,
           },
@@ -964,7 +1001,7 @@ export async function getVotingQuestionWindow(
       })
     : [];
 
-  const activeQuestion = rows[0] ? mapQuestionWithSparseResponses(rows[0], user.id) : null;
+  const activeQuestion = rows[0] ? mapQuestionWithSparseResponses(rows[0], userId) : null;
   return { activeQuestion, total };
 }
 

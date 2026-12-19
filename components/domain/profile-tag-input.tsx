@@ -69,17 +69,17 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
   return (
     <div className="min-w-0">
       <div>
-        <p className="text-sm font-semibold text-slate-100">About you</p>
-        <p className="mt-1 text-xs leading-5 text-slate-400">Optional. Add only what you want to share.</p>
+        <p className="text-sm font-semibold text-[color:var(--dd-text)]">About you</p>
+        <p className="mt-1 text-xs leading-5 text-[color:var(--dd-muted)]">Optional. Add only what you want to share.</p>
       </div>
       <input type="hidden" name={inputName} value={serializedValue} />
-      <div className="mt-3 divide-y divide-white/10 border-y border-white/10">
+      <div className="mt-3 divide-y divide-[color:var(--dd-border)] border-y border-[color:var(--dd-border)]">
         {rows.map((row, index) => {
           const options = row.category ? PREDEFINED_PROFILE_TAG_OPTIONS[row.category] : [];
 
           return (
             <div key={`${inputName}-${index}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] gap-2 py-2.5">
-              <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)_auto]">
+              <div className="grid min-w-0 gap-2 md:grid-cols-[minmax(7rem,0.9fr)_minmax(0,1.3fr)_auto]">
                 <select
                   value={row.category}
                   onChange={(event) => {
@@ -93,7 +93,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                     };
                     setRows(nextRows);
                   }}
-                  className="h-10 w-full min-w-0 rounded-md border border-white/12 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/10"
+                  className="dd-input min-w-0 w-full px-3 text-base disabled:opacity-65 sm:text-sm"
                   aria-label={`Select category for tag ${index + 1}`}
                 >
                   <option value="">Choose category</option>
@@ -103,7 +103,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                     </option>
                   ))}
                 </select>
-                <div className={row.option === "__custom__" ? "grid min-w-0 gap-2 sm:grid-cols-2" : "min-w-0"}>
+                <div className={row.option === "__custom__" ? "grid min-w-0 gap-2" : "min-w-0"}>
                   <select
                     value={row.option}
                     onChange={(event) => {
@@ -116,7 +116,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                       setRows(nextRows);
                     }}
                     disabled={!row.category}
-                    className="h-10 w-full min-w-0 rounded-md border border-white/12 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:text-slate-600 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/10"
+                    className="dd-input min-w-0 w-full px-3 text-base disabled:opacity-65 sm:text-sm"
                     aria-label={
                       row.category
                         ? `Select a ${getProfileTagCategoryLabel(row.category).toLowerCase()} tag`
@@ -144,11 +144,11 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                         setRows(nextRows);
                       }}
                       placeholder="Write in your own"
-                      className="h-10 w-full min-w-0 rounded-md border border-white/12 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/10"
+                      className="dd-input min-w-0 w-full px-3 text-base disabled:opacity-65 sm:text-sm"
                     />
                   ) : null}
                 </div>
-                <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-white/10 px-2.5 text-xs font-semibold text-slate-400 transition hover:border-white/20 hover:text-slate-200">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[color:var(--dd-border)] px-2.5 text-xs font-semibold text-[color:var(--dd-muted)] transition hover:border-white/20 hover:text-[color:var(--dd-text)]">
                   <input
                     type="checkbox"
                     checked={row.isPublic}
@@ -157,7 +157,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                       nextRows[index] = { ...row, isPublic: event.target.checked };
                       setRows(nextRows);
                     }}
-                    className="h-4 w-4 rounded border-white/20 bg-slate-950 text-cyan-400"
+                    className="size-4 rounded accent-[var(--dd-action)]"
                   />
                   Public
                 </label>
@@ -171,7 +171,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
                   }
                   setRows(rows.filter((_, rowIndex) => rowIndex !== index));
                 }}
-                className="flex h-10 w-8 items-center justify-center rounded-md text-slate-500 transition hover:bg-white/[0.06] hover:text-slate-200"
+                className="flex h-10 w-8 items-center justify-center rounded-md text-[color:var(--dd-muted)] transition hover:bg-white/[0.06] hover:text-[color:var(--dd-text)]"
                 aria-label={`Remove profile detail ${index + 1}`}
               >
                 <X size={15} />
@@ -184,7 +184,7 @@ export function ProfileTagInput({ inputName, tags, maxItems = 6 }: ProfileTagInp
         <button
           type="button"
           onClick={() => setRows([...rows, { category: "", option: "", custom: "", isPublic: false }])}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-300/10"
+          className="dd-button-secondary mt-2 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[color:var(--dd-blue)] transition hover:bg-cyan-300/10"
         >
           <Plus size={14} />
           Add a detail

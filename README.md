@@ -240,6 +240,12 @@ To extend the record, check the roster for the meeting date and review the motio
 
 Directory profiles match financial coverage by a unique official name, office, jurisdiction and seat. Published period totals retain their sources and retrieval status. Missing figures stay unknown. Directory source confidence is separate from follow-through on promises.
 
+### Signed-in checks
+
+The account menu links to Profile, saved items, watchlist, voting history, activity, messages, notifications and verification. A member's session uses the account ID. Public citizen links and vote responses use the linked User ID. Profile visibility changes require a confirmed database write. Email, MFA and verification gates remain separate.
+
+Run `npm run auth:sessions:test`, `node --import tsx scripts/test-profile-mutation-session.ts` and `node --import tsx scripts/test-durable-profile-content.ts` for isolated regressions. To check the UI against a running loopback server, set `CIVIC_SMOKE_BASE_URL`, `CIVIC_SMOKE_EMAIL` and `CIVIC_SMOKE_PASSWORD` in the local environment for a disposable, email-confirmed citizen fixture with a linked profile, a .invalid email and no MFA prompt. Run `node scripts/smoke-member-navigation.cjs`. It signs in through the account menu, checks account links, theme persistence and profile visibility, then signs out. The browser blocks requests outside the local origin.
+
 ### Civic homepage and Accountability
 
 Civic daylight is the default. The account menu switches light and dark mode for visitors and members and remembers the choice in this browser. Use `PageIntro`, `SectionHeading`, `FilterTabs` and `DirectoryTile` for new pages and directories. Reuse the `--dd-*` colors and panel, button and input classes in `app/globals.css`. Navy feature cards use `dd-inverse` to keep nested content legible in either theme.

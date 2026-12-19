@@ -1,16 +1,15 @@
 import { canUserCreateCommunityEvent, canUserCreateDebate, canUserMessagePublicFigures, canUserSignPetitions, canUserVote } from "@/lib/auth/guards";
 import { isGuestUser } from "@/lib/auth/session";
-import { getCurrentSessionUser } from "@/lib/server/auth-session";
+import type { AuthUser } from "@/types/domain";
 import { canUserCreatePoll, canUserCreatePublicPost } from "@/lib/server/auth-guards";
 
 import { FloatingCreateMenuClient, type FloatingCreateAction } from "@/components/ui/floating-create-menu-client";
 
-function canUserCreateOrganization(user: NonNullable<Awaited<ReturnType<typeof getCurrentSessionUser>>>) {
+function canUserCreateOrganization(user: AuthUser) {
   return user.role === "citizen" || user.role === "trustedCitizen" || user.role === "admin";
 }
 
-export async function FloatingCreateMenu() {
-  const user = await getCurrentSessionUser();
+export async function FloatingCreateMenu({ user }: { user: AuthUser }) {
 
   if (!user || isGuestUser(user)) {
     return null;

@@ -1027,7 +1027,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
   ].filter((item): item is TrendingItem => item !== null).slice(0, 5);
 
   return (
-    <div className="space-y-8 py-8">
+    <div className="space-y-5 pb-8">
       <CommunityHero community={getCommunityHero(selectedCommunityId)} />
 
       <CommunitySelector
@@ -1038,14 +1038,24 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
         returnPath="/my-community"
       />
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <nav aria-label="On this community page" className="dd-filter-tabs">
+        <a href="#overview">Overview</a>
+        <a href="#sections">Sections</a>
+        <a href="#records">Records</a>
+        <a href="#elections">Elections</a>
+        <a href="#meetings">Meetings</a>
+        <a href="#following">Following</a>
+        <a href="#trending">Trending</a>
+      </nav>
+
+      <section id="overview" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
             eyebrow="What's happening here"
             title={`${currentCommunity.name} civic dashboard`}
-            description="Local records are shown first, followed by county, statewide, and federal overlays when they affect this community."
+            description="Local records appear first, followed by county, state and federal updates that affect residents."
           />
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
+          <div className="dd-panel-muted px-4 py-2 text-sm">
             <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Last generated</span>
             <span className="mt-1 block font-semibold text-slate-100">{lastGeneratedLabel}</span>
           </div>
@@ -1060,16 +1070,16 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
           </div>
         ) : null}
 
-        <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             {priorityStoryItems.length ? (
-              <article className="rounded-[1.35rem] border border-cyan-300/20 bg-cyan-500/10 p-4 lg:col-span-2">
+              <article className="min-w-0 rounded-2xl bg-[var(--dd-blue-soft)] p-3 sm:p-4 lg:col-span-2">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Pay attention first</p>
+                    <p className="dd-kicker">Highlights</p>
                     <h2 className="mt-2 text-base font-semibold text-slate-50">Most important civic stories</h2>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-black/15 px-3 py-1 text-xs font-semibold text-slate-300">
+                  <span className="rounded-full bg-[var(--dd-panel)] px-3 py-1 text-xs font-semibold text-[var(--dd-secondary)]">
                     Local, county, state, federal
                   </span>
                 </div>
@@ -1079,7 +1089,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                     const content = (
                       <>
                         <div className="flex flex-wrap gap-2">
-                          <span className="rounded-full border border-cyan-300/20 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-200">
+                          <span className="dd-chip rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-200">
                             {item.label}
                           </span>
                           {getSourceBadges(item.record).map((badge) => (
@@ -1092,8 +1102,8 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                           ))}
                         </div>
                         <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-slate-50">{item.title}</h3>
-                        <p className="mt-2 text-xs leading-5 text-slate-300">{item.summary}</p>
-                        <p className="mt-2 text-xs leading-5 text-slate-400">Why it matters: {item.whyItMatters}</p>
+                        <p className="mt-2 text-sm leading-5 text-[var(--dd-secondary)]">{item.summary}</p>
+                        <p className="mt-2 text-sm leading-5 text-[var(--dd-secondary)]">Why it matters: {item.whyItMatters}</p>
                         <p className="mt-2 text-xs leading-5 text-slate-500">Source: {item.sourceDetail ?? item.sourceLabel}</p>
                         <span className="mt-3 inline-flex text-xs font-semibold text-cyan-200">{destinationLabel}</span>
                       </>
@@ -1102,7 +1112,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                       <Link
                         key={item.id}
                         href={item.destinationHref}
-                        className="block rounded-2xl border border-white/10 bg-black/15 p-3 transition hover:border-cyan-300/30 hover:bg-white/[0.06]"
+                        className="block dd-tile p-3 sm:p-4 transition hover:border-[var(--dd-blue)]"
                       >
                         {content}
                       </Link>
@@ -1112,12 +1122,12 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                         href={item.destinationHref}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-2xl border border-white/10 bg-black/15 p-3 transition hover:border-cyan-300/30 hover:bg-white/[0.06]"
+                        className="block dd-tile p-3 sm:p-4 transition hover:border-[var(--dd-blue)]"
                       >
                         {content}
                       </a>
                     ) : (
-                      <div key={item.id} className="rounded-2xl border border-white/10 bg-black/15 p-3">
+                      <div key={item.id} className="dd-tile p-3 sm:p-4">
                         {content}
                       </div>
                     );
@@ -1127,7 +1137,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
             ) : null}
 
             {dashboardSections.map((section) => (
-              <article key={section.id} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+              <article key={section.id} className="dd-panel-muted p-3 sm:p-4">
                 <h2 className="text-base font-semibold text-slate-50">{section.title}</h2>
                 {section.items.length ? (
                   <div className="mt-4 space-y-3">
@@ -1135,7 +1145,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                       const content = (
                         <>
                           <div className="flex flex-wrap gap-2">
-                            <span className="rounded-full border border-cyan-300/20 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-200">
+                            <span className="dd-chip rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-200">
                               {item.label}
                             </span>
                             {getSourceBadges(item.record).map((badge) => (
@@ -1149,8 +1159,8 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                           </div>
                           <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-slate-50">{item.title}</h3>
                           <p className="mt-1 text-xs leading-5 text-slate-400">{item.summary}</p>
-                          <p className="mt-2 text-xs leading-5 text-slate-300">Why it matters: {item.whyItMatters}</p>
-                          <p className="mt-2 text-xs leading-5 text-slate-300">Why am I seeing this? {item.whyLabel}</p>
+                          <p className="mt-2 text-sm leading-5 text-[var(--dd-secondary)]">Why it matters: {item.whyItMatters}</p>
+                          <p className="mt-2 text-sm leading-5 text-[var(--dd-secondary)]">Why am I seeing this? {item.whyLabel}</p>
                           <p className="mt-2 text-xs leading-5 text-slate-500">Source: {item.sourceDetail ?? item.sourceLabel}</p>
                           <p className="mt-2 text-xs leading-5 text-slate-500">{item.sourceAuditLabel}</p>
                         </>
@@ -1162,7 +1172,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                         <Link
                           key={item.id}
                           href={item.destinationHref}
-                          className="block rounded-2xl border border-white/10 bg-black/10 p-3 transition hover:border-cyan-300/20 hover:bg-white/[0.06]"
+                          className="block dd-tile p-3 sm:p-4 transition hover:border-[var(--dd-blue)]"
                         >
                           {content}
                           <span className="mt-3 inline-flex text-xs font-semibold text-cyan-200">{destinationLabel}</span>
@@ -1173,13 +1183,13 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                           href={item.destinationHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="block rounded-2xl border border-white/10 bg-black/10 p-3 transition hover:border-cyan-300/20 hover:bg-white/[0.06]"
+                          className="block dd-tile p-3 sm:p-4 transition hover:border-[var(--dd-blue)]"
                         >
                           {content}
                           <span className="mt-3 inline-flex text-xs font-semibold text-cyan-200">{destinationLabel}</span>
                         </a>
                       ) : (
-                        <div key={item.id} className="rounded-2xl border border-white/10 bg-black/10 p-3">
+                        <div key={item.id} className="dd-tile p-3 sm:p-4">
                           {content}
                           <span className="mt-3 inline-flex text-xs font-semibold text-amber-200">{destinationLabel}</span>
                         </div>
@@ -1187,25 +1197,25 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                     })}
                   </div>
                 ) : (
-                  <p className="mt-4 rounded-2xl border border-white/10 bg-black/10 p-3 text-sm leading-6 text-slate-400">{section.emptyLabel}</p>
+                  <p className="mt-4 dd-tile p-3 sm:p-4 text-sm leading-6 text-slate-400">{section.emptyLabel}</p>
                 )}
               </article>
             ))}
           </div>
 
-          <aside className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+          <aside className="dd-panel-muted p-3 sm:p-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Data coverage</p>
+              <p className="dd-kicker">Data coverage</p>
               <h2 className="mt-2 text-base font-semibold text-slate-50">Linked records</h2>
               <p className="mt-2 text-sm leading-6 text-slate-400">
                 {localDashboardRecordCount} local records · {relationships.linkCounts.statewideOverlay} statewide overlays
               </p>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2">
               {coverageStats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-white/10 bg-black/10 p-3">
-                  <p className="text-2xl font-semibold text-slate-50">{stat.count}</p>
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{stat.label}</p>
+                <div key={stat.label} className="dd-tile p-3">
+                  <p className="text-2xl font-bold tabular-nums text-[var(--dd-blue)]">{stat.count}</p>
+                  <p className="mt-1 text-xs font-medium text-[var(--dd-muted)]">{stat.label}</p>
                 </div>
               ))}
             </div>
@@ -1213,27 +1223,27 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
         </div>
       </section>
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <section id="sections" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <SectionHeading
           eyebrow="Nevada Coverage"
           title="Community sections"
-          description="Every Nevada community page stays navigable while source ingestion fills in officials, meetings, elections, issues, cases, spending, and news."
+          description="Find officials, meetings, elections, issues, cases, spending and news. Each section shows how much information is available."
         />
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {coverageSections.map((section) => (
             <Link
               key={section.id}
               href={section.href}
-              className="flex min-h-[210px] flex-col justify-between rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4 transition hover:border-cyan-300/20 hover:bg-white/[0.06]"
+              className="dd-tile flex flex-col justify-between p-4 sm:min-h-48 transition hover:border-[var(--dd-blue)]"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{section.label}</p>
+                  <p className="dd-kicker">{section.label}</p>
                   <span
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${
                       section.hasData
-                        ? "border border-emerald-300/20 bg-emerald-500/10 text-emerald-200"
-                        : "border border-amber-300/20 bg-amber-500/10 text-amber-200"
+                        ? "dd-chip-accent"
+                        : "dd-chip-warning"
                     }`}
                   >
                     {section.statusLabel}
@@ -1248,15 +1258,15 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
         </div>
       </section>
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <section id="records" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
             eyebrow="Relationship Map"
             title="Linked civic records"
-            description="These records come from the generated Nevada relationship index, with direct, inferred, statewide overlay, and review status shown on each item."
+            description="Check the labels to see which records have a direct local link, which apply statewide and which still need review."
           />
           <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.14em]">
-            <span className="rounded-full border border-cyan-300/20 bg-cyan-500/10 px-3 py-1 text-cyan-200">
+            <span className="dd-chip rounded-full px-3 py-1 text-cyan-200">
               {relationships.linkCounts.inferred} inferred
             </span>
             <span className="rounded-full border border-emerald-300/20 bg-emerald-500/10 px-3 py-1 text-emerald-200">
@@ -1271,10 +1281,10 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
         {relationshipHighlights.length ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {relationshipHighlights.map((section) => (
-              <article key={section.id} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+              <article key={section.id} className="dd-panel-muted p-3 sm:p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{section.label}</p>
+                    <p className="dd-kicker">{section.label}</p>
                     <h2 className="mt-2 text-base font-semibold text-slate-50">{section.title}</h2>
                     <p className="mt-2 text-sm text-slate-400">
                       {section.localCount} local · {section.statewideOverlayCount} statewide overlay · {section.totalCount} total
@@ -1307,12 +1317,12 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
                       <Link
                         key={`${section.id}-${record.id}-${record.linkType}`}
                         href={record.href}
-                        className="block rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-cyan-300/20 hover:bg-white/[0.06]"
+                        className="block dd-tile p-3 sm:p-4 transition hover:border-[var(--dd-blue)]"
                       >
                         {content}
                       </Link>
                     ) : (
-                      <div key={`${section.id}-${record.id}-${record.linkType}`} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                      <div key={`${section.id}-${record.id}-${record.linkType}`} className="dd-tile p-3 sm:p-4">
                         {content}
                       </div>
                     );
@@ -1322,22 +1332,22 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
             ))}
           </div>
         ) : (
-          <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">
+          <div className="mt-6 dd-panel-muted p-4 text-sm text-slate-400">
             No relationship-map records are linked to this community yet.
           </div>
         )}
       </section>
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <section id="elections" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
             eyebrow="Upcoming Elections"
             title="Upcoming Elections"
-            description="The next election, deadline, or ballot moment tied to your local, county, state, and national civic life."
+            description="Find upcoming election dates and deadlines for your community."
           />
           <Link
             href={`/who-represents-me?community=${selectedCommunityId}`}
-            className="text-sm font-semibold text-cyan-200 hover:text-cyan-100"
+            className="text-sm font-semibold text-[var(--dd-blue)] hover:underline"
           >
             Who represents me?
           </Link>
@@ -1349,16 +1359,16 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
 
       <CommunityMeetingIntelligenceCard summary={meetingSummary} />
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <section id="following" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
             eyebrow="Following"
             title="Your civic tracker"
-            description="Issues you support or oppose can live beside the people, places, and civic items you want to keep close."
+            description="Keep up with the issues, people and places you follow."
           />
           <Link
             href={`/explore?communityId=${selectedCommunityId}`}
-            className="text-sm font-semibold text-cyan-200 hover:text-cyan-100"
+            className="text-sm font-semibold text-[var(--dd-blue)] hover:underline"
           >
             View all
           </Link>
@@ -1367,16 +1377,16 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
         {favoriteItems.length ? (
           <div className="mt-6 space-y-3">
             {favoriteItems.map((item) => (
-              <article key={item.id} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+              <article key={item.id} className="dd-panel-muted p-3 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{item.label}</p>
+                    <p className="dd-kicker">{item.label}</p>
                     <h3 className="mt-2 text-base font-semibold text-slate-50">{item.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-400">{item.summary}</p>
                   </div>
                   <Link
                     href={item.href}
-                    className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/20 hover:text-cyan-100"
+                    className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                   >
                     View
                   </Link>
@@ -1385,32 +1395,32 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
             ))}
           </div>
         ) : (
-          <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">
+          <div className="mt-6 dd-panel-muted p-4 text-sm text-slate-400">
             Follow an issue or save a civic item to see it here.
           </div>
         )}
       </section>
 
-      <section className="dd-panel rounded-[1.75rem] p-6 sm:p-8">
+      <section id="trending" className="dd-panel scroll-mt-24 p-4 sm:p-6">
         <SectionHeading
           eyebrow="Summary & Trending"
           title="Summary & Trending"
-          description="A quick civic read so you can see what matters nearby without falling into a full feed."
+          description="Catch up on nearby activity."
         />
 
         {trendingItems.length ? (
           <div className="mt-6 space-y-3">
             {trendingItems.map((item) => (
-              <article key={item.id} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+              <article key={item.id} className="dd-panel-muted p-3 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{item.label}</p>
+                    <p className="dd-kicker">{item.label}</p>
                     <h3 className="mt-2 text-base font-semibold text-slate-50">{item.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-400">{item.summary}</p>
                   </div>
                   <Link
                     href={item.href}
-                    className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:border-cyan-300/20 hover:text-cyan-100"
+                    className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                   >
                     {item.ctaLabel}
                   </Link>
@@ -1419,7 +1429,7 @@ export default async function MyCommunityPage({ searchParams }: MyCommunityPageP
             ))}
           </div>
         ) : (
-          <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">
+          <div className="mt-6 dd-panel-muted p-4 text-sm text-slate-400">
             Nothing major is trending in your area yet.
           </div>
         )}

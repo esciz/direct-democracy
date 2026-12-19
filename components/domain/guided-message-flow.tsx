@@ -468,24 +468,17 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Write a message</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Guided civic outreach</h1>
-        <p className="mt-4 text-sm leading-6 text-slate-600">
-          Choose the level, route your message by office or issue, then pick the best recipient before composing.
+    <div className="space-y-4">
+      {routingContextLabel ? (
+        <p className="rounded-2xl bg-[var(--dd-blue-soft)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--dd-blue)]">
+          {routingContextLabel}
         </p>
-        {routingContextLabel ? (
-          <p className="mt-4 rounded-2xl border border-civic-100 bg-civic-50 px-4 py-3 text-sm font-semibold leading-6 text-civic-900">
-            {routingContextLabel}
-          </p>
-        ) : null}
-      </section>
+      ) : null}
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-        <div className="flex items-center justify-between gap-3">
+      <section className="dd-panel p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink">Step 1</p>
+            <p className="dd-kicker">Step 1</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">Choose a level</h2>
           </div>
         </div>
@@ -501,9 +494,8 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                 setSelectedIssueType(null);
                 setSelectedRecipientId(null);
               }}
-              className={`rounded-full px-4 py-3 text-sm font-semibold transition ${
-                level === option ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-civic-500 hover:text-civic-700"
-              }`}
+              aria-pressed={level === option}
+              className={`px-4 py-2 text-sm ${level === option ? "dd-button-primary" : "dd-button-secondary"}`}
             >
               {levelLabels[option]}
             </button>
@@ -512,10 +504,10 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       </section>
 
       {level ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Step 2</p>
+              <p className="dd-kicker">Step 2</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">How should we route this message?</h2>
             </div>
             <button
@@ -526,7 +518,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                 setSelectedIssueType(null);
                 setSelectedRecipientId(null);
               }}
-              className="text-sm font-semibold text-slate-500 transition hover:text-ink"
+              className="dd-button-secondary px-3 py-2 text-sm"
             >
               Reset
             </button>
@@ -542,14 +534,15 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                   setSelectedIssueType(null);
                   setSelectedRecipientId(null);
                 }}
-                className={`rounded-[1.25rem] border p-4 text-left transition ${
+                aria-pressed={routeType === option.value}
+                className={`rounded-2xl border p-4 text-left transition ${
                   routeType === option.value
-                    ? "border-slate-950 bg-slate-950 text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-civic-500 hover:text-civic-700"
+                    ? "border-[var(--dd-action)] bg-[var(--dd-action)] text-white"
+                    : "border-[var(--dd-control-border)] text-[var(--dd-text)] hover:border-[var(--dd-blue)]"
                 }`}
               >
                 <p className="text-sm font-semibold">{option.label}</p>
-                <p className={`mt-2 text-xs leading-5 ${routeType === option.value ? "text-white/75" : "text-slate-500"}`}>
+                <p className={`mt-2 text-xs leading-5 ${routeType === option.value ? "text-white/95" : "text-slate-500"}`}>
                   {option.description}
                 </p>
               </button>
@@ -559,10 +552,10 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       ) : null}
 
       {level && routeType === "officialType" ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Step 3</p>
+              <p className="dd-kicker">Step 3</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">Choose the office you want to contact</h2>
             </div>
             <button
@@ -571,7 +564,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                 setSelectedOfficialType(null);
                 setSelectedRecipientId(null);
               }}
-              className="text-sm font-semibold text-slate-500 transition hover:text-ink"
+              className="dd-button-secondary px-3 py-2 text-sm"
             >
               Back
             </button>
@@ -585,11 +578,8 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                   setSelectedOfficialType(option.value);
                   setSelectedRecipientId(null);
                 }}
-                className={`rounded-full px-4 py-3 text-sm font-semibold transition ${
-                  selectedOfficialType === option.value
-                    ? "bg-slate-950 text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-civic-500 hover:text-civic-700"
-                }`}
+                aria-pressed={selectedOfficialType === option.value}
+                className={`px-4 py-2 text-sm ${selectedOfficialType === option.value ? "dd-button-primary" : "dd-button-secondary"}`}
               >
                 {option.label}
               </button>
@@ -599,10 +589,10 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       ) : null}
 
       {level && routeType === "issueType" ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Step 3</p>
+              <p className="dd-kicker">Step 3</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">Choose the issue or need type</h2>
             </div>
             <button
@@ -611,7 +601,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                 setSelectedIssueType(null);
                 setSelectedRecipientId(null);
               }}
-              className="text-sm font-semibold text-slate-500 transition hover:text-ink"
+              className="dd-button-secondary px-3 py-2 text-sm"
             >
               Back
             </button>
@@ -625,11 +615,8 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                   setSelectedIssueType(option.value);
                   setSelectedRecipientId(null);
                 }}
-                className={`rounded-full px-4 py-3 text-sm font-semibold transition ${
-                  selectedIssueType === option.value
-                    ? "bg-slate-950 text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-civic-500 hover:text-civic-700"
-                }`}
+                aria-pressed={selectedIssueType === option.value}
+                className={`px-4 py-2 text-sm ${selectedIssueType === option.value ? "dd-button-primary" : "dd-button-secondary"}`}
               >
                 {option.label}
               </button>
@@ -639,16 +626,16 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       ) : null}
 
       {level && routeType === "interviewRequest" ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Step 3</p>
+              <p className="dd-kicker">Step 3</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">Request a candidate or official interview</h2>
             </div>
             <button
               type="button"
               onClick={() => setSelectedRecipientId(null)}
-              className="text-sm font-semibold text-slate-500 transition hover:text-ink"
+              className="dd-button-secondary px-3 py-2 text-sm"
             >
               Clear selection
             </button>
@@ -660,10 +647,10 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       ) : null}
 
       {showRecipientStep ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Step {routeType === "interviewRequest" ? "4" : "4"}</p>
+              <p className="dd-kicker">Step 4</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">
                 {routeType === "interviewRequest" ? "Choose an interview subject" : "Choose a recipient"}
               </h2>
@@ -671,7 +658,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
             <button
               type="button"
               onClick={() => setSelectedRecipientId(null)}
-              className="text-sm font-semibold text-slate-500 transition hover:text-ink"
+              className="dd-button-secondary px-3 py-2 text-sm"
             >
               Clear selection
             </button>
@@ -692,12 +679,13 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                   key={recipient.userId}
                   type="button"
                   onClick={() => setSelectedRecipientId(recipient.userId)}
-                  className={`rounded-[1.25rem] border p-4 text-left transition ${
+                  aria-pressed={selectedRecipientId === recipient.userId}
+                  className={`rounded-2xl border p-4 text-left transition ${
                     selectedRecipientId === recipient.userId
-                      ? "border-slate-950 bg-slate-950 text-white"
+                      ? "border-[var(--dd-action)] bg-[var(--dd-action)] text-white"
                       : isBestDistrictMatch(recipient)
-                        ? "border-civic-500 bg-civic-50 text-civic-950 hover:border-civic-600"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-civic-500 hover:text-civic-700"
+                        ? "border-[var(--dd-blue)] bg-[var(--dd-blue-soft)] text-[var(--dd-text)]"
+                        : "border-[var(--dd-control-border)] text-[var(--dd-text)] hover:border-[var(--dd-blue)]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -714,11 +702,11 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
                   <p className={`mt-2 text-sm ${selectedRecipientId === recipient.userId ? "text-white/85" : "text-slate-600"}`}>
                     {recipient.officeTitle} · {recipient.jurisdictionName}
                   </p>
-                  <p className={`mt-2 text-xs font-semibold uppercase tracking-[0.16em] ${selectedRecipientId === recipient.userId ? "text-white/70" : "text-slate-500"}`}>
+                  <p className={`mt-2 text-xs font-semibold uppercase tracking-[0.16em] ${selectedRecipientId === recipient.userId ? "text-white/95" : "text-slate-500"}`}>
                     {deliveryLabel(recipient)}
                   </p>
                   {recipient.matchNote ? (
-                    <p className={`mt-2 text-xs leading-5 ${selectedRecipientId === recipient.userId ? "text-white/70" : "text-slate-500"}`}>
+                    <p className={`mt-2 text-xs leading-5 ${selectedRecipientId === recipient.userId ? "text-white/95" : "text-slate-500"}`}>
                       {recipient.matchNote}
                     </p>
                   ) : null}
@@ -730,9 +718,9 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
       ) : null}
 
       {showRecipientStep && selectedRecipient && !selectedRecipientCanMessage ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">Source-backed contact target</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-tight text-civic-950">{selectedRecipient.name}</h3>
+          <h3 className="mt-2 text-xl font-semibold tracking-tight text-[var(--dd-text)]">{selectedRecipient.name}</h3>
           <p className="mt-2 text-sm leading-6 text-civic-900">
             {selectedRecipient.officeTitle} · {selectedRecipient.jurisdictionName}
           </p>
@@ -740,7 +728,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
             This officeholder is current in the source-backed officials index, but direct in-app messaging is not available until the profile is claimed. Use the official profile or source link for now.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={`/officials/${selectedRecipient.profileId}`} className="rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-civic-700">
+            <a href={`/officials/${selectedRecipient.profileId}`} className="dd-button-primary inline-flex items-center px-4 py-3 text-sm">
               Open official profile
             </a>
             {selectedRecipient.sourceUrl ? (
@@ -754,7 +742,7 @@ export function GuidedMessageFlow({ recipients, issues, canRequestInterview = fa
 
       {showComposer && selectedRecipient ? (
         <div className="space-y-4">
-          <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+          <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
             <p className="font-semibold">Selected route</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
               <span className="rounded-full bg-white px-3 py-1 text-slate-700">{levelLabels[level!]}</span>

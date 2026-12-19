@@ -71,7 +71,7 @@ export default async function MessageThreadPage({ params, searchParams }: Messag
   }
 
   return (
-    <div className="py-8">
+    <div className="mx-auto max-w-4xl pb-8">
       <MessageThreadDetail
         thread={thread}
         statusMessage={getStatusMessage(

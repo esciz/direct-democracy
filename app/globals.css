@@ -110,7 +110,6 @@ a { color: inherit; text-decoration: none; }
 .app-shell > main :where(form, label, fieldset, input, select, textarea) { min-width: 0; max-width: 100%; }
 .app-shell > main :where(.grid, .flex) > :where(section, article, aside, div, header, form, nav) { min-width: 0; }
 .mobile-bottom-nav { bottom: max(0.75rem, env(safe-area-inset-bottom)); padding-bottom: calc(0.25rem + env(safe-area-inset-bottom)); }
-.mobile-floating-create { bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
 
 .dd-title {
   font-size: clamp(1.6rem, 2.25vw, 2rem);
@@ -274,7 +273,6 @@ a:is(.dd-tile, .dd-panel):hover, .dd-tile:focus-within {
 @media (max-width:950px) {
   .app-shell { padding-top:20px; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
   .app-shell:has(.civic-home) { max-width:690px; }
-  .mobile-floating-create { bottom:calc(5.6rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width:640px) {
   :root, .dd-day-palette { --dd-radius:17px; }

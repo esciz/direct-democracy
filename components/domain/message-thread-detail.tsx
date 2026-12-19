@@ -53,17 +53,17 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
   const interviewRequest = thread.interviewRequest;
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+    <div className="space-y-5 [overflow-wrap:anywhere]">
+      <section className="dd-panel p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
+          <span className="dd-chip rounded-full px-3 py-1 text-xs">
             {thread.participantRole}
           </span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
             {thread.requestState}
           </span>
         </div>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink">{thread.participantName}</h1>
+        <h1 className="dd-title mt-3">{thread.participantName}</h1>
         <p className="mt-2 text-sm text-slate-500">{thread.jurisdictionName}</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href={thread.participantProfileHref} className="text-sm font-semibold text-civic-700 transition hover:text-civic-900">
@@ -76,18 +76,18 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
       </section>
 
       {statusMessage ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           {statusMessage}
         </section>
       ) : null}
 
       {interviewRequest ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-6 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">
               Citizen Interview Request
             </span>
-            <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
+            <span className="dd-chip rounded-full px-3 py-1 text-xs">
               {interviewRequest.status}
             </span>
           </div>
@@ -111,7 +111,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                   <FormSubmitButton
                     idleLabel="Accept interview"
                     pendingLabel="Saving..."
-                    className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                    className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                   />
                 </form>
                 <form action={updateInterviewRequestStatus}>
@@ -120,7 +120,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                   <FormSubmitButton
                     idleLabel="Decline"
                     pendingLabel="Saving..."
-                    className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                    className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                   />
                 </form>
               </>
@@ -132,7 +132,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                 <FormSubmitButton
                   idleLabel="Mark completed"
                   pendingLabel="Saving..."
-                  className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                  className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                 />
               </form>
             ) : null}
@@ -143,14 +143,14 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                 <FormSubmitButton
                   idleLabel="Cancel request"
                   pendingLabel="Saving..."
-                  className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                  className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
                 />
               </form>
             ) : null}
             {thread.viewerIsSender && interviewRequest.status === "completed" && !interviewRequest.publishedPostId ? (
               <Link
                 href={`/interviews/${interviewRequest.id}/publish`}
-                className="rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="dd-button-primary inline-flex items-center px-4 py-3 text-sm"
               >
                 Publish interview post
               </Link>
@@ -158,7 +158,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
             {interviewRequest.eventId ? (
               <Link
                 href={`/events/${interviewRequest.eventId}`}
-                className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
               >
                 View interview event
               </Link>
@@ -166,7 +166,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
             {interviewRequest.publishedPostId ? (
               <Link
                 href={`/posts/${interviewRequest.publishedPostId}`}
-                className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700"
+                className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm"
               >
                 View published interview
               </Link>
@@ -176,7 +176,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
       ) : null}
 
       {!interviewRequest && thread.viewerIsRecipient && thread.requestState === "pending" ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-6 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 sm:p-6">
           <p className="text-sm font-semibold text-orange-900">Message request</p>
           <p className="mt-2 text-sm leading-6 text-orange-900">
             First-time messages stay separate until you decide whether to accept, ignore, block, or report them.
@@ -189,7 +189,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                 <FormSubmitButton
                   idleLabel={state === "accepted" ? "Accept" : state === "ignored" ? "Ignore" : state === "blocked" ? "Block" : "Report"}
                   pendingLabel="Saving..."
-                  className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100"
                 />
               </form>
             ))}
@@ -197,13 +197,16 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
         </section>
       ) : null}
 
-      <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
+      <section className="dd-panel p-4 sm:p-6">
         <div className="space-y-4">
           {thread.messages.map((message) => {
             return (
               <div
                 key={message.id}
-                className={message.senderUserId === thread.participantUserId ? "rounded-3xl bg-slate-50 p-4" : "rounded-3xl bg-civic-50 p-4"}
+                className={message.senderUserId === thread.participantUserId
+                  ? "mr-auto rounded-2xl rounded-bl-sm bg-[var(--dd-panel-muted)] p-4 sm:max-w-[86%]"
+                  : "ml-auto rounded-2xl rounded-br-sm bg-[var(--dd-blue-soft)] p-4 sm:max-w-[86%]"
+                }
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-ink">{message.senderName}</p>
@@ -248,7 +251,7 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
                     ) : null}
                   </div>
                 ) : null}
-                <p className="mt-3 text-sm leading-6 text-slate-700">{message.body}</p>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[var(--dd-text)]">{message.body}</p>
               </div>
             );
           })}
@@ -256,22 +259,23 @@ export function MessageThreadDetail({ thread, statusMessage }: MessageThreadDeta
       </section>
 
       {thread.canReply && thread.requestState !== "blocked" && thread.requestState !== "reported" ? (
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <p className="text-sm font-semibold text-ink">Reply</p>
+        <section className="dd-panel p-4 sm:p-6">
+          <label htmlFor="thread-reply" className="text-lg font-bold">Reply</label>
           <form action={sendThreadReply} className="mt-4 space-y-4">
             <input type="hidden" name="threadId" value={thread.id} />
             <textarea
+              id="thread-reply"
               name="body"
               rows={5}
               minLength={2}
               required
               placeholder="Write a concise message."
-              className="w-full rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-civic-500"
+              className="dd-input w-full min-w-0 px-3 py-3 text-base sm:text-sm"
             />
             <FormSubmitButton
               idleLabel="Send reply"
               pendingLabel="Sending..."
-              className="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="dd-button-primary inline-flex items-center px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             />
           </form>
         </section>

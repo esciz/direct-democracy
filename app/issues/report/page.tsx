@@ -138,7 +138,7 @@ export default async function IssueReportPage({ searchParams }: IssueReportPageP
             </label>
           </div>
 
-          <section className="rounded-3xl border border-cyan-200 bg-cyan-50 p-5 text-sm leading-6 text-cyan-950">
+          <section className="dd-panel-muted p-5 text-sm leading-6">
             Step 4 happens after submission: the review system drafts a summary, extracts possible officials, agencies, jurisdictions, court case numbers, related meetings, legislation, and public records, then waits for human review before public use.
           </section>
 

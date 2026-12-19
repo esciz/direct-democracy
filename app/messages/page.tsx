@@ -1,3 +1,4 @@
+import { Inbox, MailQuestion, Send } from "lucide-react";
 import Link from "next/link";
 
 import { PageIntro } from "@/components/ui/page-intro";
@@ -21,25 +22,27 @@ export default async function MessagesPage({ searchParams }: MessagesPageProps) 
       ? resolvedSearchParams.tab
       : "inbox";
 
+  const FolderIcon = activeTab === "inbox" ? Inbox : activeTab === "sent" ? Send : MailQuestion;
+
   return (
-    <div className="space-y-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-5 pb-8">
       <PageIntro
         eyebrow="Messages"
         title="Inbox"
-        description="Messaging is in recovery mode. Compose and thread routes remain available, but the inbox list is temporarily reduced to a stable shell."
-        meta={<span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">Safe mode</span>}
+        description="Find conversations with public officials and candidates."
+        meta={<span className="dd-chip-warning rounded-full px-3 py-1 text-xs">Safe mode</span>}
         actions={
           canStartNewConversation ? (
             <Link
               href="/messages/new"
-              className="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="dd-button-primary inline-flex items-center px-4 py-3 text-sm"
             >
               Write a Message
             </Link>
           ) : (
             <Link
               href={`/services?communityId=${currentUser.primaryCommunityId ?? "carson-city"}`}
-              className="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="dd-button-primary inline-flex items-center px-4 py-3 text-sm"
             >
               Complete voter verification
             </Link>
@@ -48,42 +51,43 @@ export default async function MessagesPage({ searchParams }: MessagesPageProps) 
       />
 
       {!canStartNewConversation ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           Campus and event participation are open, but messaging officials or candidates unlocks only after voter verification.
         </section>
       ) : null}
 
       {resolvedSearchParams?.message === "requested" ? (
-        <section className="rounded-[1.75rem] border border-civic-200 bg-civic-50 p-5 text-sm text-civic-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-blue-soft)] p-4 text-sm leading-6 text-[var(--dd-text)]">
           Your message was sent as a request.
         </section>
       ) : null}
       {resolvedSearchParams?.messageError ? (
-        <section className="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-5 text-sm text-orange-900 shadow-card">
+        <section className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm leading-6 text-[var(--dd-amber)]">
           {resolvedSearchParams.messageError === "sender" && "Voter verification is required before starting a new direct message to an official or candidate."}
           {resolvedSearchParams.messageError !== "sender" && "That message action could not be completed."}
         </section>
       ) : null}
 
       <section className="space-y-4">
-        <div className="flex flex-wrap gap-2 rounded-full bg-slate-50/90 p-1">
-          <Link href="/messages?tab=inbox" className={`rounded-full px-4 py-2 text-sm font-medium transition ${activeTab === "inbox" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-ink"}`}>Inbox</Link>
-          <Link href="/messages?tab=sent" className={`rounded-full px-4 py-2 text-sm font-medium transition ${activeTab === "sent" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-ink"}`}>Sent</Link>
-          <Link href="/messages?tab=requests" className={`rounded-full px-4 py-2 text-sm font-medium transition ${activeTab === "requests" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-ink"}`}>Requests</Link>
-        </div>
+        <nav aria-label="Message folders" className="dd-filter-tabs w-fit">
+          <Link href="/messages?tab=inbox" aria-current={activeTab === "inbox" ? "page" : undefined}>Inbox</Link>
+          <Link href="/messages?tab=sent" aria-current={activeTab === "sent" ? "page" : undefined}>Sent</Link>
+          <Link href="/messages?tab=requests" aria-current={activeTab === "requests" ? "page" : undefined}>Requests</Link>
+        </nav>
 
-        <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">
+        <section className="dd-panel p-4 sm:p-6">
+          <div className="dd-icon"><FolderIcon aria-hidden className="size-5" /></div>
+          <h2 className="mt-4 text-xl font-bold tracking-tight">
             {activeTab === "inbox" ? "Inbox" : activeTab === "sent" ? "Sent" : "Requests"}
           </h2>
-          <p className="mt-3 text-sm leading-7 text-slate-600">
-            The full thread list is temporarily disabled while a blocking load issue is being isolated. You can still start a new guided message, open threads directly from notifications, and use direct thread URLs that already exist.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--dd-muted)]">
+            The conversation list is temporarily unavailable. Open a conversation from your notifications or use a saved link.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/messages/new" className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+            <Link href="/messages/new" className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm">
               Write a Message
             </Link>
-            <Link href="/notifications" className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+            <Link href="/notifications" className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm">
               Open notifications
             </Link>
           </div>

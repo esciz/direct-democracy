@@ -3,6 +3,7 @@ import type { VoteResponseProvenance } from "@prisma/client";
 import type { UserRole as PrismaUserRole } from "@prisma/client";
 
 import { canUserVote } from "@/lib/auth/guards";
+import { getProfileUserId } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { updateCivicSentimentAggregate } from "@/lib/feed/quick-votes";
 import type { AuthUser, VoteAnswer } from "@/types/domain";
@@ -87,6 +88,12 @@ export async function recordSourceBackedCivicVoteForUser(
     provenanceNote?: string | null;
   } = {},
 ) {
+  // A durable login without a linked profile cannot own a VoteResponse.
+  // Only legacy seed users omit the profile link entirely.
+  if (user.profileUserId === null) {
+    return { ok: false as const, code: "profile" as const, user };
+  }
+  const userId = getProfileUserId(user);
   const provenance = options.provenance ?? "real_participant";
   const countsInAnalytics = options.countsInAnalytics ?? provenance === "real_participant";
   const question = await prisma.voteQuestion.findFirst({
@@ -96,7 +103,7 @@ export async function recordSourceBackedCivicVoteForUser(
       reviewStatus: { in: [...PUBLIC_REVIEW_STATUSES] },
       sourceUrl: { not: null },
     },
-    include: { responses: { where: { userId: user.id } } },
+    include: { responses: { where: { userId } } },
   });
 
   if (!question) {
@@ -108,17 +115,21 @@ export async function recordSourceBackedCivicVoteForUser(
   }
 
   const existingResponse = question.responses[0] ?? null;
-  await ensureParticipationUserRecord(user, question.jurisdictionId);
+  // A linked profile already exists. Never copy transient session permissions
+  // or verification state back to its persisted User record.
+  if (user.profileUserId === undefined) {
+    await ensureParticipationUserRecord(user, question.jurisdictionId);
+  }
 
   await prisma.voteResponse.upsert({
     where: {
       userId_questionId: {
-        userId: user.id,
+        userId,
         questionId,
       },
     },
     create: {
-      userId: user.id,
+      userId,
       questionId,
       answer: PrismaVoteAnswer[answer],
       provenance,

@@ -18,7 +18,7 @@ export async function NotificationMenu({ userId }: NotificationMenuProps) {
 
   return (
     <details className="group relative">
-      <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-civic-500 hover:text-civic-700">
+      <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-[var(--dd-border)] bg-[var(--dd-panel)] text-[var(--dd-secondary)] transition hover:border-[var(--dd-blue)] hover:text-[var(--dd-blue)]">
         <span className="relative inline-flex h-5 w-5 items-center justify-center">
           <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
             <path
@@ -38,15 +38,15 @@ export async function NotificationMenu({ userId }: NotificationMenuProps) {
           </span>
         ) : null}
       </summary>
-      <div className="absolute right-0 top-[calc(100%+0.75rem)] z-30 w-[22rem] rounded-[1.5rem] border border-white/80 bg-white/96 p-4 shadow-card backdrop-blur">
-        <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="dd-panel absolute right-0 top-[calc(100%+0.75rem)] z-30 max-h-[min(70dvh,34rem)] w-[22rem] overflow-y-auto p-4">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink">Recent civic updates</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="text-sm font-semibold text-[color:var(--dd-text)]">Recent civic updates</p>
+            <p className="mt-1 text-xs text-[color:var(--dd-muted)]">
               Petition milestones, recommended debates, messaging updates, and follow-based civic updates appear here.
             </p>
           </div>
-          <Link href="/notifications" className="text-xs font-semibold uppercase tracking-[0.16em] text-civic-700">
+          <Link href="/notifications" className="shrink-0 text-sm font-semibold text-[color:var(--dd-blue)]">
             View all
           </Link>
         </div>
