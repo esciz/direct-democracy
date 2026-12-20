@@ -6,6 +6,8 @@ import { mkdir, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { atomicFinancialWrite, financialCacheRetrievedAt, fetchFinancialCache, fetchFinancialBuffer, finiteMoney, sourceDate, type FinancialSourceAttempt } from "../lib/financials/source-cache";
 import path from "node:path";
+import { collectDirectFilings, previousDirectProfiles } from "../lib/financials/collect-direct-filings";
+import type { DirectReport } from "../lib/financials/direct-filings";
 import { legislativeDirectory, legislativeLeads, parseLegislativeIndex, type FilingLead } from "../lib/financials/legislative-filings";
 import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
 import { officialQuarterlyReports, officialReportCounts, type OfficialReport } from "../lib/financials/official-reports";
@@ -183,6 +185,7 @@ type EntityCoverage = {
     matchConfidence: number | null;
     status: "verified_totals" | "derived_totals" | "source_matched_pending_extraction" | "source_registered";
     snapshot: FinancialSnapshot | null;
+    directReports: DirectReport[];
     officialReports: OfficialReport[];
     officialReportLeads: FilingLead[];
     cycleHistory: FinancialCycle[];
@@ -577,7 +580,7 @@ export function matchFec(entity: FinancialEntity, records: FecTotal[]) {
 
 async function collectLegislativeIndex(allowNetwork: boolean) {
   // One bounded index request for all seats. No third-party amount is imported,
-  // and links from an external directory never trigger automatic requests.
+  // and only exact state viewer links enter the bounded verification queue.
   const result = await fetchFinancialCache(legislativeDirectory, path.join(RAW_ROOT, "legislative-directory.html"),
     allowNetwork, { attempts: discoveryAttempts, deniedOrigins, validate: buffer => {
       if (!parseLegislativeIndex(buffer.toString("utf8"), null).some(row => row.leads.length))
@@ -973,6 +976,7 @@ export function buildCoverage(
         fecCandidateId: fecMatch?.record.candidate_id ?? null,
         matchConfidence: fecMatch?.score ?? transparencyMatch?.confidence ?? null,
         status,
+        directReports: [],
         officialReportLeads: legislativeLeads(legislativeIndex, { ...entity, name: reorderCommaName(entity.name) }),
         officialReports: officialQuarterlyReports({ ...entity, entityId: entity.id }),
         snapshot,
@@ -1337,6 +1341,7 @@ async function syncCoverage(
         primaryOfficialSourceUrl: coverage.campaignFinance.primarySourceUrl,
         aggregateSourceUrl: coverage.campaignFinance.aggregateSourceUrl,
         fecCandidateId: coverage.campaignFinance.fecCandidateId,
+        directReports: coverage.campaignFinance.directReports,
         officialReports: coverage.campaignFinance.officialReports,
         financialSnapshot: coverage.campaignFinance.snapshot,
         cycleHistory: coverage.campaignFinance.cycleHistory,
@@ -1505,6 +1510,9 @@ async function main() {
     disclosureDocuments,
     legislativeIndex,
   );
+  const directFilingChecks = await collectDirectFilings(coverage, {
+    root: ROOT, allowNetwork, previous: await previousDirectProfiles(ROOT),
+  });
   // Publish the valid collected artifact even if a later database write fails.
   let syncedEntities = 0;
   let syncError: string | null = null;
@@ -1530,6 +1538,7 @@ async function main() {
       syncedEntities,
     },
     discoveryAttempts,
+    directFilingChecks,
     sourceHealth: {
       checkedAt: collectedAt.toISOString(),
       attempted: sourceAttempts.filter(attempt => attempt.attemptedAt).length,
@@ -1547,6 +1556,7 @@ async function main() {
   // rewrite this snapshot after its provenance has been verified.
   await atomicFinancialWrite(OUTPUT_PATH, `${JSON.stringify(output)}\n`);
   console.log(JSON.stringify(output.audit, null, 2));
+  console.log(JSON.stringify({ directFilingChecks: { ...directFilingChecks, attempts: undefined, pendingReview: undefined } }, null, 2));
   console.log(`Wrote statewide financial coverage to ${path.relative(ROOT, OUTPUT_PATH)}`);
   console.log(JSON.stringify({ sourceHealth: { ...output.sourceHealth, attempts: undefined }, databaseSync: output.databaseSync }, null, 2));
   if (syncError) process.exitCode = 1;

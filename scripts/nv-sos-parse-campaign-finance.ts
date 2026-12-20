@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseFinanceFiling } from "../lib/nv-sos/filing";
+import { candidateFormIdentity } from "./nv-sos-candidate-identity";
 
 import {
   inferReportType,
@@ -78,17 +79,20 @@ export async function parseCampaignFinance(extracted: NvSosExtractedDocument[]) 
     const source = metadata?.source_url === document.source_url ? metadata : undefined;
     const text = await readFile(path.join(process.cwd(), document.text_path), "utf8");
     const filing = parseFinanceFiling(text);
+    const candidate = document.filing_kind === "candidate";
+    const form = candidate ? await candidateFormIdentity(document, text) : null;
     if (document.source_type === "show_document" && !filing.heading) continue;
     const reportName = filing.heading?.report ?? inferReportType(`${document.title ?? ""}\n${source && "discovery_context" in source ? source.discovery_context.link_text ?? "" : ""}\n${text}`);
     const record: NvSosCampaignFinanceRecord = {
       source_id: document.source_id,
       source_url: document.source_url,
       cached_path: document.cached_path,
-      candidate_name: cleanCandidateName(
+      candidate_form_sha256: form?.candidate_form_sha256,
+      candidate_name: candidate ? form?.candidate_name ?? null : cleanCandidateName(
         sourceCandidateName(source) ?? firstMatch(text, [/Candidate\s+Name\s*:?\s*([^\n\t]+)/i, /Candidate\s*:?\s*([^\n\t]+)/i, /Filer\s+Name\s*:?\s*([^\n\t]+)/i]),
         source,
       ),
-      office: sourceOfficeName(source) ?? firstMatch(text, [/Office\s+Sought\s*:?\s*([^\n\t]+)/i, /\bOffice\s*:?\s*([^\n\t]+)/i]),
+      office: candidate ? form?.office ?? null : sourceOfficeName(source) ?? firstMatch(text, [/Office\s+Sought\s*:?\s*([^\n\t]+)/i, /\bOffice\s*:?\s*([^\n\t]+)/i]),
       report_name: reportName,
       filing_kind: document.filing_kind ?? "unknown",
       amended: filing.heading?.amended,

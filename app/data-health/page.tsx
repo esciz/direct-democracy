@@ -87,6 +87,11 @@ export default async function DataHealthPage() {
           <p className={muted}>Checked {when(l.checkedAt)} · {number(l.rows)} rows</p>
           {l.recheck && <p className={muted}>The first download failed validation. {l.recheck === "matched_previous" ?
             "A second download matched the previous ledger." : "A second check could not resolve the difference."}</p>}
+          {l.series && <div className={muted}>
+            <p>{l.series.held ? "Saved copies of " : ""}{l.series.documents} city registers show {number(l.series.count)} entries issued after this cutoff through {when(l.series.through)}. We keep these separate from the checkbook.</p>
+            <p>{l.series.missingRanges} gaps between covered dates · {l.series.earlyClearCount} clearing dates before issue</p>
+            <Link href="/accountability?communityId=carson-city#payment-registers" className={link}>Inspect the city registers →</Link>
+          </div>}
           {l.register && <p className={muted}>A separate payment register covers {when(l.register.start)} to {when(l.register.end)}. These entries stay separate from ledger totals.</p>}
           <a href={checkbooks[l.area]} className={link + " text-sm"}>Official ledger (large CSV) ↓</a>
         </article>)}
@@ -110,11 +115,15 @@ export default async function DataHealthPage() {
           {source.restricted && " The host restricted access."}
           {!!source.reused && <> We used {number(source.reused)} saved copies.{!!source.unknownRetrieval && <> The original download date is unknown for {number(source.unknownRetrieval)}.</>}</>}
         </p>)}
-        <p className={muted}>{finance.reports != null && finance.matches != null && <>{number(finance.reports)} official quarterly reports matched {number(finance.matches)} profiles by candidate and office. </>}
+        {finance.state ? <div className={line}>
+          <h3 className="font-semibold">Nevada Secretary of State · {finance.state.published} distinct filings</h3>
+          <p className={muted}>{finance.state.browserReviewed} forms reviewed on {when(finance.state.observedOn)}. {finance.state.archived} from archived documents. {finance.state.unmatchedLinks} of {finance.state.uniqueLinks} distinct links have no matched amount.</p>
+          <p className={muted}>{finance.state.scheduled ? <>The {when(finance.state.checkedAt)} automated check confirmed {finance.state.verified} filings and deferred {finance.state.deferred}. {finance.state.blocked && "The state restricted automated access. "} {finance.state.needsReview > 0 && <>{finance.state.needsReview} need review.</>}</> : "This release predates automatic state form checks."}</p>
+        </div> : <p className={muted}>{finance.reports != null && finance.matches != null && <>{number(finance.reports)} official quarterly reports matched {number(finance.matches)} profiles by candidate and office. </>}
           {!!finance.unverifiedLinks && <>{number(finance.unverifiedLinks)} potential filing links await verification and contribute no amounts. </>}
-          Deferred checks can overlap with unavailable sources. Missing amounts remain unknown. Compare filings for the same office and reporting period.</p>
+          Deferred checks can overlap with unavailable sources. Missing amounts remain unknown. Compare filings for the same office and reporting period.</p>}
       </> : <p className={muted}>The finance audit could not be matched to this release.</p>}
-      <div className="flex flex-wrap gap-x-6 text-sm"><Link href="/accountability?view=campaigns" className={link}>Explore funding →</Link><Link href="/records?section=campaigns" className={link}>Read quarterly filings →</Link></div>
+      <div className="flex flex-wrap gap-x-6 text-sm"><Link href="/accountability?view=campaigns" className={link}>Explore funding →</Link><Link href="/records/state-filings" className={link}>Search state filings →</Link></div>
     </section>
     <section className={card}>
       <h2 className={title}><FileCheck2 aria-hidden size={21} />Calendar checks across Nevada</h2>

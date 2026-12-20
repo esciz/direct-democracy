@@ -18,11 +18,12 @@ from urllib.parse import unquote, urlparse
 from checkbook_totals import totals as spending_totals
 from timeline_queue import QUEUE, scan_queue
 from carson_packets import monitor as packet_monitor, plain
-from carson_register import monitor as register_monitor
+from carson_register import monitor_series as register_monitor
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
 RUNTIME = ROOT / "data/generated/nevada-financial-records-runtime.json"
+FINANCE_COVERAGE = RUNTIME.with_name("nevada-financial-coverage.json")
 LEDGERS = {"washoe": "https://washoecounty.spending.socrata.com/api/ledger.csv",
            "carson": "https://carsoncity.spending.socrata.com/api/ledger.csv"}
 FLOORS = {"washoe": 207132, "carson": 168347}
@@ -394,6 +395,53 @@ def district_minutes_status(markup):
     return "unchanged" if hashlib.sha256(text.encode()).hexdigest() == expected else "review"
 
 
+def sos_cooldown(path, now):
+    """Honor this collection's direct filing denial even on a resumed worker."""
+    try:
+        coverage = json.loads(path.read_bytes())
+        checks = coverage["directFilingChecks"]
+        if checks["blocked"] is not True:
+            return False
+        stamps = (coverage["generatedAt"], checks["blockedUntil"])
+        if not all(isinstance(t, str) and re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})", t)
+                for t in stamps):
+            return False
+        generated, until = (datetime.fromisoformat(t.replace("Z", "+00:00")) for t in stamps)
+        # The collector starts a 23-hour cooldown at denial. Its collection
+        # timestamp precedes that request. A resumed cooldown can have no attempts.
+        return now - timedelta(days=1) <= generated <= now < until <= now + timedelta(hours=23)
+    except (KeyError, TypeError, ValueError, OSError, OverflowError, RecursionError):
+        return False
+
+
+def filing_index_checks(indexes, tmp):
+    result, deferred = {}, set()
+    if indexes and sos_cooldown(FINANCE_COVERAGE, datetime.now(timezone.utc)):
+        deferred.add(("https", "www.nvsos.gov", 443))
+    for i, index in enumerate(indexes):
+        key = "filing-" + str(i)
+        try:
+            target = urlparse(index["url"])
+            default_port = 443 if target.scheme == "https" else 80
+            origin = (target.scheme, target.hostname, target.port if target.port is not None else default_port)
+        except ValueError:
+            result[key] = "unavailable"
+            continue
+        if origin in deferred:
+            result[key] = "deferred"
+            continue
+        dest = tmp / key
+        try:
+            fetch(index["url"], dest)
+            result[key] = filing_status(dest.read_text(errors="replace"), index)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            result[key] = "unavailable"
+        if result[key] == "unavailable":
+            deferred.add(origin)
+    return result
+
+
 def monitors(seed, tmp):
     evidence = json.loads((ROOT / "data/seed/carson-plateau-review.json").read_bytes())
     jobs = [("document", "carson-plateau-" + name, spec["url"], spec["sha256"])
@@ -443,19 +491,7 @@ def monitors(seed, tmp):
         result["district-77927"] = district_minutes_status(district.read_text(errors="replace"))
     except (ValueError, OSError, subprocess.SubprocessError):
         result["district-77927"] = "unavailable"
-    for i, index in enumerate(seed["indexes"]):
-        dest = tmp / ("filing-" + str(i))
-        try:
-            fetch(index["url"], dest)
-            status = filing_status(dest.read_text(errors="replace"), index)
-        except (ValueError, OSError, subprocess.SubprocessError):
-            status = "unavailable"
-        result["filing-" + str(i)] = status
-        if status == "unavailable":
-            # Back off for the entire origin on a block. No repeated challenges.
-            for j in range(i + 1, len(seed["indexes"])):
-                result["filing-" + str(j)] = "deferred"
-            break
+    result.update(filing_index_checks(seed["indexes"], tmp))
     # One separately published list provides partial change detection even
     # during an origin-wide state outage. Never promote it to a state check.
     secondary = tmp / "county-report-links"
@@ -591,12 +627,20 @@ def main():
             probes = dict(attemptedAt=now.isoformat(timespec="seconds"), sources=monitors(seed, tmp))
             # A check register covers a different population and period.
             # It cannot advance the ledger watermark or unlock new invoice matches.
-            register = register_monitor(tmp, fetch, old.get("carson", {}).get("register"))
+            register = register_monitor(tmp, fetch, old.get("carson", {}).get("register"), results["carson"])
             results["carson"]["register"] = register
             if register["status"] == "held":
-                print("::warning::Carson City register could not be reconciled. Review the AP attachment.")
-        elif options.only == "carson" and "register" in old["carson"]:
-            results["carson"]["register"] = old["carson"]["register"]
+                print("::warning::Carson City payment registers held for review at " + register["reason"])
+        elif (options.only == "carson" or options.replay and not options.only) and "register" in old.get("carson", {}):
+            # A ledger-only retry does not re-check the registers or check-number overlap.
+            original = old["carson"]
+            prior = original["register"]
+            data, baseline = results["carson"]["data"] or {}, original["data"] or {}
+            same = any(data.get(key) and data[key] == baseline.get(key) for key in ("sha256", "rowsSha256"))
+            if (results["carson"]["status"] != "verified" or not same or
+                    data.get("latest") != baseline.get("latest")):
+                prior = dict(prior, status="held", reason="ledger")
+            results["carson"]["register"] = prior
     runtime = dict(schema=1, seed=seed_hash, asOf=seed["asOf"], probes=probes, **results)
     report = {"seed": seed_hash, "probes": probes, "ledgers": {}}
     for key, state in results.items():

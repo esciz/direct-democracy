@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { RegisterSeries } from "./register-series";
 import type approved from "../../data/seed/nevada-records-dec-2026.json";
 
 const seed = readFileSync(join(process.cwd(), "data/seed/nevada-records-dec-2026.json"));
@@ -16,15 +17,18 @@ export type AnnualTotals = {
   year: number; rows: number; cents: number; noClearance: number | null;
   groups: Array<{ name: string; cents: number; item: string; itemCents: number; prior: number | null }>;
 };
-type Register = {
+export type Register = {
   start: string; end: string; meeting: string; generated: string; checkedAt: string;
-  sourceUrl: string; sha256: string; page: number; count: number;
+  sourceUrl: string; staffUrl?: string; sha256: string; page: number; count: number;
   statedCents: number; clearedCents: number; outstandingCents: number; voidCents: number; voidCount: number;
   earlyClearCount: number; postdatedCount: number;
 };
-type Ledger = {
+export type Ledger = {
   attemptedAt?: string | null;
-  register?: { status: "verified" | "held"; data: Register | null };
+  register?: {
+    status: "verified" | "held"; attemptedAt?: string; data: Register | null;
+    series?: RegisterSeries; reason?: string;
+  };
   status: "verified" | "replayed" | "held";
   data: null | {
     annual?: AnnualTotals;

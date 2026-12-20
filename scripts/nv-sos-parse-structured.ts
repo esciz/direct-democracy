@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseFinanceFiling } from "../lib/nv-sos/filing";
+import { candidateFormIdentity } from "./nv-sos-candidate-identity";
 
 import {
   inferReportType,
@@ -91,6 +92,8 @@ export async function parseStructured(extracted: NvSosExtractedDocument[]) {
     const source = metadata?.source_url === document.source_url ? metadata : undefined;
     const text = await readFile(path.join(process.cwd(), document.text_path), "utf8");
     const filing = parseFinanceFiling(text);
+    const candidate = document.filing_kind === "candidate";
+    const form = candidate ? await candidateFormIdentity(document, text) : null;
     const reportSource = document.source_type === "campaign_finance_report" || document.source_type === "show_document";
     const title = text.trimStart().split(/\r?\n/, 1)[0];
     const reportType = reportSource ? filing.heading?.report ?? inferReportType(title) : null;
@@ -101,9 +104,10 @@ export async function parseStructured(extracted: NvSosExtractedDocument[]) {
       cached_path: document.cached_path,
       text_path: document.text_path,
       parsed_at: new Date().toISOString(),
-      candidate_name: document.source_type === "show_document" && !reportType ? null : parseCandidateName(text, source),
-      office: parseOffice(text, source),
-      jurisdiction: source?.jurisdiction ?? firstMatch(text, [/Jurisdiction\s*:?\s*([^\n\t]+)/i]) ?? "Nevada",
+      candidate_form_sha256: form?.candidate_form_sha256,
+      candidate_name: candidate ? form?.candidate_name ?? null : document.source_type === "show_document" && !reportType ? null : parseCandidateName(text, source),
+      office: candidate ? form?.office ?? null : parseOffice(text, source),
+      jurisdiction: candidate && form?.office !== source?.office_name ? null : source?.jurisdiction ?? firstMatch(text, [/Jurisdiction\s*:?\s*([^\n\t]+)/i]) ?? "Nevada",
       election_year: filing.heading?.year ?? parseYear(text, source?.election_year ?? null),
       filing_report_type: reportType,
       report_period: reportSource ? filing.period : null,

@@ -41,6 +41,9 @@ try {
   fixture("dataops-pipeline-run", { completedAt: createdAt, stages: [{ status: "succeeded" }] });
   const get = () => buildSourceHealth(root, { createdAt, files });
   const release = { createdAt, id: "1".repeat(64), sourceCommit: "2".repeat(40), health: get(), coverageComplete: true };
+  assert.equal(release.health.finance?.state.verified,0);
+  assert.equal(release.health.finance?.state.scheduled,false);
+  assert.equal(release.health.finance?.state.published,104);
   assert.equal(publicHealth(release, now)?.status, "passed");
   assert.equal(publicHealth(release, now + 37 * 3_600_000)?.status, "overdue");
   assert.equal(publicHealth({ ...release, health: undefined }, now), null);

@@ -16,7 +16,8 @@ import type {
 import {
   buildCampaignFinanceDashboard,
   getFinanceSummaryForProfile,
-  namesMatch,
+  hasCandidateForm,
+  matchesFilingProfile,
   type CampaignFinanceDashboard,
   type NvSosProfileFinanceSummary,
 } from "@/lib/nv-sos/finance-dashboard";
@@ -138,11 +139,18 @@ export async function getNvSosDocumentDashboard(): Promise<NvSosDocumentDashboar
 
 export async function getOfficialSourceDocumentsForProfile(profileName: string, officeName?: string | null): Promise<OfficialSourceDocumentsCardData> {
   const [dashboard, sourceDashboard] = await Promise.all([getNvSosDocumentDashboard(), getNvSosSourceDashboard()]);
+  const matched = (record: { candidate_name: string | null; office: string | null }) =>
+    matchesFilingProfile(profileName, officeName, record);
+  const verified = dashboard.campaignFinanceRecords.filter(hasCandidateForm);
+  const allCampaignFinanceRecords = verified.filter(matched);
   const documents = dashboard.structured
-    .filter((document) => namesMatch(profileName, document.candidate_name))
-    .slice(0, 8);
-  const candidateRecords = dashboard.candidateRecords.filter((record) => namesMatch(profileName, record.candidate_name)).slice(0, 4);
-  const allCampaignFinanceRecords = dashboard.campaignFinanceRecords.filter((record) => namesMatch(profileName, record.candidate_name));
+    .filter(document => matched(document) && (
+      document.source_type !== "campaign_finance_report" && document.source_type !== "show_document" ||
+      /financial disclosure/i.test(document.filing_report_type ?? "") ||
+      allCampaignFinanceRecords.some(row => row.source_url === document.source_url &&
+        row.candidate_form_sha256 === document.candidate_form_sha256)
+    )).slice(0, 8);
+  const candidateRecords = dashboard.candidateRecords.filter(matched).slice(0, 4);
   const campaignFinanceRecords = allCampaignFinanceRecords.slice(0, 8);
   const sourceLinks = [
     ...documents.map((document) => ({
@@ -163,7 +171,7 @@ export async function getOfficialSourceDocumentsForProfile(profileName: string, 
       .sort()
       .at(-1) ??
     null;
-  const campaignFinanceDashboard = buildCampaignFinanceDashboard(allCampaignFinanceRecords, allFetchEntries, lastFetchedAt, dashboard.campaignFinanceRecords);
+  const campaignFinanceDashboard = buildCampaignFinanceDashboard(allCampaignFinanceRecords, allFetchEntries, null, verified);
   const campaignFinanceSummary = campaignFinanceDashboard.summary;
   const blockedCount = allFetchEntries.filter((entry) => matchedSourceIds.has(entry.source_id) && entry.status.startsWith("blocked_")).length;
   const blockedImportUrlCount = new Set(allFetchEntries.filter((entry) => entry.status.startsWith("blocked_") || entry.status === "forbidden").map((entry) => entry.source_url)).size;

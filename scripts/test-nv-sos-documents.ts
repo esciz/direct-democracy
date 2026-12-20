@@ -5,9 +5,10 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { filingKind, parseFinanceFiling } from "../lib/nv-sos/filing";
-import { buildCampaignFinanceDashboard, namesMatch } from "../lib/nv-sos/finance-dashboard";
+import { candidateFormHeader } from "./nv-sos-candidate-identity";
+import { buildCampaignFinanceDashboard, getFinanceSummaryForProfile, namesMatch } from "../lib/nv-sos/finance-dashboard";
 import { classifySosResponse, fetchSosDocument } from "../lib/nv-sos/retrieval";
-import { sha256, type NvSosCampaignFinanceRecord } from "../lib/nv-sos/pipeline";
+import { sha256, type NvSosCampaignFinanceRecord, type NvSosFetchLogEntry } from "../lib/nv-sos/pipeline";
 
 const source = "https://www.nvsos.gov/archive/report.htm";
 const report = `2028 Contributions & Expenses Report #2 (Amended)
@@ -33,6 +34,11 @@ $1234.56
 AFFIRMATION
 Donor: Example Organization 04/21/2028 $200.00`;
 const checkbox = '<input id="ctl04_mobjReportSummary_chkCANDIDATE" checked="checked" />';
+const header = `<table id="ctl04_mobjReportSummary_tblHeader"><tr>
+  <td id="ctl04_mobjReportSummary_tdCandidateNameCell">Example Candidate</td>
+  <td id="ctl04_mobjReportSummary_tdOfficeCell">Attorney General</td>
+  <td id="ctl04_mobjReportSummary_tdDistrictCell">&nbsp;</td>
+</tr></table>`;
 const defense = '<input id="ctl04_mobjReportSummary_chkLEGALDEFENSE" checked="checked" />';
 
 async function main() {
@@ -52,6 +58,15 @@ async function main() {
   assert.equal(filingKind(checkbox + defense), "legal_defense");
   assert.equal(filingKind(checkbox + defense.replace('checked="checked"', "")), "candidate");
   assert.equal(namesMatch("Example Candidate", "Example Candidate Jr."), false);
+  assert.deepEqual(candidateFormHeader(checkbox + header), { candidate_name: "Example Candidate", office: "Attorney General" });
+  assert.equal(candidateFormHeader(checkbox + header + header), null);
+  assert.equal(candidateFormHeader(checkbox + header.replaceAll(" id=", " data-id=")), null);
+  assert.equal(candidateFormHeader(checkbox + header.replace("Attorney General", "Office Not Specified")), null);
+  assert.equal(candidateFormHeader(checkbox + "<script>" + header + "</script>"), null);
+  assert.equal(candidateFormHeader(checkbox + defense + header), null);
+  const district = header.replace("Attorney General", "Commissioner, District 1");
+  assert.equal(candidateFormHeader(checkbox + district.replace("&nbsp;", "02")), null);
+  assert.equal(candidateFormHeader(checkbox + district.replace("&nbsp;", "01"))?.office, "Commissioner, District 1");
 
   const pdfUrl = "https://www.nvsos.gov/a.pdf";
   assert.equal(classifySosResponse("application/pdf", Buffer.from("<html>sign in</html>"), 200, pdfUrl), "error_http");
@@ -78,7 +93,7 @@ async function main() {
   const get = (name: string) => JSON.parse(readFileSync(path.join(root, `data/generated/nv-sos-${name}.json`), "utf8"));
   try {
     // ASP.NET state inputs can contain hundreds of kilobytes with no delimiters.
-    const html = `<html><title>${report}</title><input value="${"a".repeat(120_000)}" />${checkbox}<a href="filing.pdf?doc=7&amp;year=2028#page=2">Document</a><a href="https://example.org/foreign.pdf">CE Report</a></html>`;
+    const html = `<html><title>${report}</title><input value="${"a".repeat(120_000)}" />${checkbox}${header}<a href="filing.pdf?doc=7&amp;year=2028#page=2">Document</a><a href="https://example.org/foreign.pdf">CE Report</a></html>`;
     const entry = { source_id: "filing", source_url: source, source_type: "campaign_finance_report", cached_path: "data/raw/nv-sos/html/example.html", status: "success_html", sha256: sha256(html), fetched_at: "2028-07-01T00:00:00Z" };
     put(entry.cached_path, html);
     put("data/source-seeds/nv-sos-sources.json", [{ id: entry.source_id, source_url: source, candidate_name: "Example Candidate", office_name: "Commissioner", source_type: entry.source_type }]);
@@ -93,8 +108,27 @@ async function main() {
     assert.match(script("reprocess-cache"), /already up to date/);
     const [record] = get("campaign-finance-records") as NvSosCampaignFinanceRecord[];
     assert.equal(record.total_contributions, 2123.45);
-    assert.equal(get("structured-documents")[0].expense_total, 0);
+    const structured = get("structured-documents")[0];
+    assert.equal(structured.expense_total, 0);
+    for (const document of [structured, record]) {
+      assert.equal(document.candidate_name, "Example Candidate");
+      assert.equal(document.office, "Attorney General", "The office on the form supersedes the directory office");
+      assert.equal(document.candidate_form_sha256, entry.sha256);
+    }
+    const fetchEntry: NvSosFetchLogEntry = { ...entry, source_type: "campaign_finance_report", status: "success_html",
+      http_status: 200, bytes: html.length, content_type: "text/html", required_cookies: [], used_cookie_file: false, error: null };
+    assert.equal(buildCampaignFinanceDashboard([record], [fetchEntry]).summary.lastFetchedAt, entry.fetched_at);
+    assert.equal(buildCampaignFinanceDashboard([record], [{ ...fetchEntry, sha256: sha256("changed") }]).summary.lastFetchedAt, null);
+    assert.equal(buildCampaignFinanceDashboard([record], [{ ...fetchEntry, source_url: source + "?another" }]).summary.lastFetchedAt, null);
+    const other = { ...record, office: "Commissioner", source_url: source + "?county", amended: false, total_contributions: 0 };
+    const summary = (office?: string) => getFinanceSummaryForProfile("Example Candidate", [record, other], [], null, office).summary;
+    assert.equal(summary("Attorney General").totalContributions, 2123.45);
+    assert.equal(summary("Commissioner").totalContributions, 0, "One office's amendment must never replace another office's filing");
+    assert.equal(summary().totalContributions, null);
+    assert.equal(buildCampaignFinanceDashboard([record, other]).summary.totalContributions, null);
+    assert.equal(buildCampaignFinanceDashboard([{ ...record, candidate_form_sha256: undefined }]).summary.reportCount, 0);
     const original = { ...record, amended: false, source_url: source + "?original", total_contributions: 400 };
+    assert.equal(buildCampaignFinanceDashboard([{ ...original, office: "ATTORNEY GENERAL" }, record]).summary.totalContributions, 2123.45);
     const legal = { ...record, source_url: source + "?fund", filing_kind: "legal_defense" as const };
     const dashboard = buildCampaignFinanceDashboard([original, legal, record]);
     assert.equal(dashboard.summary.reportCount, 1);

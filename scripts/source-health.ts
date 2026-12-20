@@ -6,6 +6,10 @@ import type { CivicManifest } from "@/lib/dataops/artifact-policy";
 import { validateManifest } from "@/lib/dataops/artifact-policy";
 import { calendarEvidence, isUpcoming, nevadaDate, trackedBoards } from "@/lib/dataops/calendar-evidence";
 
+import type { Ledger as SourceLedger } from "@/lib/financials/nevada-records";
+import { paymentSeries, registerEvidence } from "@/lib/financials/register-series";
+import { buildStateEvidence, type StateCoverage } from "@/lib/financials/state-evidence";
+
 const day = 86_400_000;
 const sha = (value: Buffer) => createHash("sha256").update(value).digest("hex");
 const date = (v?: string | null) => typeof v === "string" && /^20\d\d-\d\d-\d\d(?:T[\d:.+-]+Z?)?$/.test(v) && Number.isFinite(Date.parse(v)) ? v : null;
@@ -15,7 +19,7 @@ type Row = { providerId: string; strictBlocking: boolean; upcomingMeetings: numb
 type Calendar = { generatedAt: string; rows: Row[]; totals: { strictBlockingProviders: number } };
 type Event = Parameters<typeof isUpcoming>[0] & { id: string; public_body_id?: string; governing_body?: string; meeting_summary?: string };
 type Finance = { generatedAt: string; coverageSha256: string; coverageGeneratedAt: string; strictPassed: boolean; freshnessPassed: boolean; totals: Record<string, number> };
-type Ledger = { status: string; retry?: { outcome: string }; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: { status: string; data?: { start?: string; end?: string; checkedAt?: string; count?: number } } };
+type Ledger = { status: string; retry?: { outcome: string }; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: SourceLedger["register"] };
 type Run = { completedAt: string; stages?: { status: string; commands?: { status: string; command: string[] }[] }[] };
 
 // Only read files bound to this release. A missing report must never fall back to
@@ -72,7 +76,7 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     return reason ? [{ id: row.providerId, reason, blocking: row.strictBlocking === true, upcoming: count(row.upcomingMeetings), reviewedOn: date(row.calendarReviewDate) }] : [];
   }) ?? [];
   type Attempt = { url: string; status: string; deferredAt?: string; fetchedAt?: string; error?: string };
-  const coverage = report<{ generatedAt: string; sourceHealth?: { attempts?: Attempt[] } }>("nevada-financial-coverage");
+  const coverage = report<StateCoverage & { generatedAt: string; sourceHealth?: { attempts?: Attempt[] } }>("nevada-financial-coverage");
   const attempts = coverage?.sourceHealth?.attempts;
   const sources = (["www.transparencyusa.org", "api.open.fec.gov"] as const).flatMap(host => {
     const items = attempts?.filter(a => a.url?.startsWith("https://" + host + "/"));
@@ -86,12 +90,13 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     }];
   });
   const totals = audit?.totals;
-  const finance = audit && totals && audit.strictPassed === true && coverage && coverage.generatedAt === audit.coverageGeneratedAt &&
+  const state = coverage ? buildStateEvidence(coverage).summary : null;
+  const finance = audit && totals && audit.strictPassed === true && state && coverage && coverage.generatedAt === audit.coverageGeneratedAt &&
     evidence["nevada-financial-coverage"] === audit.coverageSha256 &&
     date(audit.generatedAt) && date(audit.coverageGeneratedAt) ? {
       auditedAt: date(audit.generatedAt), collectedAt: date(audit.coverageGeneratedAt),
-      fresh: audit.freshnessPassed === true && recent(audit.generatedAt) && recent(audit.coverageGeneratedAt),
-      sources, unverifiedLinks: count(totals.officialReportLeadCount),
+      state, fresh: audit.freshnessPassed === true && !state.blocked && !state.needsReview && !state.unavailable && recent(audit.generatedAt) && recent(audit.coverageGeneratedAt),
+      sources, unverifiedLinks: state.unmatchedLinks,
       profiles: count(totals.auditedEntities), attempted: count(totals.sourceRequestsAttempted), succeeded: count(totals.sourceRequestsSucceeded),
       cachedAfterError: count(totals.sourceRequestsUsingCacheAfterError), deferred: count(totals.sourceChecksDeferred),
       unavailable: count(totals.sourcesUnavailable), reports: count(totals.officialReportCount), matches: count(totals.entitiesWithOfficialReports),
@@ -103,13 +108,18 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     const ageDays = latest && latest.length === 10 ? (Date.parse(nevadaDate(at)) - Date.parse(latest)) / day : null;
     const status = !hash || ageDays == null || ageDays < 0 || !count(data?.rows) ? "unverified" :
       ledger?.status !== "verified" || !recent(checkedAt) ? "held" : ageDays > 14 ? "lagging" : "recent";
-    return { area, status, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
+    const s = area === "carson" && latest && hash ? paymentSeries(register, latest) : null;
+    if (register?.status === "verified" && register.series && !s) throw new Error("invalid_verified_register_series");
+    const series = s ? { through: s.through, count: s.afterLedger.count, documents: s.periods.length,
+      held: s.held || !recent(s.checkedAt), checkedAt: s.checkedAt, missingRanges: s.gaps.length, earlyClearCount: s.afterLedger.earlyClearCount,
+      ...registerEvidence(s) } : null;
+    return { area, status, series, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
       rowsSha256: data?.rowsSha256 && /^[a-f0-9]{64}$/.test(data.rowsSha256) ? data.rowsSha256 : null,
-      register: register?.status === "verified" && date(register.data?.start) && date(register.data?.end) && count(register.data?.count)
+      register: !register?.series && register?.status === "verified" && date(register.data?.start) && date(register.data?.end) && count(register.data?.count)
         ? { start: date(register.data?.start), end: date(register.data?.end), count: count(register.data?.count) } : null };
   });
-  const complete = !!finance?.fresh && finance.profiles !== null && finance.deferred === 0 && finance.unavailable === 0 && finance.cachedAfterError === 0 && calendarVerified && !gaps.length && boards.every(b => b.status === "listed") &&
-    ledgers.every(l => l.status === "recent") && failures?.length === 0 && !!runs[0]?.stages?.length;
+  const complete = !!finance?.fresh && finance.profiles !== null && !finance.state.unmatchedLinks && !finance.state.deferred && finance.deferred === 0 && finance.unavailable === 0 && finance.cachedAfterError === 0 && calendarVerified && !gaps.length && boards.every(b => b.status === "listed") &&
+    ledgers.every(l => l.status === "recent" && !l.series?.held && !l.series?.missingRanges) && failures?.length === 0 && !!runs[0]?.stages?.length;
   return { schema: 1, complete, lastRunAt: date(runs[0]?.completedAt), failures: failures ?? null,
     calendars: { auditedAt: date(calendar?.generatedAt), verified: calendarVerified, blocking: count(calendar?.totals?.strictBlockingProviders), boards, gaps },
     finance, ledgers, evidence };
@@ -122,6 +132,10 @@ export function summarizeHealth(h: SourceHealth) {
     "Calendar checks requiring attention — " + (h.calendars.blocking ?? "unknown"),
     ...h.calendars.gaps.map(g => "- " + g.id + " · " + g.reason + " · " + (g.upcoming ?? "unknown") + " listed"),
     "", h.finance ? "Finance checks — " + h.finance.succeeded + " succeeded, " + h.finance.deferred + " deferred, " + h.finance.unavailable + " unavailable" : "Finance evidence unverified",
+    ...(h.finance?.state ? ["- Nevada SOS · " + h.finance.state.published + " distinct forms · " + h.finance.state.verified +
+      " confirmed this run · " + h.finance.state.unmatchedLinks + " unmatched links" + (h.finance.state.blocked ? " · access restricted" : "")] : []),
+    ...h.ledgers.flatMap(l => l.series ? ["- Carson registers · " + l.series.count + " entries after ledger through " + l.series.through +
+      " · " + l.series.missingRanges + " gaps" + (l.series.held ? " · last saved copy" : "")] : []),
     ...h.ledgers.map(l => "- " + l.area + " checkbook · " + l.status + " · through " + (l.latest ?? "unknown")), ""];
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
   console.log(lines.join("\n"));

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testDirectFilings } from "./test-direct-filings";
 import { mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -194,6 +195,7 @@ try {
   assert.equal((await fetchFinancialCache(`${baseUrl}/legacy`, legacy, false, { validate }))?.fetchedAt, null, "Restored legacy bytes do not become freshly sourced");
   await writeFile(file, '{"results":[{"changed":true}]}');
   assert.equal((await fetchFinancialCache(`${baseUrl}/good`, file, false, { validate }))?.fetchedAt, null, "Mismatched content cannot reuse retrieval metadata");
+  await testDirectFilings(folder);
   console.log("Finance source tests passed for FEC isolation, reviewed state reports, discovery-only links, missing amounts, reporting periods, bounded retrieval, retained caches and source dates.");
 } finally {
   if (server.listening) {

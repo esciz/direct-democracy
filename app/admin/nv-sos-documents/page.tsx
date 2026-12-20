@@ -163,8 +163,8 @@ export default async function AdminNvSosDocumentsPage({ searchParams }: AdminNvS
     getOfficialSummaries(),
     getNvSosDataQualityReport(),
     getNvSosOperationalStatus(),
-    getOfficialSourceDocumentsForProfile("Danny Tarkanian"),
-    getOfficialSourceDocumentsForProfile("Joe Lombardo"),
+    getOfficialSourceDocumentsForProfile("Danny Tarkanian", "Attorney General"),
+    getOfficialSourceDocumentsForProfile("Joseph Lombardo", "Governor"),
   ]);
   const allFetch = [...sources.fetchLog, ...sources.expandedFetchLog];
   const latestFetch = latestBySourceId(allFetch);
@@ -395,10 +395,10 @@ export default async function AdminNvSosDocumentsPage({ searchParams }: AdminNvS
         </div>
         <div className="mt-5 grid gap-5 2xl:grid-cols-2">
           <div className="rounded-[1.35rem] border border-white/10 bg-slate-950/35 p-4">
-            <CampaignFinanceSummaryCard dashboard={tarkanianPreview.campaignFinanceDashboard} previewLabel="Danny Tarkanian" />
+            <CampaignFinanceSummaryCard dashboard={tarkanianPreview.campaignFinanceDashboard} previewLabel="Danny Tarkanian · Attorney General" />
           </div>
           <div className="rounded-[1.35rem] border border-white/10 bg-slate-950/35 p-4">
-            <CampaignFinanceSummaryCard dashboard={lombardoPreview.campaignFinanceDashboard} previewLabel="Joe Lombardo" />
+            <CampaignFinanceSummaryCard dashboard={lombardoPreview.campaignFinanceDashboard} previewLabel="Joseph Lombardo · Governor" />
           </div>
         </div>
       </section>

@@ -34,6 +34,9 @@ export function annualSpending(area: Area, runtime: Runtime | null) {
 // the CSV. Show a dated supplement separately, never as a ledger advancement.
 export function paymentRegister(runtime: Runtime | null, latest: string) {
   const register = runtime?.carson.register;
+  // An invalid or stale multi-period comparison must never silently become
+  // a single-register claim using the unfiltered latest-period alias.
+  if (register?.series !== undefined) return null;
   const r = register?.data;
   if (!r || !["verified", "held"].includes(register.status) ||
       typeof r.sourceUrl !== "string" || typeof r.checkedAt !== "string" ||

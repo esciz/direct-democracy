@@ -149,6 +149,7 @@ export function CampaignFunding({ query = "", communityId }: { query?: string; c
   return <section id="campaign-funding" aria-labelledby="funding-title" className="dd-panel min-w-0 scroll-mt-24 space-y-5 rounded-3xl p-4 sm:p-6">
     <header className="space-y-2">
       <h2 id="funding-title" className="text-2xl font-bold tracking-tight">Who funds local campaigns?</h2>
+      <Link href={"/records/state-filings" + (query ? "?q=" + encodeURIComponent(query) : "")} className={link + " inline-flex min-h-10 items-center text-sm"}>Check quarterly totals on Nevada’s official forms →</Link>
       {profiles.length ? <p className="text-sm leading-6 text-[color:var(--dd-muted)]">
         We compared {candidates} candidate {candidates === 1 ? "profile" : "profiles"} and {held} officeholder {held === 1 ? "profile" : "profiles"} in Washoe County, Reno, Sparks and Carson City. Transparency USA shows up to ten names per list for {cycle - 1}–{cycle}. Filing cutoffs are unknown, so recent donations may be missing.
         Shares below use <strong className="text-[color:var(--dd-text)]">only the dollars shown on each list</strong>. A full campaign’s funding mix can differ.

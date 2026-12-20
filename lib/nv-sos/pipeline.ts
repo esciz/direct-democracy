@@ -90,6 +90,7 @@ export type NvSosExtractedDocument = {
 };
 
 export type NvSosStructuredDocument = {
+  candidate_form_sha256?: string;
   source_id: string;
   source_url: string;
   source_type: NvSosSourceType;
@@ -112,6 +113,7 @@ export type NvSosStructuredDocument = {
 };
 
 export type NvSosCampaignFinanceRecord = {
+  candidate_form_sha256?: string;
   filing_kind?: "candidate" | "legal_defense" | "committee" | "unknown";
   amended?: boolean;
   source_id: string;

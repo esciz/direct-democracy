@@ -844,6 +844,24 @@ export function namesMatch(left: string, right: string | null | undefined) {
   return leftTokens.length > 1 && leftTokens.length === rightTokens.length && leftTokens.every((token, index) => token === rightTokens[index]);
 }
 
+// Use a stricter rule than the directory's nickname search for financial
+// attribution. Keep district numbers and suffixes. Unknown offices stay apart.
+const filingKey = (s?: string | null) => (s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+const officeKey = (s?: string | null) => filingKey(s).replace(/^governor of nevada$/, "governor");
+
+export function matchesFilingProfile(
+  name: string, office: string | null | undefined,
+  record: { candidate_name: string | null; office: string | null },
+) {
+  return !!filingKey(name) && filingKey(name) === filingKey(record.candidate_name) &&
+    !!officeKey(office) && officeKey(office) === officeKey(record.office);
+}
+
+export function hasCandidateForm(record: NvSosCampaignFinanceRecord) {
+  return record.filing_kind === "candidate" && /^[a-f0-9]{64}$/.test(record.candidate_form_sha256 ?? "") &&
+    !!record.candidate_name && !!record.office && !!record.report_period;
+}
+
 function sumNullable(values: Array<number | null>) {
   const numeric = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   return numeric.length ? numeric.reduce((sum, value) => sum + value, 0) : null;
@@ -910,7 +928,7 @@ function dedupeFinanceReports(records: NvSosCampaignFinanceRecord[]) {
     // Older extracts accidentally stored the first monetary subtotal in the
     // total field and the same row label in the reporting-period field.
     if (!isCampaignFinanceReport(record) || /^\s*1[.]\s*Total Monetary/i.test(record.report_period ?? "")) continue;
-    if (record.filing_kind && (record.filing_kind !== "candidate" || !record.candidate_name || !record.report_period)) continue;
+    if (!hasCandidateForm(record)) continue;
     const key = normalizeReportUrl(record.source_url);
     const existing = byUrl.get(key);
     if (!existing) {
@@ -922,7 +940,7 @@ function dedupeFinanceReports(records: NvSosCampaignFinanceRecord[]) {
     if (record.parse_confidence > existing.parse_confidence || nextRows > existingRows) byUrl.set(key, record);
   }
   const byPeriod = new Map<string, NvSosCampaignFinanceRecord[]>();
-  const yearKey = (record: NvSosCampaignFinanceRecord) => JSON.stringify([record.candidate_name, record.office, record.report_year]);
+  const yearKey = (record: NvSosCampaignFinanceRecord) => JSON.stringify([filingKey(record.candidate_name), officeKey(record.office), record.report_year]);
   for (const record of byUrl.values()) {
     const key = record.filing_kind === "candidate"
       ? JSON.stringify([yearKey(record), record.report_period])
@@ -1689,9 +1707,11 @@ function buildVoterInsights({
   return insights.slice(0, 5);
 }
 
-function latestFetchForSource(sourceId: string, entries: NvSosFetchLogEntry[]) {
+function latestFetchForSource(record: NvSosCampaignFinanceRecord, entries: NvSosFetchLogEntry[]) {
   return entries
-    .filter((entry) => entry.source_id === sourceId && (entry.status === "success_html" || entry.status === "success_pdf"))
+    .filter(entry => entry.source_id === record.source_id && entry.source_url === record.source_url &&
+      entry.sha256 === record.candidate_form_sha256 && entry.status === "success_html" &&
+      Number.isFinite(Date.parse(entry.fetched_at)))
     .sort((left, right) => left.fetched_at.localeCompare(right.fetched_at))
     .at(-1) ?? null;
 }
@@ -1825,7 +1845,10 @@ export function buildCampaignFinanceDashboard(
   raceComparisonRecords: NvSosCampaignFinanceRecord[] | null = null,
 ): CampaignFinanceDashboard {
   const deduped = dedupeFinanceReports(records);
-  if (!deduped.length) return createEmptyCampaignFinanceDashboard(fallbackLastFetchedAt);
+  if (!deduped.length || !deduped.every(record =>
+    matchesFilingProfile(deduped[0].candidate_name ?? "", deduped[0].office, record))) {
+    return createEmptyCampaignFinanceDashboard(fallbackLastFetchedAt);
+  }
 
   const sortedDescending = deduped.slice().sort(sortReportsDescending);
   const latest = sortedDescending.at(0) ?? null;
@@ -1837,7 +1860,7 @@ export function buildCampaignFinanceDashboard(
   const expenseSource = sortedDescending.find((record) => typeof record.total_expenses === "number") ?? latest;
   const latestFetch =
     deduped
-      .map((record) => latestFetchForSource(record.source_id, fetchEntries)?.fetched_at ?? null)
+      .map((record) => latestFetchForSource(record, fetchEntries)?.fetched_at ?? null)
       .filter((value): value is string => Boolean(value))
       .sort()
       .at(-1) ?? fallbackLastFetchedAt;
@@ -1988,9 +2011,10 @@ export function getFinanceSummaryForProfile(
   records: NvSosCampaignFinanceRecord[],
   fetchEntries: NvSosFetchLogEntry[] = [],
   fallbackLastFetchedAt: string | null = null,
+  officeName?: string | null,
 ) {
   return buildCampaignFinanceDashboard(
-    records.filter((record) => namesMatch(profileName, record.candidate_name)),
+    records.filter(record => matchesFilingProfile(profileName, officeName, record)),
     fetchEntries,
     fallbackLastFetchedAt,
   );

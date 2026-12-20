@@ -14,6 +14,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
+import { paymentSeries } from "../lib/financials/register-series";
 import { annualSpending, paymentRegister } from "../lib/financials/annual-spending";
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
@@ -363,6 +364,13 @@ for (const p of records.payments) assert.equal(sum(p.evidence), p.paid);
 const projection = JSON.stringify(records);
 assert.doesNotMatch(projection, /\.local\/|@|file:\/\/|needs_human_review|"address"|"terms"|"reading":.*draft interpretation/i);
 
+function assertVerifiedSeries(runtime: Runtime) {
+  const { register, data } = runtime.carson;
+  if (register?.status === "verified" && register.series !== undefined) {
+    assert.ok(data && paymentSeries(register, data.latest), "Carson payment register series failed reconciliation");
+  }
+}
+
 const tmp = mkdtempSync(join(tmpdir(), "records-read-"));
 try {
   const path = join(tmp, "runtime.json");
@@ -386,6 +394,96 @@ try {
   assert.equal(paymentRegister(supplement, "2026-09-18")?.clearedCents, 1250);
   assert.equal(paymentRegister(supplement, "2026-12-04"), null);
   assert.deepEqual(annualSpending("carson", supplement), annualSpending("carson", null));
+  const cutoff = "2026-09-18";
+  const latest = {
+    ...supplement.carson.register.data!,
+    staffUrl: "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/" + "a".repeat(32) + ".html",
+  };
+  const portion = {
+    count: 1, clearedCount: 0, clearedCents: 0, outstandingCount: 1, outstandingCents: 550,
+    voidCount: 0, voidCents: 0, earlyClearCount: 0, earlyClearCents: 0, postdatedCount: 0, ledgerOverlapCount: 0,
+  };
+  const full = {
+    ...portion, count: 5, clearedCount: 2, clearedCents: 1250, outstandingCount: 2, outstandingCents: 2000,
+    voidCount: 1, voidCents: 50, earlyClearCount: 1, earlyClearCents: 250,
+  };
+  const verified = {
+    status: "verified" as const, attemptedAt: latest.checkedAt, data: latest,
+    series: {
+      ledgerThrough: cutoff, through: latest.end, checkedAt: latest.checkedAt,
+      periods: [
+        { ...latest, start: "2026-09-16", end: "2026-09-20", generated: "2026-09-21", meeting: "2026-09-24",
+          sha256: "b".repeat(64), staffUrl: latest.staffUrl.replace("a".repeat(32), "b".repeat(32)),
+          sourceUrl: latest.sourceUrl.replace("/123/", "/456/"), afterLedger: { ...portion } },
+        { ...latest, afterLedger: { ...full } },
+      ],
+      afterLedger: { ...full, count: 6, outstandingCount: 3, outstandingCents: 2550 },
+      gaps: [{ start: "2026-09-21", end: "2026-11-08" }],
+    },
+  };
+  assert.equal(paymentSeries(undefined, cutoff), null);
+  assert.equal(paymentSeries(supplement.carson.register, cutoff), null);
+  assert.equal(paymentSeries(verified, cutoff)?.afterLedger.count, 6);
+  assert.equal(paymentSeries(verified, "2026-09-19"), null);
+  const held = { ...verified, status: "held" as const, attemptedAt: "2026-12-21T00:00:00Z" };
+  assert.equal(paymentSeries(held, cutoff)?.held, true);
+  assert.equal(paymentSeries(held, cutoff)?.checkedAt, latest.checkedAt);
+  assert.equal(paymentSeries(held, "2026-09-19"), null);
+
+  const withSeries = structuredClone(baseline);
+  withSeries.carson.register = verified;
+  assert.equal(paymentRegister(withSeries, cutoff), null);
+  assert.deepEqual(annualSpending("carson", withSeries), annualSpending("carson", baseline));
+  assertVerifiedSeries(withSeries);
+  const reject = (change: (r: typeof verified) => void) => {
+    const bad = structuredClone(verified);
+    change(bad);
+    assert.equal(paymentSeries(bad, cutoff), null);
+    withSeries.carson.register = bad;
+    assert.equal(paymentRegister(withSeries, cutoff), null);
+    assert.throws(() => assertVerifiedSeries(withSeries), /register/);
+  };
+  reject(r => { r.series.through = cutoff; });
+  reject(r => { r.series.periods[0].start = "2026-02-29"; });
+  reject(r => { r.series.periods[0].generated = "2026-09-25"; });
+  reject(r => { r.series.periods[0].end = r.series.periods[1].start; });
+  reject(r => { r.series.periods.reverse(); });
+  reject(r => { r.series.periods[0].checkedAt = "2026-12-21T00:00:00Z"; });
+  reject(r => { r.series.gaps[0].start = "2026-09-22"; });
+  reject(r => { r.series.gaps = []; });
+  reject(r => { r.series.periods[0].sourceUrl = "https://example.org/Ratify.pdf"; });
+  reject(r => { r.series.periods[0].staffUrl = r.data.staffUrl + "?redirect"; });
+  reject(r => { r.series.periods[0].sha256 = "z".repeat(64); });
+  for (const key of ["sha256", "staffUrl", "sourceUrl"] as const)
+    reject(r => { r.series.periods[0][key] = r.data[key]; });
+  reject(r => { r.data.page++; });
+  reject(r => { r.series.periods[0].statedCents++; });
+  reject(r => { r.series.afterLedger.outstandingCents++; });
+  reject(r => { r.series.periods[0].afterLedger.ledgerOverlapCount = r.series.afterLedger.ledgerOverlapCount = 5; });
+  reject(r => { r.series.periods[1].afterLedger.clearedCents--; r.series.afterLedger.clearedCents--; });
+  reject(r => { r.series.periods[1].afterLedger.earlyClearCents = r.series.afterLedger.earlyClearCents = 1251; });
+  reject(r => { r.series.periods[1].afterLedger.earlyClearCount = r.series.afterLedger.earlyClearCount = 3; });
+  reject(r => { r.series.periods[0].afterLedger.outstandingCents = 0.5; r.series.afterLedger.outstandingCents = 2000.5; });
+  reject(r => { r.series.periods[0].afterLedger.outstandingCents = -1; r.series.afterLedger.outstandingCents = 1999; });
+
+  const overlap = structuredClone(verified);
+  for (const subset of [overlap.series.periods[1].afterLedger, overlap.series.afterLedger]) {
+    subset.count--;
+    subset.outstandingCount--;
+    subset.outstandingCents -= 600;
+    subset.ledgerOverlapCount++;
+  }
+  assert.equal(paymentSeries(overlap, cutoff)?.afterLedger.count, 5);
+  overlap.series.afterLedger.ledgerOverlapCount = overlap.series.periods[1].afterLedger.ledgerOverlapCount = 0;
+  assert.equal(paymentSeries(overlap, cutoff), null);
+  const archived = structuredClone(verified);
+  archived.series.ledgerThrough = archived.series.through;
+  archived.series.gaps = [];
+  assert.equal(paymentSeries(archived, archived.series.through), null);
+  for (const subset of [...archived.series.periods.map(p => p.afterLedger), archived.series.afterLedger]) {
+    for (const k of Object.keys(subset) as (keyof typeof subset)[]) subset[k] = 0;
+  }
+  assert.equal(paymentSeries(archived, archived.series.through)?.afterLedger.count, 0);
   supplement.carson.register.status = "held";
   assert.equal(paymentRegister(supplement, "2026-09-18")?.held, true);
   supplement.carson.register.data!.statedCents++;
@@ -423,6 +521,7 @@ try {
 if (process.argv.includes("--runtime")) {
   const runtime = readRuntime();
   assert.ok(runtime, "Generated comparison does not match this review");
+  assertVerifiedSeries(runtime);
   if (runtime.carson.data && runtime.carson.data.latest > grantReview.ledgerThrough)
     console.warn("::warning::Newer city ledger postings need review for the FY 2027 grants.");
 }

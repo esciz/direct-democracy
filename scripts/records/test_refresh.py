@@ -1,6 +1,6 @@
 """No network or private data required. Run with python3 -B scripts/records/test_refresh.py."""
 import csv
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import hashlib
 from checkbook_totals import totals
-from refresh import activity_checks, ledger_summary
+from refresh import activity_checks, filing_index_checks, ledger_summary, sos_cooldown
 from carson_register import reconcile, monitor as register_monitor, latest_item
 from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
 from refresh import monitors, district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
@@ -300,6 +300,63 @@ class Tests(unittest.TestCase):
         self.assertEqual(saved["washoe"], old["washoe"])
         self.assertEqual(saved["probes"], old["probes"])
 
+    def test_only_a_current_valid_direct_denial_pauses_sos_indexes(self):
+        now = datetime(2026, 12, 20, 13, tzinfo=timezone.utc)
+        coverage = dict(generatedAt="2026-12-20T12:55:00.000Z", directFilingChecks=dict(
+            blocked=True, blockedUntil="2026-12-21T11:59:00.000Z", attempts=[]))
+        self.path.write_text(json.dumps(coverage))
+        self.assertTrue(sos_cooldown(self.path, now))
+        for field, value in [("blocked", False), ("blocked", "true"), ("blockedUntil", None),
+                             ("blockedUntil", "2026-12-20T13:00:00Z"), ("blockedUntil", "2026-12-20T12:55:00Z"),
+                             ("blockedUntil", "2026-12-20T23:00:00"), ("blockedUntil", "2036-12-20T13:00:00Z"),
+                             ("blockedUntil", "not a date"), ("generatedAt", "2026-12-20T13:01:00Z"),
+                             ("generatedAt", "2026-12-18T13:01:00Z")]:
+            data = dict(coverage, directFilingChecks=dict(coverage["directFilingChecks"]))
+            (data if field == "generatedAt" else data["directFilingChecks"])[field] = value
+            self.path.write_text(json.dumps(data))
+            with self.subTest(field=field, value=value):
+                self.assertFalse(sos_cooldown(self.path, now))
+        for raw in ("{", "{}", "[]", "null"):
+            self.path.write_text(raw)
+            self.assertFalse(sos_cooldown(self.path, now))
+        self.path.unlink()
+        self.assertFalse(sos_cooldown(self.path, now))
+
+    def test_sos_cooldown_defers_all_state_indexes_without_skipping_other_sources(self):
+        now = datetime.now(timezone.utc)
+        coverage = dict(generatedAt=(now - timedelta(minutes=5)).isoformat(),
+                        directFilingChecks=dict(blocked=True, blockedUntil=(now + timedelta(hours=22)).isoformat(),
+                                                attempts=[]))
+        self.path.write_text(json.dumps(coverage))
+        calls = []
+        def fetched(url, path):
+            calls.append(url)
+            path.write_text("no evidence")
+        with patch("refresh.FINANCE_COVERAGE", self.path), patch("refresh.fetch", side_effect=fetched), \
+                patch("refresh.packet_monitor", return_value={}):
+            checks = monitors(dict(trails=[], votes=[], reports=seed["reports"], indexes=seed["indexes"]),
+                              self.path.parent)
+        self.assertFalse(any(i["url"] in calls for i in seed["indexes"]))
+        self.assertTrue(all(checks["filing-" + str(i)] == "deferred" for i in range(len(seed["indexes"]))))
+        self.assertIn("https://www.gopwatchnv.com/county", calls)
+        self.assertIn("https://nevadacampaigncontributions.com/data/candidates.json", calls)
+        self.assertEqual(checks["secondary-0"], "unavailable")
+
+    def test_index_denial_defers_only_its_origin_and_expired_cooldown_resumes(self):
+        urls = ["https://www.nvsos.gov/one", "https://www.nvsos.gov:443/two",
+                "https://other.example/three", "https://www.nvsos.gov/four"]
+        indexes = [dict(url=url, forms=["ViewCCEReport.aspx?syn=exact"]) for url in urls]
+        self.path.write_text(json.dumps(dict(generatedAt="2020-12-20T01:00:00Z",
+                                              directFilingChecks=dict(blocked=True, blockedUntil="2020-12-21T00:00:00Z"))))
+        calls = []
+        def fetched(url, path):
+            calls.append(url)
+            path.write_text("ViewCCEReport.aspx?syn=exact" if url == urls[2] else "access denied")
+        with patch("refresh.FINANCE_COVERAGE", self.path), patch("refresh.fetch", side_effect=fetched):
+            checks = filing_index_checks(indexes, self.path.parent)
+        self.assertEqual(calls, [urls[0], urls[2]])
+        self.assertEqual(list(checks.values()), ["unavailable", "deferred", "unchanged", "deferred"])
+
     def test_recording_fallback(self):
         cell = '<div headers="Minutes Board-of-County-Commissioners-on-2026-12-08-10:00-AM">{}</div>'
         link = '<a href="MinutesViewer.php?view_id=6">Minutes</a>'
@@ -484,8 +541,10 @@ class Tests(unittest.TestCase):
 
 def load_tests(loader, tests, pattern):
     # The scheduled collection already runs this file before it touches any ledgers.
+    import test_carson_register
     import test_timeline_discovery
     import test_timeline_queue
+    tests.addTests(loader.loadTestsFromModule(test_carson_register))
     tests.addTests(loader.loadTestsFromModule(test_timeline_discovery))
     tests.addTests(loader.loadTestsFromModule(test_timeline_queue))
     return tests

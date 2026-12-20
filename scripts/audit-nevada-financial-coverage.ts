@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { isDeepStrictEqual } from "node:util";
 import { officialQuarterlyReports, officialReportCounts, type OfficialReport } from "../lib/financials/official-reports";
+import { directFilingAudit, directFreshnessFailures, type DirectFilingChecks, type DirectReport } from "../lib/financials/direct-filings";
 import type { FilingLead } from "../lib/financials/legislative-filings";
 import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
 import { createHash } from "node:crypto";
@@ -28,6 +29,7 @@ type CoverageRecord = {
     primarySourceUrl: string;
     status: "verified_totals" | "derived_totals" | "source_matched_pending_extraction" | "source_registered";
     snapshot: { sourceKind?: string } | null;
+    directReports?: DirectReport[];
     officialReports?: OfficialReport[];
     officialReportLeads?: FilingLead[];
     aggregateSourceUrl: string | null;
@@ -45,6 +47,7 @@ type CoverageFile = {
   generatedAt: string;
   records: CoverageRecord[];
   entityInventory?: { source: string; checkedAt: string };
+  directFilingChecks?: DirectFilingChecks;
   discoveryAttempts?: unknown[];
   sourceHealth?: { attempted: number; fetched: number; cachedAfterError: number; deferred?: number; unavailable: number };
   databaseSync?: { requested: boolean; succeeded: boolean; error: string | null };
@@ -92,6 +95,7 @@ async function main() {
         (record.campaignFinance as unknown as { totalRaised?: unknown }).totalRaised === 0,
     )
     .map((record) => `${record.entityType}:${record.entityId}`);
+  const invalidDirectReports = directFilingAudit(coverage.records, coverage.directFilingChecks);
   const invalidOfficialReports = coverage.records.filter(record =>
     !isDeepStrictEqual(record.campaignFinance.officialReports, officialQuarterlyReports(record))
   ).map(record => `${record.entityType}:${record.entityId}`);
@@ -141,6 +145,10 @@ async function main() {
     entitiesWithOfficialReportLeads: officialReportLeads.length,
     entitiesWithOfficialReportLeadsWithoutSnapshot: officialReportLeads.filter(row => !row.hasSnapshot).length,
     ...officialReportCounts(coverage.records),
+    invalidDirectReports: invalidDirectReports.length,
+    directReportsVerified: coverage.directFilingChecks?.verified ?? 0,
+    directReportsRetained: coverage.directFilingChecks?.retained ?? 0,
+    directReportsArchived: coverage.directFilingChecks?.archived ?? 0,
     invalidOfficialReports: invalidOfficialReports.length,
     conflictingAuthorities: conflictingAuthorities.length,
     databaseAvailable,
@@ -184,11 +192,12 @@ async function main() {
     duplicateEntities.length +
     missingCampaignSources.length +
     missingDisclosureSources.length +
+    invalidDirectReports.length +
     invalidOfficialReports.length +
     conflictingAuthorities.length +
     invalidZeroSubstitutions.length +
     aggregateReconciliationWarnings.length;
-  const freshnessFailures = financeFreshnessFailures(coverage.sourceHealth);
+  const freshnessFailures = [...financeFreshnessFailures(coverage.sourceHealth), ...directFreshnessFailures(coverage.directFilingChecks)];
   const output = {
     generatedAt: new Date().toISOString(),
     coverageGeneratedAt: coverage.generatedAt,
@@ -196,6 +205,7 @@ async function main() {
     strictPassed: strictFailures === 0,
     freshnessPassed: freshnessFailures.length === 0,
     freshnessFailures,
+    directFilingChecks: coverage.directFilingChecks,
     discoveryAttempts: coverage.discoveryAttempts ?? [],
     scope: "Entity/source registration integrity and aggregation checks. This does not certify complete finance extraction or source freshness.",
     databaseInventoryWarning: databaseAvailable ? null : "Database unavailable; expected entity inventory could not be independently verified.",
@@ -207,6 +217,7 @@ async function main() {
       missingCampaignSources,
       missingDisclosureSources,
       officialReportLeads,
+      invalidDirectReports,
       invalidOfficialReports,
       conflictingAuthorities,
       invalidZeroSubstitutions,

@@ -242,6 +242,8 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
+      {section === "payments" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href="/accountability?communityId=carson-city#payment-registers">Check city payments after the ledger cutoff →</Link>}
+      {section === "campaigns" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href={"/records/state-filings" + (query ? "?q=" + encodeURIComponent(query) : "")}>Search Nevada’s quarterly filing summaries →</Link>}
       {section === "campaigns" && <FilingCoverage runtime={runtime} />}
       <form action="/records" className={styles.search}>
         <input type="hidden" name="section" value={section}/>
