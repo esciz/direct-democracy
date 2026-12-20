@@ -15,7 +15,10 @@ type Vote = Meeting & Item & {
   official: string; vote: "Yes" | "No" | "Abstained"; sourceUrl: string; agendaUrl: string | null;
   tally: string | null; recordingUrl?: string;
 };
-type Listing = { meeting: Meeting; minutes: Set<string>; agenda: Agenda | null; blocked: boolean };
+type Listing = {
+  meeting: Meeting; minutes: Set<string>; agenda: Agenda | null; blocked: boolean;
+  namedMinutes?: Map<string, string | null>;
+};
 
 // The reviewed seed, never a downloaded event, authorizes each body's hosts.
 // Keep legacy document hosts scoped to their actual provider.
@@ -119,11 +122,21 @@ function publicListings({ bodies, events }: MeetingFiles) {
     const agendaUrl = source(event.agenda_url, "agenda", authority);
     const minutes = new Set<string>();
     const docs = Array.isArray(event.minutes_documents) ? event.minutes_documents : [];
-    for (const value of docs.length ? docs.filter(d => d?.body === body && !d.approvalConflict).map(d => d.url) : [event.minutes_url]) {
-      const url = source(value, "minutes", authority);
-      if (url && url !== agendaUrl && url !== event.packet_url) minutes.add(url);
+    // Joint meetings share one agenda but publish minutes separately for each board.
+    // Keep the exact scope of each document and fail closed on conflicts within a board.
+    const namedMinutes = docs.length ? new Map<string, string | null>() : undefined;
+    if (namedMinutes) {
+      for (const doc of docs) {
+        if (!doc || typeof doc.body !== "string") continue;
+        const url = visible(doc) && !doc.approvalConflict && doc.url !== agendaUrl && doc.url !== event.packet_url
+          ? source(doc.url, "minutes", authority) : null;
+        const previous = namedMinutes.get(doc.body);
+        namedMinutes.set(doc.body, previous === undefined || previous === url ? url : null);
+      }
     }
-    listings.set(id, { meeting, minutes, blocked: blocked || Boolean((docs.length || event.minutes_url) && !minutes.size),
+    const url = namedMinutes ? namedMinutes.get(body) : source(event.minutes_url, "minutes", authority);
+    if (url && url !== agendaUrl && url !== event.packet_url) minutes.add(url);
+    listings.set(id, { meeting, minutes, namedMinutes, blocked: blocked || Boolean(!namedMinutes && event.minutes_url && !minutes.size),
       agenda: agendaUrl ? { ...meeting, title, status, agendaUrl, items: [] } : null });
   }
   return listings;
@@ -136,10 +149,11 @@ function reviewedRollCalls(listings: Map<string, Listing>, agendas: Agenda[]) {
   function resolve(jurisdiction: string, body: string, date: string, agendaUrl: string, minutes: string, id: string) {
     const match = [...listings.values()].filter(row => row.meeting.jurisdiction === jurisdiction &&
       (row.meeting.body === body || row.meeting.body.startsWith(body + " and ")) && row.meeting.date === date &&
-      (row.agenda?.agendaUrl === agendaUrl || row.minutes.has(minutes)));
+      (row.agenda?.agendaUrl === agendaUrl || row.minutes.has(minutes) || row.namedMinutes?.get(body) === minutes));
     if (match.length) {
       const row = match[0];
-      return match.length === 1 && !row.blocked && (!row.minutes.size || row.minutes.has(minutes))
+      const exact = row.namedMinutes ? row.namedMinutes.get(body) === minutes : !row.minutes.size || row.minutes.has(minutes);
+      return match.length === 1 && !row.blocked && exact
         ? { ...row.meeting, body } : null;
     }
     const existing = agendas.find(row => row.meetingId === id);
@@ -219,5 +233,30 @@ export function projectMeetings(files: MeetingFiles) {
     votes.push({ ...listing.meeting, ...topic.item, page: page(v.source_page), official: label(v.official_name, 100),
       vote, sourceUrl: v.source_url, agendaUrl: listing.agenda?.agendaUrl ?? null, tally: null });
   }
-  return { agendas, votes };
+  // Some calendar imports included a column heading in the body name.
+  // Only merge a "Name, " alias into one exact counterpart. Sharing a packet
+  // never merges distinct chambers, dates, statuses or independent roll calls.
+  const key = (row: Agenda) => JSON.stringify([row.jurisdiction, row.date, row.agendaUrl, row.status, row.body.replace(/^Name, /, "")]);
+  const primary = new Map<string, Agenda | null>();
+  const aliases = new Map<string, string>();
+  const voted = new Set(votes.map(v => v.meetingId));
+  for (const row of agendas) {
+    if (row.body.startsWith("Name, ")) continue;
+    const id = key(row);
+    primary.set(id, primary.has(id) ? null : row);
+  }
+  const listingsForSearch = agendas.filter(row => {
+    if (!row.body.startsWith("Name, ") || voted.has(row.meetingId)) return true;
+    const original = primary.get(key(row));
+    if (!original) return true;
+    aliases.set(row.meetingId, original.meetingId);
+    const seen = new Set(original.items.map(item => JSON.stringify(item)));
+    for (const item of row.items) {
+      const signature = JSON.stringify(item);
+      if (!seen.has(signature)) original.items.push(item);
+      seen.add(signature);
+    }
+    return false;
+  });
+  return { agendas: listingsForSearch, votes, aliases };
 }

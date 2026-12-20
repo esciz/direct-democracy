@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { board, boardActions } from "../lib/officials/carson-board";
 import { projectMeetings, type MeetingFiles } from "../lib/ai/meeting-index";
 import { searchAgendas, searchVotes, meetingCoverage } from "../lib/ai/meetings";
 
@@ -23,6 +24,32 @@ assert.deepEqual(washoe.records.map(v => [v.official, v.vote]), [["Clark", "No"]
 assert.ok(washoe.records.every(v => v.sourceUrl.includes("?M=M") && v.recordingUrl?.startsWith("https://washoe-nv.granicus.com/")));
 assert.match(washoe.note, /dissenters/);
 
+// One agenda for two boards. An issue with the other board's minutes does not
+// invalidate this board's votes, and the other board's document cannot replace them.
+const calls = board.flatMap(person => boardActions(person)).filter(c => c.date === "2026-09-03");
+assert(calls.length > 0);
+const jointBody = { id: "joint", name: "Board of Supervisors and Board of Health", level: "city", active: true,
+  jurisdiction: "Carson City, NV", seed_source_id: "carson-city-board-of-supervisors" };
+const supervisors = { body: "Board of Supervisors", url: calls[0].source.split("#")[0], approvalConflict: false };
+const health = { body: "Board of Health", url: supervisors.url.replace(/doc_id=.+$/, "doc_id=abcd"), approvalConflict: true };
+function jointSession(documents: object[], status = "listed") {
+  const meeting = { id: "meeting-joint", title: jointBody.name, public_body_id: jointBody.id, meeting_status: status,
+    governing_body: jointBody.name, jurisdiction: jointBody.jurisdiction, agenda_url: calls[0].agendaUrl,
+    meeting_date: calls[0].date, minutes_url: supervisors.url, minutes_documents: documents };
+  return projectMeetings({ bodies: [jointBody], events: [meeting], actions: [], items: [], votes: [] })
+    .votes.filter(v => v.agendaUrl === meeting.agenda_url);
+}
+const joined = jointSession([health, supervisors]);
+assert.equal(joined.length, calls.length);
+assert(joined.every(v => v.meetingId === "meeting-joint" && v.body === supervisors.body));
+assert.equal(jointSession([health, supervisors], "cancelled").length, 0);
+for (const docs of [
+  [{ ...health, url: supervisors.url, approvalConflict: false }],
+  [{ ...supervisors, approvalConflict: true }, { ...health, approvalConflict: false }],
+  [{ ...supervisors, url: health.url }], [{ ...supervisors, private: true }],
+  [supervisors, { ...supervisors, url: health.url }], [supervisors, { ...supervisors, approvalConflict: true }],
+]) assert.equal(jointSession(docs).length, 0);
+
 // Exercise the next release with an approved named vote without adding a
 // synthetic fixture to the live catalog or writing generated files.
 const body = { id: "body", name: "Council", jurisdiction: "Reno, NV", level: "city", seed_source_id: "reno-city-council", active: true };
@@ -33,6 +60,19 @@ const event = { id: "meeting-sample", public_body_id: body.id, governing_body: b
   source_local_paths: ["PRIVATE"], vote_results: [{ vote_text: "PRIVATE" }] };
 const topic = { id: "topic", meeting_id: event.id, title: "Review transit service", item_number: "1",
   source_url: minutes, parser_status: "parsed", source_document_type: "minutes", confidence_score: 0.9, source_text: "PRIVATE" };
+// A duplicate "Name, " calendar import may carry additional public agenda items.
+const aliasBody = { ...body, id: "alias-body", name: "Name, Council" };
+const aliasEvent = { ...event, id: "meeting-alias", public_body_id: aliasBody.id, governing_body: aliasBody.name };
+const otherBody = { ...body, id: "other-body", name: "Board of Health" };
+const otherEvent = { ...event, id: "meeting-other", public_body_id: otherBody.id, governing_body: otherBody.name };
+const duplicate = projectMeetings({
+  bodies: [aliasBody, body, otherBody], events: [aliasEvent, event, otherEvent], actions: [], votes: [],
+  items: [event.id, aliasEvent.id].map(meeting_id => ({ ...topic, meeting_id, source_url: agenda, source_document_type: "agenda" })),
+});
+assert.equal(duplicate.aliases.get(aliasEvent.id), event.id);
+assert.deepEqual(duplicate.agendas.filter(a => a.agendaUrl === agenda).map(a => [a.meetingId, a.items.length]),
+  [[event.id, 1], [otherEvent.id, 0]]);
+
 const action = { meeting_id: event.id, topic_item_id: topic.id, action_type: "VOTE_YES", official_id: "officer",
   official_name_raw: "Reviewed Official", source_url: minutes, confidence: 0.9, review_status: "approved" };
 const vote = { meeting_id: event.id, meeting_item_id: topic.id, action_type: action.action_type, vote: "yes",

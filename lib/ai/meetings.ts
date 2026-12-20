@@ -43,7 +43,7 @@ function index() {
 }
 
 const agendaNote = "Nevada local dates. Agendas can change. Listed dates and proposed items do not establish attendance, a decision or a payment. Item counts cover only indexed excerpts. An empty list can mean the text is unavailable. Check the linked agenda for the full text.";
-const voteNote = "Selected individual choices from official minutes. Washoe’s reviewed canvass names only the dissenters. No vote is inferred from a tally, attendance, motion or second. Missing records leave the official’s position unknown.";
+const voteNote = "Selected individual choices from official minutes. Washoe’s reviewed canvass names only the dissenters. No vote is inferred from a tally, attendance, motion or second. When a joint meeting lists separate minutes, only the matching board’s unconflicted document qualifies. Missing records leave the official’s position unknown.";
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 function jurisdictionKey(value: string) {
@@ -52,6 +52,7 @@ function jurisdictionKey(value: string) {
 }
 
 function filters(input: MeetingSearch) {
+  const meetingId = input.meetingId && (index().aliases.get(input.meetingId) ?? input.meetingId);
   const jurisdiction = input.jurisdiction?.trim();
   const place = jurisdictionKey(jurisdiction ?? "");
   const query = input.query?.trim();
@@ -60,7 +61,7 @@ function filters(input: MeetingSearch) {
   const names = normalize(person ?? "").split(" ").filter(Boolean);
   return {
     matches: (row: { meetingId: string; jurisdiction: string }) =>
-      (!input.meetingId || input.meetingId === row.meetingId) && (!jurisdiction || place === jurisdictionKey(row.jurisdiction)),
+      (!meetingId || meetingId === row.meetingId) && (!jurisdiction || place === jurisdictionKey(row.jurisdiction)),
     named: (official: string) => !person || (names.length > 0 && names.every(name => normalize(official).split(" ").includes(name))),
     contains: (text: string, vote?: string) => {
       if (!query) return true;
