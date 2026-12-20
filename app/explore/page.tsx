@@ -46,7 +46,7 @@ const EXPLORE_CATEGORIES: Array<{ key: ExploreCategory; label: string }> = [
   { key: "events", label: "Events" },
   { key: "elections", label: "Elections" },
   { key: "ads", label: "Ads" },
-  { key: "organizations", label: "Organizations" },
+  { key: "organizations", label: "Public bodies" },
 ];
 
 type ExploreFilterKey =
@@ -132,7 +132,7 @@ function getCategoryPlaceholder(category: ExploreCategory) {
     case "ads":
       return "Search ads";
     case "organizations":
-      return "Search organizations";
+      return "Search public bodies";
   }
 }
 
@@ -159,7 +159,7 @@ function getCategoryDescription(category: ExploreCategory) {
     case "ads":
       return "Browse political ads by sponsor, source, geography, election, issue, candidate, and truth rating.";
     case "organizations":
-      return "Find civic organizations and their public activities.";
+      return "Find government bodies and their official meeting sources.";
   }
 }
 
@@ -489,13 +489,18 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           </h2>
           {!favoritesOnly ? (
             <Link href={directoryHref} prefetch={false} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-[var(--dd-blue)] hover:underline">
-              Open {activeCategoryLabel.toLowerCase()} <ArrowRight size={16} aria-hidden />
+              {activeCategory === "organizations" ? "Open organization directory" : "Open " + activeCategoryLabel.toLowerCase()} <ArrowRight size={16} aria-hidden />
             </Link>
           ) : null}
         </div>
         <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">
           {query || favoritesOnly || activeFilterSummary || activeCategory === "issues" ? resultsDescription : getCategoryDescription(activeCategory)}
           {eventPreviewTimingStatus ? " " + eventPreviewTimingStatus.note : ""}
+          {activeCategory === "organizations" && (
+            <Link href={"/groups?communityId=" + encodeURIComponent(selectedCommunityId)} className="ml-1 font-semibold text-[var(--dd-blue)] hover:underline">
+              Join or start a community group
+            </Link>
+          )}
           {activeCategory === "people" ? (
             <Link href={"/voices?communityId=" + encodeURIComponent(selectedCommunityId)} className="ml-1 font-semibold text-[var(--dd-blue)] hover:underline">
               Find local voices and their public work

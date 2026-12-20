@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowRight, BadgeCheck, Bell, Bookmark, CalendarDays, ChevronDown, Compass, House, LockKeyhole, MapPin, MessagesSquare, Moon, Newspaper, Scale, Sun, UserRound, Vote, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, Bell, Bookmark, CalendarDays, ChevronDown, Compass, House, LockKeyhole, MapPin, MessagesSquare, Moon, Newspaper, Scale, Sun, UserRound, Users, Vote, X } from "lucide-react";
 import { APP_THEME_STORAGE_KEY, applyAppTheme } from "@/lib/ui/app-theme";
 import styles from "./civic-nav.module.css";
 
@@ -13,6 +13,7 @@ export const PRIMARY_NAV_ITEMS = [
   { href: "/events?source=official", label: "Meetings", icon: CalendarDays, matches: ["/events"] },
   { href: "/voting", label: "Vote", icon: Vote, matches: ["/voting", "/vote"] },
   { href: "/debates", label: "Debates", icon: MessagesSquare, matches: ["/debates"] },
+  { href: "/groups", label: "Groups", icon: Users, matches: ["/groups", "/organizations"] },
   { href: "/accountability", label: "Accountability", icon: Scale, matches: ["/records", "/accountability", "/credibility"] },
 ];
 
@@ -23,7 +24,7 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
     <nav aria-label={mobile ? "Mobile navigation" : "Primary navigation"} className={mobile ? styles.mobile : styles.primary}>
       {PRIMARY_NAV_ITEMS.filter(item => !mobile || item.href !== "/explore").map(({ href, label, icon: Icon, matches }) => {
         const active = matches.some(path => path === pathname || pathname.startsWith(path + "/"));
-        const url = community && ["/", "/events?source=official", "/explore", "/accountability"].includes(href)
+        const url = community && ["/", "/events?source=official", "/explore", "/groups", "/accountability"].includes(href)
           ? href + (href.includes("?") ? "&" : "?") + "communityId=" + encodeURIComponent(community) : href;
         return <Link key={href} href={url} prefetch={false} className={label === "Vote" ? styles.vote : undefined} aria-current={active ? "page" : undefined}>
           <Icon size={18} aria-hidden />{label}
@@ -69,6 +70,7 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
       <Link href={"/?communityId=" + id}>View local brief and actions</Link>
       <Link href={"/events?source=official&communityId=" + id}>Find local meetings</Link>
       <Link href={"/explore?communityId=" + id}>Explore this community</Link>
+      <Link href={"/groups?communityId=" + id}>Find groups and organizations</Link>
       <Link href={"/community/" + id}>Community page</Link>
       <Link href="/events?source=official">Browse official meetings</Link>
       <p>Browsing a community leaves your voter eligibility and saved address unchanged.</p>
@@ -78,6 +80,8 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
 
 const memberLinks = [
   ["/notifications", "Notifications", Bell],
+  ["/groups?view=mine", "My groups", Users],
+  ["/notifications#group-updates", "Group alerts", Bell],
   ["/messages", "Messages", MessagesSquare],
   ["/explore?category=communities&favorites=1", "Saved items", Bookmark],
   ["/voting/history", "Voting history", Vote],

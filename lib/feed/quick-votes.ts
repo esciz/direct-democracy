@@ -8,6 +8,7 @@ import { getCommunityById, getDefaultCommunityForUser, getLocalCommunityBundle }
 import { communityMatchesJurisdiction } from "@/lib/community/membership";
 import { generateVoteQuestionsFromApprovedIssuePositions } from "@/lib/issue-positions/store";
 import { prisma } from "@/lib/prisma";
+import { publicSourceId, publicSourceUrl } from "@/lib/organizing/sources-links";
 import { currentElectionQuestionWhere, currentElectionWhere } from "@/lib/feed/current-election-questions";
 import { appendTaxCostContext } from "@/lib/public-meetings/financial-impact";
 import { PUBLIC_MEETING_PATHS, absolutePublicMeetingPath } from "@/lib/public-meetings/shared";
@@ -977,10 +978,20 @@ export async function getVotingQuestionWindow(
   options: {
     filter: "all" | "people" | "issues" | "cases";
     index: number;
+    question?: string;
   },
 ): Promise<VotingQuestionWindow> {
+  // A link narrows the same eligible public window. A stale link must never
+  // silently display the first unrelated question in the queue.
+  if (options.question !== undefined && (typeof options.question !== "string" || !publicSourceId(options.question))) {
+    return { activeQuestion: null, total: 0 };
+  }
   const userId = responseUserId(user);
-  const where = { ...votingQuestionWhere(user, options.filter), AND: [await currentElectionQuestionWhere(prisma)] };
+  const where = {
+    ...votingQuestionWhere(user, options.filter),
+    ...(options.question ? { id: options.question, createdAt: { lte: new Date() } } : {}),
+    AND: [await currentElectionQuestionWhere(prisma)],
+  };
   const total = await prisma.voteQuestion.count({ where });
   const index = Math.min(Math.max(options.index, 0), Math.max(total - 1, 0));
   const rows = total
@@ -1001,6 +1012,7 @@ export async function getVotingQuestionWindow(
       })
     : [];
 
+  if (options.question && (!rows[0] || !publicSourceUrl(rows[0].sourceUrl))) return { activeQuestion: null, total: 0 };
   const activeQuestion = rows[0] ? mapQuestionWithSparseResponses(rows[0], userId) : null;
   return { activeQuestion, total };
 }

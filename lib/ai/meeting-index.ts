@@ -24,6 +24,7 @@ type Attribution = Meeting & Item & {
 type Listing = {
   meeting: Meeting; minutes: Set<string>; agenda: Agenda | null; blocked: boolean;
   namedMinutes?: Map<string, string | null>;
+  calendar?: Omit<Agenda, "agendaUrl"> & { agendaUrl: string | null };
 };
 
 // The reviewed seed, never a downloaded event, authorizes each body's hosts.
@@ -43,7 +44,8 @@ const sources = new Map(seeds.filter(s => s.active === true).map(s => {
   const website = host(s.website);
   const hosts = new Set([website, host(s.sourceUrl), host(s.meetingIndexUrl), host(s.agendaArchiveUrl),
     host(s.minutesArchiveUrl), ...(s.allowedHosts ?? []), ...(aliases.get(s.id) ?? [])].filter(Boolean));
-  return [s.id, { jurisdiction: s.jurisdiction, level: s.level, website, hosts }];
+  const calendars = new Set([s.sourceUrl, s.meetingIndexUrl].filter(url => host(url)));
+  return [s.id, { jurisdiction: s.jurisdiction, level: s.level, website, hosts, calendars }];
 }));
 type Authority = NonNullable<ReturnType<typeof sources.get>>;
 
@@ -142,8 +144,16 @@ function publicListings({ bodies, events }: MeetingFiles) {
     }
     const url = namedMinutes ? namedMinutes.get(body) : source(event.minutes_url, "minutes", authority);
     if (url && url !== agendaUrl && url !== event.packet_url) minutes.add(url);
+    const agenda = agendaUrl ? { ...meeting, title, status, agendaUrl, items: [] } : null;
+    // A dated notice without an agenda must match the exact official calendar
+    // in the reviewed registry. It is never included in the AI agenda results.
+    const notice = !event.agenda_url && Array.isArray(event.source_urls) && event.source_urls.length > 0 &&
+      event.source_urls.every(url => typeof url === "string" && authority.calendars.has(url));
+    const calendar = !blocked && event.ingestion_status === "parsed" &&
+      (!event.review_status || ["approved", "verified"].includes(String(event.review_status)))
+      ? agenda ?? (notice ? { ...meeting, title, status, agendaUrl: null, items: [] } : undefined) : undefined;
     listings.set(id, { meeting, minutes, namedMinutes, blocked: blocked || Boolean(!namedMinutes && event.minutes_url && !minutes.size),
-      agenda: agendaUrl ? { ...meeting, title, status, agendaUrl, items: [] } : null });
+      agenda, calendar });
   }
   return listings;
 }
@@ -306,5 +316,7 @@ export function projectMeetings(files: MeetingFiles) {
   function archiveMatches(jurisdiction: string, body: string, day: string, agenda: string | null, minutes: string) {
     return locateMinutes(listings, jurisdiction, body, day, agenda, minutes) !== null;
   }
-  return { agendas: listingsForSearch, votes, aliases, attributions, archiveMatches };
+  const calendar = [...listings.values()].flatMap(row =>
+    row.calendar && !aliases.has(row.meeting.meetingId) ? [row.calendar] : []);
+  return { agendas: listingsForSearch, votes, aliases, attributions, archiveMatches, calendar };
 }

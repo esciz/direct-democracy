@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, GraduationCap, Landmark, LayoutGrid, MessagesSquare, Search, Users, Wrench, X } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, GraduationCap, Landmark, LayoutGrid, MessagesSquare, Search, Users, UsersRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -13,6 +13,8 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
   const [query, setQuery] = useState("");
   const location = "?communityId=" + encodeURIComponent(communityId);
   const shortcuts = [
+    { label: "Groups & organizing", href: "/groups" + location, icon: UsersRound, keywords: "organize create join updates news decisions events votes petitions members" },
+    { label: "Organizations", href: "/organizations" + location, icon: Building2, keywords: "orgs directory membership unions associations parties groups" },
     { label: "Accountability", href: "/accountability" + location, icon: Landmark, keywords: "public records annual spending budget money" },
     { label: "Local voices", href: "/voices" + location, icon: Users, keywords: "citizens follow residents" },
     { label: "Meetings", href: "/events" + location + "&source=official&type=official_meeting", icon: CalendarDays, keywords: "agenda calendar hearings" },
@@ -20,16 +22,17 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
     { label: "Schools", href: "/schools" + location, icon: GraduationCap, keywords: "education districts" },
     { label: "Services", href: "/services" + location, icon: Wrench, keywords: "government resources" },
   ];
-  const [accountability, voices, meetings, debates, schools, services] = shortcuts;
+  const [organizing, organizations, accountability, voices, meetings, debates, schools, services] = shortcuts;
   const groups: Group[] = [
     { title: "Community", links: [
       { label: "Local brief", href: "/" + location, keywords: "home" },
+      organizing,
+      organizations,
       { label: "Community page", href: "/community/" + encodeURIComponent(communityId), keywords: "projects" },
       { label: "My community", href: "/my-community" + location },
       { label: "All communities", href: "/communities", keywords: "locations cities counties" },
       schools,
       services,
-      { label: "Organizations", href: "/organizations" + location },
       { label: "Events", href: "/events" + location },
       meetings,
       { label: "Official calendars", href: "/events" + location + "&status=sources&source=official" },
@@ -93,6 +96,8 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
     { title: "Account", links: signedIn ? [
       { label: "My profile", href: "/profile" },
       { label: "My activity", href: "/profile/activity" },
+      { label: "My groups", href: "/groups?view=mine", keywords: "organizing memberships" },
+      { label: "Group updates", href: "/notifications#group-updates", keywords: "groups news inbox notifications" },
       { label: "My voting history", href: "/voting/history", keywords: "votes" },
       { label: "Verification", href: "/account/verification" },
       { label: "Notifications", href: "/notifications" },
@@ -130,7 +135,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
           <LayoutGrid size={17} aria-hidden /> All sections
         </button>
       </div>
-      <nav aria-label="Featured sections" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <nav aria-label="Featured sections" className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
         {shortcuts.map(({ label, href, icon: Icon }) => (
           <Link
             key={href}

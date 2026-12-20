@@ -68,6 +68,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
     <ForumNav current="discussions" place={place.id} />
     <PageIntro eyebrow={place.name} title="Text debates" description="Ask a local question, make a case or hear another perspective. Anyone can read public conversations." />
     <Link className={accent + " inline-flex min-h-10 items-center gap-2"} href={"/statements?communityId=" + place.id}>Check or share a public statement <ArrowRight size={15} aria-hidden /></Link>
+    {group && <Link className={accent+" inline-flex min-h-10 items-center gap-2"} href={groupPath+"&group="+group.id}>Back to {group.name} updates →</Link>}
     <ForumStatus id={place.id} status={params.status} available={!!data} page="discussions" />
     {data && <>
       {!member && <>

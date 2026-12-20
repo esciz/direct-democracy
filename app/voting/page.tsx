@@ -17,6 +17,7 @@ type VotingPageProps = {
   searchParams?: Promise<{
     filter?: string;
     index?: string;
+    question?: string;
     voted?: string;
     voteError?: string;
   }>;
@@ -171,8 +172,11 @@ export default async function VotingPage({ searchParams }: VotingPageProps) {
   const filter = normalizeFilter(params?.filter);
   const requestedIndex = Number.parseInt(params?.index ?? "0", 10);
   const safeRequestedIndex = Number.isFinite(requestedIndex) && requestedIndex > 0 ? requestedIndex : 0;
-  const votingWindow = await getVotingQuestionWindow(user, { filter, index: safeRequestedIndex });
+  const votingWindow = await getVotingQuestionWindow(user, { filter, index: safeRequestedIndex, question: params?.question });
   const activeIndex = parseActiveIndex(params?.index, votingWindow.total);
+  const focusedPath = params?.question && votingWindow.activeQuestion
+    ? "/voting?question=" + encodeURIComponent(votingWindow.activeQuestion.id) : null;
+  const signIn = focusedPath ? "/auth?next=" + encodeURIComponent(focusedPath) : "/auth?next=/voting";
   const participationReadiness = getParticipationReadiness(user);
   const participationActivation = await getParticipationActivationRuntime();
 
@@ -213,13 +217,23 @@ export default async function VotingPage({ searchParams }: VotingPageProps) {
               : "Browse the questions freely. Verify your voter status to have your answer count toward community opinion."}
           </p>
           {!verified && <Link className="inline-flex min-h-9 items-center gap-2 font-semibold text-[var(--dd-blue)] hover:underline"
-            href={isGuestUser(user) ? "/auth?next=/voting" : "/account/verification"}>
+            href={isGuestUser(user) ? signIn : "/account/verification"}>
             {isGuestUser(user) ? "Sign in to vote" : "Verify your account"} <ArrowRight size={15} aria-hidden />
           </Link>}
         </div>
       </header>
 
-      <CivicQuestionsSection activeQuestion={votingWindow.activeQuestion} total={votingWindow.total} canVote={verified} filter={filter} activeIndex={activeIndex} />
+      {params?.question !== undefined ? (
+        <section className="space-y-4">
+          <Link className="font-semibold text-[var(--dd-blue)] hover:underline" href="/voting">All civic questions</Link>
+          {votingWindow.activeQuestion ? (
+            <VoteCard featured key={votingWindow.activeQuestion.id} question={votingWindow.activeQuestion} canAnswer={verified}
+              returnPath={focusedPath ?? "/voting"} />
+          ) : <EmptyState>This question is closed or unavailable in your current community.</EmptyState>}
+        </section>
+      ) : (
+        <CivicQuestionsSection activeQuestion={votingWindow.activeQuestion} total={votingWindow.total} canVote={verified} filter={filter} activeIndex={activeIndex} />
+      )}
 
       <nav aria-label="More ways to participate" className="flex flex-wrap gap-2">
         <Link href="/actions" className="dd-button-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">

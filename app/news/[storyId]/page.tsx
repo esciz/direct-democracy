@@ -15,6 +15,7 @@ import { getCommentsForPost } from "@/lib/feed/comments";
 import { getTruthAiSummary } from "@/lib/explanations/ratings";
 import { slugifyIssueText } from "@/lib/issues/utils";
 import { getMediaBiasSummary, getMediaTierLabel } from "@/lib/media/store";
+import { publicGroupNews } from "@/lib/organizing/sources-db";
 import { getNewsStoryById } from "@/lib/server/news";
 import { getRawTruthMeter, getTruthBadgeFromMeter } from "@/lib/truth/ratings";
 import type { PostSummary } from "@/types/domain";
@@ -51,6 +52,20 @@ function formatTimestamp(value: string) {
 
 export default async function NewsDetailPage({ params, searchParams }: NewsDetailPageProps) {
   const [{ storyId }, query] = await Promise.all([params, searchParams ? searchParams : Promise.resolve(undefined)]);
+  if (storyId.startsWith("mention-")) {
+    const story = await publicGroupNews(storyId.slice("mention-".length));
+    if (!story) notFound();
+    return (
+      <article className="dd-panel mx-auto max-w-3xl space-y-5 rounded-2xl p-6">
+        <p className="dd-kicker">Local news · {story.jurisdiction}</p>
+        <h1 className="dd-title">{story.title}</h1>
+        <p className="text-[var(--dd-muted)]">{story.publisher} · {story.date.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium" })}</p>
+        <a href={story.url} target="_blank" rel="noopener noreferrer nofollow"
+          className="inline-block font-semibold text-[var(--dd-blue)] hover:underline">Read the article at {new URL(story.url).hostname} ↗</a>
+        <p><Link href="/news" className="hover:underline">Browse more news</Link></p>
+      </article>
+    );
+  }
   let viewerId: string | undefined;
 
   try {

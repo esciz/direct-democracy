@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { groupInbox } from "@/lib/organizing/inbox";
+import { InboxUpdates } from "@/components/domain/group-updates";
 import { Bell, Settings2 } from "lucide-react";
 import { NotificationList } from "@/components/ui/notification-list";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -9,17 +12,17 @@ import { getCurrentUser } from "@/lib/server/auth-session";
 
 type NotificationsPageProps = {
   searchParams?: Promise<{
-    preferences?: string;
+    preferences?: string; groupStatus?:string; page?:string; category?:string;
   }>;
 };
 
 export default async function NotificationsPage({ searchParams }: NotificationsPageProps) {
   const user = await getCurrentUser();
   const params = searchParams ? await searchParams : undefined;
-  const [notifications, unreadCount, preferences] = await Promise.all([
+  const [notifications, unreadCount, preferences, inbox] = await Promise.all([
     getNotificationsForUser(user.id),
     getUnreadNotificationCount(user.id),
-    getNotificationPreferences(user.id),
+    getNotificationPreferences(user.id), groupInbox(),
   ]);
 
   return (
@@ -27,8 +30,8 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
       <PageIntro
         eyebrow="Account"
         title="Notifications"
-        description="Follow petition progress, recommended debates and updates from people you follow."
-        meta={<span className="dd-chip rounded-full px-3 py-1 text-xs">{unreadCount.toLocaleString()} unread</span>}
+        description="Keep up with your groups, petitions, debates and the people you follow."
+        meta={<span className="dd-chip rounded-full px-3 py-1 text-xs">{(unreadCount+inbox.unread).toLocaleString()} unread</span>}
         actions={
           <>
             <a href="#notification-preferences" className="dd-button-secondary inline-flex items-center gap-2 px-4 py-2 text-sm">
@@ -36,7 +39,7 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
             </a>
             {unreadCount ? (
               <form action={markAllNotificationsReadAction}>
-                <button type="submit" className="dd-button-primary px-4 py-2 text-sm">Mark all read</button>
+                <button type="submit" className="dd-button-primary px-4 py-2 text-sm">Mark other activity read</button>
               </form>
             ) : null}
           </>
@@ -47,16 +50,18 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
           Notification preferences updated.
         </p>
       ) : null}
+      <InboxUpdates inbox={inbox} page={params?.page} category={params?.category} code={params?.groupStatus} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
         <section className="dd-panel p-4 sm:p-6" aria-labelledby="activity-title">
           <div className="mb-4 flex items-center gap-3">
             <span className="dd-icon" aria-hidden><Bell size={19} /></span>
-            <h2 id="activity-title" className="text-xl font-bold tracking-tight">Recent activity</h2>
+            <h2 id="activity-title" className="text-xl font-bold tracking-tight">Other activity</h2>
           </div>
           <NotificationList notifications={notifications} />
         </section>
         <section id="notification-preferences" aria-labelledby="preferences-title" className="dd-panel scroll-mt-28 p-4 sm:p-5">
           <h2 id="preferences-title" className="text-lg font-bold tracking-tight">Notification settings</h2>
+          <Link href="/groups?view=mine" className="my-3 inline-block text-sm font-bold text-[var(--dd-blue)]">Manage alerts for each group →</Link>
           <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">Choose which updates you want from the people you follow.</p>
           <form action={updateNotificationPreferencesAction} className="mt-4 grid gap-3">
             <label className="dd-panel-muted flex cursor-pointer items-start gap-3 p-3 text-sm leading-5">

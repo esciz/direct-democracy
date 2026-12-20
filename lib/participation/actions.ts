@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCommunityById } from "@/lib/community/communities";
-import { getPublicOrganizationById } from "@/lib/organizations/store";
+import { getGroupOrganization } from "@/lib/organizations/store";
 import { changeCollection } from "./storage";
 import { emptyBoard, ForumError, updateBoard } from "./forum";
 import { participationMember } from "./member";
@@ -17,10 +17,16 @@ export async function participate(form: FormData) {
     const viewer = await participationMember();
     if (!viewer) throw new ForumError("signin");
     const organization = String(form.get("organization") ?? "");
-    const listed = organization ? await getPublicOrganizationById(organization) : null;
+    const listed = organization ? await getGroupOrganization(organization, place.id) : null;
     if (organization && !listed) throw new ForumError("invalid");
-    const result = await changeCollection("forum-" + place.id, emptyBoard, board =>
-      updateBoard(board, viewer, form, listed ?? undefined));
+    const result = await changeCollection("forum-" + place.id, emptyBoard, board => {
+      const result = updateBoard(board, viewer, form, listed ?? undefined);
+      if (path === "/groups") {
+        const selected = result.status === "created" ? board.groups[0] : board.groups.find(g => g.id === form.get("group"));
+        if (selected && !selected.removed && selected.members.includes(viewer.id)) query.set("group", selected.id);
+      }
+      return result;
+    });
     query.set("status", result.status);
     if (result.topic) query.set("topic", result.topic);
   } catch (error) {
@@ -32,6 +38,7 @@ export async function participate(form: FormData) {
   revalidatePath("/statements");
   revalidatePath("/citizens/[userId]", "page");
   revalidatePath("/groups");
+  revalidatePath("/notifications");
   revalidatePath("/discussions");
   redirect(path + "?" + query);
 }

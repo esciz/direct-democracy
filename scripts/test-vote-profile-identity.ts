@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as sourceLinks from "@/lib/organizing/sources-links";
 import * as session from "@/lib/auth/session";
 import type { AuthUser, VoteAnswer } from "@/types/domain";
 
@@ -104,6 +105,7 @@ async function main() {
     },
     "@/lib/community/membership": {}, "@/lib/issue-positions/store": {}, "@/lib/public-meetings/financial-impact": {},
     "@/lib/public-meetings/shared": {}, "@/lib/votes/presentation": {},
+    "@/lib/organizing/sources-links": sourceLinks,
     "@/lib/prisma": { prisma },
     "@/lib/feed/current-election-questions": { currentElectionQuestionWhere: async () => ({}) },
     "@/lib/server/auth-session": { getCurrentUser: async () => viewer },

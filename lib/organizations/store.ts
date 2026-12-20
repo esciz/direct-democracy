@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { seedUsers } from "@/lib/auth/mock-users";
 import { getAllCommunityEvents } from "@/lib/community/events";
-import { getCommunityById, seededCommunities } from "@/lib/community/communities";
+import { getCommunityById, getNevadaCommunityKind, seededCommunities } from "@/lib/community/communities";
 import { getDebatesForUser } from "@/lib/debates/store";
 import { canonicalizeIssueTags } from "@/lib/issues/utils";
 import { getAllCandidateCampaigns, getCandidateProfiles } from "@/lib/server/elections-context";
@@ -1282,6 +1282,28 @@ export async function getPublicOrganizationById(organizationId: string): Promise
   const records = readGeneratedRecords<Omit<PublicOrganizationDetail, "kind">>("nevada-public-organizations.json");
   const record = records.find((entry) => entry.id === organizationId);
   return record ? { ...record, kind: "public_organization" } : null;
+}
+
+// Preserve the selected local view for statewide listings. A direct visit to
+// a local listing outside the viewer's area uses the listed community instead.
+export function organizationGroupTarget(organization: Pick<PublicOrganizationDetail, "id" | "communityIds">, preferred?: string) {
+  if (!/^[A-Za-z0-9_:-]{1,160}$/.test(organization.id) || !Array.isArray(organization.communityIds)) return null;
+  const ids = organization.communityIds;
+  const requested = getCommunityById(preferred);
+  const kind = getNevadaCommunityKind(requested?.id);
+  const inNevada = kind && kind !== "federal";
+  const community = requested && (ids.includes(requested.id) || (inNevada && ids.includes("nevada")))
+    ? requested : ids.map(getCommunityById).find(Boolean);
+  if (!community) return null;
+  const params = new URLSearchParams({ communityId: community.id, organization: organization.id });
+  return { community, href: "/groups?" + params.toString() };
+}
+
+// Only directory data can establish a link. Reject a forged community instead
+// of using the fallback intended for display links. Never consult demo cookies.
+export async function getGroupOrganization(organizationId: string, communityId: string) {
+  const listed = await getPublicOrganizationById(organizationId);
+  return listed && organizationGroupTarget(listed, communityId)?.community.id === communityId ? listed : null;
 }
 
 export async function getPublicOrganizationsForCommunity(

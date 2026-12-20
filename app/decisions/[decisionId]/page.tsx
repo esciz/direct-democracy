@@ -7,6 +7,7 @@ import { CivicDetails } from "@/components/ui/civic-details";
 import { getResidentQuestionAnswersForTarget } from "@/lib/cases/resident-intake-store";
 import { getDecisionPageData, type DecisionVoteRecord } from "@/lib/civic/decision-pages";
 import { decisionCardSummary, decisionHeadline, highLevelSummary, projectCardSummary, projectHeadline } from "@/lib/civic/plain-language";
+import { publicRollCall } from "@/lib/organizing/sources";
 import { getDecisionTrustView } from "@/lib/civic/public-decision-trust";
 
 type DecisionPageProps = {
@@ -93,6 +94,31 @@ function Section({ eyebrow, title, children }: { eyebrow: string; title: string;
 
 export default async function DecisionPage({ params }: DecisionPageProps) {
   const { decisionId } = await params;
+  if (decisionId.startsWith("rollcall-")) {
+    const record = publicRollCall(decisionId);
+    if (!record) notFound();
+    return (
+      <article className="dd-panel mx-auto max-w-3xl space-y-5 rounded-2xl p-6">
+        <p className="dd-kicker">{record.jurisdiction} · {record.body}</p>
+        <h1 className="dd-title">{record.title}</h1>
+        <p>{formatDate(record.date + "T12:00:00Z")}{record.item && " · Item " + record.item}{record.tally && " · " + record.tally}</p>
+        <section className="space-y-2">
+          <h2 className="text-xl font-semibold">Named votes</h2>
+          <p className="text-sm text-[var(--dd-muted)]">Only choices attributed by name in the minutes appear here. A partial list may differ from the full tally.</p>
+          <dl className="divide-y divide-[var(--dd-border)]">
+            {record.choices.map(([name, choice]) => (
+              <div className="flex justify-between gap-3 py-3" key={name}><dt>{name}</dt><dd className="font-semibold">{choice}</dd></div>
+            ))}
+          </dl>
+        </section>
+        <div className="flex flex-wrap gap-5 font-semibold text-[var(--dd-blue)]">
+          <a className="hover:underline" href={record.minutes} target="_blank" rel="noopener noreferrer">Read official minutes ↗</a>
+          {record.event && <Link href={record.event} className="hover:underline">Meeting details</Link>}
+          <Link href="/decisions" className="hover:underline">Browse decisions</Link>
+        </div>
+      </article>
+    );
+  }
   const [data, residentAnswers] = await Promise.all([
     getDecisionPageData(decisionId),
     getResidentQuestionAnswersForTarget({ targetType: "decision", targetId: decisionId, limit: 3 }),

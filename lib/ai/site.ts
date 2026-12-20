@@ -24,7 +24,7 @@ export const sections = [
   ["Debates", "/debates", "Read written debates or watch local video debates."],
   ["Take action", "/take-action", "Find ways to participate, from petitions to running for office."],
   ["Text debates", "/discussions", "Read public conversations and sign in to participate."],
-  ["Community groups", "/groups", "Create or join a local group. Affiliations are self-reported."],
+  ["Community groups", "/groups", "Organize around local issues and self-reported affiliations. Members can follow events, decisions, petitions and other updates in the site inbox."],
   ["Explore", "/explore", "Browse topics, communities, services and organizations."],
 ].map(([title, path, purpose]) => ({ title, url: site + path, purpose }));
 

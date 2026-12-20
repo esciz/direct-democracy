@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PetitionDetail } from "@/components/domain/petition-detail";
@@ -5,6 +6,7 @@ import { isGuestUser } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/server/auth-session";
 import { getContactOfficialsPanelData } from "@/lib/contact/store";
 import { getDraftLegislationByPetitionId } from "@/lib/petitions/legislation";
+import { publicGroupPetition } from "@/lib/organizing/sources-db";
 import { getPetitionById } from "@/lib/petitions/store";
 import { getStoredPollVotes } from "@/lib/polls/store";
 
@@ -67,8 +69,23 @@ function getStatusMessage(error?: string, signed?: string, sponsorship?: string,
 }
 
 export default async function PetitionDetailPage({ params, searchParams }: PetitionDetailPageProps) {
-  const user = await getCurrentUser();
   const resolvedParams = await params;
+  // Browser-created petitions have their own signature and sponsorship flow.
+  // The public activity source only publishes a title and status.
+  if (!resolvedParams.petitionId.startsWith("petition_created_")) {
+    const record = await publicGroupPetition(resolvedParams.petitionId);
+    if (!record) notFound();
+    return (
+      <article className="dd-panel mx-auto max-w-3xl space-y-5 rounded-2xl p-6">
+        <p className="dd-kicker">Public petition · {record.jurisdiction}</p>
+        <h1 className="dd-title">{record.title}</h1>
+        <p>{record.status} · Created {record.date.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium" })}</p>
+        <p className="text-[var(--dd-muted)]">This listing is for reference. Signatures aren’t collected on this page.</p>
+        <Link href="/petitions" className="inline-block font-semibold text-[var(--dd-blue)] hover:underline">Browse petitions</Link>
+      </article>
+    );
+  }
+  const user = await getCurrentUser();
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const [petition, draftLegislation] = await Promise.all([
     getPetitionById(resolvedParams.petitionId, user),

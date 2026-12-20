@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
+import type { GroupAlertState } from "../organizing/updates";
 
 export type Actor = { id: string; moderator: boolean; publicName?: string | null };
 type Authored = { attributed?: boolean; id: string; author: string; date: string; flags: string[] };
 export type Group = Authored & {
+  alerts?: GroupAlertState;
   removed?: boolean; name: string; purpose: string; members: string[]; approval: boolean;
   requests: { id: string; user: string }[]; organization?: string;
 };
-export type Topic = Authored & { source?: string; question: string; context: string; groups: string[] };
+export type Topic = Authored & { groupAlert?: boolean; source?: string; question: string; context: string; groups: string[] };
 export const positions = ["In favor", "Against", "Another view", "Question"] as const;
 export type Reply = Authored & {
-  topic: string; text: string; position: string; parent?: string; statement?: boolean;
+  groupAlert?: boolean; topic: string; text: string; position: string; parent?: string; statement?: boolean;
 };
 export type Board = { recent?: { author: string; action: string; time: number }[]; groups: Group[]; topics: Topic[]; replies: Reply[] };
 export const emptyBoard = (): Board => ({ groups: [], topics: [], replies: [] });
@@ -22,6 +24,7 @@ export function validSubject(value: string) {
 
 // Carry a discussion link through sign-in without accepting arbitrary redirect targets.
 export function forumDestination(value: string) {
+  if (value === "/groups?view=mine") return value;
   const match = /^\/(groups|discussions)\?(.+)$/.exec(value);
   if (!match || value.length > 3000) return null;
   const params = new URLSearchParams(match[2]);
@@ -29,6 +32,9 @@ export function forumDestination(value: string) {
   if (!/^[a-z0-9-]{1,90}$/.test(communityId)) return null;
   const next = new URLSearchParams({ communityId });
   if (match[1] === "groups") {
+    const group = params.get("group");
+    if (params.get("view") === "mine") next.set("view","mine");
+    if (group && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(group)) next.set("group",group);
     const org = params.get("organization");
     if (org && /^[a-zA-Z0-9_:-]{1,160}$/.test(org)) next.set("organization", org);
   } else {
@@ -46,7 +52,7 @@ export function forumDestination(value: string) {
 export function canRead(board: Board, topic: Topic, viewer: Actor | null): boolean {
   if (!topic.groups.length) return true;
   return Boolean(viewer && board.groups.some(group =>
-    topic.groups.includes(group.id) && group.members.includes(viewer.id)));
+    !group.removed && topic.groups.includes(group.id) && group.members.includes(viewer.id)));
 }
 
 export function canReadThread(board: Board, id: string, viewer: Actor | null) {
@@ -61,6 +67,24 @@ function field(form: FormData, name: string, min: number, max: number) {
   const clean = typeof value === "string" ? value.normalize("NFC").trim() : "";
   check(clean.length >= min && clean.length <= max && !/[\u0000-\u0008\u202a-\u202e]/u.test(clean), "invalid");
   return clean;
+}
+
+// A new membership starts with fresh notification preferences. A former
+// organizer's private draft must never pass to the next organizer.
+function join(group: Group, id: string, joined: number) {
+  group.members.push(id);
+  const alerts = group.alerts ??= {};
+  alerts.members = [...(alerts.members ?? []).filter(m => m.id !== id), { id, joined, revision:randomUUID() }];
+}
+function leave(group: Group, id: string) {
+  const alerts = group.alerts;
+  if (!alerts) return;
+  alerts.members = alerts.members?.filter(m => m.id !== id);
+  if (group.author !== id) return;
+  delete alerts.draft;
+  alerts.draftRevision = randomUUID();
+  alerts.keywordRevision = randomUUID();
+  if (!group.members.length) delete alerts.keywords;
 }
 
 export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string }) {
@@ -104,6 +128,8 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     group.name = "Removed group";
     group.purpose = "";
     group.removed = true;
+    delete group.alerts;
+    delete group.organization;
     group.members = [];
     group.requests = [];
     return result("removed");
@@ -113,6 +139,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     if (action === "leave") {
       group.members = group.members.filter(member => member !== id);
       group.requests = group.requests.filter(req => req.user !== id);
+      leave(group,id);
       // Never strand a private group or make a past founder its permanent gatekeeper.
       if (group.author === id && group.members.length) group.author = group.members[0];
       return result("left");
@@ -124,7 +151,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
       return result("requested");
     }
     if (!group.members.length) group.author = id;
-    group.members.push(id);
+    join(group,id,now);
     return result("joined");
   }
 
@@ -133,7 +160,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     const request = group.requests.find(r => r.id === form.get("request"));
     check(request, "unavailable");
     group.requests = group.requests.filter(req => req.id !== request.id);
-    if (action === "approve") group.members.push(request.user);
+    if (action === "approve") join(group,request.user,now);
     return result("reviewed");
   }
 
@@ -148,7 +175,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     if (second) check(board.groups.some(g => g.id === second && g.members.length), "audience");
     const source = field(form, "source", 0, 320);
     check(!source || validSubject(source), "invalid");
-    const topic = { ...authored(), question, context, source: source || undefined, groups: [first, second].filter(Boolean) };
+    const topic = { ...authored(), groupAlert: Boolean(first), question, context, source: source || undefined, groups: [first, second].filter(Boolean) };
     board.topics.unshift(topic);
     return result("started", topic.id);
   }
@@ -168,7 +195,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     if (statement) check(viewer.publicName && thread === square && !parent, "restricted");
     const text = field(form, "text", statement ? 12 : 2, statement ? 600 : 1600);
     check(!board.replies.some(r => r.author === id && r.topic === thread && r.text === text), "duplicate");
-    board.replies.unshift({ ...authored(), topic: thread, position, text, statement, parent: parent || undefined });
+    board.replies.unshift({ ...authored(), groupAlert:Boolean(topic?.groups.length), topic: thread, position, text, statement, parent: parent || undefined });
     return result("added", thread);
   }
   const target = reply ?? (form.get("target") === thread ? topic : null);

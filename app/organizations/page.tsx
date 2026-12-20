@@ -138,9 +138,9 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
   const user = await getCurrentUser();
   const params = searchParams ? await searchParams : undefined;
   const defaultCommunity = getDefaultCommunityForUser(user);
-  const selectedCommunityId = params?.communityId ?? defaultCommunity.id;
-  const currentCommunity = getCommunityById(selectedCommunityId) ?? defaultCommunity;
-  const query = params?.q?.trim() ?? "";
+  const currentCommunity = getCommunityById(params?.communityId) ?? defaultCommunity;
+  const selectedCommunityId = currentCommunity.id;
+  const query = typeof params?.q === "string" ? params.q.trim() : "";
   const selectedType = normalizeOrganizationFilter(params?.type);
   const selectedPublicCategory = normalizePublicOrganizationCategory(params?.category);
   const guestMode = isGuestUser(user);
@@ -178,20 +178,20 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
       <PageIntro
         eyebrow="Organizations"
         title="Groups and public organizations"
-        description="Find organizations people join, support, work through, or encounter in public life. Official sources and membership links stay visible."
+        description="Organize with neighbors, look up public bodies or find an organization’s official membership page."
         actions={
           <div className="flex flex-wrap gap-3">
             <Link
-              href={`/organizations?communityId=${selectedCommunityId}`}
+              href="#organization-directory"
               className="inline-flex dd-button-secondary px-4 py-3 text-sm font-semibold"
             >
-              Explore organizations
+              Browse the directory
             </Link>
             <Link
-              href={createHref}
+              href={`/groups?communityId=${selectedCommunityId}`}
               className="inline-flex dd-button-primary px-4 py-3 text-sm font-semibold"
             >
-              {createLabel}
+              Groups &amp; organizing
             </Link>
           </div>
         }
@@ -199,11 +199,19 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
 
       <section className="dd-panel flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="max-w-2xl">
-          <p className="dd-kicker">Member groups</p>
-          <h2 className="mt-2 text-xl font-bold">Organize around a shared interest</h2>
-          <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">Create a self-identified group or join an affiliation and debate a topic together. Any member can participate.</p>
+          <p className="dd-kicker">Community groups</p>
+          <h2 className="mt-2 text-xl font-bold">Organize in {currentCommunity.name}</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">
+            Join a group to debate an issue and choose which updates you see in your inbox. Follow news, decisions, events, votes and petitions.
+          </p>
         </div>
-        <Link className="dd-button-primary inline-flex items-center px-4 py-2 text-sm" href={"/groups?communityId=" + currentCommunity.id}>Create or join a group</Link>
+        <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+          <Link className="dd-button-primary inline-flex items-center px-4 py-2" href={`/groups?communityId=${selectedCommunityId}`}>Create or join a group</Link>
+          {!guestMode && <>
+            <Link className="text-[var(--dd-teal)] hover:underline" href="/groups?view=mine">My groups</Link>
+            <Link className="text-[var(--dd-teal)] hover:underline" href="/notifications#group-updates">Group updates</Link>
+          </>}
+        </div>
       </section>
 
       <section className="dd-panel dd-inverse p-5">
@@ -221,35 +229,27 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         </div>
       </section>
 
-      <section className="dd-panel p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <p className="dd-kicker">How organizations work</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Structured civic groups, not individual profiles</h2>
-            <p className="mt-3 text-sm leading-7 text-slate-300">
-              Organizations include citizen-created civic groups and source-backed government bodies. Member workflows apply to civic groups; public bodies are shown for source transparency and meeting navigation.
-            </p>
+      <details className="dd-panel p-5">
+        <summary className="cursor-pointer font-semibold">Directory counts and organization activity</summary>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Organizations</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{filtered.length + publicOrganizations.length}</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Groups live</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{filtered.length + publicOrganizations.length}</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Active votes</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{filtered.reduce((sum, organization) => sum + (organization.activeVoteCount ?? 0), 0)}</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Debates live</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{filtered.reduce((sum, organization) => sum + (organization.activeDebateCount ?? 0), 0)}</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Public bodies</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{governmentBodies.length}</p>
-            </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Active votes</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{filtered.reduce((sum, organization) => sum + (organization.activeVoteCount ?? 0), 0)}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Debates live</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{filtered.reduce((sum, organization) => sum + (organization.activeDebateCount ?? 0), 0)}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Public bodies</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{governmentBodies.length}</p>
           </div>
         </div>
-      </section>
+      </details>
 
       {params?.org ? (
         <section className="rounded-[1.75rem] border border-cyan-300/20 bg-cyan-500/10 p-5 text-sm text-cyan-100 shadow-card">
@@ -274,26 +274,27 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         destinationBase="/organizations"
       />
 
-      <section className="dd-panel p-6">
+      <section id="organization-directory" className="dd-panel scroll-mt-28 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="dd-kicker">Filters</p>
             <p className="mt-2 text-sm text-slate-400">Browse civic groups and source-backed public bodies. Type filters apply to member organizations only.</p>
           </div>
-          <PreserveScrollQueryForm action="/organizations" className="flex flex-wrap gap-3">
+          <PreserveScrollQueryForm action="/organizations" className="flex min-w-0 max-w-full flex-wrap gap-3">
             <input type="hidden" name="communityId" value={selectedCommunityId} />
             <input
               type="search"
               name="q"
               defaultValue={query}
               placeholder="Search organizations, issues, or jurisdictions"
-              className="min-w-[16rem] dd-input px-4 py-3 text-sm"
+              aria-label="Search organizations, issues, or jurisdictions"
+              className="dd-input w-full min-w-0 px-4 py-3 text-sm sm:w-auto"
             />
             <select
               name="category"
               defaultValue={selectedPublicCategory}
               aria-label="Public organization category"
-              className="dd-input px-4 py-3 text-sm"
+              className="dd-input min-w-0 px-4 py-3 text-sm"
             >
               {PUBLIC_ORGANIZATION_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
@@ -335,7 +336,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         <SectionHeading
           eyebrow="Public directory"
           title="Organizations people affiliate with"
-          description="Community groups, political parties and their published networks, unions, professional associations, service organizations, civil-rights groups, faith-based services, veterans groups, business associations, and public institutions. A listing is not an endorsement."
+          description="Choose Community group to organize with other residents independently. For official membership, use the organization’s own site. Listings do not imply endorsement."
         />
         <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
           <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-emerald-100">
@@ -354,7 +355,7 @@ export default async function OrganizationsPage({ searchParams }: OrganizationsP
         <div className="mt-5 grid gap-4 xl:grid-cols-2">
           {publicOrganizations.length ? (
             publicOrganizations.map((organization) => (
-              <PublicOrganizationCard key={organization.id} organization={organization} />
+              <PublicOrganizationCard key={organization.id} organization={organization} communityId={selectedCommunityId} />
             ))
           ) : (
             <div className="rounded-lg border border-dashed border-white/15 p-5 text-sm text-slate-400 xl:col-span-2">

@@ -11,7 +11,7 @@ export const input = "dd-input mt-1.5 w-full min-w-0 max-w-full px-3 py-2.5 text
 export const label = "block min-w-0 text-sm font-semibold";
 export const muted = "text-sm leading-6 text-[var(--dd-muted)]";
 export const accent = "text-sm font-semibold text-[var(--dd-blue)] hover:underline";
-export type Params = { new?: string; source?: string; communityId?: string; topic?: string; status?: string; group?: string; q?: string; organization?: string };
+export type Params = { settings?:string; view?: string; category?: string; page?: string; alert?: string; new?: string; source?: string; communityId?: string; topic?: string; status?: string; group?: string; q?: string; organization?: string };
 
 export async function readForum(params: Params) {
   const member = await participationMember().catch(() => null);
@@ -50,16 +50,16 @@ const messages: Record<string, string> = {
   inactive: "Only the organizer can reopen this closed group.",
 };
 
-export function ForumStatus({ id, status, available, page }: { id: string; status?: string; available: boolean; page: string }) {
+export function ForumStatus({ id, status, available, page, compact }: { compact?: boolean; id: string; status?: string; available: boolean; page: string }) {
   return <>
-    <form action={"/" + page} className="flex flex-wrap items-end gap-2">
+    {!compact && <form action={"/" + page} className="flex flex-wrap items-end gap-2">
       <label className={label + " w-full sm:w-72"}>Community
         <select className={input} name="communityId" defaultValue={id}>
           {getGeographicCommunities().map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       <button className={secondary}>View community</button>
-    </form>
+    </form>}
     {!available ? <p role="alert" className="dd-panel p-4">This community couldn’t be loaded. Try again shortly.</p> :
       status && Object.hasOwn(messages, status) ? <p role="status" className="dd-panel p-4 text-sm">{messages[status]}</p> : null}
   </>;

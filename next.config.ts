@@ -26,7 +26,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/ai": researchData,
     "/credibility": researchData,
-    "/groups": ["./data/generated/nevada-public-organizations.json"],
+    "/groups": [...researchData, "./data/generated/nevada-public-organizations.json"],
+    "/notifications": researchData,
+    "/decisions/**": researchData,
+    "/organizations": ["./data/generated/nevada-public-organizations.json", "./data/generated/public-meeting-bodies.json"],
+    "/organizations/**": ["./data/generated/nevada-public-organizations.json", "./data/generated/public-meeting-bodies.json"],
+    "/api/group-updates": researchData,
     "/mcp": researchData,
     "/api/ai/**": researchData,
     "/": [

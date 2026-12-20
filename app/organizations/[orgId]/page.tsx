@@ -7,6 +7,7 @@ import { ActionLabel, ThumbsDownIcon, ThumbsUpIcon } from "@/components/ui/actio
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { PageIntro } from "@/components/ui/page-intro";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { getCommunityById, getDefaultCommunityForUser } from "@/lib/community/communities";
 import { getOrganizationTypeLabel, getPublicOrganizationCategoryLabel, getPublicOrganizationScopeLabel } from "@/lib/organizations/presentation";
 import {
   approveOrganizationMembership,
@@ -24,6 +25,7 @@ import {
   getOrganizationCampaignOptions,
   getPublicOrganizationById,
   getPublicOrganizationsForPartyNetwork,
+  organizationGroupTarget,
 } from "@/lib/organizations/store";
 import type { GovernmentBodyDetail, PublicOrganizationDetail } from "@/lib/organizations/store";
 
@@ -32,6 +34,7 @@ type OrganizationDetailPageProps = {
     orgId: string;
   }>;
   searchParams?: Promise<{
+    communityId?: string;
     org?: string;
     orgError?: string;
   }>;
@@ -45,6 +48,7 @@ function formatBodyDate(value: string | null) {
 }
 
 function GovernmentBodyDetailPage({ body }: { body: GovernmentBodyDetail }) {
+  const community = getCommunityById(body.communityId ?? undefined);
   const sourceLinks = [
     body.website ? { label: "Official website", href: body.website } : null,
     body.meetingIndexUrl ? { label: "Meeting index", href: body.meetingIndexUrl } : null,
@@ -174,13 +178,15 @@ function GovernmentBodyDetailPage({ body }: { body: GovernmentBodyDetail }) {
 
         <section className="rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-6">
           <SectionHeading
-            eyebrow="Limited data"
-            title="No member workflow"
-            description="Government bodies do not support joining, endorsements, or member petitions. Those tools remain for citizen-created civic organizations."
+            eyebrow="Community groups"
+            title="Organize with other residents"
+            description="Follow this public body’s meetings through its official sources. Residents can start independent groups to discuss decisions and plan action."
           />
-          <p className="mt-5 text-sm leading-6 text-slate-400">
-            This page focuses on source transparency and civic navigation. Related decisions, votes, projects, and spending surface through community dashboards as source records are ingested.
-          </p>
+          {community && (
+            <Link href={`/groups?communityId=${community.id}`} className="dd-button-secondary mt-5 inline-flex px-4 py-2 text-sm">
+              Find groups in {community.name}
+            </Link>
+          )}
         </section>
       </section>
     </div>
@@ -189,11 +195,14 @@ function GovernmentBodyDetailPage({ body }: { body: GovernmentBodyDetail }) {
 
 function PublicOrganizationDetailPage({
   organization,
+  communityId,
   networkOrganizations = [],
 }: {
   organization: PublicOrganizationDetail;
+  communityId: string;
   networkOrganizations?: PublicOrganizationDetail[];
 }) {
+  const group = organizationGroupTarget(organization, communityId);
   const registryRecords = organization.registry.irsRecords;
   const partyProfile = organization.partyProfile;
   const verificationLabel = partyProfile
@@ -270,13 +279,28 @@ function PublicOrganizationDetailPage({
             <Link href={organization.websiteUrl} className="dd-button-primary rounded-full px-4 py-3 text-sm font-semibold">
               Official website
             </Link>
-            <Link className="dd-button-secondary inline-flex items-center px-4 py-2 text-sm" href={"/groups?organization=" + encodeURIComponent(organization.id)}>Community affiliation</Link>
             <Link href={organization.affiliationUrl} className="dd-button-secondary rounded-full px-4 py-3 text-sm font-semibold">
               {partyProfile ? "Party source or involvement" : "Membership or involvement"}
             </Link>
           </div>
         }
       />
+
+      {group && (
+        <section className="dd-panel flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="max-w-2xl">
+            <p className="dd-kicker">Community group · {group.community.name}</p>
+            <h2 className="mt-2 text-xl font-bold">Organize with other residents</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">
+              Join or start an independent group to share news, decisions, events, votes and petitions.
+              Group members choose their updates. Official membership stays with the organization.
+            </p>
+          </div>
+          <Link className="dd-button-primary inline-flex items-center px-4 py-3 text-sm font-semibold" href={group.href}>
+            Group updates &amp; organizing
+          </Link>
+        </section>
+      )}
 
       <section className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
         <section className="rounded-lg border border-white/10 bg-white/[0.04] p-6">
@@ -420,7 +444,7 @@ function PublicOrganizationDetailPage({
                   {group.items.map((entry) => (
                     <Link
                       key={entry.id}
-                      href={`/organizations/${entry.id}`}
+                      href={`/organizations/${entry.id}?communityId=${encodeURIComponent(communityId)}`}
                       className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 transition hover:border-cyan-300/25 hover:bg-white/[0.06]"
                     >
                       <span className="block text-sm font-semibold text-cyan-100">{entry.name}</span>
@@ -465,28 +489,23 @@ export default async function OrganizationDetailPage({ params, searchParams }: O
   const { orgId } = await params;
   const user = await getCurrentUser();
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const [organization, governmentBody, publicOrganization] = await Promise.all([
-    getOrganizationById(orgId, user),
-    getGovernmentBodyById(orgId),
-    getPublicOrganizationById(orgId),
-  ]);
-
-  if (!organization) {
-    if (publicOrganization) {
-      const networkOrganizations =
-        publicOrganization.partyProfile?.networkRole === "state_party"
-          ? await getPublicOrganizationsForPartyNetwork(publicOrganization.id)
-          : [];
-      return <PublicOrganizationDetailPage organization={publicOrganization} networkOrganizations={networkOrganizations} />;
-    }
-
-    if (governmentBody) {
-      return <GovernmentBodyDetailPage body={governmentBody} />;
-    }
-
-    notFound();
+  // A browser-saved profile cannot replace a public directory entry.
+  const publicOrganization = await getPublicOrganizationById(orgId);
+  if (publicOrganization) {
+    const networkOrganizations =
+      publicOrganization.partyProfile?.networkRole === "state_party"
+        ? await getPublicOrganizationsForPartyNetwork(publicOrganization.id)
+        : [];
+    const community = getCommunityById(resolvedSearchParams?.communityId) ?? getDefaultCommunityForUser(user);
+    return <PublicOrganizationDetailPage organization={publicOrganization} communityId={community.id} networkOrganizations={networkOrganizations} />;
   }
 
+  const governmentBody = await getGovernmentBodyById(orgId);
+  if (governmentBody) return <GovernmentBodyDetailPage body={governmentBody} />;
+
+  const organization = await getOrganizationById(orgId, user);
+  if (!organization) notFound();
+  const groupCommunity = getCommunityById(organization.communityId);
   const campaignOptions = await getOrganizationCampaignOptions(orgId);
   const pendingMemberships = organization.memberships.filter((entry) => entry.state === "pending");
   const returnPath = `/organizations/${organization.id}`;
@@ -554,6 +573,21 @@ export default async function OrganizationDetailPage({ params, searchParams }: O
           </div>
         }
       />
+
+      {groupCommunity && (
+        <section className="dd-panel flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="max-w-2xl">
+            <p className="dd-kicker">Groups &amp; organizing</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--dd-muted)]">
+              Join a community group to get updates about news, decisions, events, votes and petitions.
+              Group membership is separate from membership in this organization.
+            </p>
+          </div>
+          <Link className="dd-button-secondary inline-flex px-4 py-2 text-sm" href={`/groups?communityId=${groupCommunity.id}`}>
+            Find groups in {groupCommunity.name}
+          </Link>
+        </section>
+      )}
 
       <section className="rounded-[1.75rem] border border-cyan-300/20 bg-cyan-500/10 p-5 shadow-[0_24px_55px_-34px_rgba(8,145,178,0.45)]">
         <div className="flex flex-wrap items-center justify-between gap-4">
