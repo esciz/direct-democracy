@@ -1,6 +1,6 @@
 import figures from "../statements/figure-reviews.json";
 import { commitments, governor } from "./commitments";
-import { recordOfficials } from "./records";
+import { recordOfficials } from "./roster";
 import { statementId, type CivicStatement } from "../statements/subject";
 import type { OfficeIdentity } from "../officials/office-identity";
 

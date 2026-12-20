@@ -16,6 +16,8 @@ const researchData = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: {
+    // Keep the full civic release within the standard hosting build limit.
+    webpackMemoryOptimizations: true,
     serverActions: {
       bodySizeLimit: "11mb",
     },
