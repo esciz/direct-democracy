@@ -102,6 +102,12 @@
  .inner:has(.create) .primary a { padding-inline:8px }
  .inner:has(.create) .location span { max-width:110px }
 }
+@media (min-width:951px) and (max-width:1050px) {
+ .inner { padding-inline:16px; gap:10px }
+ .brand,.brand>span { width:144px }
+ .inner .primary a,.inner:has(.create) .primary a { padding-inline:6px; font-size:13px }
+ .location { font-size:13px; gap:2px }
+}
 @media (max-width:540px) {
  .create { height:33px; width:33px }
  .inner:has(.create) .actions { gap:7px }

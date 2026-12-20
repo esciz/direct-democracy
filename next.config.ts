@@ -18,9 +18,18 @@ const nextConfig: NextConfig = {
   experimental: {
     // Keep the full civic release within the standard hosting build limit.
     webpackMemoryOptimizations: true,
+    webpackBuildWorker: true,
+    cpus: 2,
     serverActions: {
       bodySizeLimit: "11mb",
     },
+  },
+  webpack(config, { dev, isServer }) {
+    // The production server trace includes a large changing records tree.
+    // Serializing its multi-GB webpack cache can exhaust the build host.
+    // Keep client and development caches and runtime record tracing intact.
+    if (!dev && isServer) config.cache = false;
+    return config;
   },
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
