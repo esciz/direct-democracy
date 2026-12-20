@@ -8,7 +8,7 @@ import { publicResident, publicVoiceAccount } from "@/lib/profile/voice-policy";
 // Do not fall back to the viewer's cookie posts, petitions, or voting history.
 const limit = 24;
 const jurisdiction = { select: { name: true } };
-const target = { select: { id: true, jurisdiction } };
+const target = { select: { id: true, fullName: true, jurisdiction } };
 const reviewed = ["approved", "verified"] as const;
 const open = ["ACTIVE", "ELIGIBLE_FOR_COSPONSORSHIP"] as const;
 
@@ -42,6 +42,19 @@ async function petitions(lookup: Lookup, now: Date) {
   });
 }
 
+// Approval may come from search text outside the headline. Require the
+// headline itself to identify the person before suggesting it to a group.
+function namesPerson(title: string, name: string) {
+  const words = (s: string) => s.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const headline = " " + words(title) + " ";
+  const [last, first] = name.split(",").map(s => s.trim());
+  return [name, first && first+" "+last].some(s => {
+    const phrase = words(s || "");
+    return phrase.includes(" ") && headline.includes(" "+phrase+" ");
+  });
+}
+
 async function news(lookup: Lookup, now: Date) {
   const location = lookup.names ? { jurisdiction: { name: { in: lookup.names } } } : {};
   const rows = await prisma.newsMention.findMany({
@@ -63,10 +76,13 @@ async function news(lookup: Lookup, now: Date) {
     const person = row.targetType === "CANDIDATE" ? row.candidate : row.official;
     if (!row.publishedAt || !row.title.trim() || !publicSourceUrl(row.url) || !publicSourceId(row.id) ||
         !person || person.id !== row.targetId || !publicSourceId(person.id)) return [];
+    const title = row.title.replaceAll("&amp;", "&").replaceAll("&quot;", '"')
+      .replace(/&(?:#39|#8217|rsquo);/g, "’").replaceAll("&nbsp;", " ").trim();
+    if (!namesPerson(title, person.fullName)) return [];
     const article = row.url.split("#")[0];
     if (seen.has(article)) return [];
     seen.add(article);
-    return [{ id: row.id, date: row.publishedAt, title: row.title, jurisdiction: person.jurisdiction.name,
+    return [{ id: row.id, date: row.publishedAt, title, jurisdiction: person.jurisdiction.name,
       publisher: row.sourceName.trim() || new URL(row.url).hostname, url: row.url }];
   });
 }

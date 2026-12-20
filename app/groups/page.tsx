@@ -167,11 +167,12 @@ async function MyGroups({place}:{place:string}) {
 }
 
 function CivicItems({items,place}:{items:CivicSource[];place:string}) {
-  const choices=[...new Map([...items].reverse().map(i=>[i.kind,i])).values()].reverse().slice(0,4);
+  const choices = (["event","decision","vote","petition","news"] as const)
+    .flatMap(kind => items.find(item => item.kind===kind) ?? []);
   if (!choices.length) return null;
   return <section className="dd-panel space-y-3 p-5 sm:p-6">
-    <h2 className="text-xl font-bold">What’s happening in {place}</h2>
-    <p className={muted}>Organizers can attach local records to updates or track a topic for their group.</p>
+    <h2 className="text-xl font-bold">Public records · {place}</h2>
+    <p className={muted}>These examples include older records. Organizers can link them to an update or track topics for new matches.</p>
     <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       {choices.map(row=><Link key={row.id} href={row.href} className="dd-panel-muted space-y-2 p-4" prefetch={false}>
         <span className="dd-kicker">{kindName[row.kind]} · {row.date}</span>

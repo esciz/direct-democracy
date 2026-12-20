@@ -63,8 +63,8 @@ assert.equal(publicRollCall("rollcall-../unknown"), null);
 const date = new Date("2026-02-19T03:00:00Z");
 const jurisdiction = { name: "Reno" };
 const petition = { id: "p1", creatorId: "private-author", title: "Improve parks", status: "ACTIVE", jurisdiction, createdAt: date };
-const news = { id: "article", title: "Public hearing", publishedAt: date, sourceName: "City",
-  url: "https://www.reno.gov/hearing", targetType: "OFFICIAL", targetId: "official1", official: { id: "official1", jurisdiction } };
+const news = { id: "article", title: "Taylor Lane&#8217;s public hearing", publishedAt: date, sourceName: "City",
+  url: "https://www.reno.gov/hearing", targetType: "OFFICIAL", targetId: "official1", official: { id: "official1", fullName: "Lane, Taylor", jurisdiction } };
 const question = { id: "q1", questionText: "Should we fund the project?", createdAt: date,
   updatedAt: date, jurisdiction, scope: "local", affectedGroups: [], sourceUrl: "https://www.reno.gov/project" };
 let open = true, published = true, disabled = false, fail = false, questionCalls = 0;
@@ -100,7 +100,9 @@ const db = {
       assert.deepEqual(where.reviewStatus, reviewed);
       assert(where.publishedAt.lte instanceof Date);
       assert.deepEqual(where.OR.map(o => o.targetType), ["CANDIDATE", "OFFICIAL"]);
-      return published ? [news, { ...news, id: "repeat", url: news.url + "#mention" }] : [];
+      return published ? [news, { ...news, id: "repeat", url: news.url + "#mention" },
+        { ...news, id: "irrelevant", title: "City triathlon results", url: news.url + "/sports" },
+        { ...news, id: "substring", title: "Taylor Laney wins race", url: news.url + "/race" }] : [];
     },
   },
   voteQuestion: {
@@ -141,6 +143,7 @@ async function verify() {
   assert.doesNotMatch(JSON.stringify(rows), /private|https:|responses|signature/);
   assert.equal((await publicGroupPetition("p1"))?.title, petition.title);
   assert.equal((await publicGroupNews("article"))?.url, news.url);
+  assert.equal(rows.find(row=>row.kind==="news")?.title,"Taylor Lane’s public hearing");
   assert.equal(await publicGroupNews("../article"), null);
   disabled = true;
   assert.equal(await publicGroupPetition("p1"), null);
