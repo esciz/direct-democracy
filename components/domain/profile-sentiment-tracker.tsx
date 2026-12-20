@@ -39,7 +39,7 @@ function SentimentHistoryGraph({ summary }: { summary: ProfileSentimentSummary }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="dd-kicker">{summary.historyWindowLabel}</p>
-          <h3 className="mt-1 text-base font-semibold tracking-tight text-[color:var(--dd-text)]">52-week sentiment trend</h3>
+          <h3 className="mt-1 text-base font-semibold tracking-tight text-[color:var(--dd-text)]">Approval over time</h3>
         </div>
         <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-[color:var(--dd-teal)]">Approve</span>
@@ -117,7 +117,7 @@ export function ProfileSentimentTracker({ title, summary, returnPath, canVote = 
         <div>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--dd-blue)]">Weekly public vote</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--dd-blue)]">Community approval poll</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[color:var(--dd-text)]">{title}</h2>
             </div>
             <span className="rounded-full bg-[var(--dd-panel-muted)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-secondary)]">
@@ -138,12 +138,12 @@ export function ProfileSentimentTracker({ title, summary, returnPath, canVote = 
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {segments.map((segment) => (
-              <div key={segment.label} className="rounded-2xl border border-[color:var(--dd-border)] bg-white/95 px-3 py-3">
+              <div key={segment.label} className="rounded-2xl border border-[color:var(--dd-border)] bg-[var(--dd-panel)] px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--dd-muted)]">{segment.label}</p>
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${segment.chipClass}`}>{segment.count}</span>
                 </div>
-                <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{segment.percent}%</p>
+                <p className="mt-2 text-xl font-bold tracking-tight text-[color:var(--dd-text)]">{summary.totalResponses ? segment.percent + "%" : "—"}</p>
               </div>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { formatWeekLabel } from "./weekly-date";
 import { getQuickVoteCardsForUser } from "@/lib/feed/quick-votes";
 import { getVoteObjectType } from "@/lib/votes/presentation";
 import type { AuthUser, VoteQuestionCardSummary } from "@/types/domain";
@@ -93,26 +94,18 @@ function buildHistoryTakeaway(
   const supportRange = highestSupport.supportPercent - history.reduce((best, point) => (point.supportPercent < best.supportPercent ? point : best), first).supportPercent;
 
   if (supportDelta >= 8) {
-    return `Approval is ${supportDelta} points higher than a year ago, with the strongest support landing around ${highestSupport.label}.`;
+    return `Approval is ${supportDelta} points higher than at the start of this period, with the strongest support landing around ${highestSupport.label}.`;
   }
 
   if (supportDelta <= -8) {
-    return `Approval is ${Math.abs(supportDelta)} points lower than a year ago, and disapproval peaked around ${highestOppose.label}.`;
+    return `Approval is ${Math.abs(supportDelta)} points lower than at the start of this period, and disapproval peaked around ${highestOppose.label}.`;
   }
 
   if (supportRange >= 20) {
-    return `Sentiment has been volatile over the past year, with the sharpest mixed stretch around ${highestMixed.label}.`;
+    return `Sentiment has been volatile during this period, with the sharpest mixed stretch around ${highestMixed.label}.`;
   }
 
-  return `Public sentiment has stayed fairly steady overall, even though support and skepticism traded places across several weekly swings.`;
-}
-
-function formatWeekLabel(weekOf: string | null | undefined) {
-  if (!weekOf) {
-    return "Unknown";
-  }
-
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(`${weekOf}T00:00:00.000Z`));
+  return `Approval changed by fewer than eight points between the first and last polls shown.`;
 }
 
 export async function getProfileSentimentSummary(user: AuthUser, profileId: string): Promise<ProfileSentimentSummary | null> {
@@ -127,7 +120,9 @@ export async function getProfileSentimentSummary(user: AuthUser, profileId: stri
   }
 
   const previousQuestion = questions[1] ?? null;
-  const trend = buildTrend(currentQuestion, previousQuestion);
+  const trend = currentQuestion.totalResponses && previousQuestion?.totalResponses
+    ? buildTrend(currentQuestion, previousQuestion)
+    : { trendLabel: null, trendDirection: null };
   const history = [...questions]
     .sort((left, right) => Date.parse(left.weekOf ?? "1970-01-01") - Date.parse(right.weekOf ?? "1970-01-01"))
     .map((question) => ({
@@ -142,8 +137,8 @@ export async function getProfileSentimentSummary(user: AuthUser, profileId: stri
       opposePercent: question.percentages.no,
       status: question.status,
     }));
-  const visibleHistory = history.slice(-52);
-  const historyWindowLabel = visibleHistory.length >= 48 ? "Past year" : `Past ${visibleHistory.length} weeks`;
+  const visibleHistory = history.filter(row => row.totalResponses > 0 && row.label !== "Unknown").slice(-52);
+  const historyWindowLabel = `${visibleHistory.length} polls with responses`;
   const historyTakeaway = buildHistoryTakeaway(visibleHistory);
 
   return {
@@ -155,8 +150,8 @@ export async function getProfileSentimentSummary(user: AuthUser, profileId: stri
     supportPercent: currentQuestion.percentages.yes,
     mixedPercent: currentQuestion.percentages.skip,
     opposePercent: currentQuestion.percentages.no,
-    summary: `${currentQuestion.percentages.yes}% approve, ${currentQuestion.percentages.no}% disapprove, and ${currentQuestion.percentages.skip}% are mixed this week.`,
-    description: "This recurring community vote tracks live sentiment over time, so major actions, debates, and public decisions can move the public read week by week.",
+    summary: !currentQuestion.totalResponses ? "No responses to the current poll yet." : `${currentQuestion.percentages.yes}% approve, ${currentQuestion.percentages.no}% disapprove, and ${currentQuestion.percentages.skip}% are mixed in the latest poll.`,
+    description: "This poll measures approval among participants. Statement checks separately assess the evidence for specific claims.",
     trendLabel: trend.trendLabel,
     trendDirection: trend.trendDirection,
     historyWindowLabel,

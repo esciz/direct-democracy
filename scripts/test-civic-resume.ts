@@ -1,8 +1,13 @@
+import { formatWeekLabel } from "../lib/votes/weekly-date";
 import assert from "node:assert/strict";
 import { emptyBoard, square, updateBoard, type Actor } from "../lib/participation/forum";
 import { publicDiscussions, orderedWork, discussionStatement } from "../lib/civic/project";
 import { parseStatementPath, safeReturnPath, statementHref, statementId } from "../lib/statements/subject";
 
+assert.equal(formatWeekLabel("2026-03-05"), "Mar 5");
+assert.equal(formatWeekLabel("2026-03-05T00:00:00.000Z"), "Mar 5");
+assert.equal(formatWeekLabel("invalid"), "Unknown");
+assert.equal(formatWeekLabel(null), "Unknown");
 const place = { id: "sample-city", name: "Sample City" };
 const author = { id: "speaker", moderator: false, publicName: "Public speaker" };
 const board = emptyBoard();
