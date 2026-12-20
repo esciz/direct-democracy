@@ -541,6 +541,8 @@ class Tests(unittest.TestCase):
 
 def load_tests(loader, tests, pattern):
     # The scheduled collection already runs this file before it touches any ledgers.
+    import test_carson_later
+    tests.addTests(loader.loadTestsFromModule(test_carson_later))
     import test_carson_reconciliation
     import test_carson_register
     import test_timeline_discovery

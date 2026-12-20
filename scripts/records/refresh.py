@@ -581,7 +581,10 @@ def ledger_summary(key, state, today):
     if "retry" in state:
         summary["retry"] = state["retry"]
     if "register" in state:
-        summary["register"] = state["register"]
+        register = state["register"]
+        summary["register"] = register
+        if "vendorChecks" in register:
+            summary["laterCheckCount"] = len(register["vendorChecks"])
     if "reconciliation" in state:
         proof = state["reconciliation"]
         verified = proof.get("data") or {}
@@ -589,6 +592,7 @@ def ledger_summary(key, state, today):
             "status": proof["status"], "attemptedAt": proof.get("attemptedAt"),
             "reason": proof.get("reason"), "checkedAt": verified.get("checkedAt"),
             "ledgerThrough": verified.get("ledgerThrough"), "reviewNeeded": verified.get("reviewNeeded"),
+            "ledgerReferencesWithoutRegister": (verified.get("sequence") or {}).get("references"),
             "unavailableSources": verified.get("unavailableSources", []),
             **{group: dict(Counter(row["status"] for row in verified.get(group, ())))
                for group in ("grants", "payments")},

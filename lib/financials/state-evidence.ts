@@ -1,3 +1,4 @@
+import { checkQuarters } from "./state-quarters";
 import { bulkSummary, type AuroraCheck } from "./aurora-summary";
 import { createHash } from "node:crypto";
 import standalone from "@/data/seed/nevada-sos-standalone-2026.json";
@@ -92,7 +93,7 @@ export function buildStateEvidence(coverage?: StateCoverage) {
     }
     const { candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
       raisedCents, spentCents, status, retrievedAt, sha256 } = r;
-    forms.set(key, { standalone: saved?.standalone ?? false, candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
+    forms.set(key, { standalone: saved?.standalone ?? Boolean(standaloneOwner(sourceUrl)), candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
       raisedCents, spentCents, status, retrievedAt, sha256, observedOn: saved?.observedOn ?? null, linesCents: saved?.linesCents ?? null });
   }
   const periods = new Map<string,string>();
@@ -103,7 +104,10 @@ export function buildStateEvidence(coverage?: StateCoverage) {
   }
   for (const key of disputed) forms.delete(key);
   const reports = [...forms.values()].sort((a,b) => a.sourceUrl < b.sourceUrl ? -1 : 1);
+  const quarters = checkQuarters(reports);
   const summary = {
+    cumulative: { checked: quarters.filter(q=>q.result!=="prior_unavailable").length,
+      priorUnavailable: quarters.filter(q=>q.result==="prior_unavailable").length, digest: hash(quarters) },
     published: reports.length, profiles: new Set(reports.map(r => JSON.stringify([r.candidate,r.office]))).size,
     observedOn: review.observedOn, browserReviewed: reports.filter(r => r.observedOn).length,
     standalone: reports.filter(r => r.standalone).length,
@@ -117,5 +121,5 @@ export function buildStateEvidence(coverage?: StateCoverage) {
     needsReview: Math.max(checks?.needsReview ?? 0, disputed.size),
     bulk: bulkSummary(coverage?.auroraBulk), digest: hash(reports),
   };
-  return { summary, reports };
+  return { summary, reports, quarters };
 }

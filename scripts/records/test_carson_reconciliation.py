@@ -38,6 +38,32 @@ class ReconciliationTests(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
 
+    def test_sequence_is_a_document_comparison_not_a_new_payment(self):
+        row = dict(self.rows[0], accounttype="Expense", paymentchecknumber="911119037")
+        keys = ("uniqueid", "paymentchecknumber", "date", "vendorid", "invoiceid", "actual",
+                "accounttype", "entrytype", "organizationcode", "objectcode")
+        fingerprint = sha256(json.dumps([[row[k] for k in keys]], separators=(",", ":")).encode()).hexdigest()
+        edges = {911119012: ("2026-08-28", 12, "a"), 911119202: ("2026-09-11", 1, "b")}
+        def edge(n):
+            return dict(number=str(n), issued=edges[n][0], page=edges[n][1], url=edges[n][2])
+        seed = dict(registers=len(proof.REGISTERS), entries=2, references=1, rows=1, rowsSha256=fingerprint,
+                    ranges=[dict(before=edge(min(edges)), after=edge(max(edges)), rows=1, references=1)])
+        self.rows = [row]
+        self.write(self.rows)
+        with patch.object(proof, "SEQUENCES", self.root/"sequence.json"):
+            proof.SEQUENCES.write_text(json.dumps(seed))
+            self.assertEqual(proof.sequence_evidence(self.path, edges), seed)
+            seed.update(entries=3)
+            proof.SEQUENCES.write_text(json.dumps(seed))
+            with self.assertRaisesRegex(ValueError, "AP match"):
+                proof.sequence_evidence(self.path, {**edges, 911119037: ("2026-09-04", 1, "c")})
+            seed.update(entries=2)
+            proof.SEQUENCES.write_text(json.dumps(seed))
+            for rows in ([], [row,row], [dict(row, actual="0.01")], [dict(row, invoicestatus="Approved")]):
+                self.write(rows)
+                with self.assertRaises(ValueError):
+                    proof.sequence_evidence(self.path, edges)
+
     def test_grant_checks_group_invoices_and_exclude_approval_only(self):
         self.write(self.rows)
         data = proof.ledger_projection(self.path, self.review)

@@ -19,6 +19,7 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
   if (!data) return <section className={card}><h1 className="dd-title">Nevada campaign filings</h1>
     <p>We couldn’t match the filings to this release. We’ve withheld the amounts until we can verify them.</p>{search}</section>;
   const { summary: s, reports, release } = data;
+  const quarters = new Map(data.quarters.map(r=>[r.sourceUrl,r]));
   const groups = new Map<string, typeof reports>();
   for (const row of reports) {
     const key = row.candidate + " · " + row.office;
@@ -32,15 +33,21 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
     <section className={card}>
       <p className="dd-kicker">Nevada Secretary of State</p>
       <h2 className="text-2xl font-bold tracking-tight">Quarterly campaign filings</h2>
-      <p><strong>{s.published} reports for {s.profiles} campaigns.</strong> Compare what each candidate reported receiving and spending during a single quarter. Missing reports leave gaps in the campaign’s history.</p>
+      <p><strong>{s.published} reports for {s.profiles} name and office combinations.</strong> Compare what each candidate reported receiving and spending during a single quarter. Missing reports leave gaps in the campaign’s history.</p>
       <div className={"dd-panel-muted space-y-1 rounded-xl p-4 " + muted}>
-        <p>We reviewed {s.browserReviewed} forms in the state viewer on {date(s.observedOn)}.{s.archived > 0 && <> {s.archived} archived {s.archived === 1 ? "form has" : "forms have"} no known download date.</>}</p>
+        <p>We reviewed {s.browserReviewed} forms in the state viewer on {date(s.observedOn)}.{s.archived > 0 && <> We also have {s.archived} archived {s.archived===1?"form":"forms"} with unknown download dates.</>}</p>
         <p>{!s.scheduled ? "Automatic checks are unavailable for this release." :
           <>The {s.checkedAt && date(s.checkedAt)} check confirmed {s.verified} forms and deferred {s.deferred}. {s.blocked ? "Nevada restricted automated access. " : s.unavailable ? "Some requests failed. " : ""}</>}
           {release?.status === "overdue" && " The daily update is overdue."}
           {!!s.unmatchedLinks && <> We left out amounts for {s.unmatchedLinks} links that still need verification.</>}</p>
         {s.standalone > 0 && <p>{s.standalone} reports use the name printed on the filing only. We haven’t connected them to a directory profile.</p>}
       </div>
+      <details className={muted} data-quarter-digest={s.cumulative.digest}>
+        <summary className="cursor-pointer py-1 font-semibold text-[color:var(--dd-text)]">Quarterly totals checked against year-to-date figures</summary>
+        <p>For {s.cumulative.checked} forms, both contributions and expenses match the change in year-to-date totals.
+          The first quarter starts at zero. We couldn’t do this check for {s.cumulative.priorUnavailable} other reviewed forms because the previous quarter was unavailable.</p>
+        <p>These comparisons use the state forms reviewed on {date(s.observedOn)}. A match confirms the arithmetic and leaves the source of funds for separate review.</p>
+      </details>
       <details className={muted}>
         <summary className="cursor-pointer py-1 font-semibold text-[color:var(--dd-text)]">How to check a number</summary>
         <p>Open the state form and confirm the name, office, selected period and amendment. In the “This Period” column, lines 1–7 add up to contributions on line 8. Lines 9–11 add up to expenses on line 12. Cumulative figures include earlier periods. We leave conflicting versions out of this list.</p>
@@ -65,6 +72,7 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
               <p className="font-semibold">{r.reportingPeriod}{r.standalone && !list.every(item => item.standalone) && " · Profile match pending"}{r.amended && <span className="text-[color:var(--dd-amber)]"> · Amended</span>}</p>
               <p className={muted}>Filed {date(r.filedOn)} · {r.status === "archived" ? "Archived copy" : r.retrievedAt ?
                 (r.status === "retained" ? "Saved " : "Retrieved ") + date(r.retrievedAt) : "Reviewed " + date(r.observedOn!)}</p>
+              {quarters.get(r.sourceUrl)?.result==="prior_unavailable" && <p className="text-xs text-[color:var(--dd-amber)]">Previous quarter unavailable for comparison</p>}
             </div>
             {([["Contributions", r.raisedCents], ["Expenses", r.spentCents]] as const).map(([label, n]) =>
               <div key={label}><p className={muted}>{label}</p><strong className="tabular-nums">{money(n)}</strong></div>)}

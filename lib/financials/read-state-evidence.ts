@@ -13,7 +13,8 @@ export async function readStateEvidence() {
         createHash("sha256").update(bytes).digest("hex") !== release.health.evidence["nevada-financial-coverage"]) return null;
     const data = buildStateEvidence(JSON.parse(bytes.toString("utf8")));
     const expected = release.health.finance.state;
-    if (expected && expected.digest !== data.summary.digest) return null;
+    if (expected && (expected.digest !== data.summary.digest ||
+        (expected.cumulative && expected.cumulative.digest !== data.summary.cumulative.digest))) return null;
     return { release: { id: release.id, createdAt: release.createdAt, status: release.status }, ...data };
   } catch {
     return null;

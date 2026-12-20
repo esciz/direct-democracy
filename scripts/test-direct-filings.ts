@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { archivedDirectReports, collectDirectFilings, previousDirectProfiles, readInBrowser } from "../lib/financials/collect-direct-filings";
+import cumulative from "../data/seed/nevada-sos-cumulative-2026.json";
+import archiveSeed from "../data/seed/nevada-sos-archived-2026.json";
 import standaloneSeed from "../data/seed/nevada-sos-standalone-2026.json";
 import { directFilingAudit, directFreshnessFailures, districtMatchesOffice, standaloneProfiles, standaloneOwner, sosReportKey, validDirectReport, validSosReportUrl, type DirectProfile } from "../lib/financials/direct-filings";
 import { parseDirectFiling } from "../lib/financials/direct-filing-parser";
@@ -55,6 +57,7 @@ export async function testDirectFilings(folder: string) {
   assert.equal(districtMatchesOffice("State Assembly, District 16", "NV State Senator District 16"), false);
   await testDirectCadence(folder);
   await testStandaloneFilings(folder);
+  await testStandaloneArchives(folder);
   if (process.env.NV_SOS_OFFLINE_BROWSER_TEST === "1") await testOfflineBrowser();
   const actual = parse(html);
   assert.ok(actual);
@@ -178,6 +181,109 @@ export async function testDirectFilings(folder: string) {
   assert.equal(reports.some(r => r.sha256.startsWith("3b1ff157daea")), false, "Legal defense is not a candidate filing");
 }
 
+async function testStandaloneArchives(folder: string) {
+  const root = path.join(folder, "state-archives");
+  const profiles: DirectProfile[] = archiveSeed.reports.map((entry, i) => ({
+    ...profile(), entityId: "archive-" + i, office: entry.office,
+    name: entry.office === "Governor" ? entry.candidate : "Andy Matthews",
+    campaignFinance: { snapshot: null },
+  }));
+  const first = archiveSeed.reports[0];
+  profiles.push({ ...structuredClone(profiles[0]), entityId: "duplicate" });
+  const owners = standaloneProfiles();
+  for (const item of archiveSeed.reports) {
+    const owner = owners.find(p => p.entityId === standaloneOwner(item.sourceUrl))!;
+    const archive = { ...owner.forms[0], sourceKind: "nevada_sos", sha256: item.sha256, status: "archived",
+      retrievedAt: null, extractedAt: item.extractedAt };
+    assert.ok(validDirectReport(archive, owner));
+    assert.ok(profiles.every(p => !validDirectReport(archive, p)));
+    for (const patch of [{ candidate: "Alias" }, { sourceUrl: url }, { sha256: "1".repeat(64) },
+      { extractedAt: stamp }, { raisedCents: archive.raisedCents + 1 }, { filedOn: "2026-04-13" },
+      { amended: !archive.amended }, { status: "verified" }, { retrievedAt: later }])
+      assert.ok(!validDirectReport({ ...archive, ...patch }, owner));
+  }
+  const seed = path.join(root, "data/seed/nevada-sos-archived-2026.json");
+  await mkdir(path.dirname(seed), { recursive: true });
+  await writeFile(seed, JSON.stringify(archiveSeed));
+  const replay = () => collectDirectFilings(profiles, { root, allowNetwork: false });
+  const missing = await replay();
+  assert.equal(missing.archived, 0, "A seed alone never creates a report");
+  assert.equal(missing.eligible, 0);
+  assert.equal(missing.needsReview, 2);
+
+  // Use the original local HTML when available, preserving the null download
+  // date. Mock all online reads with these same bytes in an isolated worker.
+  const relative = "data/generated/nv-sos-extracted-documents.json";
+  type Entry = { sha256: string; cached_path: string; source_url: string };
+  const manifest: Entry[] = JSON.parse(await readFile(relative, "utf8").catch(() => "[]"));
+  const entries = manifest.filter(e => archiveSeed.reports.some(r => r.sha256 === e.sha256));
+  if (entries.length !== archiveSeed.reports.length) return;
+  const files = new Map<string, Buffer>();
+  for (const entry of entries) {
+    assert.match(entry.cached_path, /^data\/raw\/nv-sos\/html\/[a-z0-9.-]+\.html$/i);
+    const bytes = await readFile(entry.cached_path).catch(() => null);
+    if (!bytes) return;
+    files.set(entry.source_url, bytes);
+    const file = path.join(root, entry.cached_path);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+  }
+  const index = path.join(root, relative);
+  await mkdir(path.dirname(index), { recursive: true });
+  await writeFile(index, JSON.stringify(entries));
+  const before = await replay();
+  assert.equal(before.archived, 2);
+  assert.equal(before.needsReview, 0);
+  assert.deepEqual(directFilingAudit(profiles, before), []);
+  assert.ok(before.standalone?.every(r => r.status === "archived" && r.retrievedAt === null));
+  assert.ok(profiles.every(p => p.campaignFinance.directReports?.length === 0));
+  await writeFile(index, JSON.stringify([...entries, entries[0]]));
+  const duplicate = await replay();
+  assert.equal(duplicate.archived, 1);
+  assert.equal(duplicate.needsReview, 1, "Competing archive entries require review");
+  assert.equal(directFreshnessFailures(duplicate).length, 1);
+
+  // A second form with a different canonical ID and the same header must
+  // quarantine both links, even when the second form also looks valid.
+  const prior = entries[0];
+  const other = { ...prior, source_url: canonical, cached_path: "data/raw/nv-sos/html/other.html" };
+  const alternate = Buffer.from(files.get(prior.source_url)!.toString()
+    .replaceAll(prior.source_url.split("syn=")[1], other.source_url.split("syn=")[1]));
+  other.sha256 = createHash("sha256").update(alternate).digest("hex");
+  await writeFile(path.join(root, other.cached_path), alternate);
+  await writeFile(index, JSON.stringify([...entries, other]));
+  const competing = await replay();
+  assert.equal(competing.archived, 1);
+  assert.equal(competing.needsReview, 2);
+  assert.ok(competing.standalone?.every(r => r.sourceUrl !== prior.source_url && r.sourceUrl !== other.source_url));
+  assert.deepEqual(directFilingAudit(profiles, competing), []);
+  await writeFile(index, JSON.stringify(entries));
+
+  const live = await collectDirectFilings(profiles, {
+    root, allowNetwork: true, now: at(stamp), read: async link => ({ status: 200, bytes: files.get(link)! }),
+  });
+  assert.equal(live.verified, 2);
+  assert.equal(live.archived, 0);
+  assert.deepEqual(directFilingAudit(profiles, live), []);
+  assert.ok(live.standalone?.every(r => r.retrievedAt === stamp && r.extractedAt === null));
+  assert.ok(profiles.every(p => p.campaignFinance.directReports?.length === 0));
+  const changed = await collectDirectFilings(profiles, {
+    root, allowNetwork: true, now: at(later), read: async link => {
+      const bytes = files.get(link)!;
+      return { status: 200, bytes: link === first.sourceUrl
+        ? Buffer.from(bytes.toString().replace(first.candidate, "Other Person")) : bytes };
+    },
+  });
+  assert.equal(changed.verified, 1);
+  assert.equal(changed.needsReview, 1);
+  assert.equal(changed.standalone?.find(r => r.sourceUrl === first.sourceUrl)?.status, "review");
+  assert.deepEqual(directFilingAudit(profiles, changed), []);
+  assert.equal((await replay()).needsReview, 1);
+  await unlink(path.join(root, entries[0].cached_path));
+  const revoked = await replay();
+  assert.equal(revoked.eligible, 1, "Missing original must not be replaced by a stale archive");
+}
+
 async function testDirectCadence(folder: string) {
   const root = path.join(folder, "cooldown");
   let requests = 0;
@@ -236,7 +342,7 @@ async function testDirectCadence(folder: string) {
 // The live site is never contacted, and fixture digests never leave this test.
 async function testStandaloneFilings(folder: string) {
   const root = path.join(folder, "separate");
-  const forms = standaloneProfiles();
+  const forms = standaloneProfiles().filter(p => p.office.includes("District"));
   assert.equal(forms.flatMap(p => p.forms).length, standaloneSeed.reports.length);
   const targets = forms.map((owner, i) => ({
     ...profile(), name: "Other directory name " + i, office: owner.office, entityId: "directory-" + i,
@@ -257,12 +363,18 @@ async function testStandaloneFilings(folder: string) {
     const quarter = ["Jan 01, 2026 - Mar 31, 2026", "Apr 01, 2026 - Jun 30, 2026", "Jul 01, 2026 - Sep 30, 2026"][r.quarter - 1];
     const [,month, date] = r.filedOn.split("-");
     const name = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(month)-1];
-    let line = 0;
+    let line = 0, total = 0;
+    const sums = cumulative.reports.find(c => sosReportKey(c.sourceUrl) === sosReportKey(link))!;
     const body = html.replace("Test Candidate", r.candidate).replace("State Assembly, District 23", r.office)
       .replace("Oct <b>15</b> 2026", name + " <b>" + date + "</b> 2026")
       .replace(canonical, r.sourceUrl).replaceAll("Report #3", "Report #" + r.quarter)
       .replace("Jul 01, 2026 - Sep 30, 2026", quarter)
-      .replace(/\$ \d+\.00/g, () => "$ " + (r.linesCents[line++] / 100).toFixed(2));
+      .replace(/\$ \d+\.00/g, () => "$ " + (r.linesCents[line++] / 100).toFixed(2))
+      .replace(/\$1,999\.00/g, value => {
+        total++;
+        return total === 8 || total === 12
+          ? "$ " + ((total === 8 ? sums.raisedCents : sums.spentCents) / 100).toFixed(2) : value;
+      });
     return { status: 200, bytes: Buffer.from(body) };
   };
   const first = await collectDirectFilings(targets, { root, allowNetwork: true, read: responses, now: at(stamp) });

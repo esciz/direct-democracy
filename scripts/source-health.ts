@@ -9,6 +9,7 @@ import { calendarEvidence, isUpcoming, nevadaDate, trackedBoards } from "@/lib/d
 import type { Ledger as SourceLedger } from "@/lib/financials/nevada-records";
 import { reconcileCity } from "@/lib/financials/carson-reconciliation";
 import { paymentSeries, registerEvidence } from "@/lib/financials/register-series";
+import { laterVendorEvidence } from "@/lib/financials/carson-vendors";
 import { buildStateEvidence, type StateCoverage } from "@/lib/financials/state-evidence";
 
 const day = 86_400_000;
@@ -117,7 +118,10 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
       ...registerEvidence(s) } : null;
     const invoices = area === "carson" ? reconcileCity(ledger?.reconciliation, data)?.summary ?? null : null;
     if (ledger?.reconciliation?.status === "verified" && !invoices) throw new Error("invalid_invoice_comparison");
-    return { area, status, series, invoices, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
+    const laterVendors = area==="carson" ? laterVendorEvidence(ledger)?.summary ?? null : null;
+    if (register?.status==="verified" && register.vendorChecks!==undefined && !laterVendors)
+      throw new Error("invalid_later_vendor_comparison");
+    return { area, status, series, invoices, laterVendors, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
       rowsSha256: data?.rowsSha256 && /^[a-f0-9]{64}$/.test(data.rowsSha256) ? data.rowsSha256 : null,
       register: !register?.series && register?.status === "verified" && date(register.data?.start) && date(register.data?.end) && count(register.data?.count)
         ? { start: date(register.data?.start), end: date(register.data?.end), count: count(register.data?.count) } : null };

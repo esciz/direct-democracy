@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readPublicHealth } from "@/lib/dataops/public-health";
+import { laterVendorEvidence } from "@/lib/financials/carson-vendors";
 import { reconcileCity } from "@/lib/financials/carson-reconciliation";
 import { readRuntime, checkbooks } from "@/lib/financials/nevada-records";
 
@@ -19,6 +20,9 @@ export async function GET() {
     const city = readRuntime(path)?.carson;
     const evidence = reconcileCity(city?.reconciliation,city?.data);
     if (!evidence || evidence.summary.digest!==expected.digest) return unavailable();
-    return Response.json({release:release.id, ledger:checkbooks.carson, evidence},{headers});
+    const laterVendors = laterVendorEvidence(city);
+    const expectedLater = release.health.ledgers.find(l=>l.area==="carson")?.laterVendors;
+    if (laterVendors?.summary.digest!==expectedLater?.digest) return unavailable();
+    return Response.json({release:release.id, ledger:checkbooks.carson, evidence, laterVendors},{headers});
   } catch { return unavailable(); }
 }

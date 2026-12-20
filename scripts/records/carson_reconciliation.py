@@ -41,10 +41,14 @@ REGISTERS = (
      "aaafbc967dfbe06a51b5f6ba3231b31d8a59a9a01017e44c1a653504d01aee31"),
     ("2025-07-07", "2025-08-08", "2025-08-21", 1769003775, "3527284",
      "f9655143c64a8ce766e38d26281514fb4b0a4e385f18bd796450c50914dd1c23"),
+    ("2025-08-11", "2025-09-05", "2025-09-18", 1204755652, "3590956",
+     "9d9eab93fc5e2b08d29960077499598951220796d833780a50075b06fd63a589"),
     ("2025-09-08", "2025-10-03", "2025-10-16", 1784184143, "3649447",
      "ec5fcbd31abfcaf02b86f93c75714a9a018ff8e79993f3b644be73677dc35215"),
     ("2025-10-06", "2025-11-07", "2025-11-20", 1703107727, "3730188",
      "f4856fc2a0b74d4da7b99e0492ee42c1873e54b8341b90da55e4f7d3345247c1"),
+    ("2025-11-10", "2025-12-05", "2025-12-18", 1569978347, "3787196",
+     "9ec969ed0da3f095fa955e765aed599922df8352a72fbfd1dcf4bfda518a5aae"),
     ("2025-12-08", "2026-01-02", "2026-01-15", 1021552070, "3825495",
      "ca881447bd4c6c5bca16c352225395d9ebf5ea53ccf5bc39fe541c2aa6031df1"),
     ("2026-01-05", "2026-02-06", "2026-02-19", 1947103365, "3901967",
@@ -65,6 +69,10 @@ REGISTERS = (
      "d0a8c9982f1e9005d57385b6df4c668d3cba2a70fadacb480e06ce27b585584b"),
     ("2026-09-07", "2026-10-02", "2026-10-15", 2007623238, "4407424",
      "d464fc80630964245345cdc82091ff3a94484e1495ce99bc78c6e938937f7a83"),
+    ("2026-10-05", "2026-11-06", "2026-11-19", 2750400497, "4485847",
+     "a29b9050a2cb24d3b1a2968a3b57ce84791928816dddc1f2d0262dd541e6548a"),
+    ("2026-11-09", "2026-12-04", "2026-12-17", 1485637161, "4546835",
+     "ebe49718e97bfe3bcad1aa27724590550302145334f45b661efe1ae94e861973"),
 )
 APPROVALS = {
     "2717": "7357a191664201a9889fec7b8f59300e7a8c73e2730c3d0537aed852b81fb862",
@@ -86,6 +94,54 @@ CHECK_HASH = "4aa01a77ccdeb9b757aa83eeace7d9b51a833b65d1820c5e9409ec780f7220e8"
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+SEQUENCES = ROOT / "data/seed/carson-register-sequence.json"
+QUOTE = AP_BASE + "4260971/Solenis_2026_Carson_City_Pricing.pdf"
+QUOTE_SHA = "72072e49b5006317900f40d774e4933e2bf9aec1013e6dfc5c81a3889150c6af"
+
+
+def register_url(document):
+    suffix = "_Final" if document == "3590956" else ""
+    return AP_BASE + document + "/Ratify_the_Bills_Backup" + suffix + ".pdf"
+
+
+def sequence_evidence(path, entries):
+    """A reference gap measures coverage. Neither file establishes nonpayment."""
+    reference = json.loads(SEQUENCES.read_bytes())
+    require(len(REGISTERS) == reference["registers"] and len(entries) == reference["entries"], "AP count")
+    groups = {}
+    for i, record in enumerate(reference["ranges"]):
+        for side in ("before", "after"):
+            edge = record[side]
+            require(entries.get(int(edge["number"])) == (edge["issued"], edge["page"], edge["url"]), "AP edge")
+        low, high = (int(record[k]["number"]) for k in ("before", "after"))
+        require(1 < high-low < 1000 and low//1000000 == high//1000000, "Number interval")
+        for number in range(low+1, high):
+            require(number not in entries and number not in groups, "AP match or overlapping ranges")
+            groups[number] = i
+    lines, counts, refs = [], Counter(), set()
+    fields = ("uniqueid", "paymentchecknumber", "date", "vendorid", "invoiceid", "actual",
+              "accounttype", "entrytype", "organizationcode", "objectcode")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        records = csv.DictReader(stream, strict=True)
+        records.fieldnames = [s.strip() for s in records.fieldnames or []]
+        for row in records:
+            raw = row["paymentchecknumber"]
+            if not raw.isdecimal() or int(raw) not in groups:
+                continue
+            require(row["entity"] == "City" and row["employee"].lower() == "false" and
+                    row["invoicestatus"] == "Paid" and row["vendorid"] and row["invoiceid"], "Changed status")
+            refs.add(int(raw))
+            counts[groups[int(raw)]] += 1
+            lines.append([row[k] for k in fields])
+    require(len(refs) == reference["references"] and len(lines) == reference["rows"] and
+            sha256(json.dumps(sorted(lines), separators=(",", ":")).encode()).hexdigest() ==
+            reference["rowsSha256"], "Changed ledger rows")
+    for i, record in enumerate(reference["ranges"]):
+        require(counts[i] == record["rows"] and sum(groups[k] == i for k in refs) == record["references"],
+                "Changed coverage")
+    return reference
 
 
 def ledger_projection(path, review, projects=()):
@@ -196,16 +252,20 @@ def expected_checks(review, projects):
     return expected
 
 
-def verify_register(pages, spec, expected, checks, review):
+def verify_register(pages, spec, expected, checks, review, entries=None):
     start, end, meeting, stated, document, fingerprint = spec
-    url = AP_BASE + document + "/Ratify_the_Bills_Backup.pdf"
+    url = register_url(document)
     summary = reconcile(pages, start, end, meeting, stated,
-                        scope="Cleared and Uncleared" if document in ("3028613", "3460374", "3825495")
+                        scope="Cleared and Uncleared" if document in ("3028613", "3460374", "3787196", "3825495")
                         else "All Except Stale")
     required = {key for key, item in expected.items() if item["issued"] and start <= item["issued"] <= end}
     for page, text in enumerate(pages[:summary["page"] - 1], 1):
         for line in text.splitlines():
             row = CHECK.fullmatch(" ".join(line.split()))
+            if row and entries is not None:
+                number = int(row[1])
+                require(number not in entries, "Duplicate AP number")
+                entries[number] = (day(row[2]), page, url)
             if not row or str(int(row[1])) not in checks:
                 continue
             key = str(int(row[1]))
@@ -345,18 +405,24 @@ def monitor(tmp, fetch, previous, ledger, projects):
         stage = "registers"
         expected = expected_checks(review, projects)
         require(set(checks) == set(expected), "Unexpected check set")
+        entries = {}
         for spec in REGISTERS:
             document, fingerprint = spec[-2:]
-            pages = load("register-" + document, AP_BASE + document + "/Ratify_the_Bills_Backup.pdf", fingerprint)
+            pages = load("register-" + document, register_url(document), fingerprint)
             if pages:
-                verify_register(pages, spec, expected, checks, review)
+                verify_register(pages, spec, expected, checks, review, entries)
         require(unavailable or all(p["status"] != "unconfirmed" for p in data["payments"]),
                 "A reviewed project check is missing")
+        stage = "number_ranges"
+        data["sequence"] = None if unavailable else sequence_evidence(path, entries)
         stage = "approvals"
         verify_authorizations(load, review, projects)
         stage = "purchases"
         invoice = load("supplier-invoice", TYLER, TYLER_HASH)
         order = load("purchase-order", SOLENIS, SOLENIS_HASH)
+        # The scanned letter is an offer. It cannot supply an invoice quantity.
+        quote = load("price-letter", QUOTE, QUOTE_SHA)
+        data["priceLetter"] = dict(sourceUrl=QUOTE, sha256=QUOTE_SHA) if quote else None
         solenis = next(p for p in projects if p["vendor"] == "001896")
         data.update(checkedAt=attempted, ledgerSha256=current["sha256"], ledgerRowsSha256=current["rowsSha256"],
                     supplierInvoice=verify_invoice(invoice, checks["911115961"]) if invoice else None,

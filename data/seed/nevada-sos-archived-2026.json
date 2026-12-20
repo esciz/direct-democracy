@@ -1,0 +1,56 @@
+{
+  "year": 2026,
+  "method": "Nevada Secretary of State campaign reports extracted from archived HTML. The original retrieval dates are unknown. Keep each form separate from candidate and official profiles. Amounts are This Period lines 1 through 12 in cents.",
+  "reports": [
+    {
+      "candidate": "Joseph Lombardo",
+      "office": "Governor",
+      "district": "",
+      "quarter": 1,
+      "amended": false,
+      "filedOn": "2026-04-15",
+      "sourceUrl": "https://www.nvsos.gov/soscandidateservices/anonymousaccess/ViewCCEReport.aspx?syn=qGTObzyvO2%252bhDKsj7rBViQ%253d%253d",
+      "linesCents": [
+        221875541,
+        0,
+        0,
+        0,
+        9823271,
+        0,
+        1018010,
+        232716822,
+        100508824,
+        9823271,
+        65928,
+        110398023
+      ],
+      "sha256": "44c1dbade79db6a08c4a952f92988805883da77786c50e2707bd9066880ed1e8",
+      "extractedAt": "2026-07-24T03:57:53.693Z"
+    },
+    {
+      "candidate": "Andrew Thomas Matthews",
+      "office": "State Controller",
+      "district": "",
+      "quarter": 1,
+      "amended": false,
+      "filedOn": "2026-04-14",
+      "sourceUrl": "https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=blpxWgQgoi6v5IbTu7NuXQ%253d%253d",
+      "linesCents": [
+        2617500,
+        0,
+        0,
+        0,
+        0,
+        0,
+        196500,
+        2814000,
+        780946,
+        0,
+        157227,
+        938173
+      ],
+      "sha256": "a94693e4323f9d0d8ed4e37cf8818c6f899490843689d8963dabc51f3db21c81",
+      "extractedAt": "2026-07-24T03:57:53.693Z"
+    }
+  ]
+}

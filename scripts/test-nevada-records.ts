@@ -23,6 +23,7 @@ import businessRecords from "../data/seed/nevada-business-evidence.json";
 import city from "../data/seed/carson-draft-minutes.json";
 import evidence from "../data/seed/nevada-records-coverage.json";
 
+import { laterVendorEvidence } from "../lib/financials/carson-vendors";
 import { reconcileCity } from "../lib/financials/carson-reconciliation";
 
 const file = "data/generated/nevada-financial-records-runtime.json";
@@ -383,6 +384,11 @@ function assertVerifiedSeries(runtime: Runtime) {
     const wrongId = structuredClone(city.reconciliation);
     wrongId.data!.grants[0].invoices[0].id = wrongId.data!.grants[1].invoices[0].id;
     assert.equal(reconcileCity(wrongId,city.data),null);
+    const badRange = structuredClone(city.reconciliation);
+    if (badRange.data?.sequence) {
+      badRange.data.sequence.references++;
+      assert.equal(reconcileCity(badRange,city.data),null);
+    }
     const fake = structuredClone(city.reconciliation);
     fake.data!.grants[0].sourceUrl = "https://example.org/false";
     assert.equal(reconcileCity(fake,city.data),null);
@@ -390,6 +396,20 @@ function assertVerifiedSeries(runtime: Runtime) {
   const { register, data } = runtime.carson;
   if (register?.status === "verified" && register.series !== undefined) {
     assert.ok(data && paymentSeries(register, data.latest), "Carson payment register series failed reconciliation");
+    if (register.vendorChecks) {
+      const result=laterVendorEvidence(city);
+      assert.ok(result);
+      assert.equal(laterVendorEvidence({...city, data:{...city.data!,rowsSha256:"a".repeat(64)}}),null);
+      assert.equal(result.summary.all.cents,result.summary.cleared.cents+result.summary.issued.cents);
+      if (result.checks.length) for (const patch of [
+        {check:"911119037"}, {vendorCode:"unknown"}, {registerPage:0}, {issued:data.latest},
+        {cleared:"1900-01-01"}, {wholeCheckCents:-1}, {sha256:"0".repeat(64)}, {contact:"hidden"},
+      ]) {
+        const altered=structuredClone(city);
+        Object.assign(altered.register!.vendorChecks![0],patch);
+        assert.equal(laterVendorEvidence(altered),null);
+      }
+    }
   }
 }
 

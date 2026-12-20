@@ -2,6 +2,7 @@ import "../../lib/env/load-local-env";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { buildStateEvidence } from "../../lib/financials/state-evidence";
+import { laterVendorEvidence } from "../../lib/financials/carson-vendors";
 import { reconcileCity } from "../../lib/financials/carson-reconciliation";
 import { paymentSeries } from "../../lib/financials/register-series";
 import { reviewedCases, timelineAreas, timelineDigest, timelineUrl } from "../../lib/financials/timelines";
@@ -26,10 +27,12 @@ async function verify() {
   if (!api.ok) throw new Error("State filing API unavailable");
   const projection = await api.json();
   if (!projection.release || !isDeepStrictEqual(projection.summary, expected.summary) ||
+      !isDeepStrictEqual(projection.quarters, expected.quarters) ||
       !isDeepStrictEqual(projection.reports, expected.reports)) throw new Error("State filing summaries differ from release");
   const page = await load("/records/state-filings");
   const body = await page.text();
   if (!page.ok || !body.includes('data-state-digest="' + expected.summary.digest + '"') ||
+      !body.includes('data-quarter-digest="' + expected.summary.cumulative.digest + '"') ||
       expected.reports.some(r => !body.includes('href="' + r.sourceUrl + '"'))) throw new Error("Missing state filing evidence");
   console.log("Verified", expected.reports.length, "state forms", expected.summary.digest);
   const series = paymentSeries(runtime.carson.register, runtime.carson.data?.latest ?? "");
@@ -48,7 +51,16 @@ async function verify() {
     const payments = await load("/api/carson-payments");
     const page = await load("/records?section=payments");
     const html = await page.text();
-    if (!payments.ok || !page.ok || !isDeepStrictEqual((await payments.json()).evidence,cityEvidence) ||
+    const payload = payments.ok ? await payments.json() : null;
+    const later = laterVendorEvidence(runtime.carson);
+    if (!payload || !page.ok || !isDeepStrictEqual(payload.evidence,cityEvidence) ||
+        !isDeepStrictEqual(later,payload.laterVendors) ||
+        (later?.checks.length && (!html.includes('data-later-digest="' + later.summary.digest + '"') ||
+          later.checks.some(c=>!html.includes('data-later-check="' + c.check + '"') ||
+            !html.includes('href="' + c.sourceUrl + '#page=' + c.registerPage + '"')))) ||
+        (cityEvidence.sequence && (!html.includes('data-register-gap="'+cityEvidence.sequence.references+'"') ||
+          cityEvidence.sequence.ranges.some(r=>[r.before,r.after].some(e=>!html.includes('href="'+e.url+'#page='+e.page+'"'))))) ||
+        (cityEvidence.priceLetter && !html.includes('href="'+cityEvidence.priceLetter.sourceUrl+'"')) ||
         !html.includes('data-invoice-digest="' + cityEvidence.summary.digest + '"') ||
         cityEvidence.checks.some(c=>!html.includes('data-city-check="' + c.check + '"') ||
           (c.sourceUrl && !html.includes('href="' + c.sourceUrl + '#page=' + c.page + '"'))))

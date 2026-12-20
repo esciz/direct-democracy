@@ -90,8 +90,10 @@ export default async function DataHealthPage() {
           {l.invoices && <div className={muted}>
             <p>{l.invoices.invoices} ledger invoice references on {l.invoices.reviewed.count} selected checks · {l.invoices.cleared.count} marked cleared · {l.invoices.issued.count} issued without a clearing date · {l.invoices.unconfirmed.count} without a matched register.</p>
             <p>Checked {when(l.invoices.checkedAt)}. {l.invoices.held ? "The latest verification failed. Showing saved results." : l.invoices.reviewNeeded ? "Some sources need review." : ""}</p>
+            {!!l.invoices.ledgerReferencesWithoutRegister && <p>Across four gaps in register numbering we found {number(l.invoices.ledgerReferencesWithoutRegister)} check numbers in the ledger. This includes the unresolved grant check.</p>}
             <Link href="/records?section=payments#invoice-evidence" className={link}>Compare invoices and checks →</Link>
           </div>}
+          {l.laterVendors && <p className={muted}>{l.laterVendors.held ? "Saved comparison · " : ""}{l.laterVendors.all.count} later checks match reviewed vendor IDs and names. Their invoices are still needed to identify the purchases.</p>}
           {l.series && <div className={muted}>
             <p>{l.series.held ? "Saved copies of " : ""}{l.series.documents} city registers show {number(l.series.count)} entries issued after this cutoff through {when(l.series.through)}. We keep these separate from the checkbook.</p>
             <p>{l.series.missingRanges} gaps between covered dates · {l.series.earlyClearCount} clearing dates before issue</p>
@@ -125,6 +127,7 @@ export default async function DataHealthPage() {
           <p className={muted}>{finance.state.browserReviewed} forms reviewed on {when(finance.state.observedOn)}. {finance.state.archived} from archived documents. {finance.state.unmatchedLinks} of {finance.state.uniqueLinks} distinct links have no matched amount.</p>
           <p className={muted}>{finance.state.scheduled ? <>The {when(finance.state.checkedAt)} automated check confirmed {finance.state.verified} filings and deferred {finance.state.deferred}. {finance.state.blocked && "The state restricted automated access. "} {finance.state.needsReview > 0 && <>{finance.state.needsReview} need review.</>}</> : "This release predates automatic state form checks."}</p>
           {finance.state.standalone > 0 && <p className={muted}>{finance.state.standalone} forms are filed under the printed names only. Profile matches are still pending.</p>}
+          {finance.state.cumulative && <p className={muted}>{finance.state.cumulative.checked} quarterly reports agree with year-to-date figures. {finance.state.cumulative.priorUnavailable} lacked the previous quarter for comparison.</p>}
           {finance.state.blockedUntil && <p className={muted}>The worker pauses direct requests until at least {when(finance.state.blockedUntil,true)}. Saved checks keep their original dates.</p>}
           {finance.state.bulk?.status === "checked" && <p className={muted}>Separate comparison with a saved export · {finance.state.bulk.balanced} itemized totals agree, {finance.state.bulk.different} differ and {finance.state.bulk.ambiguous + finance.state.bulk.unmatched} could not be matched uniquely. This does not establish freshness.</p>}
           {finance.state.bulk?.status === "unavailable" && <p className={muted}>We couldn’t verify the saved bulk export in this collection.</p>}

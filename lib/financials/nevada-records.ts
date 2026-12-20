@@ -29,6 +29,8 @@ export type Ledger = {
   attemptedAt?: string | null;
   register?: {
     status: "verified" | "held"; attemptedAt?: string; data: Register | null;
+    vendorLedgerHash?: string;
+    vendorChecks?: import("./carson-vendors").RegisterCheck[];
     series?: RegisterSeries; reason?: string;
   };
   status: "verified" | "replayed" | "held";

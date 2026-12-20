@@ -1,7 +1,8 @@
-"""Reconcile the city's AP registers. Retain aggregate evidence only."""
+"""Reconcile AP totals and retain check evidence only for reviewed vendor identities."""
 import csv
 from datetime import date, datetime, timedelta, timezone
 import hashlib
+import json
 import re
 import subprocess
 
@@ -19,6 +20,28 @@ REVIEWED_DIGESTS = {
     "2026-10-02": "d464fc80630964245345cdc82091ff3a94484e1495ce99bc78c6e938937f7a83",
     "2026-11-06": "a29b9050a2cb24d3b1a2968a3b57ce84791928816dddc1f2d0262dd541e6548a",
     "2026-12-04": "ebe49718e97bfe3bcad1aa27724590550302145334f45b661efe1ae94e861973",
+}
+# Exact names as printed in the 25-column register. Never match a substring
+# or carry through a name from an unreviewed check or a payroll attachment.
+VENDOR_NAMES = {
+    "002057": "TYLER TECHNOLOGIES INC",
+    "001131": "LUMOS & ASSOCIATES, INC",
+    "004204": "STEARNS, CONRAD AND SCHMI",
+    "006235": "SUNSTATE COMPANIES, LLC",
+    "001896": "SOLENIS LLC",
+    "001740": "RON WOOD FAMILY RESOURCE",
+    "000477": "CARSON CITY COMMUNITY COU",
+    "000267": "BOYS & GIRLS CLUB OF WEST",
+    "000356": "CARSON CITY SENIOR CITIZE",
+    "007530": "CARSON CITY RURAL CHILD A",
+}
+# Independent row-level check on text extraction from the three baseline
+# registers. Bind all 41 matching rows before excluding overlaps so that
+# this still works when the date of the city CSV moves forward.
+REVIEWED_VENDOR_ROWS = {
+    "2026-10-02": "fe79d4fee79080a442bc92e8d15a2d8f8ac1f25509690f2fa051a9eb84be5ee7",
+    "2026-11-06": "b1bee80fb6b515fc33bd2ed70c00f4e8f5d8ce446bd5bd14c53fde3fb39caab0",
+    "2026-12-04": "192a23c2ded124a721e5ecc702a9c6ab447cdc02d3a19832dcb77eeec19cf339",
 }
 MAX_AGENDAS = 36
 MAX_REGISTERS = 12
@@ -46,7 +69,7 @@ def day(raw):
     return datetime.strptime(raw, "%m/%d/%Y").date().isoformat()
 
 
-def reconcile(pages, start, end, meeting, stated, entries=None, *, scope="All Except Stale"):
+def reconcile(pages, start, end, meeting, stated, entries=None, *, scope="All Except Stale", vendor_rows=None):
     """Check row count, dates, both printed totals and the staff statement independently."""
     require(scope in ("All Except Stale", "Cleared and Uncleared"))
     checks = {}
@@ -92,6 +115,11 @@ def reconcile(pages, start, end, meeting, stated, entries=None, *, scope="All Ex
             # This dictionary is discarded before anything is written to disk.
             clear_date = day(row[6]) if row[6] else None
             checks[key] = (issued, amount, row[3] == "VOID", clear_date)
+            if vendor_rows is not None:
+                vendor = line.split()[3]
+                if vendor in VENDOR_NAMES or row[4] in VENDOR_NAMES.values():
+                    require(VENDOR_NAMES.get(vendor) == row[4], "changed_vendor")
+                    vendor_rows[key] = (vendor, number, row[3])
             postdated += issued > generated
             if row[3] == "VOID":
                 require(not clear_date)
@@ -154,18 +182,19 @@ def read_register(tmp, fetch, item_info, attempted):
     # The AP final total ends the register. Do not process later payroll reports.
     raw = subprocess.run(["pdftotext", "-layout", "-l", "50", str(pdf), "-"], check=True,
                          timeout=20, capture_output=True).stdout.decode()
-    entries = {}
-    totals = reconcile(raw.split("\f"), start, end, meeting, cents(amounts[0]), entries)
+    entries, vendor_rows = {}, {}
+    totals = reconcile(raw.split("\f"), start, end, meeting, cents(amounts[0]), entries,
+                       vendor_rows=vendor_rows)
     data = dict(checkedAt=attempted, start=start, end=end, meeting=meeting, sourceUrl=links[0],
                 staffUrl=staff_url, sha256=sha, **totals)
-    return data, entries
+    return data, entries, vendor_rows
 
 
 def monitor(tmp, fetch, previous, clip_id=None):
     prior = (previous or {}).get("data")
     attempted = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
-        data, _ = read_register(tmp, fetch, latest_item(tmp, clip_id), attempted)
+        data, _, _ = read_register(tmp, fetch, latest_item(tmp, clip_id), attempted)
         require(not prior or data["end"] > prior["end"] or
                 data["end"] == prior["end"] and data["sha256"] == prior["sha256"])
         return dict(status="verified", attemptedAt=attempted, data=data)
@@ -260,13 +289,38 @@ def unchanged(first, second):
         "postdatedCount", "statedCents"))
 
 
+def later_checks(period, entries, vendors, cutoff, documents):
+    """A strict subset of the balanced AP totals, never a project allocation."""
+    selected = []
+    rows = []
+    for key, (code, page, kind) in vendors.items():
+        issued, amount, void, cleared = entries[key]
+        rows.append((key, code, page, kind, issued, cleared, amount))
+        if issued <= cutoff or key in documents or void:
+            continue
+        require(kind == "PRINTED" and 1 <= page < period["page"] and amount > 0 and
+                issued <= (cleared or period["generated"]) <= period["generated"], "vendor_review")
+        selected.append(dict(vendorCode=code, check=str(key), issued=issued, cleared=cleared,
+                             wholeCheckCents=amount, registerPage=page, sha256=period["sha256"]))
+    expected = REVIEWED_VENDOR_ROWS.get(period["end"])
+    if expected:
+        encoded = json.dumps(sorted(rows), separators=(",", ":")).encode()
+        require(hashlib.sha256(encoded).hexdigest() == expected, "changed_vendor")
+    for status in ("cleared", "outstanding"):
+        amounts = [r["wholeCheckCents"] for r in selected if bool(r["cleared"]) == (status == "cleared")]
+        subset = period["afterLedger"]
+        require(len(amounts) <= subset[status + "Count"] and sum(amounts) <= subset[status + "Cents"],
+                "vendor_review")
+    return selected
+
+
 def build_series(items, read, cutoff, documents, previous, attempted):
     old = previous.get("series") or {}
     require(cutoff >= old.get("ledgerThrough", "") and attempted >= old.get("checkedAt", ""))
     prior = old.get("periods") or ([previous["data"]] if previous.get("data") else [])
-    seen, hashes, periods = set(), set(), {}
+    seen, hashes, periods, selected = set(), set(), {}, []
     for item in items:
-        register, entries = read(item)
+        register, entries, vendors = read(item)
         end = register["end"]
         if end in REVIEWED_DIGESTS:
             require(register["sha256"] == REVIEWED_DIGESTS[end], "changed_register")
@@ -279,6 +333,7 @@ def build_series(items, read, cutoff, documents, previous, attempted):
         seen.update(entries)
         hashes.add(register["sha256"])
         periods[end] = dict(register, afterLedger=after_ledger(entries, cutoff, documents, register["generated"]))
+        selected.extend(later_checks(periods[end], entries, vendors, cutoff, documents))
 
     for p in prior:
         end = p["end"]
@@ -293,6 +348,10 @@ def build_series(items, read, cutoff, documents, previous, attempted):
 
     ordered = [periods[end] for end in sorted(periods)]
     require(ordered)
+    # A cold start has no previous archive to reveal a missing agenda.
+    # Keep the reviewed periods in view until their dates enter the ledger.
+    if cutoff >= "2026-09-18":
+        require(all(end <= cutoff or end in periods for end in REVIEWED_DIGESTS), "missing_period")
     gaps, total = [], empty_subset()
     cursor = date.fromisoformat(cutoff) + timedelta(days=1)
     for index, p in enumerate(ordered):
@@ -305,8 +364,17 @@ def build_series(items, read, cutoff, documents, previous, attempted):
         for name in total:
             total[name] += p["afterLedger"][name]
             require(abs(total[name]) <= SAFE_CENTS)
-    return dict(ledgerThrough=cutoff, checkedAt=attempted, through=ordered[-1]["end"],
-                periods=ordered, gaps=gaps, afterLedger=total)
+    series = dict(ledgerThrough=cutoff, checkedAt=attempted, through=ordered[-1]["end"],
+                  periods=ordered, gaps=gaps, afterLedger=total)
+    selected.sort(key=lambda row: int(row["check"]))
+    # A subsequent run must reproduce the same checks from archived PDFs
+    # until the ledger catches up, even for new, automatically found periods.
+    if "vendorChecks" in previous:
+        prior_hashes = {p["sha256"] for p in prior}
+        current = [r for r in selected if r["sha256"] in prior_hashes]
+        expected = [r for r in previous["vendorChecks"] if r["issued"] > cutoff and int(r["check"]) not in documents]
+        require(current == expected, "changed_vendor")
+    return series, selected
 
 
 def monitor_series(tmp, fetch, previous, ledger):
@@ -318,10 +386,11 @@ def monitor_series(tmp, fetch, previous, ledger):
         stage = "agenda"
         items = discover(tmp, fetch, cutoff, (previous.get("data") or {}).get("end"), attempted[:10])
         stage = "reconciliation"
-        series = build_series(items, lambda item: read_register(tmp, fetch, item, attempted),
-                              cutoff, documents, previous, attempted)
+        series, selected = build_series(items, lambda item: read_register(tmp, fetch, item, attempted),
+                                        cutoff, documents, previous, attempted)
         latest = {k: v for k, v in series["periods"][-1].items() if k != "afterLedger"}
-        return dict(status="verified", attemptedAt=attempted, data=latest, series=series)
+        return dict(status="verified", attemptedAt=attempted, data=latest, series=series, vendorChecks=selected,
+                    vendorLedgerHash=ledger["data"].get("rowsSha256") or ledger["data"]["sha256"])
     except (KeyError, TypeError, ValueError, OSError, csv.Error, subprocess.SubprocessError) as error:
         if isinstance(error, RegisterConflict):
             stage = str(error)
@@ -335,7 +404,6 @@ if __name__ == "__main__":
     # Recheck named periods independently of the nightly run. For example,
     # python3 -B scripts/records/carson_register.py 2949 2974 2988
     import argparse
-    import json
     from pathlib import Path
     from tempfile import TemporaryDirectory
     from refresh import SEED, fetch, refresh
@@ -356,7 +424,7 @@ if __name__ == "__main__":
         archive = root / "carson-archive"
         fetch(ARCHIVE, archive)
         if options.series:
-            # Emit only aggregate evidence, including the genuine retrieval date.
+            # Emit the reconciled series and reviewed-vendor checks only.
             from contextlib import redirect_stdout
             import sys
             with redirect_stdout(sys.stderr):

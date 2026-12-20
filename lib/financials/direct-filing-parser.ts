@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { matchesObservedLines } from "./state-quarters";
 import { filingKind } from "../nv-sos/filing";
 import { stripHtml } from "../nv-sos/pipeline";
 import { districtMatchesOffice, reportingQuarter, sosReportKey, validSosReportUrl, type DirectReport } from "./direct-filings";
@@ -60,7 +61,7 @@ export function parseDirectFiling(bytes: Buffer, sourceUrl: string, time:
   if (!filedOn || filedOn < dates.periodEnd || filedOn > (time.retrievedAt ?? time.extractedAt).slice(0,10)) return null;
 
   let periodCount = 0, summary = false, expenses = false;
-  const lines = new Map<number, number>();
+  const lines = new Map<number, number>(), cumulative = new Map<number, number>();
   for (const fragment of form.split(/<tr\b[^>]*>/i).slice(1)) {
     const row = fragment.split(/<\/tr>/i, 1)[0];
     const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m => text(m[1]));
@@ -93,8 +94,10 @@ export function parseDirectFiling(bytes: Buffer, sourceUrl: string, time:
     const amount = cents(values[0]);
     if (amount === null) return null;
     lines.set(n, amount);
+    cumulative.set(n, cents(values[1])!);
   }
   if (periodCount !== 1 || lines.size !== 12) return null;
+  if (!matchesObservedLines(sourceUrl, [...lines.values()], cumulative.get(8)!, cumulative.get(12)!)) return null;
   const raisedCents = lines.get(8)!, spentCents = lines.get(12)!;
   const sum = (ns: number[]) => ns.reduce((s, n) => s + lines.get(n)!, 0);
   if (raisedCents !== sum([1,2,3,4,5,6,7]) || spentCents !== sum([9,10,11])) return null;

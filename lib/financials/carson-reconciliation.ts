@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import sequence from "@/data/seed/carson-register-sequence.json";
 import grants from "@/data/seed/carson-grant-review.json";
 import records from "@/data/seed/nevada-records-dec-2026.json";
 
@@ -12,6 +14,8 @@ export type Reconciliation = {
   data:null | {
     checkedAt:string; ledgerThrough:string; ledgerSha256:string; ledgerRowsSha256:string;
     reviewNeeded:boolean; unavailableSources:string[]; grants:CityCheck[]; payments:CityCheck[];
+    sequence?:typeof sequence|null;
+    priceLetter?:{sourceUrl:string;sha256:string}|null;
     supplierInvoice:{id:string; check:string; lines:number; cents:number; po:null; sourceUrl:string; sha256:string}|null;
     purchaseOrder:{checks:string[]; approvedCents:number; staffCents:number; po:null; sourceUrl:string; sha256:string}|null;
   };
@@ -41,7 +45,7 @@ const stamp = (v:string) => typeof v === "string" && day(v.slice(0,10)) && /^.{1
 const digest = (v:unknown):v is string => typeof v==="string" && /^[0-9a-f]{64}$/.test(v);
 const positive = (n:number) => Number.isSafeInteger(n) && n>0;
 const only = (obj:object, keys:string) => Object.keys(obj).sort().join(" ") === keys.split(" ").sort().join(" ");
-const missing = /^(register-\d{7}|approval-\d{4}|grant-(minutes|staff|schedule|memo)|supplier-invoice|purchase-order)$/;
+const missing = /^(register-\d{7}|approval-\d{4}|grant-(minutes|staff|schedule|memo)|supplier-invoice|purchase-order|price-letter)$/;
 
 function validCheck(c:CityCheck, basis:Basis, asOf:string) {
   if (!only(c,"check invoices cents checkCents contract status issued cleared sourceUrl page sha256") ||
@@ -74,6 +78,12 @@ export function reconcileCity(proof:Reconciliation|undefined, ledger?:{
       (data.unavailableSources.length && !data.reviewNeeded) ||
       !Array.isArray(data.payments) || !Array.isArray(data.grants)) return null;
   const unavailable = new Set(data.unavailableSources);
+  if (data.sequence!==undefined && (!isDeepStrictEqual(data.sequence,sequence) && data.sequence!==null ||
+      (data.sequence===null)!==data.unavailableSources.some(s=>s.startsWith("register-")))) return null;
+  if (data.priceLetter!==undefined && ((data.priceLetter===null)!==unavailable.has("price-letter") ||
+      (data.priceLetter!==null && !isDeepStrictEqual(data.priceLetter,{
+        sourceUrl:"https://carsoncity.granicus.com/services/legistar/download/pdf/4260971/Solenis_2026_Carson_City_Pricing.pdf",
+        sha256:"72072e49b5006317900f40d774e4933e2bf9aec1013e6dfc5c81a3889150c6af"})))) return null;
   const checks=[];
   const seen=new Set<string>(), sources=new Map<string,string>();
   for (const section of ["payments","grants"] as const) for (const c of data[section]) {
@@ -110,10 +120,11 @@ export function reconcileCity(proof:Reconciliation|undefined, ledger?:{
   const result = {
     checkedAt:data.checkedAt, ledgerThrough:data.ledgerThrough, ledgerSha256:data.ledgerSha256, ledgerRowsSha256:data.ledgerRowsSha256,
     held:proof.status==="held", reviewNeeded:data.reviewNeeded, unavailableSources:data.unavailableSources,
-    checks, supplierInvoice:invoice, orderExplanation:order,
+    checks, supplierInvoice:invoice, orderExplanation:order, sequence:data.sequence, priceLetter:data.priceLetter,
   };
   const summary = {
     checkedAt:data.checkedAt, held:result.held, reviewNeeded:result.reviewNeeded, unavailable:unavailable.size,
+    ledgerReferencesWithoutRegister:data.sequence?.references ?? null,
     invoices:checks.reduce((n,c)=>n+c.invoices.length,0), registers:sources.size,
     reviewed:totals(checks), split:totals(checks.filter(c=>c.checkCents!==c.cents)),
     cleared:totals(checks.filter(c=>c.status==="cleared")), issued:totals(checks.filter(c=>c.status==="issued")),

@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Browser } from "playwright";
+import archiveSeed from "../../data/seed/nevada-sos-archived-2026.json";
 import standaloneSeed from "../../data/seed/nevada-sos-standalone-2026.json";
 import { isAccessDeniedBlocked, isIncapsulaBlocked, isNevadaSosNotFoundPage } from "../nv-sos/pipeline";
 import { atomicFinancialWrite } from "./source-cache";
@@ -113,19 +114,22 @@ async function standaloneQueue(root: string, profiles: DirectProfile[]) {
     if (p.jurisdiction !== "Nevada" || p.electionYear !== standaloneSeed.year ||
         (p.entityType !== "candidate" && p.entityType !== "official")) return [];
     const seat = /^(?:State|Nevada) (Assembly|Senate),? District (\d{1,2})$/.exec(p.office);
-    return seat ? ["State " + seat[1] + ", District " + seat[2]] : [];
+    return seat ? ["State " + seat[1] + ", District " + seat[2]] : [p.office];
   }));
   const eligible = standaloneProfiles().filter(p => seats.has(p.office));
-  if (!eligible.length) return [];
-  const file = path.join(root, "data/seed/nevada-sos-standalone-2026.json");
-  try {
-    const seed = JSON.parse(await readFile(file, "utf8"));
-    if (!isDeepStrictEqual(seed, standaloneSeed)) throw new Error("Unexpected standalone source declarations");
-    return eligible;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
+  const enabled = new Set<string>();
+  for (const [file, seed] of [["standalone", standaloneSeed], ["archived", archiveSeed]] as const) {
+    if (!seed.reports.some(r => seats.has(r.office))) continue;
+    try {
+      const source = path.join(root, "data/seed/nevada-sos-" + file + "-2026.json");
+      if (!isDeepStrictEqual(JSON.parse(await readFile(source, "utf8")), seed))
+        throw new Error("Unexpected standalone source declarations");
+      for (const r of seed.reports) enabled.add(sosReportKey(r.sourceUrl)!);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
   }
+  return eligible.filter(p => p.forms.every(r => enabled.has(sosReportKey(r.sourceUrl)!)));
 }
 
 export async function collectDirectFilings(profiles: DirectProfile[], options: {
@@ -160,15 +164,31 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
   }
   const independent = await standaloneQueue(options.root, profiles);
   const active = [...profiles, ...independent];
+  const separate = [...standaloneSeed.reports, ...archiveSeed.reports];
   for (const p of independent) for (const r of p.forms) {
     const key = sosReportKey(r.sourceUrl)!;
-    const observation = standaloneSeed.reports.find(row => sosReportKey(row.sourceUrl) === key)!;
+    const observation = separate.find(row => sosReportKey(row.sourceUrl) === key)!;
     if (observations.has(key)) throw new Error("Conflicting direct filing assignments");
     observations.set(key, observation);
   }
   const archived = await archivedDirectReports(options.root, new Set(profiles.map(p => p.electionYear)));
   const targets = new Map<string, Target>();
   const duplicateKeys = new Set<string>();
+  // A seed is a comparison target, never evidence by itself. Require the
+  // digest-bound original before accepting even a restored archive projection.
+  // A second version for the same printed race and period also needs review.
+  for (const pin of archiveSeed.reports) {
+    const key = sosReportKey(pin.sourceUrl)!;
+    const owner = independent.find(p => p.entityId === standaloneOwner(pin.sourceUrl));
+    if (!owner) continue;
+    const expected = owner.forms.find(f => sosReportKey(f.sourceUrl) === key)!;
+    const peers = archived.filter(r => sosReportKey(r.sourceUrl) === key ||
+      (r.candidate === expected.candidate && r.office === expected.office && r.periodStart === expected.periodStart));
+    if (peers.length !== 1 || !validDirectReport(peers[0], owner)) {
+      duplicateKeys.add(key);
+      for (const peer of peers) duplicateKeys.add(sosReportKey(peer.sourceUrl)!);
+    }
+  }
   const add = (profile: DirectProfile, url: string, report?: DirectReport) => {
     const key = sosReportKey(url);
     if (!key || duplicateKeys.has(key)) return;
@@ -214,9 +234,10 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
     }
   }
 
-  // Rotate oldest checks first. Unchecked profiles with no other totals take
-  // priority. Never query the same document twice or concurrently.
+  // Preserve oldest-first rotation. Among equally old records, try gaps in
+  // the reviewed set before rechecking known totals. Never spend extra requests.
   const queue = [...targets.values()].sort((a,b) => a.lastAttempt.localeCompare(b.lastAttempt) ||
+    Number(observations.has(sosReportKey(a.url)!)) - Number(observations.has(sosReportKey(b.url)!)) ||
     Number(!!a.profile.campaignFinance.snapshot) - Number(!!b.profile.campaignFinance.snapshot) ||
     Number(!!a.report) - Number(!!b.report) || a.url.localeCompare(b.url));
   const attempts: DirectAttempt[] = [];

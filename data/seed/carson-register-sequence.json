@@ -1,0 +1,73 @@
+{
+  "registers": 28,
+  "entries": 21249,
+  "references": 616,
+  "rows": 1872,
+  "rowsSha256": "7db98598c52524891839d530e10e39f26e995386e176572bfa446d3537600170",
+  "ranges": [
+    {
+      "before": {
+        "number": "903123435",
+        "page": 12,
+        "issued": "2025-06-27",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3460374/Ratify_the_Bills_Backup.pdf"
+      },
+      "after": {
+        "number": "903123589",
+        "page": 1,
+        "issued": "2025-07-11",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3527284/Ratify_the_Bills_Backup.pdf"
+      },
+      "references": 149,
+      "rows": 438
+    },
+    {
+      "before": {
+        "number": "903125108",
+        "page": 12,
+        "issued": "2025-08-29",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3590956/Ratify_the_Bills_Backup_Final.pdf"
+      },
+      "after": {
+        "number": "903125300",
+        "page": 1,
+        "issued": "2025-09-12",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3649447/Ratify_the_Bills_Backup.pdf"
+      },
+      "references": 187,
+      "rows": 484
+    },
+    {
+      "before": {
+        "number": "911112267",
+        "page": 11,
+        "issued": "2025-11-28",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3787196/Ratify_the_Bills_Backup.pdf"
+      },
+      "after": {
+        "number": "911112366",
+        "page": 1,
+        "issued": "2025-12-12",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/3825495/Ratify_the_Bills_Backup.pdf"
+      },
+      "references": 97,
+      "rows": 378
+    },
+    {
+      "before": {
+        "number": "911119012",
+        "page": 12,
+        "issued": "2026-08-28",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4349316/Ratify_the_Bills_Backup.pdf"
+      },
+      "after": {
+        "number": "911119202",
+        "page": 1,
+        "issued": "2026-09-11",
+        "url": "https://carsoncity.granicus.com/services/legistar/download/pdf/4407424/Ratify_the_Bills_Backup.pdf"
+      },
+      "references": 183,
+      "rows": 572
+    }
+  ]
+}

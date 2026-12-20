@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { laterVendorEvidence } from "@/lib/financials/carson-vendors";
 import { type CityEvidence, reconcileCity } from "@/lib/financials/carson-reconciliation";
 import { money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
@@ -14,6 +15,8 @@ export function PaymentSummary({runtime}:{runtime:Runtime|null}) {
   if (!evidence) return <p className="dd-panel rounded-xl p-4 text-sm">
     The automated invoice comparison is unavailable for this release. The individual records below show the earlier review.</p>;
   const s = evidence.summary;
+  const gap=evidence.sequence;
+  const later=laterVendorEvidence(runtime?.carson);
   return <section className="dd-panel min-w-0 scroll-mt-24 space-y-4 rounded-3xl p-4 sm:p-6" id="invoice-evidence" data-invoice-digest={s.digest}>
     <div>
       <p className="dd-kicker">Carson City · Selected purchases and grants</p>
@@ -33,10 +36,39 @@ export function PaymentSummary({runtime}:{runtime:Runtime|null}) {
     <div className="space-y-2 text-sm leading-6">
       <p>Checked {s.checkedAt.slice(0,10)} against ledger postings through {evidence.ledgerThrough}. Register status reflects the report date. Checks without a match may still have cleared.</p>
       <p>{s.split.count} checks also paid other costs. An invoice ID in the ledger can cover several accounting lines. The supplier’s own invoice number may differ.</p>
+      {gap && <details className="dd-panel-muted rounded-xl px-4 py-3" data-register-gap={gap.references}>
+        <summary className={"cursor-pointer font-semibold "+warning}>Why check 911119037 is still unresolved</summary>
+        <p className="mt-3">The ledger marks this $2,109.75 grant payment as paid. It falls in a range with 183 ledger check numbers missing from the reviewed registers.</p>
+        <p className="my-2">Across {gap.registers} registers and {gap.entries.toLocaleString("en-US")} entries we found {gap.references} ledger check numbers in four gaps, including this one.
+          The files cover different records. The gaps do not establish missing money or whether a payment cleared.</p>
+        <ul className="divide-y divide-[var(--dd-border)]">
+          {gap.ranges.map(r=><li key={r.before.number} className="py-2">
+            <strong>{r.references} ledger check numbers</strong> between{" "}
+            <a className={link} href={r.before.url+"#page="+r.before.page}>{r.before.number} ↗</a> and{" "}
+            <a className={link} href={r.after.url+"#page="+r.after.page}>{r.after.number} ↗</a>
+            <span className="block text-xs text-[color:var(--dd-muted)]">Register issue dates at either end · {r.before.issued} and {r.after.issued}</span>
+          </li>)}
+        </ul>
+      </details>}
       {evidence.orderExplanation && <p className="border-l-2 border-[var(--dd-amber)] pl-3">
         <strong className={warning}>Solenis · {money(evidence.orderExplanation.staffCents-evidence.orderExplanation.approvedCents)} difference.</strong>
         {" "}The minutes list {money(evidence.orderExplanation.approvedCents)}. Two checks total {money(evidence.orderExplanation.staffCents)}, matching the staff explanation. The original purchase order is still needed.
         {" "}<Link className={link} href="/records?section=payments&q=Solenis#comparison-results">Compare the records →</Link></p>}
+      {evidence.priceLetter && <p>The <a className={link} href={evidence.priceLetter.sourceUrl}>July 7 pricing letter ↗</a> quotes $1.78 per pound delivered. We still need the invoiced weight and any adjustments.</p>}
+      {later && later.checks.length>0 && <details className="dd-panel-muted rounded-xl p-4" data-later-digest={later.summary.digest}>
+        <summary className="cursor-pointer font-semibold">{later.summary.all.count} later checks to {later.summary.vendors} of these vendors · {money(later.summary.all.cents)}</summary>
+        <p className="mt-3">After {later.summary.ledgerThrough} through {later.summary.through}, city registers show these whole checks.
+          They’re included in the register totals. We haven’t added them to any project or grant because the invoice details are missing.</p>
+        {later.summary.held && <p className={warning}>Showing an earlier register comparison from {later.summary.checkedAt.slice(0,10)}.</p>}
+        <p className="my-2 font-semibold">{money(later.summary.cleared.cents)} marked cleared · {money(later.summary.issued.cents)} without clearing dates</p>
+        <ul className="divide-y divide-[var(--dd-border)]">
+          {later.checks.map(c=><li key={c.check} className="flex flex-wrap items-center justify-between gap-x-4 py-3" data-later-check={c.check}>
+            <div className="min-w-0"><span className="font-semibold">{c.vendor}</span><p>Issued {c.issued} · {c.cleared?"Cleared "+c.cleared:"Clearing date unavailable"}</p></div>
+            <div><strong className="tabular-nums">{money(c.wholeCheckCents)}</strong>{" "}
+              <a className={link} href={c.sourceUrl+"#page="+c.registerPage}>Check {c.check} ↗</a></div>
+          </li>)}
+        </ul>
+      </details>}
       <div className="flex flex-wrap gap-x-5">
         {evidence.supplierInvoice && <Link className={link} href="/records?section=payments&q=CI100-00252376#comparison-results">Trace the Tyler invoice →</Link>}
         <a className={link} href="/api/carson-payments">Check and invoice data (JSON) ↗</a>

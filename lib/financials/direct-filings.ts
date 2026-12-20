@@ -1,3 +1,4 @@
+import archiveSeed from "../../data/seed/nevada-sos-archived-2026.json";
 import standaloneSeed from "../../data/seed/nevada-sos-standalone-2026.json";
 import type { OfficialReport } from "./official-reports";
 import type { FilingLead } from "./legislative-filings";
@@ -100,6 +101,13 @@ export function validDirectReport(value: unknown, profile: DirectProfile): value
     if (!["archived", "review"].includes(r.status) || !validStamp(r.extractedAt)) return false;
   } else if (!validStamp(r.retrievedAt) || r.status === "archived") return false;
   if (r.filedOn > (r.retrievedAt ?? r.extractedAt!).slice(0, 10)) return false;
+  const pin = archivePins.get(sosReportKey(r.sourceUrl)!);
+  if (pin) {
+    if (r.sourceUrl !== pin.sourceUrl) return false;
+    if (r.retrievedAt === null) {
+      if (r.sha256 !== pin.sha256 || r.extractedAt !== pin.extractedAt) return false;
+    } else if (r.extractedAt !== null || r.retrievedAt < pin.extractedAt) return false;
+  }
   return validDirectIdentity(r, profile);
 }
 
@@ -121,29 +129,37 @@ export function districtMatchesOffice(office: string, district: string) {
   return !letter || letter.toUpperCase() === seat?.toUpperCase();
 }
 
-// These source IDs were reviewed against the printed state form, but the
-// printed names did not match the directory profiles. They are never aliases.
+// Forms with unresolved or duplicated directory identities are attached only
+// to the printed name, office and exact state identifier. They are never aliases.
+const archivePins = new Map(archiveSeed.reports.map(r => [sosReportKey(r.sourceUrl)!, r]));
 export type StandaloneProfile = DirectProfile & { entityType: "standalone"; forms: DirectIdentity[] };
 
-function groupStandaloneForms(seed: typeof standaloneSeed) {
+function groupStandaloneForms() {
   const owners = new Map<string, StandaloneProfile>();
   const ids = new Set<string>();
-  for (const r of seed.reports) {
+  const rows: Array<typeof standaloneSeed.reports[number] | typeof archiveSeed.reports[number]> =
+    [...standaloneSeed.reports, ...archiveSeed.reports];
+  for (const r of rows) {
     const key = sosReportKey(r.sourceUrl);
-    const dates = reportingQuarter(seed.year, r.quarter);
+    const year = "sha256" in r ? archiveSeed.year : standaloneSeed.year;
+    const cutoff = "sha256" in r ? r.extractedAt.slice(0, 10) : standaloneSeed.observedOn;
+    const validSource = "sha256" in r
+      ? /^(Governor|State Controller)$/.test(r.office) && r.district === "" &&
+        validStamp(r.extractedAt) && /^[a-f0-9]{64}$/.test(r.sha256)
+      : /^State (Assembly|Senate), District [1-9]\d?$/.test(r.office) && districtMatchesOffice(r.office, r.district);
+    const dates = reportingQuarter(year, r.quarter);
     const lines = r.linesCents;
     const sum = (first: number, end: number) => lines.slice(first, end).reduce((s,n) => s + n, 0);
-    if (!key || ids.has(key) || !dates || seed.year !== 2026 || !validDay(seed.observedOn) ||
-        !/^State (Assembly|Senate), District [1-9]\d?$/.test(r.office) || !districtMatchesOffice(r.office, r.district) ||
+    if (!key || ids.has(key) || !dates || year !== 2026 || !validDay(cutoff) || !validSource ||
         !r.candidate.trim() || r.candidate !== r.candidate.trim() || typeof r.amended !== "boolean" ||
-        !validDay(r.filedOn) || r.filedOn < dates.periodEnd || r.filedOn > seed.observedOn ||
+        !validDay(r.filedOn) || r.filedOn < dates.periodEnd || r.filedOn > cutoff ||
         !Array.isArray(lines) || lines.length !== 12 || !lines.every(c => Number.isSafeInteger(c) && c >= 0) ||
         sum(0,7) !== lines[7] || sum(8,11) !== lines[11]) throw new Error("Invalid standalone state report");
     ids.add(key);
-    const entityId = JSON.stringify([seed.year, r.candidate, r.office]);
+    const entityId = JSON.stringify([year, r.candidate, r.office]);
     const owner = owners.get(entityId) ?? {
       entityId, entityType: "standalone", office: r.office, name: r.candidate, jurisdiction: "Nevada",
-      electionYear: seed.year, campaignFinance: { snapshot: null, directReports: [] }, forms: [] as DirectIdentity[],
+      electionYear: year, campaignFinance: { snapshot: null, directReports: [] }, forms: [] as DirectIdentity[],
     };
     if (owner.forms.some(f => f.periodStart === dates.periodStart)) throw new Error("Ambiguous standalone state report");
     owner.forms.push({ candidate: r.candidate, office: r.office, sourceUrl: r.sourceUrl, filedOn: r.filedOn,
@@ -153,7 +169,7 @@ function groupStandaloneForms(seed: typeof standaloneSeed) {
   return [...owners.values()];
 }
 
-const standalone = groupStandaloneForms(standaloneSeed);
+const standalone = groupStandaloneForms();
 const standaloneIndex = new Map(standalone.flatMap(p => p.forms.map(form =>
   [sosReportKey(form.sourceUrl)!, { owner: p.entityId, form }] as const)));
 
@@ -272,6 +288,7 @@ export function directFreshnessFailures(checks: DirectFilingChecks | undefined) 
   if (!checks) return [];
   if (checks.blocked) return ["Nevada Secretary of State denied access or returned an unexpected page. The direct filing refresh stopped and prior evidence retained its original dates."];
   if (checks.unavailable) return [checks.unavailable + " direct Nevada filing checks could not be completed."];
-  if (checks.pendingReview?.length || checks.attempts.some(row => row.outcome === "needs_review")) return ["An official Nevada filing changed or could not be verified against the expected race and period."];
+  if (checks.needsReview || checks.pendingReview?.length || checks.attempts.some(row => row.outcome === "needs_review"))
+    return ["An official Nevada filing changed or could not be verified against the expected race and period."];
   return [];
 }
