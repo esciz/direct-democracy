@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { calendarEvidence, isUpcoming, nevadaDate, trackedBoards } from "@/lib/dataops/calendar-evidence";
 
 const GENERATED_DIR = path.join(process.cwd(), "data", "generated");
 const OUTPUT_PATH = path.join(GENERATED_DIR, "upcoming-meeting-coverage-audit.json");
@@ -29,6 +30,8 @@ type Meeting = {
   title: string;
   source_urls: string[];
   meeting_status?: string | null;
+  meeting_time_known?: boolean | null;
+  governing_body?: string;
   meeting_summary?: string | null;
 };
 
@@ -39,6 +42,7 @@ type DirectProvider = {
   meetings_discovered: number;
   meetings_parsed: number;
   failures: number;
+  notes?: string | null;
   newest_meeting_found: string | null;
 };
 
@@ -116,6 +120,7 @@ const sourceById = new Map(sources.map((source) => [source.id, source]));
 const bodyById = new Map(bodies.map((body) => [body.id, body]));
 const providerIds = new Set([
   ...requiredProviders.map((provider) => provider.id),
+  ...trackedBoards.map(board => board.id),
   ...sources.map((source) => source.id),
   ...directProviders.map((provider) => provider.source_id),
   ...manualProviders.map((provider) => provider.provider_id),
@@ -131,7 +136,11 @@ const rows = [...providerIds].map((providerId) => {
     .filter((meeting) => bodyById.get(meeting.public_body_id)?.seed_source_id === providerId)
     .filter((meeting) => parseTime(meeting.meeting_date) !== null)
     .sort((left, right) => (parseTime(left.meeting_date) ?? 0) - (parseTime(right.meeting_date) ?? 0));
-  const upcomingMeetings = providerMeetings.filter((meeting) => meeting.meeting_status !== "cancelled" && (parseTime(meeting.meeting_date) ?? 0) >= now);
+  const upcomingMeetings = providerMeetings.filter((meeting) => isUpcoming(meeting, now));
+  const board = trackedBoards.find(item => item.id === providerId);
+  const boardMeetings = board && upcomingMeetings.filter(meeting =>
+    board.match.test(meeting.governing_body || bodyById.get(meeting.public_body_id)?.name || ""));
+  const evidence = calendarEvidence(providerId, direct, upcomingMeetings.length, boardMeetings?.length);
   const bodyVisibilityCutoff = now - bodyVisibilityDays * 86_400_000;
   const bodyCoverage = (source?.coverageBodies ?? []).map((expectedBody) => {
     const names = [expectedBody.name, ...(expectedBody.aliases ?? [])].map((name) => name.toLowerCase());
@@ -139,7 +148,7 @@ const rows = [...providerIds].map((providerId) => {
       .filter((body) => body.seed_source_id === providerId && names.some((name) => body.name.toLowerCase().startsWith(name)))
       .map((body) => body.id));
     const bodyMeetings = providerMeetings.filter((meeting) => bodyIds.has(meeting.public_body_id));
-    const bodyUpcoming = bodyMeetings.filter((meeting) => meeting.meeting_status !== "cancelled" && (parseTime(meeting.meeting_date) ?? 0) >= now);
+    const bodyUpcoming = bodyMeetings.filter((meeting) => isUpcoming(meeting, now));
     const newest = bodyMeetings.at(-1) ?? null;
     const newestTime = parseTime(newest?.meeting_date);
     const visibilityStatus = bodyUpcoming.length > 0
@@ -172,10 +181,15 @@ const rows = [...providerIds].map((providerId) => {
   const staleCutoff = now - maxStaleDays * 86_400_000;
   const isAutomatedDailySource = Boolean(source && source.scraperType !== "manual" && (source.directCollectionCadenceDays ?? 1) <= 1);
   const reviewed = upcomingMeetings.flatMap(m => m.meeting_summary?.match(/^Schedule checked on (20\d\d-\d\d-\d\d)\./)?.[1] ?? []);
-  const checkedOn = reviewed.sort().at(-1);
+  // A newer review of one event must not advance the date for older entries.
+  const checkedOn = reviewed.sort()[0];
+  const staleReview = !!checkedOn && (checkedOn < nevadaDate(staleCutoff) || checkedOn > nevadaDate(now));
   const reviewedOnly = !!checkedOn && reviewed.length === upcomingMeetings.length;
-  const freshnessStatus = reviewedOnly
-    ? Date.parse(checkedOn) < staleCutoff ? "stale_calendar_review" : "reviewed_calendar"
+  const freshnessStatus = evidence.confirmedEmpty ? "official_calendar_empty"
+    : evidence.boardMissing ? "governing_body_unconfirmed"
+    : staleReview ? "stale_calendar_review"
+    : evidence.retained ? evidence.failed ? "retained_after_failed_check" : "retained_without_live_dates"
+    : reviewedOnly ? "reviewed_calendar"
     : upcomingMeetings.length
     ? "current"
     : !hasParsedProvider
@@ -185,7 +199,7 @@ const rows = [...providerIds].map((providerId) => {
         : newestKnownTime < staleCutoff
           ? "stale_latest_meeting"
           : "recent_past_meeting_only";
-  const status = upcomingMeetings.length
+  const status = evidence.confirmedEmpty ? "confirmed_empty" : upcomingMeetings.length
     ? "upcoming_found"
     : !source && !direct && !manual
       ? "source_gap"
@@ -195,8 +209,9 @@ const rows = [...providerIds].map((providerId) => {
           ? "zero_upcoming_review"
           : "adapter_gap";
   const strictBlocking = Boolean(
-    isAutomatedDailySource &&
+    evidence.boardMissing || (isAutomatedDailySource && !evidence.confirmedEmpty &&
       (
+        evidence.retained || evidence.failed || staleReview ||
         status === "source_failure" ||
         status === "source_gap" ||
         status === "adapter_gap" ||
@@ -204,7 +219,7 @@ const rows = [...providerIds].map((providerId) => {
         freshnessStatus === "stale_calendar_review" ||
         freshnessStatus === "unknown_latest_meeting" ||
         bodyVisibilityGaps.length > 0
-      ),
+      )),
   );
 
   return {
@@ -220,6 +235,9 @@ const rows = [...providerIds].map((providerId) => {
       communityIds: requirement.communityIds,
     })),
     bodyCoverage,
+    boardUpcomingMeetings: boardMeetings?.length ?? null,
+    nextBoardMeetingAt: boardMeetings?.[0]?.meeting_date ?? null,
+    calendarEvidence: evidence,
     bodyVisibilityGaps: bodyVisibilityGaps.length,
     status,
     freshnessStatus,
@@ -252,7 +270,10 @@ const rows = [...providerIds].map((providerId) => {
       sourceUrl: meeting.source_urls[0] ?? null,
     })),
     nextAction:
-      reviewedOnly
+      evidence.confirmedEmpty ? "The official calendar lists no upcoming events. Recheck on the next run."
+        : evidence.boardMissing ? "Check the governing board directly. Other committees cannot confirm a board date."
+        : evidence.retained ? "Check the host before attending. The live refresh did not confirm saved dates."
+        : reviewedOnly
         ? `Recheck the linked official calendar. The saved schedule was last confirmed on ${checkedOn}.`
         : status === "upcoming_found"
         ? bodyVisibilityGaps.length
@@ -289,11 +310,11 @@ const totals = {
 };
 
 mkdirSync(GENERATED_DIR, { recursive: true });
-writeFileSync(OUTPUT_PATH, `${JSON.stringify({ generatedAt, strict, maxStaleDays, totals, rows }, null, 2)}\n`);
+writeFileSync(OUTPUT_PATH, `${JSON.stringify({ generatedAt, strict, maxStaleDays, sourceHealthVersion: 1, totals, rows }, null, 2)}\n`);
 console.log(JSON.stringify(totals, null, 2));
 console.log(`Wrote ${path.relative(process.cwd(), OUTPUT_PATH)}`);
 
-if (strict && totals.strictBlockingProviders > 0) {
+if (strict && (!sources.length || !requiredProviders.length || !directProviders.length || totals.strictBlockingProviders > 0)) {
   console.error("Upcoming meeting coverage strict audit failed:");
   for (const row of rows.filter((row) => row.strictBlocking).slice(0, 25)) {
     console.error(`- ${row.providerName} (${row.jurisdiction}): ${row.status}/${row.freshnessStatus}; newest ${row.newestKnownMeetingAt ?? "unknown"}`);

@@ -208,6 +208,7 @@ function reviewedPlan(row: PriorityMeeting, detail: string) {
 }
 
 const noticePage = "https://washoelife.washoecounty.gov/category/washoe-county/board-of-county-commissioners/commission-agenda/";
+const noticeFeed = noticePage + "feed/";
 
 // Washoe Life is published by the county. Use its explicit meeting sentence,
 // never the article's publication date, inferred weekdays or unlinked text.
@@ -236,6 +237,23 @@ export function parseWashoeNotices(html: string, seed: PublicMeetingSourceSeed, 
     if (!events.has(row.id) || cancelled) events.set(row.id, row);
   }
   return [...events.values()];
+}
+
+// Washoe Life also publishes these notices in a separate, bounded RSS listing.
+// Never read pubDate as the meeting start or use an unrelated county news feed.
+export function parseWashoeNoticeFeed(xml: string, seed: PublicMeetingSourceSeed, now: Date) {
+  if (!/<rss\b/i.test(xml) || !xml.includes(`<atom:link href="${noticeFeed}" rel="self"`)) throw new Error("Unrecognized Washoe commission RSS feed");
+  const articles = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 20).flatMap(([, item]) => {
+    const link = item.match(/<link>(https:\/\/washoelife\.washoecounty\.gov\/[a-z0-9/-]+)<\/link>/i)?.[1];
+    const description = item.match(/<description>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/description>/i)?.[1];
+    if (!link || !description || !/<category><!\[CDATA\[Commission Agenda\]\]><\/category>/i.test(item)) return [];
+    const title = clean(item.match(/<title>([\s\S]+?)<\/title>/i)?.[1] ?? "");
+    return [`<article><a href="${link}">${title}</a> ${description}</article>`];
+  });
+  if (!articles.length) throw new Error("No recognizable articles in the commission RSS feed");
+  const rows = parseWashoeNotices(articles.join(""), seed, now);
+  for (const row of rows) row.sourceUrls.push(noticeFeed);
+  return rows;
 }
 
 function mergeWashoeNotices(rows: PriorityMeeting[], notices: PriorityMeeting[], warn: (message: string) => void) {
@@ -282,8 +300,17 @@ async function legistarMeetings(seed: PublicMeetingSourceSeed, fetchText: FetchT
   }
   if (url !== commission.calendar || seed.id !== "washoe-county-commission") return rows;
   let notices: PriorityMeeting[] = [];
-  try { notices = parseWashoeNotices(await fetchText(noticePage), seed, now); }
-  catch (error) { warn(`County notice feed unavailable. ${String(error)}`); }
+  try {
+    const html = await fetchText(noticePage);
+    if (!/<article\b/i.test(html)) throw new Error("Missing Washoe Life articles");
+    notices = parseWashoeNotices(html, seed, now);
+  } catch (error) {
+    warn(`County notice page unavailable. ${String(error)}`);
+    try {
+      notices = parseWashoeNoticeFeed(await fetchText(noticeFeed), seed, now);
+      warn(`Checked the official commission RSS feed at ${noticeFeed}. Found ${notices.length} upcoming notice(s).`);
+    } catch (rssError) { warn(`County notice feed unavailable. ${String(rssError)}`); }
+  }
   // Legistar's default view may be a prior year. Do not append any saved
   // events once its live view covers that year, even if a row disappeared.
   if (day(now.toISOString()) < observedOn ||

@@ -1,5 +1,6 @@
 """No network or private data required. Run with python3 -B scripts/records/test_refresh.py."""
 import csv
+from datetime import date
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +9,8 @@ from unittest.mock import patch
 
 import hashlib
 from checkbook_totals import totals
-from refresh import activity_checks
+from refresh import activity_checks, ledger_summary
+from carson_register import reconcile, monitor as register_monitor, latest_item
 from carson_packets import tracked_minutes, check_final, minutes_links, approval_links, archive_rows, attachment, check_tables, DRAFTS, monitor
 from refresh import monitors, district_minutes_status, secondary_filing_checks, recording_minutes, COLUMNS, SEED, cents, digest, filing_status, main, refresh, scan
 
@@ -89,6 +91,73 @@ class CheckbookTotalsTests(unittest.TestCase):
             self.annual("washoe", county)
 
 
+class RegisterTests(unittest.TestCase):
+    pages = ["""City of Carson City AP CHECK RECONCILIATION REGISTER
+FOR CASH ACCOUNT: 999 101000 FOR: All Except Stale
+CHECK # CHECK DATE TYPE VENDOR NAME UNCLEARED CLEARED BATCH CLEAR DATE
+101 10/05/2026 WIRE 000001 Vendor A 1,234.00 1 10/04/2026
+102 10/06/2026 PRINTED 000001 Vendor A 10.50
+103 10/06/2026 VOID 000002 Vendor B 2.00
+3 CHECKS CASH ACCOUNT TOTAL 12.50 1,234.00
+Report generated: 10/10/2026 10:40 Page 1""", """City of Carson City AP CHECK RECONCILIATION REGISTER
+UNCLEARED CLEARED
+3 CHECKS FINAL TOTAL 12.50 1,234.00 ** END OF REPORT
+Report generated: 10/10/2026 10:40 Page 2"""]
+
+    def test_independent_cover_subtotal_and_row_reconciliation(self):
+        def verify(pages, stated=124650):
+            return reconcile(pages, "2026-10-01", "2026-10-07", "2026-10-15", stated)
+        summary = verify(self.pages + ["Other personnel records"])
+        self.assertEqual(summary, dict(count=3, generated="2026-10-10", page=2, statedCents=124650, clearedCents=123400,
+                                       outstandingCents=1050, voidCents=200, voidCount=1,
+                                       earlyClearCount=1, postdatedCount=0))
+        for before, after in [("10.50", "10.51"), ("103 ", "102 "), ("Page 2", "Page 3"),
+                              ("CASH ACCOUNT TOTAL 12", "CASH ACCOUNT TOTAL 13"),
+                              ("VOID", "SOMETHING"), ("10/04", "10/12"), ("10/06", "10/14")]:
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                verify([page.replace(before, after) for page in self.pages])
+        with self.assertRaises(ValueError):
+            verify(self.pages, 124651)
+        with self.assertRaises(ValueError):
+            verify(self.pages[:1])
+
+    def test_register_discovery_pins_identity_and_holds_earlier_evidence(self):
+        url = "https://d2kbkoa27fdvtw.cloudfront.net/carsoncity/" + "a" * 32 + ".html"
+        pdf = "https://carsoncity.granicus.com/services/legistar/download/pdf/123/Ratify_the_Bills.pdf"
+        title = ("ratifying the approval of bills and other requests for payments by the City Manager "
+                 "for the period of October 1, 2026, through October 7, 2026.")
+        agenda = f'Board of Supervisors October 15, 2026 9.b For Possible Action: {title} <a href="{url}">Click Here for Staff Report</a>'
+        staff = ("Agenda Item No: 9.b STAFF REPORT Report To: Board of Supervisors Meeting Date: October 15, 2026 "
+                 + title + f' Accounts Payable &amp; Wire Transfers $1,246.50 <a href="{pdf}">Backup</a>')
+        def fetch(source, path):
+            path.write_bytes({url: staff.encode(), pdf: b"%PDF-test"}[source])
+        with TemporaryDirectory() as folder, patch("carson_register.archive_rows", return_value={
+                100: ("2026-10-15", "Board of Supervisors", False)}), patch("carson_register.subprocess.run") as run:
+            root = Path(folder)
+            (root / "carson-archive").write_text("mock")
+            target = root / "carson-agenda-100"
+            target.write_text(agenda)
+            run.return_value.stdout = "\f".join(self.pages).encode()
+            verified = register_monitor(root, fetch, None)
+            self.assertEqual(verified["status"], "verified")
+            self.assertEqual(verified["data"]["end"], "2026-10-07")
+            self.assertNotIn("Vendor A", json.dumps(verified))
+            target.write_text(agenda.replace("cloudfront.net", "example.com"))
+            with self.assertRaises(ValueError):
+                latest_item(root)
+            held = register_monitor(root, fetch, verified)
+            self.assertEqual(held["status"], "held")
+            self.assertEqual(held["data"], verified["data"])
+
+    def test_newer_register_does_not_advance_ledger(self):
+        state = dict(status="verified", attemptedAt=stamp, data=dict(checkedAt=stamp, latest="2026-09-18",
+                     annual=dict(year=2026)), register=dict(status="verified", data=dict(end="2026-12-04")))
+        summary = ledger_summary("carson", state, date(2026, 12, 20))
+        self.assertEqual((summary["ageDays"], summary["stale"], summary["annualStatus"]), (93, True, "verified"))
+        self.assertEqual(summary["register"]["data"]["end"], "2026-12-04")
+        self.assertFalse(ledger_summary("carson", state, date(2026, 10, 2))["stale"])
+
+
 class Tests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -117,6 +186,16 @@ class Tests(unittest.TestCase):
     def run_scan(self, rows, source="washoe", prior=None):
         self.write(source, rows)
         return scan(source, self.path, self.fixture, prior or {}, stamp, 1)
+
+    def test_fingerprint_ignores_export_order_but_keeps_repeated_rows(self):
+        other = dict(self.washoe[0], vendor="other")
+        rows = self.washoe + [other]
+        first = self.run_scan(rows)
+        shuffled = self.run_scan(rows[::-1])
+        self.assertNotEqual(first["sha256"], shuffled["sha256"])
+        self.assertEqual(first["rowsSha256"], shuffled["rowsSha256"])
+        for variant in [rows + [other], self.washoe + [dict(other, cents=4567)]]:
+            self.assertNotEqual(first["rowsSha256"], self.run_scan(variant)["rowsSha256"])
 
     def test_county_scope_and_duplicate(self):
         baseline = self.run_scan(self.washoe)
@@ -147,6 +226,13 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_scan([dict(self.city[0], invoice="changed")] + self.city[1:], "carson")
 
+    def test_credit_is_already_negative_and_never_an_additional_payment(self):
+        line = dict(self.city[0], id="adjustment", doc="402", entry="C", cents=-6400)
+        with self.assertRaisesRegex(ValueError, "review adjustment"):
+            self.run_scan(self.city + [line], "carson")
+        with self.assertRaisesRegex(ValueError, "invalid ledger date"):
+            self.run_scan(self.city + [dict(line, vendor="other", day="2025-02-30")], "carson")
+
     def test_grants_never_join_on_amount_alone(self):
         gift = dict(year="2027", vendor="113442", supplier="Reno Toy Run", doc="1927038948",
                     posted="2026-12-10", cleared="2026-12-16", clearing="2027021990", docType="KR",
@@ -161,7 +247,11 @@ class Tests(unittest.TestCase):
 
     def test_hold_corrupt_or_missing_source_and_preserve_check_time(self):
         self.write("carson", self.city)
-        last = refresh("carson", self.path, self.fixture, {}, False, 1)
+        # This fixture deliberately omits the annual columns. Assert the
+        # warning without emitting a false production alert during unit tests.
+        with patch("builtins.print") as notice:
+            last = refresh("carson", self.path, self.fixture, {}, False, 1)
+        notice.assert_called_once_with("::warning::Annual checkbook comparison unavailable for carson")
         self.assertEqual(last["status"], "replayed")
         for raw in ["<html>blocked</html>", "id,incomplete\n1\n", None]:
             if raw is None:

@@ -27,7 +27,8 @@ export function finiteMoney(value: unknown): number | null {
 export function sourceDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const match = value.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
-  if (!match || !Number.isFinite(Date.parse(`${match[1]}T00:00:00Z`))) return null;
+  if (!match || !Number.isFinite(Date.parse(value)) ||
+      new Date(match[1] + "T00:00:00Z").toISOString().slice(0, 10) !== match[1]) return null;
   return match[1];
 }
 

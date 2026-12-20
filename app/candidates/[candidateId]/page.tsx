@@ -249,7 +249,9 @@ function CandidateVoterEssentials({
                   Q{number}{form.amended ? " amended" : ""} · Filed {form.filed}
                 </a>
                 <p className="text-xs text-slate-300">{form.scope === "Washoe"
-                  ? "Receipts " + formatFilingMoney(form.raised) + " · Expenses " + formatFilingMoney(form.spent)
+                  ? "Receipts " + formatFilingMoney(form.raised) +
+                    (form.refund ? " (includes " + formatFilingMoney(form.refund) + " in refunds)" : "") +
+                    " · Expenses " + formatFilingMoney(form.spent)
                   : form.scope === "Unspecified" ? "Office unspecified" : "Different office"}</p>
               </> : <p className="text-xs text-amber-200">Q{number} · No verified form in this review</p>}
             </div>)}
@@ -1148,7 +1150,10 @@ export default async function CandidateDetailPage({ params, searchParams }: Cand
       lastImportRun: null,
     };
   });
-  const campaignFinanceCard = await getCampaignFinanceSourceCard("candidate", candidateId).catch((error) => {
+  const campaignFinanceCard = await getCampaignFinanceSourceCard("candidate", candidateId, {
+    id: candidateId, name: candidate.name, jurisdictionName: candidate.jurisdictionName,
+    officeTitle: candidate.importedCandidate?.officeTitle ?? candidate.campaigns[0]?.officeSought ?? "",
+  }).catch((error) => {
     console.error(`[candidate-detail] campaign finance source failed for ${candidateId}`, error);
     return {
       sourceName: null,

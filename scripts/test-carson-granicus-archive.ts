@@ -24,6 +24,12 @@ assert.equal(dateOnly.meetingDate, "2026-12-15");
 assert.equal(dateOnly.meetingTimeKnown, false, "Missing times must remain unknown");
 assert.equal(parseCarsonGranicusArchive(row("Planning Commission", "Feb 30, 2026"), seed).length, 0);
 assert.throws(() => parseCarsonGranicusArchive("<title>Access denied</title>", seed), /markup unavailable/);
+const listing = row("Board of Supervisors", "Jan 12, 2027 - 08:30 AM").replace(' class="listingRow"', "");
+const future = (content: string) => `<table aria-labelledby="upcoming-events-heading"><tbody>${content}</tbody></table>`;
+assert.equal(parseCarsonGranicusArchive(future(listing), seed)[0].meetingDate, "2027-01-12T16:30:00.000Z");
+assert.equal(parseCarsonGranicusArchive(future(listing.replace("Board of Supervisors", "CANCELLED: Board of Supervisors")), seed)[0].meetingStatus, "cancelled");
+assert.throws(() => parseCarsonGranicusArchive(future(listing.replace("carsoncity.granicus.com", "another.granicus.com")), seed), /markup unavailable/);
+assert.throws(() => parseCarsonGranicusArchive(listing, seed), /markup unavailable/);
 console.log("Carson Granicus archive: accessible labels, stable identity, winter/summer time, unknown time and invalid responses passed.");
 
 const joint = row("Board of Supervisors and Board of Health", "Sep 3, 2026 - 08:27 AM").replace("event_id=2546", "clip_id=2931");

@@ -332,6 +332,21 @@ async function verifyWashoeAccessRecovery() {
   assert.equal(noSeed.length, 1);
   assert.equal(noSeed[0].meetingDate, "2028-01-11T18:00:00.000Z");
   assert.equal(noSeed[0].agendaUrl, null);
+  const rssUrl = "https://washoelife.washoecounty.gov/category/washoe-county/board-of-county-commissioners/commission-agenda/feed/";
+  const noticeLink = "https://washoelife.washoecounty.gov/washoe-county/upcoming-board-of-county-commissioners-meeting-144/";
+  const rss = `<rss version="2.0"><channel><atom:link href="${rssUrl}" rel="self" /><item><title>Upcoming board meeting</title>
+    <link>${noticeLink}</link><pubDate>Thu, 10 Dec 2026 16:38:18 +0000</pubDate><category><![CDATA[Commission Agenda]]></category>
+    <description><![CDATA[Upcoming Washoe County Board of Commissioners Meeting will be January 11, 2028 at 10:00 a.m.]]></description>
+    </item></channel></rss>`;
+  const fromRss = async (body: string) => discoverNevadaPriorityMeetings(county, async u => u === rssUrl ? body : blocked(), new Date("2028-01-01"));
+  const [recovered] = await fromRss(rss);
+  assert.equal(recovered.id, noSeed[0].id, "Same start as the HTML announcement retains the same identity");
+  assert.equal(recovered.meetingDate, "2028-01-11T18:00:00.000Z");
+  assert.ok(recovered.sourceUrls.includes(rssUrl) && recovered.sourceUrls.includes(noticeLink));
+  assert.equal((await fromRss(rss.replace("will be", "scheduled for").replace("10:00 a.m.", "10:00 a.m. has been cancelled.")))[0].meetingStatus, "cancelled");
+  for (const tampered of [rss.replace(rssUrl, "https://example.org/"), rss.replace(noticeLink, "https://example.org/"), rss.replace("January 11, 2028", "Tuesday")]) {
+    await assert.rejects(fromRss(tampered), /No current commission|No remaining reviewed/);
+  }
   const schoolPage = async (u: string, text = "Next Meeting Announcement - January 12, 2027") => {
     if (u.includes("washoeschools.net")) return blocked();
     if (u.includes("MeetingInformation.aspx")) return `<button onclick="meetingClick(this, 1499,0,0)"><span>Dec 08 2026</span><span class="meeting-list-item-button-name">Board of Trustees Regular Meeting</span></button>`;

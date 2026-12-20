@@ -30,6 +30,7 @@ export default async function LaunchHealthPage() {
     <div className="flex flex-wrap gap-2">
       <Link className={linkClass} href="/admin/meeting-health">Meetings and minutes</Link>
       <Link className={linkClass} href="/admin/operations">Operations</Link>
+      <Link className={linkClass} href="/data-health">Public data health</Link>
       <Link className={linkClass} href="/api/data-release">Deployment release record</Link>
       <a className={linkClass} href="https://github.com/esciz/direct-democracy/actions/workflows/civic-data-production.yml" target="_blank" rel="noreferrer">Cloud refresh runs</a>
     </div>

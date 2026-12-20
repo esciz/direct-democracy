@@ -24,6 +24,8 @@ const first = testProfile("fixture-a");
 const second = testProfile("fixture-b", [individual, { ...pac, amount: 205 }, { ...company, name: "Example Industries, LLC" }]);
 const coalesced = compareFunding([
   { ...first, entityType: "official" }, first, second,
+  { ...testProfile("federal"), office: "United States Senate" },
+  { ...testProfile("university"), office: "President of the University of Nevada, Reno" },
   testProfile("old", [individual], 2024),
   testProfile("repeated", [individual, individual]),
   { ...first, jurisdiction: "Nevada" },

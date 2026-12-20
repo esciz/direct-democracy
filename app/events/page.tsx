@@ -5,6 +5,8 @@ import { CivicEventCard } from "@/components/domain/civic-event-card";
 import { ActionLabel, ThumbsUpIcon } from "@/components/ui/action-icons";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { readPublicHealth } from "@/lib/dataops/public-health";
+import { trackedBoards } from "@/lib/dataops/calendar-evidence";
 import { PageIntro } from "@/components/ui/page-intro";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { canUserApproveEventProposal, canUserCreateCommunityEvent } from "@/lib/auth/guards";
@@ -315,6 +317,9 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const deniedMessage = getDeniedMessage(params?.denied);
   const eventSuccessMessage = getEventSuccessMessage(params?.event);
   const eventErrorMessage = getEventErrorMessage(params?.eventError);
+  const board = trackedBoards.find(b => b.communityId === selectedCommunityId);
+  const report = board ? await readPublicHealth() : null;
+  const evidence = report?.health.calendars.boards.find(b => b.id === board?.id);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-10">
@@ -432,7 +437,11 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
       <section className="border-l-2 border-[var(--dd-blue)] pl-4 text-sm leading-6 text-[var(--dd-muted)]">
         <p>
-          Coverage is still growing. Confirm dates and participation details with the host.
+          {report?.status === "overdue" ? "The daily data update is overdue." :
+            evidence?.status === "no_board_date" ? "We could not confirm the next " + board?.name + " meeting." :
+            evidence?.status === "saved" ? "The last check could not confirm saved dates for the " + board?.name + "." :
+            "Coverage is still growing."} Confirm dates and participation details with the host.
+          {" "}<Link className="font-semibold underline underline-offset-4" href="/data-health#meetings">Data health</Link> ·
           {" "}<a href={eventsHref({ communityId: selectedCommunityId, status: "sources", source: "official" })} className="font-semibold underline underline-offset-4">Official calendars</a>
         </p>
         <details className="mt-1">

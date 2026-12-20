@@ -17,6 +17,29 @@ async function main() {
   assert.equal(explicitZero?.lastCheckedAt, snapshot.sourceCheckedAt);
   assert.equal(explicitZero?.financeDocumentCount, 0);
   const derived = { ...explicitZero!, financialSnapshot: { ...snapshot, sourceKind: "transparency_usa" as const, periodStart: null, reportingPeriod: "2025–2026 cycle; source checked 2026-09-20" } };
+  const stateUrl = "https://www.transparencyusa.org/nv/candidate/test?cycle=2026-election-cycle";
+  const mixed = { ...emptyRecord, office: "Representative in Congress, District 2", campaignFinance: {
+    ...emptyRecord.campaignFinance, primarySourceId: "fec-open-api-nevada", status: "derived_totals",
+    aggregateSourceUrl: stateUrl, snapshot: { ...derived.financialSnapshot, sourceUrl: stateUrl, totalRaised: 123 },
+    allReportedTotals: { ...derived.financialSnapshot, sourceUrl: stateUrl, totalRaised: 123, label: "State totals" },
+    cycleHistory: [{ ...derived.financialSnapshot, sourceUrl: stateUrl, totalRaised: 123 }],
+  } };
+  const safe = campaignFinanceCardFromCoverage({ records: [mixed] }, "candidate", "fixture")!;
+  assert.equal(safe.financialSnapshot, null);
+  assert.equal(safe.allReportedTotals, null);
+  assert.deepEqual(safe.cycleHistory, []);
+  assert.equal(safe.reviewStatus, "pending_review");
+  assert.doesNotMatch(JSON.stringify(safe), /transparencyusa\.org/);
+  const federal = campaignFinanceCardFromCoverage({ records: [{ ...mixed, campaignFinance: {
+    ...mixed.campaignFinance, status: "verified_totals", snapshot,
+  } }] }, "candidate", "fixture")!;
+  assert.equal(federal.financialSnapshot?.totalRaised, 0);
+  assert.equal(federal.reviewStatus, "verified");
+  assert.doesNotMatch(JSON.stringify(federal), /transparencyusa\.org/);
+  const university = campaignFinanceCardFromCoverage({ records: [{ ...mixed,
+    office: "President of the University of Nevada, Reno" }] }, "candidate", "fixture")!;
+  assert.equal(university.financialSnapshot, null);
+  assert.equal(university.sourceUrl, null);
   const observation = { url: snapshot.sourceUrl, status: "cached_after_error", attemptedAt: "2026-09-20T16:00:00Z", fetchedAt: "2026-09-20T15:00:00Z", timestampBasis: "legacy_file_mtime" };
   const stale = applyFinanceSourceHealth(derived, { sourceHealth: { attempts: [observation] } });
   assert.equal(stale.lastCheckedAt, null);
@@ -67,6 +90,10 @@ async function main() {
   try {
     const card = await getCampaignFinanceSourceCard("candidate", "fixture-unobserved");
     assert.equal(card.financialSnapshot?.totalRaised, 0);
+    const federalCard = await getCampaignFinanceSourceCard("candidate", "fixture-unobserved", {
+      id: "fixture-unobserved", name: "Fixture", officeTitle: "U.S. Representative for Nevada District 1", jurisdictionName: "Nevada",
+    });
+    assert.equal(federalCard.financialSnapshot, null, "Database-backed federal cards also require FEC attribution");
     assert.equal(card.lastCheckedAt, null, "Database-backed cards cannot use provider-level attempted timestamps");
     assert.match(card.freshnessNote!, /retrieval date unknown/i);
   } finally { globalThis.prisma = previous; }

@@ -18,6 +18,7 @@ from urllib.parse import unquote, urlparse
 from checkbook_totals import totals as spending_totals
 from timeline_queue import QUEUE, scan_queue
 from carson_packets import monitor as packet_monitor, plain
+from carson_register import monitor as register_monitor
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
@@ -123,10 +124,17 @@ def scan(source, path, seed, previous, stamp, floor=None):
         check(len(header) == len(set(header)) and set(COLUMNS[source].values()) <= set(header),
               "ledger header changed")
         pos = {k: header.index(v) for k, v in COLUMNS[source].items()}
+        # Socrata exports can vary in order or CSV quoting across hosts.
+        # Hash parsed rows independently, retaining duplicates. Only the
+        # aggregate fingerprint and original byte digest leave this process.
+        content = hashlib.sha256(json.dumps(header, separators=(",", ":")).encode())
+        row_hashes = []
         for values in reader:
             check(len(values) == len(header), "incomplete ledger row")
+            encoded = json.dumps(values, separators=(",", ":")).encode()
+            row_hashes.append(hashlib.sha256(encoded).digest())
             count += 1
-            posted = values[pos["posted" if county else "day"]][:10]
+            posted = day(values[pos["posted" if county else "day"]])
             check(posted and posted <= cutoff, "missing or future posting")
             latest = max(latest, posted)
             vendor = values[pos["vendor"]]
@@ -180,7 +188,10 @@ def scan(source, path, seed, previous, stamp, floor=None):
                 check(v["id"] and v["id"] not in seen, "duplicate city distribution")
                 seen.add(v["id"])
                 v.update(day=day(v["day"]), account=v["org"] + "-" + v["obj"],
-                         cents=cents(v["cents"]) * (1 if v["entry"] == "D" else -1))
+                         cents=cents(v["cents"]))
+                # The public "actual" column already signs credits. Never
+                # turn a reversal into a newly discovered positive payment.
+                check((v["cents"] < 0) == (v["entry"] == "C"), "unexpected city credit sign")
             if not matches:
                 continue
             check(len(matches) == 1, "ambiguous project")
@@ -218,14 +229,18 @@ def scan(source, path, seed, previous, stamp, floor=None):
     counts = Counter((r["year"], r["doc"]) for rows in candidates.values() for r in rows)
     links = {k: rs[0] for k, rs in candidates.items() if len(rs) == 1 and
              counts[rs[0]["year"], rs[0]["doc"]] == doc_counts[rs[0]["year"], rs[0]["doc"]] == 1}
-    return dict(checkedAt=stamp, latest=latest, rows=count, sha256=digest(path), added=added,
+    row_hashes.sort()
+    for fingerprint in row_hashes:
+        content.update(fingerprint)
+    return dict(checkedAt=stamp, latest=latest, rows=count, sha256=digest(path), rowsSha256=content.hexdigest(), added=added,
                 grantLinks=links, pendingGrants=len(grants) - len(links))
 
 
 def fetch(url, target, ledger=False):
     size = 300_000_000 if ledger else 80_000_000
+    retry = ["--retry", "2", "--retry-max-time", "90"] if ledger else []
     result = subprocess.run(
-        ["curl", "-q", "--fail", "--silent", "--location", "--proto", "=https", "--proto-redir", "=https",
+        ["curl", "-q", *retry, "--fail", "--silent", "--location", "--proto", "=https", "--proto-redir", "=https",
          "--max-redirs", "4", "--connect-timeout", "8", "--max-time", "300" if ledger else "24",
          "--max-filesize", str(size), "--output", str(target), url], check=False)
     check(result.returncode == 0 and target.is_file() and 0 < target.stat().st_size <= size,
@@ -469,6 +484,7 @@ def monitors(seed, tmp):
 
 def refresh(source, path, seed, previous, live, floor=None):
     good = previous.get("data") or {}
+    attempted = datetime.now(timezone.utc).isoformat(timespec="seconds") if live else None
     try:
         if live:
             fetch(LEDGERS[source], path, ledger=True)
@@ -483,10 +499,25 @@ def refresh(source, path, seed, previous, live, floor=None):
             data["annual"] = spending_totals(source, path, data["latest"])
         except (KeyError, ValueError, IndexError, StopIteration, ArithmeticError, OSError, csv.Error):
             print("::warning::Annual checkbook comparison unavailable for " + source)
-        return dict(status="verified" if live else "replayed", data=data)
+        return dict(status="verified" if live else "replayed", attemptedAt=attempted, data=data)
     except (ValueError, OSError, csv.Error, InvalidOperation, subprocess.SubprocessError) as error:
         reason = str(error) if type(error) is ValueError else type(error).__name__
-        return dict(status="held", reason=reason, data=good or None)
+        return dict(status="held", reason=reason, attemptedAt=attempted, data=good or None)
+
+
+def ledger_summary(key, state, today):
+    data = state["data"] or {}
+    annual = data.get("annual") or {}
+    age = (today - date.fromisoformat(data["latest"])).days if data else None
+    summary = {k: data.get(k) for k in ("checkedAt", "rows", "latest", "sha256", "rowsSha256", "pendingGrants")}
+    summary.update(status=state["status"], reason=state.get("reason"), sourceUrl=LEDGERS[key],
+                   attemptedAt=state.get("attemptedAt"), ageDays=age, stale=age is None or age > 14,
+                   annualYear=annual.get("year"), annualStatus=state["status"] if annual else "unavailable",
+                   possibleGrantMatches=len(data.get("grantLinks", {})),
+                   newLines=sum(map(len, data.get("added", {}).values())))
+    if "register" in state:
+        summary["register"] = state["register"]
+    return summary
 
 
 def main():
@@ -530,15 +561,18 @@ def main():
         probes = old.get("probes", {})
         if not options.replay and not options.only:
             probes = dict(attemptedAt=now.isoformat(timespec="seconds"), sources=monitors(seed, tmp))
+            # A check register covers a different population and period.
+            # It cannot advance the ledger watermark or unlock new invoice matches.
+            register = register_monitor(tmp, fetch, old.get("carson", {}).get("register"))
+            results["carson"]["register"] = register
+            if register["status"] == "held":
+                print("::warning::Carson City register could not be reconciled. Review the AP attachment.")
+        elif options.only == "carson" and "register" in old["carson"]:
+            results["carson"]["register"] = old["carson"]["register"]
     runtime = dict(schema=1, seed=seed_hash, asOf=seed["asOf"], probes=probes, **results)
     report = {"seed": seed_hash, "probes": probes, "ledgers": {}}
     for key, state in results.items():
-        data = state["data"] or {}
-        summary = {k: data.get(k) for k in ("checkedAt", "rows", "latest", "sha256", "pendingGrants")}
-        summary.update(status=state["status"], reason=state.get("reason"),
-                       possibleGrantMatches=len(data.get("grantLinks", {})),
-                       newLines=sum(map(len, data.get("added", {}).values())),
-                       stale=not data or (now.date() - date.fromisoformat(data["latest"])).days > 14)
+        summary = ledger_summary(key, state, now.date())
         report["ledgers"][key] = summary
         print(key, json.dumps(summary))
         if summary["stale"] or summary["status"] == "held":

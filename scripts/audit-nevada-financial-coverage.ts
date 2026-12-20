@@ -1,4 +1,8 @@
 import "dotenv/config";
+import { isDeepStrictEqual } from "node:util";
+import { officialQuarterlyReports, officialReportCounts, type OfficialReport } from "../lib/financials/official-reports";
+import type { FilingLead } from "../lib/financials/legislative-filings";
+import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
 import { createHash } from "node:crypto";
 
 import { existsSync } from "node:fs";
@@ -17,11 +21,15 @@ type CoverageRecord = {
   entityId: string;
   name: string;
   office: string;
+  jurisdiction: string;
+  electionYear: number;
   campaignFinance: {
     primarySourceId: string;
     primarySourceUrl: string;
     status: "verified_totals" | "derived_totals" | "source_matched_pending_extraction" | "source_registered";
-    snapshot: unknown | null;
+    snapshot: { sourceKind?: string } | null;
+    officialReports?: OfficialReport[];
+    officialReportLeads?: FilingLead[];
     aggregateSourceUrl: string | null;
     topContributors: unknown[];
   };
@@ -37,6 +45,7 @@ type CoverageFile = {
   generatedAt: string;
   records: CoverageRecord[];
   entityInventory?: { source: string; checkedAt: string };
+  discoveryAttempts?: unknown[];
   sourceHealth?: { attempted: number; fetched: number; cachedAfterError: number; deferred?: number; unavailable: number };
   databaseSync?: { requested: boolean; succeeded: boolean; error: string | null };
 };
@@ -83,6 +92,17 @@ async function main() {
         (record.campaignFinance as unknown as { totalRaised?: unknown }).totalRaised === 0,
     )
     .map((record) => `${record.entityType}:${record.entityId}`);
+  const invalidOfficialReports = coverage.records.filter(record =>
+    !isDeepStrictEqual(record.campaignFinance.officialReports, officialQuarterlyReports(record))
+  ).map(record => `${record.entityType}:${record.entityId}`);
+  const conflictingAuthorities = coverage.records.filter(record => {
+    const campaign = record.campaignFinance;
+    const federal = isFederalOffice(record.office);
+    return federal !== (campaign.primarySourceId === "fec-open-api-nevada") ||
+      (!supportsNevadaAggregate(record.office) && campaign.aggregateSourceUrl) ||
+      (campaign.snapshot && (federal ? campaign.snapshot.sourceKind !== "fec" :
+        !supportsNevadaAggregate(record.office) || campaign.snapshot.sourceKind !== "transparency_usa"));
+  }).map(record => `${record.entityType}:${record.entityId}`);
   const candidates = coverage.records.filter((record) => record.entityType === "candidate");
   const officials = coverage.records.filter((record) => record.entityType === "official");
   const aggregateReconciliationWarnings = coverage.records.flatMap((record) => {
@@ -113,7 +133,16 @@ async function main() {
       itemizedCycleSpent: cycleSpent,
     }];
   });
+  const officialReportLeads = coverage.records.filter(r => r.campaignFinance.officialReportLeads?.length)
+    .map(r => ({ entityType: r.entityType, entityId: r.entityId, name: r.name, office: r.office,
+      hasSnapshot: Boolean(r.campaignFinance.snapshot), leads: r.campaignFinance.officialReportLeads! }));
   const totals = {
+    officialReportLeadCount: officialReportLeads.reduce((sum, row) => sum + row.leads.length, 0),
+    entitiesWithOfficialReportLeads: officialReportLeads.length,
+    entitiesWithOfficialReportLeadsWithoutSnapshot: officialReportLeads.filter(row => !row.hasSnapshot).length,
+    ...officialReportCounts(coverage.records),
+    invalidOfficialReports: invalidOfficialReports.length,
+    conflictingAuthorities: conflictingAuthorities.length,
     databaseAvailable,
     expectedInventoryIsLive: databaseAvailable,
     sourceRequestsAttempted: coverage.sourceHealth?.attempted ?? 0,
@@ -155,6 +184,8 @@ async function main() {
     duplicateEntities.length +
     missingCampaignSources.length +
     missingDisclosureSources.length +
+    invalidOfficialReports.length +
+    conflictingAuthorities.length +
     invalidZeroSubstitutions.length +
     aggregateReconciliationWarnings.length;
   const freshnessFailures = financeFreshnessFailures(coverage.sourceHealth);
@@ -165,6 +196,7 @@ async function main() {
     strictPassed: strictFailures === 0,
     freshnessPassed: freshnessFailures.length === 0,
     freshnessFailures,
+    discoveryAttempts: coverage.discoveryAttempts ?? [],
     scope: "Entity/source registration integrity and aggregation checks. This does not certify complete finance extraction or source freshness.",
     databaseInventoryWarning: databaseAvailable ? null : "Database unavailable; expected entity inventory could not be independently verified.",
     totals,
@@ -174,6 +206,9 @@ async function main() {
       duplicateEntities,
       missingCampaignSources,
       missingDisclosureSources,
+      officialReportLeads,
+      invalidOfficialReports,
+      conflictingAuthorities,
       invalidZeroSubstitutions,
       aggregateReconciliationWarnings,
       extractionBacklog: coverage.records
@@ -185,6 +220,8 @@ async function main() {
           office: record.office,
           status: record.campaignFinance.status,
           aggregateSourceUrl: record.campaignFinance.aggregateSourceUrl,
+          officialReportCount: record.campaignFinance.officialReports?.length ?? 0,
+          primarySourceUrl: record.campaignFinance.primarySourceUrl,
         })),
     },
   };

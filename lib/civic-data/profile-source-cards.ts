@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getCandidateFundingBreakdown, type CandidateFundingBreakdown } from "@/lib/campaign-finance/breakdown";
 import { resolveFinanceOfficialId, type OfficeIdentity } from "@/lib/officials/office-identity";
 import { prisma } from "@/lib/prisma";
+import { isFederalOffice, isUniversityPresident } from "@/lib/financials/authority";
 import { financialSourceFreshness, withoutUnverifiedRetrievalDate } from "@/lib/financials/source-freshness";
 
 export type CampaignFinanceCycleRecord = {
@@ -584,6 +585,49 @@ async function getDatabaseCampaignFinanceSourceCard(entityType: "candidate" | "o
 }
 
 
+// Older releases and database filings may contain a Nevada aggregate for a
+// namesake in a federal race. Filter every presentation path, including old
+// cycle totals, while preserving the separate disclosure records.
+function fecUrl(url: string | null) {
+  return Boolean(url && /^https:\/\/(?:www\.|api\.open\.)?fec\.gov\//i.test(url));
+}
+
+function restrictCampaignSources(data: CampaignFinanceSourceCardData, office: string): CampaignFinanceSourceCardData {
+  if (isUniversityPresident(office)) return {
+    ...data, sourceUrl: null, sourceName: null, sourceLinks: [], financeSourceCount: 0,
+    financialSnapshot: null, lastCheckedAt: null, filingStatus: null, reviewStatus: null,
+    filingSummaries: [], filingCount: 0, financeFilingCount: 0, financeDocumentCount: 0,
+    pendingCount: 0, approvedCount: 0, cycleHistory: [], allReportedTotals: null,
+    fundingBreakdown: null, allReportedFundingBreakdown: null, contributorAttributions: [],
+    campaignReportedSummary: null, donorExtractionStatus: "No campaign has been established for this office.",
+    personalFinancialDisclosure: { sourceName: null, sourceUrl: null, status: null, applicability: null,
+      reviewStatus: null, lastCheckedAt: null, filingSummaries: [], note: null },
+  };
+  const snapshot = data.financialSnapshot?.sourceKind === "fec" && fecUrl(data.financialSnapshot.sourceUrl)
+    ? data.financialSnapshot : null;
+  const sourceLinks = data.sourceLinks.filter(link => fecUrl(link.url));
+  const filingSummaries = data.filingSummaries.filter(filing => fecUrl(filing.url));
+  return {
+    ...data,
+    sourceName: "Federal Election Commission",
+    sourceUrl: fecUrl(data.sourceUrl) ? data.sourceUrl : snapshot?.sourceUrl ?? "https://www.fec.gov/data/candidates/",
+    financialSnapshot: snapshot,
+    lastCheckedAt: snapshot?.sourceCheckedAt ?? null,
+    filingStatus: snapshot?.reportingPeriod ?? "Federal totals unavailable",
+    reviewStatus: snapshot ? data.reviewStatus : "pending_review",
+    sourceLinks, financeSourceCount: sourceLinks.length,
+    filingSummaries, filingCount: filingSummaries.length, financeFilingCount: filingSummaries.length,
+    pendingCount: snapshot ? 0 : 1, approvedCount: snapshot ? data.approvedCount : 0,
+    cycleHistory: data.cycleHistory.filter(cycle => fecUrl(cycle.sourceUrl)),
+    allReportedTotals: fecUrl(data.allReportedTotals?.sourceUrl ?? null) ? data.allReportedTotals : null,
+    // Legacy contributor breakdowns carry no source URL or race identifier.
+    fundingBreakdown: null, allReportedFundingBreakdown: null, contributorAttributions: [],
+    campaignReportedSummary: snapshot ? "Federal campaign totals for " + snapshot.reportingPeriod + "."
+      : "No matched FEC totals are available for this race.",
+    donorExtractionStatus: "Contributor details require a verified federal campaign filing.",
+  };
+}
+
 export function campaignFinanceCardFromCoverage(value: unknown, entityType: "candidate" | "official", entityId: string): CampaignFinanceSourceCardData | null {
   const file = asFinanceRawData(value);
   if (!Array.isArray(file?.records)) return null;
@@ -605,7 +649,7 @@ export function campaignFinanceCardFromCoverage(value: unknown, entityType: "can
     const filing = asFinanceRawData(value);
     return typeof filing?.name === "string" && typeof filing.url === "string" ? [{ name: filing.name, url: filing.url, filedAt: typeof filing.filedAt === "string" ? filing.filedAt : null }] : [];
   }) : [];
-  return {
+  const data: CampaignFinanceSourceCardData = {
     coverageSnapshot: true,
     sourceName, sourceUrl: campaign.primarySourceUrl, filingStatus: snapshot ? snapshot.reportingPeriod : "Source registered; totals not yet available", reviewStatus,
     lastCheckedAt: snapshot?.sourceCheckedAt ?? null,
@@ -618,6 +662,9 @@ export function campaignFinanceCardFromCoverage(value: unknown, entityType: "can
     campaignReportedSummary: snapshot ? `Cached source-backed campaign totals for ${snapshot.reportingPeriod}.` : "No monetary total is inferred from a registered source or an empty search result.",
     donorExtractionStatus: snapshot ? "Aggregate totals are available from the last published collection. Reviewed contributor details require the finance database." : "Source registration does not establish campaign totals or contributor details.",
   };
+  const office = String(row?.office ?? "");
+  return campaign.primarySourceId === "fec-open-api-nevada" || isFederalOffice(office) || isUniversityPresident(office)
+    ? restrictCampaignSources(data, office) : data;
 }
 
 export function applyFinanceSourceHealth(data: CampaignFinanceSourceCardData, coverage: unknown): CampaignFinanceSourceCardData {
@@ -658,6 +705,16 @@ export async function getCampaignFinanceSourceCard(
   entityType: "candidate" | "official", entityId: string, official?: OfficeIdentity,
 ): Promise<CampaignFinanceSourceCardData> {
   const coveragePromise = readFinanceCoverage();
+  async function fromDatabase() {
+    const data = await getDatabaseCampaignFinanceSourceCard(entityType, entityId);
+    const coverage = await coveragePromise;
+    const records = asFinanceRawData(coverage)?.records;
+    const profile = Array.isArray(records) && records.find(row => row?.entityType === entityType && row.entityId === entityId);
+    const office = official?.officeTitle || profile?.office || "";
+    const restrictSources = isUniversityPresident(office) || isFederalOffice(office) || isFederalOffice(profile?.office ?? "") ||
+      profile?.campaignFinance?.primarySourceId === "fec-open-api-nevada" || fecUrl(data.sourceUrl);
+    return applyFinanceSourceHealth(restrictSources ? restrictCampaignSources(data, office) : data, coverage);
+  }
   // Generated directory IDs are not Prisma profile IDs. Resolve against the
   // published official inventory even when the database returns an empty card.
   if (entityType === "official" && official?.id === entityId && entityId.startsWith("current-official-")) {
@@ -666,9 +723,9 @@ export async function getCampaignFinanceSourceCard(
     const key = Array.isArray(records) && resolveFinanceOfficialId(records, official);
     const saved = key && campaignFinanceCardFromCoverage(coverage, entityType, key);
     if (saved) return applyFinanceSourceHealth(saved, coverage);
-    return getDatabaseCampaignFinanceSourceCard(entityType, entityId);
+    return fromDatabase();
   }
-  try { return applyFinanceSourceHealth(await getDatabaseCampaignFinanceSourceCard(entityType, entityId), await coveragePromise); }
+  try { return await fromDatabase(); }
   catch (error) {
     let fallback: CampaignFinanceSourceCardData | null = null;
     try {

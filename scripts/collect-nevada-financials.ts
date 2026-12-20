@@ -6,6 +6,9 @@ import { mkdir, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { atomicFinancialWrite, financialCacheRetrievedAt, fetchFinancialCache, fetchFinancialBuffer, finiteMoney, sourceDate, type FinancialSourceAttempt } from "../lib/financials/source-cache";
 import path from "node:path";
+import { legislativeDirectory, legislativeLeads, parseLegislativeIndex, type FilingLead } from "../lib/financials/legislative-filings";
+import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
+import { officialQuarterlyReports, officialReportCounts, type OfficialReport } from "../lib/financials/official-reports";
 
 import {
   CampaignFinanceContributorType,
@@ -40,6 +43,7 @@ export function financialCycleYears(at: Date) {
 const { current: CURRENT_CYCLE, history: FEC_CYCLES, refresh: REFRESH_CYCLES } = financialCycleYears(new Date());
 const AUTO_IMPORT_METHOD = "nevada_financial_coverage_v1";
 const sourceAttempts: FinancialSourceAttempt[] = [];
+const discoveryAttempts: FinancialSourceAttempt[] = [];
 const deniedOrigins = new Set<string>();
 let entityInventory = { source: "database", checkedAt: new Date().toISOString(), warning: null as string | null };
 
@@ -179,6 +183,8 @@ type EntityCoverage = {
     matchConfidence: number | null;
     status: "verified_totals" | "derived_totals" | "source_matched_pending_extraction" | "source_registered";
     snapshot: FinancialSnapshot | null;
+    officialReports: OfficialReport[];
+    officialReportLeads: FilingLead[];
     cycleHistory: FinancialCycle[];
     allReportedTotals: {
       label: string;
@@ -359,10 +365,6 @@ function todayShard(shards = 7) {
   return day % shards;
 }
 
-function isFederalOffice(office: string) {
-  return /\b(u\.?s\.?|united states|representative in congress|president)\b/i.test(office);
-}
-
 function federalOfficeCode(office: string) {
   if (/\b(senator|senate)\b/i.test(office)) return "S";
   if (/\b(representative|house|congress)\b/i.test(office)) return "H";
@@ -381,7 +383,7 @@ function isJudicialOffice(office: string) {
 
 function disclosureSourceId(entity: FinancialEntity) {
   if (isJudicialOffice(entity.office)) return "nevada-aoc-judicial-financial-disclosures";
-  if (/\bpresident\b/i.test(entity.office)) return "oge-public-financial-disclosures";
+  if (/\bpresident\b/i.test(entity.office) && isFederalOffice(entity.office)) return "oge-public-financial-disclosures";
   if (/\b(senator|senate)\b/i.test(entity.office) && isFederalOffice(entity.office)) return "us-senate-financial-disclosures";
   if (/\b(representative|house|congress)\b/i.test(entity.office) && isFederalOffice(entity.office)) return "us-house-financial-disclosures";
   return "nevada-sos-financial-disclosures";
@@ -420,13 +422,13 @@ async function fetchToCache(url: string, cachePath: string, allowNetwork: boolea
   return fetchFinancialCache(url, cachePath, allowNetwork, { validate, attempts: sourceAttempts, deniedOrigins });
 }
 
-async function cacheCheckedAt(cachePath: string) {
-  return financialCacheRetrievedAt(cachePath, await readFile(cachePath));
+async function cacheCheckedAt(cachePath: string, url: string) {
+  return financialCacheRetrievedAt(cachePath, await readFile(cachePath), url);
 }
 
 export function validateFecResponse(buffer: Buffer, cycle: number) {
   const parsed = JSON.parse(buffer.toString("utf8"));
-  if (!Array.isArray(parsed.results) || parsed.results.some((record: FecTotal) => record.cycle !== cycle || !record.candidate_id || !record.name || !record.office)) throw new Error("Invalid FEC candidate totals response");
+  if (!Array.isArray(parsed.results) || parsed.results.some((record: FecTotal) => record.cycle !== cycle || record.state !== "NV" || !record.candidate_id || !record.name || !record.office)) throw new Error("Invalid FEC candidate totals response");
 }
 
 async function loadDatabaseEntities(): Promise<FinancialEntity[]> {
@@ -527,7 +529,8 @@ async function collectFecTotals(allowNetwork: boolean) {
       if (Number(parsed.pagination?.pages ?? 1) > 1 && parsed.complete !== true) throw new Error("Incomplete paginated FEC response");
     };
     let result;
-    if (allowNetwork && REFRESH_CYCLES.has(cycle)) {
+    const refresh = allowNetwork && REFRESH_CYCLES.has(cycle);
+    if (refresh && !deniedOrigins.has(url.origin)) {
       try {
         const pages: FecTotal[] = [];
         let totalPages = 1;
@@ -544,13 +547,13 @@ async function collectFecTotals(allowNetwork: boolean) {
         const buffer = Buffer.from(JSON.stringify({ results: [...new Map(pages.map(record => [`${record.candidate_id}:${record.cycle}`, record])).values()], pagination: { pages: 1 }, complete: true }));
         const responseFetch = async () => new Response(buffer);
         url.searchParams.delete("page");
-        result = await fetchFinancialCache(url.toString(), cachePath, true, { validate: validated, attempts: sourceAttempts, fetchImpl: responseFetch });
+        result = await fetchFinancialCache(url.toString(), cachePath, true, { validate: validated, attempts: sourceAttempts, deniedOrigins, fetchImpl: responseFetch });
       } catch (error) {
         url.searchParams.delete("page");
         const failingFetch = async () => { throw new Error(error instanceof Error ? error.message : "FEC fetch failed"); };
-        result = await fetchFinancialCache(url.toString(), cachePath, true, { validate: validated, attempts: sourceAttempts, fetchImpl: failingFetch });
+        result = await fetchFinancialCache(url.toString(), cachePath, true, { validate: validated, attempts: sourceAttempts, deniedOrigins, fetchImpl: failingFetch });
       }
-    } else result = await fetchToCache(url.toString(), cachePath, false, validated);
+    } else result = await fetchToCache(url.toString(), cachePath, refresh, validated);
     const parsed = result ? JSON.parse(result.buffer.toString("utf8")) as { results: FecTotal[] } : { results: [] };
     byCycle.set(cycle, parsed.results.map(record => ({ ...record, sourceCheckedAt: result?.fetchedAt ?? null })));
   }
@@ -559,10 +562,10 @@ async function collectFecTotals(allowNetwork: boolean) {
 
 export function matchFec(entity: FinancialEntity, records: FecTotal[]) {
   const officeCode = federalOfficeCode(entity.office);
-  if (!officeCode) return null;
+  if (!isFederalOffice(entity.office) || !officeCode) return null;
   const district = officeDistrict(entity.office, entity.district);
   const scored = records
-    .filter((record) => record.office === officeCode)
+    .filter((record) => record.state === "NV" && record.office === officeCode)
     .filter((record) => officeCode !== "H" || district === null || record.district_number === district || Number(record.district) === district)
     .map((record) => ({ record, score: nameMatchScore(entity.name, record.name) }))
     .filter((entry) => entry.score >= 0.9)
@@ -570,6 +573,17 @@ export function matchFec(entity: FinancialEntity, records: FecTotal[]) {
   if (!scored.length) return null;
   if (scored.length > 1 && scored[0].score === scored[1].score && scored[0].record.candidate_id !== scored[1].record.candidate_id) return null;
   return scored[0];
+}
+
+async function collectLegislativeIndex(allowNetwork: boolean) {
+  // One bounded index request for all seats. No third-party amount is imported,
+  // and links from an external directory never trigger automatic requests.
+  const result = await fetchFinancialCache(legislativeDirectory, path.join(RAW_ROOT, "legislative-directory.html"),
+    allowNetwork, { attempts: discoveryAttempts, deniedOrigins, validate: buffer => {
+      if (!parseLegislativeIndex(buffer.toString("utf8"), null).some(row => row.leads.length))
+        throw new Error("No usable legislative filing links in directory");
+    } });
+  return result ? parseLegislativeIndex(result.buffer.toString("utf8"), result.fetchedAt) : [];
 }
 
 async function collectTransparencySitemap(allowNetwork: boolean, source: CatalogSource) {
@@ -715,7 +729,7 @@ async function collectTransparencyPages(
       allCycleHtml,
       transparencyCycleUrl(baseUrl, "all"),
       "all",
-      await cacheCheckedAt(allCyclePath),
+      await cacheCheckedAt(allCyclePath, transparencyCycleUrl(baseUrl, "all")),
     );
     if (!allCycleSnapshot) continue;
     const baselineCycles = requestedByUrl.get(baseUrl) ?? new Set<number | "all">();
@@ -763,7 +777,7 @@ async function collectTransparencyPages(
       const cachePath = transparencyCachePath(baseUrl, cycle);
       if (!existsSync(cachePath)) continue;
       const html = await readFile(cachePath, "utf8");
-      const parsed = parseTransparencyPage(html, transparencyCycleUrl(baseUrl, cycle), cycle, await cacheCheckedAt(cachePath));
+      const parsed = parseTransparencyPage(html, transparencyCycleUrl(baseUrl, cycle), cycle, await cacheCheckedAt(cachePath, transparencyCycleUrl(baseUrl, cycle)));
       if (parsed) snapshots.set(`${baseUrl}|${cycle}`, parsed);
     }
   }
@@ -774,6 +788,10 @@ export function fecSnapshot(record: FecTotal): FinancialSnapshot | null {
   const totalRaised = finiteMoney(record.receipts);
   const totalSpent = finiteMoney(record.disbursements);
   if (totalRaised === null || totalSpent === null) return null;
+  const periodStart = sourceDate(record.coverage_start_date);
+  const periodEnd = sourceDate(record.coverage_end_date);
+  if ((record.coverage_start_date && !periodStart) || (record.coverage_end_date && !periodEnd) ||
+      (periodStart && periodEnd && periodEnd < periodStart)) return null;
   const candidateUrl = `https://www.fec.gov/data/candidate/${record.candidate_id}/?cycle=${record.cycle}&election_full=false`;
   return {
     sourceCheckedAt: record.sourceCheckedAt ?? null,
@@ -784,9 +802,10 @@ export function fecSnapshot(record: FecTotal): FinancialSnapshot | null {
     totalRaised,
     totalSpent,
     cashOnHand: finiteNumber(record.cash_on_hand_end_period),
-    reportingPeriod: `${record.coverage_start_date ?? `${record.cycle - 1}-01-01`} through ${record.coverage_end_date ?? "latest FEC report"}`,
-    periodStart: sourceDate(record.coverage_start_date),
-    periodEnd: sourceDate(record.coverage_end_date),
+    reportingPeriod: periodStart && periodEnd ? `${periodStart} through ${periodEnd}`
+      : `${record.cycle} FEC cycle${periodStart ? " from " + periodStart : ""}${periodEnd ? " through " + periodEnd : ""}`,
+    periodStart,
+    periodEnd,
     topContributors: [],
   };
 }
@@ -835,13 +854,14 @@ export function transparencyIdentityMatches(entityName: string, publishedName: s
   return Boolean(reviewedSlug && transparencySlug(sourceUrl) === reviewedSlug && publishedVariants.has(reviewedSlug));
 }
 
-function buildCoverage(
+export function buildCoverage(
   entities: FinancialEntity[],
   catalog: Catalog,
   fecByCycle: Map<number, FecTotal[]>,
   transparencyMatches: Map<string, { url: string; confidence: number }>,
   transparencySnapshots: Map<string, TransparencySnapshot>,
   disclosureDocuments: NvSosStructuredDocument[],
+  legislativeIndex: ReturnType<typeof parseLegislativeIndex> = [],
 ) {
   const sourceById = new Map(catalog.sources.map((source) => [source.id, source]));
   const records: EntityCoverage[] = [];
@@ -857,7 +877,7 @@ function buildCoverage(
             .find(Boolean) ?? null
         : null;
     const fecMatch = exactCycleMatch ?? historicalOfficialMatch;
-    const transparencyMatch = transparencyMatches.get(`${entity.entityType}:${entity.id}`) ?? null;
+    const transparencyMatch = !supportsNevadaAggregate(entity.office) ? null : transparencyMatches.get(`${entity.entityType}:${entity.id}`) ?? null;
     const currentAggregate = transparencyMatch
       ? transparencySnapshots.get(`${transparencyMatch.url}|${entity.entityType === "candidate" ? entity.electionYear : CURRENT_CYCLE}`) ?? null
       : null;
@@ -953,6 +973,8 @@ function buildCoverage(
         fecCandidateId: fecMatch?.record.candidate_id ?? null,
         matchConfidence: fecMatch?.score ?? transparencyMatch?.confidence ?? null,
         status,
+        officialReportLeads: legislativeLeads(legislativeIndex, { ...entity, name: reorderCommaName(entity.name) }),
+        officialReports: officialQuarterlyReports({ ...entity, entityId: entity.id }),
         snapshot,
         cycleHistory,
         allReportedTotals,
@@ -1315,6 +1337,7 @@ async function syncCoverage(
         primaryOfficialSourceUrl: coverage.campaignFinance.primarySourceUrl,
         aggregateSourceUrl: coverage.campaignFinance.aggregateSourceUrl,
         fecCandidateId: coverage.campaignFinance.fecCandidateId,
+        officialReports: coverage.campaignFinance.officialReports,
         financialSnapshot: coverage.campaignFinance.snapshot,
         cycleHistory: coverage.campaignFinance.cycleHistory,
         allReportedTotals: coverage.campaignFinance.allReportedTotals,
@@ -1324,6 +1347,12 @@ async function syncCoverage(
             url: coverage.campaignFinance.primarySourceUrl,
             note: "Primary campaign-finance authority or candidate-specific official record",
           },
+          ...coverage.campaignFinance.officialReports.map(report => ({
+            label: "Nevada Secretary of State C&E · " + report.reportingPeriod,
+            url: report.sourceUrl,
+            note: "Individual report filed " + report.filedOn + (report.amended ? " (amended)" : "") +
+              ". Reviewed " + report.reviewedOn + ". Kept separate from cycle totals.",
+          })),
           ...(coverage.campaignFinance.aggregateSourceUrl
             ? [
                 {
@@ -1405,6 +1434,8 @@ function buildAudit(records: EntityCoverage[], collection: { transparencyPagesFe
   const officials = records.filter((record) => record.entityType === "official");
   const withTotals = records.filter((record) => Boolean(record.campaignFinance.snapshot));
   return {
+    ...officialReportCounts(records),
+    officialReportLeadCount: records.reduce((sum, r) => sum + r.campaignFinance.officialReportLeads.length, 0),
     entities: records.length,
     candidates: candidates.length,
     currentOfficials: officials.length,
@@ -1447,12 +1478,14 @@ async function main() {
   const transparencySource = catalog.sources.find((source) => source.id === "transparency-usa-nevada");
   if (!transparencySource) throw new Error("Transparency USA source is missing from the financial catalog.");
 
-  const [fecByCycle, transparencyUrls] = await Promise.all([
+  const [fecByCycle, transparencyUrls, legislativeIndex] = await Promise.all([
     collectFecTotals(allowNetwork),
     collectTransparencySitemap(allowNetwork, transparencySource),
+    collectLegislativeIndex(allowNetwork),
   ]);
   const transparencyMatches = new Map<string, { url: string; confidence: number }>();
   for (const entity of entities) {
+    if (!supportsNevadaAggregate(entity.office)) continue;
     const match = matchTransparencyUrl(entity, transparencyUrls, catalog.transparencyIdentityAliases ?? {});
     if (match) transparencyMatches.set(`${entity.entityType}:${entity.id}`, match);
   }
@@ -1470,6 +1503,7 @@ async function main() {
     transparencyMatches,
     transparency.snapshots,
     disclosureDocuments,
+    legislativeIndex,
   );
   // Publish the valid collected artifact even if a later database write fails.
   let syncedEntities = 0;
@@ -1495,6 +1529,7 @@ async function main() {
       ...audit,
       syncedEntities,
     },
+    discoveryAttempts,
     sourceHealth: {
       checkedAt: collectedAt.toISOString(),
       attempted: sourceAttempts.filter(attempt => attempt.attemptedAt).length,

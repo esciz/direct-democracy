@@ -16,11 +16,19 @@ export type AnnualTotals = {
   year: number; rows: number; cents: number; noClearance: number | null;
   groups: Array<{ name: string; cents: number; item: string; itemCents: number; prior: number | null }>;
 };
+type Register = {
+  start: string; end: string; meeting: string; generated: string; checkedAt: string;
+  sourceUrl: string; sha256: string; page: number; count: number;
+  statedCents: number; clearedCents: number; outstandingCents: number; voidCents: number; voidCount: number;
+  earlyClearCount: number; postdatedCount: number;
+};
 type Ledger = {
+  attemptedAt?: string | null;
+  register?: { status: "verified" | "held"; data: Register | null };
   status: "verified" | "replayed" | "held";
   data: null | {
     annual?: AnnualTotals;
-    checkedAt: string; latest: string; rows: number; sha256: string;
+    checkedAt: string; latest: string; rows: number; sha256: string; rowsSha256?: string;
     added: Record<string, Added[]>; grantLinks: Record<string, Grant>;
   };
 };

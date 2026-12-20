@@ -25,7 +25,27 @@ export function annualSpending(area: Area, runtime: Runtime | null) {
   const data = ledger?.data;
   if (ledger?.status === "verified" && data?.annual && data.latest >= saved.latest &&
       validReport(data.annual, area, data.latest, data.rows)) {
-    return { latest: data.latest, annual: data.annual };
+    return { latest: data.latest, annual: data.annual, snapshot: false };
   }
-  return { latest: saved.latest, annual: saved.annual as AnnualTotals };
+  return { latest: saved.latest, annual: saved.annual as AnnualTotals, snapshot: true };
+}
+
+// Check registers do not carry the invoice or accounting distributions in
+// the CSV. Show a dated supplement separately, never as a ledger advancement.
+export function paymentRegister(runtime: Runtime | null, latest: string) {
+  const register = runtime?.carson.register;
+  const r = register?.data;
+  if (!r || !["verified", "held"].includes(register.status) ||
+      typeof r.sourceUrl !== "string" || typeof r.checkedAt !== "string" ||
+      !/^https:\/\/carsoncity\.granicus\.com\/services\/legistar\/download\/pdf\/\d+\/[\w.-]+\.pdf$/.test(r.sourceUrl) ||
+      !/^[0-9a-f]{64}$/.test(r.sha256) || !Number.isFinite(Date.parse(r.checkedAt)) ||
+      ![r.start, r.end, r.generated, r.meeting].every(d => /^\d{4}-\d\d-\d\d$/.test(d) &&
+        Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d) ||
+      r.start > r.end || r.end <= latest || r.end >= r.meeting || r.generated < r.start || r.generated > r.meeting ||
+      r.meeting > r.checkedAt.slice(0, 10) ||
+      ![r.page, r.count, r.voidCount, r.earlyClearCount, r.postdatedCount, r.clearedCents, r.outstandingCents,
+        r.voidCents, r.statedCents].every(Number.isSafeInteger) ||
+      r.clearedCents + r.outstandingCents + r.voidCents !== r.statedCents || r.page < 2 || r.page > 50 || r.count < 1 ||
+      [r.voidCount, r.earlyClearCount, r.postdatedCount].some(n => n < 0 || n > r.count)) return null;
+  return { ...r, held: register.status === "held" };
 }

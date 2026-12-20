@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { supportsNevadaAggregate } from "@/lib/financials/authority";
 import { financialSourceFreshness } from "@/lib/financials/source-freshness";
 import type review from "../../data/seed/nevada-records-dec-2026.json";
 import { site } from "./site";
@@ -74,7 +75,7 @@ function directoryRecord(row: DirectoryRow, health: unknown): Campaign | null {
   if (s.sourceKind === "fec") {
     if (finance.status !== "verified_totals" || !/^[HSP]\d[A-Z0-9]{7}$/.test(finance.fecCandidateId ?? "")
       || url !== "https://www.fec.gov/data/candidate/" + finance.fecCandidateId + "/?cycle=" + year + "&election_full=false") return null;
-  } else if (s.sourceKind !== "transparency_usa" || finance.status !== "derived_totals"
+  } else if (!supportsNevadaAggregate(row.office) || s.sourceKind !== "transparency_usa" || finance.status !== "derived_totals"
     || start !== (year - 1) + "-01-01"
     || !/^https:\/\/www\.transparencyusa\.org\/nv\/candidate\/[a-z0-9-]+\?cycle=\d{4}-election-cycle$/i.test(url)
     || !url.endsWith("cycle=" + year + "-election-cycle")) return null;

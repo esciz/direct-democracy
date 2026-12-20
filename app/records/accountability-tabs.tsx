@@ -20,7 +20,7 @@ export function AccountabilityTabs({ view, communityId }: {
         <h1 className="dd-title mt-1">Accountability</h1>
       </div>
       <nav aria-label="Follow up with local government" className="flex flex-wrap gap-x-3 text-sm font-semibold text-[color:var(--dd-blue)] sm:gap-x-5">
-        {([["Officials", "/officials"], ["Tracked votes", "/actions?outcome=1"], ["Elections", "/elections"]] as const).map(([label, href]) =>
+        {([["Officials", "/officials"], ["Tracked votes", "/actions?outcome=1"], ["Elections", "/elections"], ["Data health", "/data-health"]] as const).map(([label, href]) =>
           <Link key={href} href={href} className="inline-flex min-h-10 items-center gap-1 underline-offset-4 hover:underline">{label}<ArrowUpRight size={14} aria-hidden /></Link>
         )}
       </nav>

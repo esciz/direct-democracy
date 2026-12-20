@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import parentCalendar from "../data/seed/carson-parent-calendar-observations.json";
 
-import { discoverNevadaAgencyMeetings, nevadaMeetingDate, parseCannabisMeetings, parseCarsonSchoolBoardCalendar, parseEducationMeetings, parseNevadaPublicNoticeLeads, parsePublicDriveFolder, parsePublicParentSquareMeetings, parseSchoolParentMeetings, parseTaxationMeetings } from "@/lib/public-meetings/nevada-agency-sources";
+import { discoverNevadaAgencyMeetings, nevadaMeetingDate, observedParentNotices, parseCannabisMeetings, parseCarsonSchoolBoardCalendar, parseEducationMeetings, parseNevadaPublicNoticeLeads, parsePublicDriveFolder, parsePublicParentSquareMeetings, parseSchoolParentMeetings, parseTaxationMeetings } from "@/lib/public-meetings/nevada-agency-sources";
 import { reconcileCarsonGranicusIdentities } from "@/lib/public-meetings/carson-granicus-identity";
 import { reconcileNevadaAgencyMeetingHistory } from "@/lib/public-meetings/nevada-agency-identity";
 import { slugify } from "@/lib/public-meetings/shared";
@@ -58,6 +59,25 @@ async function main() {
   await assert.rejects(() => discoverNevadaAgencyMeetings(ccb, async () => "<h1>Website unavailable</h1>"), /source layout needs review/, "Changed source layout must become a provider failure, not an empty success");
 
   const tax = seed("nv-taxation-public-meetings", "https://tax.nv.gov/boards-meetings/");
+  const checkDate = new Date("2026-12-20T15:00:00Z");
+  const alternate = "https://tax.nv.gov/wp-json/wp/v2/pages/3560";
+  const rendered = '<h2>Nevada Tax Commission (NTC)</h2><p><strong>December 14, 2026</strong></p><ul><li><a href="/files/agenda.pdf">Agenda</a></li></ul>';
+  const copy = { id: 3560, status: "publish", link: tax.meetingIndexUrl, content: { rendered, protected: false } };
+  const empty = '<ul class="nv-event-bullet-list"></ul><p class="nv-no-events">No upcoming events scheduled.</p>';
+  const checked: string[] = [];
+  const altRows = await discoverNevadaAgencyMeetings(tax, async url => url === alternate ? JSON.stringify(copy)
+    : url === tax.meetingIndexUrl ? "<html>Unavailable</html>" : empty, checkDate, message => checked.push(message));
+  assert.equal(altRows.length, 1);
+  assert.ok(altRows[0].sourceUrls.includes(alternate));
+  assert.ok(checked.includes("Official calendar explicitly reports no upcoming events at https://tax.nv.gov/calendar/."));
+  for (const wrong of [{ ...copy, link: "https://tax.nv.gov/" }, { ...copy, status: "draft" }, { ...copy, content: { rendered, protected: true } }]) {
+    await assert.rejects(discoverNevadaAgencyMeetings(tax, async url => url === alternate ? JSON.stringify(wrong) : empty, checkDate), /source layout needs review/);
+  }
+  for (const page of [empty.replace("</ul>", "<li>Meeting</li></ul>"), "<template>" + empty + "</template>", "Sign in"]) {
+    const notes: string[] = [];
+    await discoverNevadaAgencyMeetings(tax, async url => url === tax.meetingIndexUrl ? rendered : page, checkDate, message => notes.push(message));
+    assert.ok(!notes.some(message => message.includes("explicitly reports")), "Missing markup or conflicting evidence is never confirmed empty");
+  }
   const taxMeetings = parseTaxationMeetings(`<h2>Nevada Tax Commission (NTC)</h2>
     <p><strong>May 6, 2026</strong></p><ul><li><a href="/tax-agenda.pdf">NTC Agenda - May 6, 2026</a></li><li><a href="/tax-minutes.pdf">NTC Minutes - May 6, 2026</a></li></ul>
     <h3>Appeals forms</h3><a href="/unrelated.pdf">Appeal form</a>
@@ -153,6 +173,38 @@ async function main() {
   const feedOnly = await discoverNevadaAgencyMeetings(carson, async (url) => { if (url === feed) return publicParentSquare; throw new Error("Calendar unavailable"); }, new Date(), warning => feedWarnings.push(warning));
   assert.equal(feedOnly.length, 1, "A calendar outage must not suppress available ParentSquare notices");
   assert.equal(feedWarnings.length, 1);
+  carson.coverageBodies.push({ id: "fritsch", name: "Fritsch Elementary" });
+  const parentMessages: string[] = [];
+  const reviewed = observedParentNotices(carson, [], [], checkDate, message => parentMessages.push(message));
+  assert.equal(reviewed.length, 8);
+  assert.equal(reviewed[0].id, "meeting-carson-city-school-participation-187587");
+  assert.equal(reviewed[0].meetingDate, "2027-01-11T23:30:00.000Z");
+  assert.equal(reviewed.at(-1)?.meetingDate, "2027-05-03T22:30:00.000Z");
+  assert.match(reviewed[1].sourceUrl!, /cal_date=2027-01-20/);
+  assert.ok(reviewed.every(r => r.sourceIdentityEvidence?.[0].includes("observed 2026-12-20") && !r.agendaUrl && !r.minutesUrl && !r.sourceDocumentCount));
+  assert.equal(observedParentNotices(carson, [], [], new Date("2026-12-19T15:00:00Z"), assert.fail).length, 0);
+  assert.equal(observedParentNotices(carson, [], [], new Date("2027-06-01T15:00:00Z"), assert.fail).length, 0);
+  const first = parentCalendar.events[0];
+  for (const events of [[first, first], [{ ...first, month: "2027-02-01" }], [{ ...first, school: "Unrecognized Elementary" }],
+    [{ ...first, start: "2027-01-11T15:30:00-07:00" }], [{ ...first, start: "2027-01-11T15:30:00" }]]) {
+    assert.deepEqual(observedParentNotices(carson, [], [], checkDate, assert.fail, { ...parentCalendar, events }), []);
+  }
+  const prior = reviewed.map(r => ({ id: r.id, meeting_date: r.meetingDate, meeting_status: r.meetingStatus, source_identity_evidence: r.sourceIdentityEvidence } as PublicMeetingRecord));
+  prior[1].meeting_status = "cancelled";
+  assert.deepEqual(observedParentNotices(carson, prior, [], checkDate, message => parentMessages.push(message)), [], "No repeated insert, no resurrection of cancellations");
+  assert.equal(parentMessages.at(-1), "Using 7 future parent meetings checked on 2026-12-20.");
+  const monthRequests: string[] = [];
+  const next = await discoverNevadaAgencyMeetings(carson, async url => {
+    if (url === feed) return '<div class="rss-widget-feed"></div>';
+    monthRequests.push(url);
+    if (url.includes("cal_date=2027-01-01")) return event("190081", "PTO meeting cancelled", "2027-01-13T17:30:00-08:00");
+    return '<div class="fsCalendarInfo"></div>';
+  }, checkDate);
+  assert.equal(monthRequests.length, 3);
+  assert.equal(next[0].meetingStatus, "cancelled");
+  const conflict = event("190081", "PTO meeting cancelled", "2027-01-13T17:30:00-08:00") + event("190081", "PTO meeting", "2027-01-13T17:30:00-08:00");
+  assert.equal(parseSchoolParentMeetings(conflict, carson, carson.meetingIndexUrl!)[0].meetingStatus, "cancelled");
+  assert.ok(!observedParentNotices(carson, [], next, checkDate, () => {}).some(r => r.id === next[0].id));
   const sameDay = await discoverNevadaAgencyMeetings(carson, async (url) => url === feed ? publicParentSquare : event("123", "PTO meeting", "2026-09-09T17:30:00-07:00") + event("124", "PTO committee meeting", "2026-09-09T18:30:00-07:00"));
   assert.equal(sameDay.length, 3, "Distinct same-day school occurrences survive discovery");
   await assert.rejects(discoverNevadaAgencyMeetings(carson, async () => { throw new Error("Offline"); }), /All public school participation sources/);

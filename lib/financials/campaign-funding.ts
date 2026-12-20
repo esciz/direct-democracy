@@ -1,3 +1,4 @@
+import { supportsNevadaAggregate } from "./authority";
 import type publicRecords from "../../data/seed/nevada-records-dec-2026.json";
 
 type Category = "Individual" | "Business" | "PAC" | "Union" | "Association" | "Other entity";
@@ -34,7 +35,7 @@ function project(row: PublicCoverage): Recipient | null {
   const finance = row.campaignFinance;
   const s = finance?.snapshot;
   const cycle = s?.cycleYear;
-  if (!row.name || !row.office || !row.jurisdiction || !["candidate", "official"].includes(row.entityType ?? "")
+  if (!row.name || !row.office || !supportsNevadaAggregate(row.office) || !row.jurisdiction || !["candidate", "official"].includes(row.entityType ?? "")
     || !/^(Washoe County|Reno|Sparks|Carson City|Carson City School District)(, Nevada)?$/.test(row.jurisdiction)
     || finance?.status !== "derived_totals" || finance?.matchConfidence !== 1 || s?.sourceKind !== "transparency_usa"
     || !cycle || !Number.isInteger(cycle) || cycle !== row.electionYear || s.periodStart !== (cycle - 1) + "-01-01"

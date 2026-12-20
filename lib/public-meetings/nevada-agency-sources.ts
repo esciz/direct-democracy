@@ -1,8 +1,9 @@
 import { civicEventDay } from "@/lib/events/lifecycle";
 import { createHash } from "node:crypto";
+import parentCalendar from "../../data/seed/carson-parent-calendar-observations.json";
 
 import { normalizeWhitespace, slugify, stripHtml } from "@/lib/public-meetings/shared";
-import type { PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
+import type { PublicMeetingRecord, PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
 
 export type NevadaAgencyMeeting = {
   id: string;
@@ -20,6 +21,7 @@ export type NevadaAgencyMeeting = {
   sourceUrl: string | null;
   sourceUrls: string[];
   sourceDocumentCount: number;
+  sourceIdentityEvidence?: string[];
   meetingSummary: string | null;
   meetingStatus: "scheduled" | "cancelled" | "rescheduled";
   meetingTimeKnown: boolean;
@@ -362,6 +364,27 @@ async function discoverCarsonSchoolBoardMeetings(seed: PublicMeetingSourceSeed, 
   return finalize(map);
 }
 
+type ParentOccurrence = { id: string; school: string; title: string; start: string };
+const districtCalendar = "https://www.carsoncityschools.com/families-and-students/calendars";
+function parentOccurrence(seed: PublicMeetingSourceSeed, indexUrl: string, { id, school, title, start }: ParentOccurrence) {
+  if (!id || !school || /district calendar/i.test(school) ||
+      !/\b(?:PTA|PTO|PTSA|parent[- ]teacher|parent organization)\b/i.test(title) || !/meeting|council|committee/i.test(title) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/.test(start) ||
+      !civicEventDay(start.slice(0, 10)) || !Number.isFinite(Date.parse(start))) return null;
+  const group = title.match(/\b(?:PTA|PTO|PTSA)\b/i)?.[0].toUpperCase() ?? "Parent Organization";
+  const record = getMeeting(new Map(), seed, `${school} ${group}`, start.slice(0, 10), indexUrl, id);
+  // Occurrence ID persists if the date/time changes.
+  record.id = `meeting-${seed.id}-${id}`;
+  record.meetingDate = new Date(start).toISOString();
+  record.meetingTimeKnown = true;
+  record.meetingCategory = "parent_organization";
+  record.meetingType = "Parent organization meeting";
+  record.title = `${school} — ${title}`;
+  record.meetingSummary = "Parent organization meeting published on the school's official calendar. Contact the organizer for joining details or minutes if they are not publicly posted.";
+  record.meetingStatus = /cancelled|canceled/i.test(title) ? "cancelled" : /rescheduled|postponed/i.test(title) ? "rescheduled" : "scheduled";
+  return record;
+}
+
 /** Public Finalsite school calendars supply occurrence IDs and real offset timestamps. */
 export function parseSchoolParentMeetings(html: string, seed: PublicMeetingSourceSeed, indexUrl: string): NevadaAgencyMeeting[] {
   const map = new Map<string, NevadaAgencyMeeting>();
@@ -370,27 +393,51 @@ export function parseSchoolParentMeetings(html: string, seed: PublicMeetingSourc
     const event = block.match(/<a\b[^>]*class=["'][^"']*fsCalendarEventTitle[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
     if (!event) continue;
     const title = text(event[1]);
-    if (!/\b(?:PTA|PTO|PTSA|parent[- ]teacher|parent organization)\b/i.test(title) || !/meeting|council|committee/i.test(title)) continue;
     const occurrenceId = event[0].match(/data-occur-id=["']([^"']+)["']/i)?.[1];
     const start = block.match(/<time\b[^>]*datetime=["']([^"']+)["'][^>]*class=["']fsStartTime["']/i)?.[1];
-    if (!occurrenceId || !start || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/.test(start) || !Number.isFinite(Date.parse(start))) continue;
+    if (!occurrenceId || !start) continue;
     const school = text(block.match(/<span\b[^>]*class=["']fsStyleSROnly["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "");
-    if (!school || /district calendar/i.test(school)) continue;
-    const group = title.match(/\b(?:PTA|PTO|PTSA)\b/i)?.[0].toUpperCase() ?? "Parent Organization";
-    const record = getMeeting(map, seed, `${school} ${group}`, start.slice(0, 10), indexUrl, occurrenceId);
-    // Occurrence ID persists if the date/time changes; avoid duplicating rescheduled events.
-    record.id = `meeting-${seed.id}-${occurrenceId}`;
-    record.meetingDate = new Date(start).toISOString();
-    record.meetingTimeKnown = true;
-    record.meetingCategory = "parent_organization";
-    record.meetingType = "Parent organization meeting";
-    record.title = `${school} — ${title}`;
-    record.meetingSummary = "Parent organization meeting published on the school's official calendar. Contact the organizer for joining details or minutes if they are not publicly posted.";
-    record.meetingStatus = /cancelled|canceled/i.test(title) ? "cancelled" : /rescheduled|postponed/i.test(title) ? "rescheduled" : "scheduled";
+    const record = parentOccurrence(seed, indexUrl, { id: occurrenceId, start, school, title });
+    if (!record) continue;
     const href = event[0].match(/href=["']([^"']+)["']/i)?.[1];
-    if (href && !href.startsWith("#")) record.sourceUrl = safeHttpUrl(href, indexUrl);
+    if (href && !href.startsWith("#")) record.sourceUrl = safeHttpUrl(href, indexUrl) ?? indexUrl;
+    if (map.get(record.id)?.meetingStatus !== "cancelled") map.set(record.id, record);
   }
   return finalize(map);
+}
+
+/** Calendar outage only. A browser observation must never reverse a newer live notice. */
+export function observedParentNotices(seed: PublicMeetingSourceSeed, previous: PublicMeetingRecord[], live: Pick<NevadaAgencyMeeting, "id" | "meetingDate" | "publicBodyName">[],
+  now: Date, warn: (message: string) => void, evidence = parentCalendar): NevadaAgencyMeeting[] {
+  const { observedOn, source, events } = evidence;
+  if (seed.id !== "carson-city-school-participation" || source !== districtCalendar || source !== seed.meetingIndexUrl ||
+      civicEventDay(observedOn) !== observedOn || observedOn > civicEventDay(now)!) return [];
+  const records: NevadaAgencyMeeting[] = [];
+  const retained = new Map(previous.filter(m => m.id.startsWith(`meeting-${seed.id}-`)).flatMap(m => [m.id, ...(m.meeting_alias_ids ?? [])].map(id => [id, m] as const)));
+  let reviewed = 0;
+  const localTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", hour: "2-digit", minute: "2-digit" });
+  for (const [id, group] of Map.groupBy(events, event => event.id)) {
+    const [event] = group;
+    if (group.length !== 1 || !/^\d+$/.test(id) || !seed.coverageBodies?.some(body => body.name === event.school) ||
+        civicEventDay(event.month) !== event.month || !event.start.startsWith(event.month.slice(0, 7)) ||
+        !/T\d\d:\d\d:00-0[78]:00$/.test(event.start) || !(Date.parse(event.start) > now.getTime()) ||
+        civicEventDay(event.start) !== event.start.slice(0, 10) || localTime.format(new Date(event.start)) !== event.start.slice(11, 16)) continue;
+    const url = `${source}?cal_date=${event.month}`;
+    const row = parentOccurrence(seed, url, event);
+    if (!row || row.meetingStatus !== "scheduled" ||
+        live.some(m => m.id === row.id || m.publicBodyName === row.publicBodyName && civicEventDay(m.meetingDate) === civicEventDay(row.meetingDate))) continue;
+    row.meetingSummary = `Schedule checked on ${observedOn}. Confirm the time and location on the district calendar before attending.`;
+    row.sourceIdentityEvidence = [`District calendar occurrence ${id} observed ${observedOn} at ${url} with start ${event.start}.`];
+    const old = retained.get(row.id);
+    if (old) {
+      if (old.meeting_status === "scheduled" && old.meeting_date === row.meetingDate && old.source_identity_evidence?.includes(row.sourceIdentityEvidence[0])) reviewed++;
+      continue;
+    }
+    reviewed++;
+    records.push(row);
+  }
+  if (reviewed) warn(`Using ${reviewed} future parent meetings checked on ${observedOn}.`);
+  return records;
 }
 
 /** Public ParentSquare widgets expose only posts deliberately shared without a family login. */
@@ -431,6 +478,42 @@ export function parsePublicParentSquareMeetings(html: string, seed: PublicMeetin
   return finalize(map);
 }
 
+// The department advertises this published WordPress representation in the
+// archive's link[rel=alternate]. An empty/unreadable page is never a clean run.
+async function discoverTaxationMeetings(seed: PublicMeetingSourceSeed, index: string, fetchHtml: FetchHtml, now: Date, warn?: (message: string) => void) {
+  const alternate = "https://tax.nv.gov/wp-json/wp/v2/pages/3560";
+  const calendar = "https://tax.nv.gov/calendar/";
+  let rows: NevadaAgencyMeeting[];
+  try {
+    rows = parseTaxationMeetings(await fetchHtml(index), seed, index);
+    if (!rows.length) throw new Error("No recognizable meeting records in the archive HTML");
+  } catch (primaryError) {
+    if (index !== "https://tax.nv.gov/boards-meetings/") throw primaryError;
+    try {
+      const page = JSON.parse(await fetchHtml(alternate));
+      if (page?.id !== 3560 || page.status !== "publish" || page.link !== index || page.content?.protected !== false ||
+          typeof page.content.rendered !== "string") throw new Error("Unrecognized or unpublished archive");
+      rows = parseTaxationMeetings(page.content.rendered, seed, index);
+      if (!rows.length) throw new Error("No recognizable meeting records in the published alternate");
+      for (const row of rows) row.sourceUrls.push(alternate);
+      warn?.(`Taxation archive HTML unavailable (${String(primaryError)}). Used the department's published copy at ${alternate}.`);
+    } catch (secondaryError) {
+      throw new Error(`${seed.name}: source layout needs review. ${String(primaryError)}. ${alternate}: ${String(secondaryError)}`);
+    }
+  }
+  const today = civicEventDay(now)!;
+  if (!rows.some(r => r.meetingTimeKnown ? Date.parse(r.meetingDate) >= now.getTime() : r.meetingDate >= today)) {
+    try {
+      const html = (await fetchHtml(calendar)).replace(/<!--[\s\S]*?-->|<(script|template)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+      const lists = [...html.matchAll(/<ul\b[^>]*class=["']nv-event-bullet-list["'][^>]*>([\s\S]*?)<\/ul>/gi)];
+      if (lists.length === 1 && !lists[0][1].trim() && /<p class=["']nv-no-events["']>\s*No upcoming events scheduled\.\s*<\/p>/i.test(html)) {
+        warn?.(`Official calendar explicitly reports no upcoming events at ${calendar}.`);
+      } else warn?.(`Check the department's separate calendar at ${calendar} for additional notices.`);
+    } catch (error) { warn?.(`Taxation calendar unavailable at ${calendar}. ${String(error)}`); }
+  }
+  return rows;
+}
+
 export async function discoverNevadaAgencyMeetings(seed: PublicMeetingSourceSeed, fetchHtml: FetchHtml, now = new Date(), onWarning?: (warning: string) => void) {
   const index = seed.meetingIndexUrl;
   if (!index) throw new Error(`Missing official meeting index for ${seed.id}`);
@@ -439,7 +522,7 @@ export async function discoverNevadaAgencyMeetings(seed: PublicMeetingSourceSeed
     return records;
   };
   if (seed.id === "nv-cannabis-public-meetings") return requireArchiveRecords(parseCannabisMeetings(await fetchHtml(index), seed, index));
-  if (seed.id === "nv-taxation-public-meetings") return requireArchiveRecords(parseTaxationMeetings(await fetchHtml(index), seed, index));
+  if (seed.id === "nv-taxation-public-meetings") return discoverTaxationMeetings(seed, index, fetchHtml, now, onWarning);
   if (seed.id === "carson-city-school-district") return discoverCarsonSchoolBoardMeetings(seed, fetchHtml, now, onWarning);
   if (seed.id === "carson-city-school-participation") {
     const meetings: NevadaAgencyMeeting[] = [];
@@ -449,6 +532,26 @@ export async function discoverNevadaAgencyMeetings(seed: PublicMeetingSourceSeed
       if (!/fsCalendar/i.test(html)) throw new Error("Official school calendar markup was not available; source layout needs review.");
       meetings.push(...parseSchoolParentMeetings(html, seed, index));
       availableSources++;
+      // The district month selector uses cal_date. Only attempt the next two
+      // pages after a successful index read, never after a denial. The URL
+      // selects a view, every event still requires its own dated timestamp.
+      if (index === districtCalendar) {
+        const [year, month] = civicEventDay(now)!.split("-").map(Number);
+        for (const offset of [0, 1]) {
+          const target = new Date(Date.UTC(year, month + offset, 1)).toISOString().slice(0, 10);
+          const page = `${index}?cal_date=${target}`;
+          try {
+            const monthly = await fetchHtml(page);
+            if (!/fsCalendarInfo/i.test(monthly)) throw new Error("Missing school calendar event markup");
+            for (const row of parseSchoolParentMeetings(monthly, seed, page)) {
+              if (civicEventDay(row.meetingDate)?.startsWith(target.slice(0, 7))) meetings.push(row);
+            }
+          } catch (error) {
+            onWarning?.(`School calendar month ${page} unavailable. ${String(error)}`);
+            break;
+          }
+        }
+      }
     } catch (error) {
       onWarning?.(`Official school calendar: ${error instanceof Error ? error.message : String(error)}. Public feeds will still be checked.`);
     }
@@ -465,7 +568,12 @@ export async function discoverNevadaAgencyMeetings(seed: PublicMeetingSourceSeed
     if (!availableSources) throw new Error("All public school participation sources were unavailable");
     // Same body/day is not proof of identity (committee and general meetings may
     // share a day). Retain provider IDs until explicit cross-source proof exists.
-    return [...new Map(meetings.map((meeting) => [meeting.id, meeting])).values()].sort((left, right) => right.meetingDate.localeCompare(left.meetingDate) || left.id.localeCompare(right.id));
+    const unique = new Map<string, NevadaAgencyMeeting>();
+    for (const meeting of meetings) {
+      // The same native event may also appear in an adjacent month's grid.
+      if (unique.get(meeting.id)?.meetingStatus !== "cancelled") unique.set(meeting.id, meeting);
+    }
+    return [...unique.values()].sort((left, right) => right.meetingDate.localeCompare(left.meetingDate) || left.id.localeCompare(right.id));
   }
   if (seed.id === "nv-state-board-of-education") {
     const html = await fetchHtml(index);

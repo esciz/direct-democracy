@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
+    "/data-health": ["./data/seed/nevada-records-dec-2026.json"],
     "/ai": researchData,
     "/credibility": researchData,
     "/groups": [...researchData, "./data/generated/nevada-public-organizations.json"],

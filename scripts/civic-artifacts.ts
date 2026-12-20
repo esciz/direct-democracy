@@ -1,4 +1,6 @@
 import "@/lib/env/load-local-env";
+import { buildSourceHealth, summarizeHealth } from "./source-health";
+import { isDeepStrictEqual } from "node:util";
 import { checkReleaseContinuity } from "@/lib/dataops/voting-transition";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -103,7 +105,7 @@ function generationEvidence(directory: string, now: number, historical: boolean)
     const integrity = /scripts\/audit-nevada-(?:financial-coverage|political-ads)\.ts$/.test(script);
     if ((core || documents || integrity) && status !== "succeeded") throw new Error(`release_core_generation_failed:${path.basename(script)}`);
   }
-  return { financeFresh };
+  return { financeFresh, checksPassed: [...invocations.values()].every(c => c.status === "succeeded") };
 }
 
 export function releaseGateAt(directory = root, options: { at?: number; historical?: boolean } = {}) {
@@ -154,7 +156,7 @@ export function releaseGateAt(directory = root, options: { at?: number; historic
   identitySet(organizations, "organizations");
   const current = { meetings: events.length, meetingTopics: topics.length, votingQuestions: cards.length, decisions: decisions.length, issues: issues.length, financialEntities: finance.length, adFilings: ads.length, organizations: organizations.length };
   if (Object.values(current).some(value => value === 0)) throw new Error("release_empty_core_dataset");
-  return { metrics: current, coverageComplete: integrity.launchReady === true && generation.financeFresh };
+  return { metrics: current, coverageComplete: integrity.launchReady === true && generation.financeFresh && (options.historical === true || generation.checksPassed) };
 }
 
 function metrics() {
@@ -168,6 +170,11 @@ async function candidate(kind: CivicManifest["kind"]): Promise<CivicManifest> {
   const sourceDirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal", "--", "lib", "scripts", "app", "components", "types", "data/seed", ".github", "proxy.ts", "middleware.ts", ".vercelignore", "package.json", "package-lock.json", "next.config.ts", "vercel.json"], { encoding: "utf8" }).trim().length > 0;
   const state = kind === "release" ? releaseGateAt() : { metrics: metrics(), coverageComplete: false };
   const value = { schemaVersion: 1 as const, kind, createdAt: new Date().toISOString(), sourceCommit, sourceDirty, files, ...state };
+  if (kind === "release") {
+    const health = buildSourceHealth(root, value);
+    summarizeHealth(health);
+    value.coverageComplete &&= health.complete;
+  }
   return validateManifest({ ...value, id: civicManifestId(value) }, kind);
 }
 
@@ -256,7 +263,7 @@ async function main() {
       throw new Error(`missing_${kind}_manifest`);
     }
     const result = await restoreManifest(root, manifest);
-    if (kind === "release") await writeFile(path.join(root, "data/generated/civic-data-release.json"), JSON.stringify({ id: manifest.id, createdAt: manifest.createdAt, sourceCommit: manifest.sourceCommit, metrics: manifest.metrics, coverageComplete: manifest.coverageComplete }));
+    if (kind === "release") await writeFile(path.join(root, "data/generated/civic-data-release.json"), JSON.stringify({ id: manifest.id, createdAt: manifest.createdAt, sourceCommit: manifest.sourceCommit, metrics: manifest.metrics, coverageComplete: manifest.coverageComplete, health: buildSourceHealth(root, manifest) }));
     else await rm(path.join(root, "data/generated/civic-data-release.json"), { force: true });
     console.log(JSON.stringify({ status: `${kind}_restored`, ...result }));
     return;
@@ -266,6 +273,7 @@ async function main() {
     if (!automated && !process.argv.includes("--approve")) throw new Error("release_requires_approval_or_trusted_scheduled_worker");
     const manifest = validateManifest(JSON.parse(readFileSync(localManifestPath, "utf8")) as CivicManifest, "release");
     const verified = releaseGateAt();
+    verified.coverageComplete &&= buildSourceHealth(root, manifest).complete;
     if (JSON.stringify(verified.metrics) !== JSON.stringify(manifest.metrics) || verified.coverageComplete !== manifest.coverageComplete) throw new Error("prepared_release_metadata_changed");
     if (process.argv.includes("--trigger-deploy")) requireDeployHook();
     const previous = await readManifest("release");
@@ -295,6 +303,11 @@ async function main() {
     try {
       await restoreManifest(temporary, prior);
       const verified = releaseGateAt(temporary, { at: Date.parse(prior.createdAt), historical: true });
+      const calendarName = "upcoming-meeting-coverage-audit.json";
+      if (prior.files.some(entry => entry.path === "data/generated/" + calendarName) &&
+          json<{ sourceHealthVersion?: number }>(calendarName, temporary).sourceHealthVersion === 1) {
+        verified.coverageComplete &&= buildSourceHealth(temporary, prior).complete;
+      }
       if (JSON.stringify(verified.metrics) !== JSON.stringify(prior.metrics) || verified.coverageComplete !== prior.coverageComplete) throw new Error("rollback_release_metadata_invalid");
       await saveManifest(prior, undefined, undefined, { rollback: true });
       await writeLocalManifest(prior);
@@ -314,6 +327,13 @@ async function main() {
     const response = await fetch(new URL("/api/data-release", base), { cache: "no-store", signal: AbortSignal.timeout(30_000) });
     const actual = await response.json() as { id?: string };
     if (!response.ok || actual.id !== expected) throw new Error("live_release_not_yet_verified");
+    const healthResponse = await fetch(new URL("/api/data-health", base), { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+    const publicReport = await healthResponse.json() as { id?: string; health?: unknown };
+    if (!healthResponse.ok || publicReport.id !== expected || !publicReport.health) throw new Error("live_source_health_missing");
+    if (!option("id")) {
+      const manifest = validateManifest(JSON.parse(readFileSync(localManifestPath, "utf8")), "release");
+      if (!isDeepStrictEqual(publicReport.health, buildSourceHealth(root, manifest))) throw new Error("live_source_health_differs_from_frozen_reports");
+    }
     console.log(JSON.stringify({ status: "live_release_verified", id: actual.id, url: new URL("/api/data-release", base).href }));
     return;
   }

@@ -33,9 +33,9 @@ import { discoverNevadaAgencyMeetings, isNevadaAgencySource, meetingTime, nevada
 import { discoverNevadaPriorityMeetings, isNevadaPrioritySource, reconcilePriorityMeetingIdentities, reconcilePriorityRetainedMetadataPaths, removeMisclassifiedSchoolPortalDocuments, type RetainedPrimeGovEvidence } from "@/lib/public-meetings/nevada-priority-sources";
 import { reconcileCarsonGranicusIdentities } from "@/lib/public-meetings/carson-granicus-identity";
 import { civicEventDay } from "@/lib/events/lifecycle";
-import { observedSchoolNotices, type SchoolCalendarObservation } from "@/lib/public-meetings/nevada-agency-sources";
+import { observedParentNotices, observedSchoolNotices, type SchoolCalendarObservation } from "@/lib/public-meetings/nevada-agency-sources";
 import { recoverCarsonSchoolDocuments } from "@/lib/public-meetings/carson-school-folders";
-import { discoverCarsonPublicCalendar } from "@/lib/public-meetings/carson-calendar";
+import { carsonSupervisorNotices, discoverCarsonPublicCalendar, NEVADA_NOTICES } from "@/lib/public-meetings/carson-calendar";
 import type {
   CitizenVoteQuestionRecord,
   MeetingIngestionStatus,
@@ -413,7 +413,17 @@ function carsonMinutesOptions(row: string, agendaUrl: string | null) {
 export function parseCarsonGranicusArchive(html: string, seed: PublicMeetingSourceSeed): ArchiveMeetingDraft[] {
   const archiveUrl = "https://carsoncity.granicus.com/ViewPublisher.php?view_id=2";
   const visibleCellText = (cell: string) => cellText(cell.replace(/<span\b[^>]*class=["'][^"']*\bvisuallyHidden\b[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, ""));
-  const mapped: Array<ArchiveMeetingDraft | null> = [...html.matchAll(/<tr class="listingRow">([\s\S]*?)<\/tr>/gi)]
+  // The publisher separates Upcoming Events from its archive. Upcoming
+  // table rows need not carry the archive's listingRow class. Only accept
+  // additional rows linked to a specific Carson City event agenda.
+  const upcoming = html.match(/<table\b[^>]*aria-labelledby=["']upcoming-events-heading["'][^>]*>([\s\S]*?)<\/table>/i)?.[1] ?? "";
+  const rows = [...html.matchAll(/<tr class="listingRow">([\s\S]*?)<\/tr>/gi)];
+  for (const row of upcoming.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    if (/^<tr class="listingRow">/i.test(row[0])) continue;
+    const agendas = extractCellLinks(row[1], archiveUrl).filter(link => /\bagenda\b/i.test(link.label));
+    if (/^https:\/\/carsoncity\.granicus\.com\/AgendaViewer\.php\?view_id=2&event_id=\d+$/i.test(agendas[0]?.href ?? "")) rows.push(row);
+  }
+  const mapped: Array<ArchiveMeetingDraft | null> = rows
     .map((match): ArchiveMeetingDraft | null => {
       const cells = parseCells(match[1]);
       if (cells.length < 3) return null;
@@ -445,6 +455,7 @@ export function parseCarsonGranicusArchive(html: string, seed: PublicMeetingSour
         level: seed.level,
         meetingDate,
         meetingTimeKnown: time!.meetingTimeKnown,
+        ...(/\bcancell?ed\b/i.test(publicBodyName) ? { meetingStatus: "cancelled" as const } : {}),
         meetingType: inferMeetingTypeFromTitle(publicBodyName),
         title,
         agendaUrl,
@@ -818,6 +829,21 @@ async function collectHistoricalArchiveMeetings(seeds: PublicMeetingSourceSeed[]
         catch (error) { warnings.push(`Carson archive: ${error instanceof Error ? error.message : String(error)}`); }
         try { providerDrafts.push(...await discoverCarsonPublicCalendar(seed, fetchText, new Date(), warning => warnings.push(warning))); available++; }
         catch (error) { warnings.push(error instanceof Error ? error.message : String(error)); }
+        const now = new Date();
+        if (!providerDrafts.some(m => /\bBoard of Supervisors\b/i.test(m.publicBodyName) &&
+            (m.meetingTimeKnown ? Date.parse(m.meetingDate) >= now.getTime() : civicEventDay(m.meetingDate)! >= civicEventDay(now)!))) {
+          try {
+            const html = await fetchText(NEVADA_NOTICES);
+            if (!/subtoday-notice-item/i.test(html)) throw new Error("Missing public notice listings");
+            const previous = await readJsonFile<PublicMeetingRecord[]>(PUBLIC_MEETING_PATHS.meetings, []);
+            const notices = carsonSupervisorNotices(html, seed, previous, now);
+            if (notices.length) {
+              providerDrafts.push(...notices);
+              available++;
+            }
+            warnings.push(`Nevada public notices added ${notices.length} Supervisors dates at ${NEVADA_NOTICES}.`);
+          } catch (error) { warnings.push(`Nevada public notices unavailable. ${String(error)}`); }
+        }
         if (!available) throw new Error(warnings.join(" "));
         notes = warnings.length ? warnings.join(" ") : null;
       } else if (seed.scraperType === "legistar") {
@@ -1575,6 +1601,14 @@ export async function runPublicMeetingImport(options: { sourceIds?: string[] } =
     if (notices.length) school.notes += ` Added ${notices.length} previously unseen dates from a separate browser observation.`;
     school.notes = [school.notes, `Public school folders added ${recovery.added} document links to ${recovery.updated} retained meetings.`,
       ...recovery.warnings].filter(Boolean).join(" ");
+  }
+  const parent = archiveDiscovery.providerReports.find(p => p.source_id === "carson-city-school-participation");
+  if (parent && (parent.failures || parent.notes?.includes("Official school calendar:"))) {
+    // Do not count reviewed dates as a successful live calendar fetch.
+    const seed = selectedSeeds.find(seed => seed.id === parent.source_id)!;
+    const notices = observedParentNotices(seed, previousMeetings, archiveDiscovery.drafts.filter(row => row.sourceId === seed.id),
+      new Date(checkedAt), message => { parent.notes = [parent.notes, message].filter(Boolean).join(" "); });
+    archiveDiscovery.drafts.push(...notices.filter(row => isMeetingDateInDiscoveryWindow(row.meetingDate)));
   }
   const discoveryStatePath = "data/generated/public-meeting-discovery-state.json";
   type DiscoveryState = { sourceId: string; lastAttemptAt: string; lastSuccessAt: string | null; failures: number; meetingsDiscovered: number; error: string | null };

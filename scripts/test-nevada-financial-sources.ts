@@ -4,7 +4,12 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { finiteMoney, sourceDate, fetchFinancialBuffer, fetchFinancialCache, type FinancialSourceAttempt } from "../lib/financials/source-cache";
-import { fecSnapshot, financialCycleYears, parseTransparencyPage, transparencyIdentityMatches, validateFecResponse } from "./collect-nevada-financials";
+import { officialQuarterlyReports, officialReportCounts } from "../lib/financials/official-reports";
+import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
+import { legislativeLeads, parseLegislativeIndex } from "../lib/financials/legislative-filings";
+import crosswalk from "../data/seed/nevada-records-coverage.json";
+import review from "../data/seed/nevada-records-dec-2026.json";
+import { buildCoverage, fecSnapshot, financialCycleYears, parseTransparencyPage, transparencyIdentityMatches, validateFecResponse } from "./collect-nevada-financials";
 import { financeFreshnessFailures, financialSourceFreshness } from "../lib/financials/source-freshness";
 
 async function main() {
@@ -54,8 +59,77 @@ try {
   assert.throws(() => validateFecResponse(page, 2028), /Invalid FEC/);
   assert.equal(fecSnapshot(fec), null, "Missing money must never create zero campaign totals");
   assert.equal(fecSnapshot({ ...fec, receipts: 0 })?.totalRaised, 0, "Explicit reported zero remains valid");
+  assert.equal(sourceDate("2026-02-31"), null);
+  assert.equal(fecSnapshot({ ...fec, receipts: 10 })?.reportingPeriod, "2026 FEC cycle");
+  assert.equal(fecSnapshot({ ...fec, receipts: 10, coverage_start_date: "2026-02-01", coverage_end_date: "2026-01-31" }), null);
+  assert.throws(() => validateFecResponse(Buffer.from(JSON.stringify({ results: [{ ...fec, state: "UT" }] })), 2026));
+  assert.equal(isFederalOffice("President of the University of Nevada, Reno"), false);
+  assert.equal(supportsNevadaAggregate("President of the University of Nevada, Reno"), false);
+  assert.equal(supportsNevadaAggregate("U.S. Representative for Nevada District 2"), false);
+  assert.equal(supportsNevadaAggregate("State Senate, District 2"), true);
+
+  const profiles = crosswalk.profiles.map(p => ({ entityType: "candidate", entityId: p.id,
+    name: p.ballotName, office: p.office, jurisdiction: "Washoe County, Nevada", electionYear: 2026 }));
+  const profile = profiles.find(p => p.name === "Duncan, Wes")!;
+  const forms = officialQuarterlyReports(profile);
+  assert.equal(forms.length, 3);
+  assert.ok(forms.every(r => r.office === "District Attorney, Washoe County" && r.periodStart.startsWith("2026-")));
+  assert.equal(forms[1].amended, true);
+  assert.equal(forms[1].raisedCents, 6563900);
+  assert.equal(forms[1].filedOn, "2026-10-09");
+  assert.equal(forms[2].periodEnd, "2026-09-30");
+  assert.equal(forms[2].refundIncludedCents, 1504245);
+  for (const patch of [{ entityType: "official" }, { electionYear: 2028 }, { office: "City Attorney" },
+    { jurisdiction: "Sparks" }, { name: "Duncan, Wes Jr." }, { entityId: "other" }])
+    assert.deepEqual(officialQuarterlyReports({ ...profile, ...patch }), []);
+  const report = review.reports.find(r => r.url === forms[1].sourceUrl)!;
+  for (const patch of [{ raised: -1 }, { raised: 5.3 }, { office: "Office Not Specified" },
+    { filed: "2/31/2026" }, { url: "https://example.org/" }])
+    assert.deepEqual(officialQuarterlyReports(profile, [{ ...report, ...patch }]), []);
+  assert.deepEqual(officialQuarterlyReports(profile, [report, { ...report, url: report.url + "b" }]), []);
+  const isolated = profiles.map(row => ({ campaignFinance: { snapshot: null, officialReports: officialQuarterlyReports(row) } }));
+  assert.ok(officialReportCounts(isolated).officialReportCount >= 47);
+  assert.ok(isolated.some(row => row.campaignFinance.officialReports.some(form => form.raisedCents === 0)));
+
+  const indexHtml = 'Nevada Legislature · 2026 general election · Secretary of State C&amp;E filings' +
+    '<details class="car"><span class="nm">Test Candidate</span><span class="meta">Test · Assembly District 23</span>' +
+    '$100,000 rounded, unverified amount <a class="chip" href="https://www.nvsos.gov/SOSCandidateServices/AnonymousAccess/ViewCCEReport.aspx?syn=Example%3D">Report 3<small>filed 10/15/2026</small></a></details>';
+  const index = parseLegislativeIndex(indexHtml, null);
+  const assembly = { name: "Test Candidate", office: "Nevada Assembly District 23", jurisdiction: "Nevada", electionYear: 2026 };
+  const leads = legislativeLeads(index, assembly);
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].status, "needs_official_review");
+  assert.equal(leads[0].directoryRetrievedAt, null);
+  assert.doesNotMatch(JSON.stringify(leads), /100,000|raised|cash|spent/i);
+  for (const patch of [{ name: "Test C. Candidate" }, { electionYear: 2028 }, { jurisdiction: "Reno" },
+    { office: "Nevada Assembly District 2" }, { office: "Nevada Senate District 23" }])
+    assert.deepEqual(legislativeLeads(index, { ...assembly, ...patch }), []);
+  for (const html of [indexHtml + indexHtml, indexHtml.replace("nvsos.gov", "nvsos.gov.example.org"),
+    indexHtml.replace("Example", "Example&x=1"), indexHtml.replace("10/15/2026", "2/31/2026"),
+    indexHtml.replace("10/15/2026", "3/01/2026"), indexHtml.replace("</details>", "") + indexHtml, "<title>Challenge</title>"])
+    assert.deepEqual(legislativeLeads(parseLegislativeIndex(html, null), assembly), []);
+
   const html = '<title>Test Candidate - Nevada Candidate - Transparency USA</title><span class="user-display-stat-counter">$1,234</span><span class="user-display-stat-title">Contributions</span><span class="user-display-stat-counter">$500</span><span class="user-display-stat-title">Expenditures</span>';
   const snapshot = parseTransparencyPage(html, "https://www.transparencyusa.org/nv/candidate/test", 2026, "2026-09-06T00:00:00Z");
+  const catalog = JSON.parse(await readFile(path.join("data", "seed", "nevada-financial-source-catalog.json"), "utf8"));
+  const entity = { ...assembly, entityType: "candidate" as const, id: "fixture", ballotName: null, jurisdictionId: "nv",
+    district: "District 23", electionTitle: "General", status: "candidate" };
+  const federal = { ...entity, office: "Representative in Congress, District 1" };
+  const base = "https://www.transparencyusa.org/nv/candidate/test";
+  const matches = new Map([["candidate:fixture", { url: base, confidence: 1 }]]);
+  const stateTotals = new Map([[base + "|2026", snapshot!]]);
+  const projected = buildCoverage([federal], catalog, new Map(), matches, stateTotals, [])[0].campaignFinance;
+  assert.equal(projected.snapshot, null);
+  assert.equal(projected.aggregateSourceUrl, null);
+  assert.deepEqual(projected.cycleHistory, []);
+  const federalTotals = new Map([[2026, [{ ...fec, receipts: 390 }]]]);
+  assert.equal(buildCoverage([federal], catalog, federalTotals, matches, stateTotals, [])[0].campaignFinance.snapshot?.totalRaised, 390);
+  const leadOnly = buildCoverage([entity], catalog, new Map(), matches, new Map(), [], index)[0].campaignFinance;
+  assert.equal(leadOnly.snapshot, null);
+  assert.equal(leadOnly.status, "source_matched_pending_extraction");
+  assert.deepEqual(leadOnly.officialReports, []);
+  assert.deepEqual(leadOnly.officialReportLeads, leads);
+  assert.equal(buildCoverage([entity], catalog, federalTotals, matches, stateTotals, [])[0].campaignFinance.snapshot?.sourceKind, "transparency_usa");
   assert.equal(snapshot?.totalRaised, 1234);
   assert.equal(snapshot?.coverageEnd, null, "Retrieval date cannot become a reporting cutoff");
   const unknownDate = parseTransparencyPage(html, "https://www.transparencyusa.org/nv/candidate/test", 2026, null);
@@ -120,7 +194,7 @@ try {
   assert.equal((await fetchFinancialCache(`${baseUrl}/legacy`, legacy, false, { validate }))?.fetchedAt, null, "Restored legacy bytes do not become freshly sourced");
   await writeFile(file, '{"results":[{"changed":true}]}');
   assert.equal((await fetchFinancialCache(`${baseUrl}/good`, file, false, { validate }))?.fetchedAt, null, "Mismatched content cannot reuse retrieval metadata");
-  console.log("Finance source tests passed: unknown amounts, actual reporting periods, full-body timeouts, size cap, invalid response rejection, last-good retention, cache timestamps, and secret-safe logs.");
+  console.log("Finance source tests passed for FEC isolation, reviewed state reports, discovery-only links, missing amounts, reporting periods, bounded retrieval, retained caches and source dates.");
 } finally {
   if (server.listening) {
     server.closeAllConnections();

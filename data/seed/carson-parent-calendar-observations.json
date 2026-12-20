@@ -1,0 +1,15 @@
+{
+  "observedOn": "2026-12-20",
+  "source": "https://www.carsoncityschools.com/families-and-students/calendars",
+  "method": "District monthly calendar, January through June 2027. Each entry records the displayed school and title, data-occur-id and fsStartTime datetime. Month selectors are the dates in the published URLs.",
+  "events": [
+    { "month": "2027-01-20", "id": "187587", "school": "Fritsch Elementary", "title": "PTA MEETING~FRITSCH LIBRARY", "start": "2027-01-11T15:30:00-08:00" },
+    { "month": "2027-01-20", "id": "190081", "school": "Bordewich Elementary", "title": "PTO meeting", "start": "2027-01-13T17:30:00-08:00" },
+    { "month": "2027-02-01", "id": "187588", "school": "Fritsch Elementary", "title": "PTA MEETING~FRITSCH LIBRARY", "start": "2027-02-01T15:30:00-08:00" },
+    { "month": "2027-02-01", "id": "190082", "school": "Bordewich Elementary", "title": "PTO meeting", "start": "2027-02-10T17:30:00-08:00" },
+    { "month": "2027-03-01", "id": "187589", "school": "Fritsch Elementary", "title": "PTA MEETING~FRITSCH LIBRARY", "start": "2027-03-01T15:30:00-08:00" },
+    { "month": "2027-03-01", "id": "190084", "school": "Bordewich Elementary", "title": "PTO meeting", "start": "2027-03-10T17:30:00-08:00" },
+    { "month": "2027-04-01", "id": "187591", "school": "Fritsch Elementary", "title": "PTA MEETING~FRITSCH LIBRARY", "start": "2027-04-12T15:30:00-07:00" },
+    { "month": "2027-05-01", "id": "187592", "school": "Fritsch Elementary", "title": "PTA MEETING~FRITSCH LIBRARY", "start": "2027-05-03T15:30:00-07:00" }
+  ]
+}

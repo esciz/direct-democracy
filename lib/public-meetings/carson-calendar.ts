@@ -1,6 +1,7 @@
-import { meetingTime, nevadaMeetingDate, sourceLinks, type NevadaAgencyMeeting } from "@/lib/public-meetings/nevada-agency-sources";
+import { civicEventDay } from "@/lib/events/lifecycle";
+import { meetingTime, nevadaMeetingDate, parseNevadaPublicNoticeLeads, sourceLinks, type NevadaAgencyMeeting } from "@/lib/public-meetings/nevada-agency-sources";
 import { normalizeWhitespace, stripHtml } from "@/lib/public-meetings/shared";
-import type { PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
+import type { PublicMeetingRecord, PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
 
 export const CARSON_PUBLIC_CALENDAR = "https://www.carsoncity.gov/government/city-meetings/calendar";
 // This calendar also contains concerts, flu clinics and fairs. Only recognized
@@ -16,7 +17,8 @@ const BODIES = [
 ];
 const clean = (value: string) => normalizeWhitespace(stripHtml(value).replace(/&amp;/g, "&").replace(/&#39;/g, "'"));
 const bodyName = (title: string) => {
-  const normalized = title.replace(/\*|\b(?:cancelled|canceled|rescheduled|postponed)\b/gi, "").replace(/\s+meeting\s*$/i, "").trim();
+  const normalized = title.replace(/\*|\b(?:cancelled|canceled|rescheduled|postponed)\b/gi, "").replace(/^[\s:–—-]+|[\s:–—-]+$/g, "")
+    .replace(/^Carson City (?=Board of Supervisors\b)/i, "").replace(/\s+(?:(?:special|regular)\s+)?meeting\s*$/i, "").trim();
   return BODIES.find(body => body.toLowerCase() === normalized.toLowerCase())
     ?? (normalized === "Carson City Regional Transportation Commission" ? "Regional Transportation Commission" : null);
 };
@@ -64,7 +66,7 @@ export async function discoverCarsonPublicCalendar(seed: PublicMeetingSourceSeed
       for (const record of parseCarsonPublicCalendar(html, seed, url)) {
         // Calendar-only historical imports would duplicate the separate archive.
         // Retained native calendar IDs remain stable when an occurrence moves.
-        if (record.meetingDate.slice(0, 10) >= today) records.set(record.id, record);
+        if (civicEventDay(record.meetingDate)! >= today) records.set(record.id, record);
       }
       available++;
       url = sourceLinks(html, url).find(link => /Next Month/i.test(link.label)
@@ -76,4 +78,41 @@ export async function discoverCarsonPublicCalendar(seed: PublicMeetingSourceSeed
   }
   if (!available) throw new Error("Carson public calendar unavailable; future meeting coverage needs review");
   return [...records.values()];
+}
+
+export const NEVADA_NOTICES = "https://notice.nv.gov/";
+
+// The state portal lists many boards and publication dates. Only the exact
+// body, a future start and a city-owned native occurrence can identify a
+// Supervisors meeting. A general schedule, department page or PDF cannot.
+export function carsonSupervisorNotices(html: string, seed: PublicMeetingSourceSeed, previous: PublicMeetingRecord[], now: Date) {
+  if (seed.id !== "carson-city-board-of-supervisors") return [];
+  const notices = parseNevadaPublicNoticeLeads(html, NEVADA_NOTICES);
+  const records = new Map<string, NevadaAgencyMeeting>();
+  const conflicts = new Set<string>();
+  for (const notice of notices) {
+    const { bodyName, meetingDate, sourceUrl } = notice;
+    if (!/^Carson City Board of Supervisors$/i.test(bodyName) || !sourceUrl || !meetingDate ||
+        !meetingDate.includes("T") || !(Date.parse(meetingDate) > now.getTime())) continue;
+    const event = sourceUrl.match(/^https:\/\/www\.carsoncity\.gov\/Home\/Components\/Calendar\/Event\/(\d+)\/\d+$/i);
+    const agenda = sourceUrl.match(/^https:\/\/carsoncity\.granicus\.com\/AgendaViewer\.php\?view_id=2&event_id=(\d+)$/i);
+    if (!event && !agenda) continue;
+    const id = `meeting-${seed.id}-${event ? "city-calendar-" + event[1] : "granicus-event-" + agenda![1]}`;
+    const old = previous.filter(m => m.id === id || m.meeting_alias_ids?.includes(id) || m.source_urls.includes(sourceUrl));
+    if (old.length > 1 || old.some(m => m.meeting_date !== meetingDate || m.meeting_status === "rescheduled" ||
+        !notice.cancelled || m.minutes_url || m.video_url || m.packet_url)) continue;
+    if (records.has(id) && records.get(id)!.meetingDate !== meetingDate) conflicts.add(id);
+    if (records.get(id)?.meetingStatus === "cancelled") continue;
+    records.set(id, {
+      id: old[0]?.id ?? id, sourceId: seed.id, publicBodyName: "Board of Supervisors", jurisdiction: seed.jurisdiction, level: seed.level,
+      meetingDate, meetingTimeKnown: true, title: bodyName, meetingType: "Public meeting", meetingCategory: "government",
+      meetingStatus: notice.cancelled ? "cancelled" : "scheduled", location: null,
+      agendaUrl: agenda ? sourceUrl : null, minutesUrl: null, packetUrl: null, videoUrl: null, sourceDocumentCount: agenda ? 1 : 0,
+      sourceUrl, sourceUrls: [sourceUrl, NEVADA_NOTICES],
+      sourceIdentityEvidence: [`${NEVADA_NOTICES} lists ${bodyName} at ${meetingDate} and links to ${sourceUrl}.`],
+      meetingSummary: notice.cancelled ? "The state public notice lists this meeting as cancelled."
+        : "Nevada's public notice lists this start time. Check the linked city notice before attending.",
+    });
+  }
+  return [...records].filter(([id]) => !conflicts.has(id)).map(([, row]) => row);
 }

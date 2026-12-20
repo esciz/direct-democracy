@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
-import { annualSpending } from "../lib/financials/annual-spending";
+import { annualSpending, paymentRegister } from "../lib/financials/annual-spending";
 import { compare, readRuntime, records, seedDigest, sum, type Runtime } from "../lib/financials/nevada-records";
 
 import { reviewedFilings } from "../lib/financials/reviewed-filings";
@@ -376,6 +376,23 @@ try {
   assert.equal(sum(saved.annual.groups), saved.annual.cents);
   assert.equal(annualSpending("carson", null).annual.cents, 13376070915);
   assert.deepEqual(annualSpending("washoe", runtime), saved);
+  const supplement = structuredClone(runtime);
+  supplement.carson.register = { status: "verified", data: {
+    start: "2026-11-09", end: "2026-12-04", generated: "2026-12-07", meeting: "2026-12-17",
+    checkedAt: "2026-12-20T07:00:00Z", sha256: "0".repeat(64), page: 2, count: 5,
+    sourceUrl: "https://carsoncity.granicus.com/services/legistar/download/pdf/123/Ratify_the_Bills.pdf",
+    statedCents: 3300, outstandingCents: 2000, clearedCents: 1250, voidCents: 50, voidCount: 1, earlyClearCount: 1, postdatedCount: 0,
+  } };
+  assert.equal(paymentRegister(supplement, "2026-09-18")?.clearedCents, 1250);
+  assert.equal(paymentRegister(supplement, "2026-12-04"), null);
+  assert.deepEqual(annualSpending("carson", supplement), annualSpending("carson", null));
+  supplement.carson.register.status = "held";
+  assert.equal(paymentRegister(supplement, "2026-09-18")?.held, true);
+  supplement.carson.register.data!.statedCents++;
+  assert.equal(paymentRegister(supplement, "2026-09-18"), null);
+  supplement.carson.register.data!.statedCents--;
+  supplement.carson.register.data!.sourceUrl = "https://example.com/other.pdf";
+  assert.equal(paymentRegister(supplement, "2026-09-18"), null);
   const updated = structuredClone(runtime);
   const data = updated.washoe.data!;
   data.latest = "2026-12-19";

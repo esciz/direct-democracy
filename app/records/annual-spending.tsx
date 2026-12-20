@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronDown, Download } from "lucide-react";
 import { SpendingPriorities } from "@/components/domain/spending-priorities";
 import { getLocalCommunityBundle } from "@/lib/community/communities";
-import { annualSpending } from "@/lib/financials/annual-spending";
+import { annualSpending, paymentRegister } from "@/lib/financials/annual-spending";
 import { checkbooks, money, type AnnualTotals, type Runtime } from "@/lib/financials/nevada-records";
 
 const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
@@ -51,7 +51,12 @@ export function AnnualSpending({ communityId, runtime }: { communityId?: string;
   const county = countyId === "washoe-county";
   const area = county ? "washoe" : "carson";
   const place = county ? "Washoe County" : "Carson City";
-  const { annual, latest } = annualSpending(area, runtime);
+  const { annual, latest, snapshot } = annualSpending(area, runtime);
+  const ledger = runtime?.[area];
+  const checked = ledger?.data?.checkedAt.slice(0, 10);
+  const posted = ledger?.data?.latest ?? latest;
+  const stale = Date.now() - Date.parse(posted) >= 15 * 86_400_000;
+  const register = county ? null : paymentRegister(runtime, posted);
   const { groups, year, cents, noClearance } = annual;
   const top = groups[0];
   const name = county ? "department" : "function";
@@ -67,6 +72,23 @@ export function AnnualSpending({ communityId, runtime }: { communityId?: string;
         </nav>
       </div>
       {communityId && !county && countyId !== "carson-city-county" && <p className="text-sm text-[color:var(--dd-amber)]">We only have checkbooks for Carson City and Washoe County so far.</p>}
+      <div className="dd-panel-muted space-y-2 rounded-xl p-4 text-sm leading-6">
+        <p><strong>Latest checkbook posting {posted}</strong>
+          {checked && <> · {ledger?.status === "replayed" ? "Saved file dated" : "File checked"} {checked}</>}
+          {stale && <span className="font-semibold text-[color:var(--dd-amber)]"> · More than two weeks behind</span>}
+        </p>
+        {snapshot && <p>{ledger?.status === "held" ? "The last checkbook update failed validation. " : ""}
+          The annual figures below use a saved checkbook with postings through {latest}.</p>}
+        {register && <p>
+          <a className={link} href={register.sourceUrl + "#page=" + register.page}>Separate city payment register</a>
+          {" "}for {register.start} to {register.end} lists <strong>{money(register.clearedCents)} marked cleared</strong> and {money(register.outstandingCents)} outstanding as of {register.generated}.
+          {register.voidCount > 0 && <> We excluded {register.voidCount} voided {register.voidCount === 1 ? "entry" : "entries"} ({money(register.voidCents)}) from outstanding payments.</>}
+          {register.earlyClearCount > 0 && <> The city lists {register.earlyClearCount} clearing dates before issue dates.</>}
+          {register.postdatedCount > 0 && <> The register includes {register.postdatedCount} future issue dates.</>}
+          {register.held && <> We could not verify the latest update to this register.</>}
+          {" "}These figures cover only this period and can’t establish which invoices were paid. We keep them separate from the checkbook.
+        </p>}
+      </div>
       <div className={styles.total + " dd-inverse"}>
         <div>
           <p className={styles.period}>{place} · {period(year)}</p>
@@ -90,7 +112,7 @@ export function AnnualSpending({ communityId, runtime }: { communityId?: string;
           <p>We used posting dates from July 1, {year - 1} through June 30, {year}. The checkbook used here runs through {latest}. Credits reduce the total of {money(cents)}. Shares use that total. Changes in accounting labels can affect year-to-year comparisons.</p>
           <p className="mt-2">{county ? <>We grouped “Expenses” by Department and added the signed Payment Budget amounts. Entries missing a clearing date or document total {money(noClearance ?? 0)}. This county ledger excludes separate city checkbooks.</> :
             <>We grouped City expense rows marked Paid by function (segment2) and summed the signed actual amounts. A paid invoice may still be waiting for the check to clear.</>} We excluded other account types. Each government groups expenses differently.</p>
-          <a className={"mt-3 inline-flex items-center gap-2 " + link} href={checkbooks[area]}><Download size={16} aria-hidden />Download the current {place} checkbook (large CSV)</a>
+          <a className={"mt-3 inline-flex items-center gap-2 " + link} href={checkbooks[area]}><Download size={16} aria-hidden />Download the {place} checkbook (large CSV)</a>
         </details>
       </div>
     </section>
