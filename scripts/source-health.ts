@@ -15,7 +15,7 @@ type Row = { providerId: string; strictBlocking: boolean; upcomingMeetings: numb
 type Calendar = { generatedAt: string; rows: Row[]; totals: { strictBlockingProviders: number } };
 type Event = Parameters<typeof isUpcoming>[0] & { id: string; public_body_id?: string; governing_body?: string; meeting_summary?: string };
 type Finance = { generatedAt: string; coverageSha256: string; coverageGeneratedAt: string; strictPassed: boolean; freshnessPassed: boolean; totals: Record<string, number> };
-type Ledger = { status: string; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: { status: string; data?: { start?: string; end?: string; checkedAt?: string; count?: number } } };
+type Ledger = { status: string; retry?: { outcome: string }; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: { status: string; data?: { start?: string; end?: string; checkedAt?: string; count?: number } } };
 type Run = { completedAt: string; stages?: { status: string; commands?: { status: string; command: string[] }[] }[] };
 
 // Only read files bound to this release. A missing report must never fall back to
@@ -103,7 +103,7 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     const ageDays = latest && latest.length === 10 ? (Date.parse(nevadaDate(at)) - Date.parse(latest)) / day : null;
     const status = !hash || ageDays == null || ageDays < 0 || !count(data?.rows) ? "unverified" :
       ledger?.status !== "verified" || !recent(checkedAt) ? "held" : ageDays > 14 ? "lagging" : "recent";
-    return { area, status, latest, checkedAt, ageDays, rows: count(data?.rows), sha256: hash,
+    return { area, status, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
       rowsSha256: data?.rowsSha256 && /^[a-f0-9]{64}$/.test(data.rowsSha256) ? data.rowsSha256 : null,
       register: register?.status === "verified" && date(register.data?.start) && date(register.data?.end) && count(register.data?.count)
         ? { start: date(register.data?.start), end: date(register.data?.end), count: count(register.data?.count) } : null };

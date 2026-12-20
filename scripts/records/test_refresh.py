@@ -197,6 +197,26 @@ class Tests(unittest.TestCase):
         for variant in [rows + [other], self.washoe + [dict(other, cents=4567)]]:
             self.assertNotEqual(first["rowsSha256"], self.run_scan(variant)["rowsSha256"])
 
+    def test_recheck_only_accepts_previously_verified_content(self):
+        previous = dict(data=self.run_scan(self.washoe))
+        for rows, status in [(self.washoe[::-1], "verified"),
+                             (self.washoe[:-1], "held"),
+                             (self.washoe + [dict(self.washoe[0], vendor="other")], "held")]:
+            downloads = iter([self.washoe[:-1], rows])
+            with patch("refresh.fetch", side_effect=lambda *a, **kw: self.write("washoe", next(downloads))) as fetch, \
+                    patch("builtins.print"):
+                result = refresh("washoe", self.path, self.fixture, previous, True, 1)
+            self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(result["status"], status)
+            self.assertEqual(result["retry"]["outcome"], "matched_previous" if status == "verified" else "unresolved")
+            if status == "held":
+                self.assertEqual(result["data"], previous["data"])
+        with patch("refresh.fetch", side_effect=ValueError("download unavailable or over limit")) as fetch:
+            result = refresh("washoe", self.path, self.fixture, previous, True, 1)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(result["status"], "held")
+        self.assertNotIn("retry", result)
+
     def test_county_scope_and_duplicate(self):
         baseline = self.run_scan(self.washoe)
         self.assertEqual(sum(map(len, baseline["added"].values())), 0)

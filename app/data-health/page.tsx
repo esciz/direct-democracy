@@ -85,6 +85,8 @@ export default async function DataHealthPage() {
             l.status === "held" ? "Last saved copy" : l.status === "lagging" ? "Reporting gap" : status === "overdue" ? "Saved ledger" : "Recent entries"} />
           <p className="mt-2 font-semibold">Latest posting · {when(l.latest)}</p>
           <p className={muted}>Checked {when(l.checkedAt)} · {number(l.rows)} rows</p>
+          {l.recheck && <p className={muted}>The first download failed validation. {l.recheck === "matched_previous" ?
+            "A second download matched the previous ledger." : "A second check could not resolve the difference."}</p>}
           {l.register && <p className={muted}>A separate payment register covers {when(l.register.start)} to {when(l.register.end)}. These entries stay separate from ledger totals.</p>}
           <a href={checkbooks[l.area]} className={link + " text-sm"}>Official ledger (large CSV) ↓</a>
         </article>)}

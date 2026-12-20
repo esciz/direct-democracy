@@ -483,6 +483,32 @@ def monitors(seed, tmp):
 
 
 def refresh(source, path, seed, previous, live, floor=None):
+    first = validate_download(source, path, seed, previous, live, floor)
+    good = previous.get("data") or {}
+    # A successful HTTP response can still contain an incomplete export.
+    # Never retry an access denial, a schema change, or a replay. Recover
+    # only if the second validated export reproduces the prior ledger.
+    if not live or not good.get("sha256") or first.get("reason") not in {
+        "reviewed evidence missing or changed", "ledger row loss", "incomplete ledger row",
+        "ledger date regressed", "previous posting missing or changed",
+    }:
+        return first
+    rejected = digest(path)
+    print("::warning::" + source + " export failed validation. Checking once against the previous ledger.")
+    second = validate_download(source, path, seed, previous, True, floor)
+    data = second.get("data") or {}
+    matched = second["status"] == "verified" and (
+        data["sha256"] == good["sha256"] or
+        bool(good.get("rowsSha256")) and data["rowsSha256"] == good["rowsSha256"])
+    result = second if matched else first
+    result["retry"] = dict(firstAttemptAt=first["attemptedAt"], rejectedSha256=rejected,
+                           firstReason=first["reason"], attemptedAt=second["attemptedAt"],
+                           outcome="matched_previous" if matched else "unresolved",
+                           candidateSha256=data["sha256"] if second["status"] == "verified" else None)
+    return result
+
+
+def validate_download(source, path, seed, previous, live, floor):
     good = previous.get("data") or {}
     attempted = datetime.now(timezone.utc).isoformat(timespec="seconds") if live else None
     try:
@@ -515,6 +541,8 @@ def ledger_summary(key, state, today):
                    annualYear=annual.get("year"), annualStatus=state["status"] if annual else "unavailable",
                    possibleGrantMatches=len(data.get("grantLinks", {})),
                    newLines=sum(map(len, data.get("added", {}).values())))
+    if "retry" in state:
+        summary["retry"] = state["retry"]
     if "register" in state:
         summary["register"] = state["register"]
     return summary
