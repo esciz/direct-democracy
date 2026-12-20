@@ -56,11 +56,15 @@ function filters(input: MeetingSearch) {
   const jurisdiction = input.jurisdiction?.trim();
   const place = jurisdictionKey(jurisdiction ?? "");
   const query = input.query?.trim();
+  // An ISO date must describe the meeting itself. Matching its pieces as
+  // keywords can pull in an unrelated item 11 from a meeting in May.
+  const dates = query?.match(/\b\d{4}-\d{2}(?:-\d{2})?\b/g) ?? [];
   const terms = normalize(query ?? "").split(" ").filter(Boolean);
   const person = input.official?.trim();
   const names = normalize(person ?? "").split(" ").filter(Boolean);
   return {
-    matches: (row: { meetingId: string; jurisdiction: string }) =>
+    matches: (row: { meetingId: string; jurisdiction: string; date: string }) =>
+      dates.every(date => row.date.startsWith(date)) &&
       (!meetingId || meetingId === row.meetingId) && (!jurisdiction || place === jurisdictionKey(row.jurisdiction)),
     named: (official: string) => !person || (names.length > 0 && names.every(name => normalize(official).split(" ").includes(name))),
     contains: (text: string, vote?: string) => {

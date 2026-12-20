@@ -19,6 +19,12 @@ assert.equal(searchVotes({ official: "unknown" }).total, 0);
 assert.ok(searchVotes({ query: "no", limit: 20 }).records.every(v => v.vote === "No"));
 assert.equal(searchAgendas({ meetingId: "../private" }).total, 0);
 assert.ok(searchAgendas({ jurisdiction: "Washoe" }).records.every(a => a.jurisdiction === "Washoe County, NV"));
+for (const query of ["2026-11-05", "2026-11", "2026-05-07"]) {
+  const selected = searchVotes({ query, jurisdiction: "Carson", limit: 20 });
+  assert(selected.records.length && selected.records.every(row => row.date.startsWith(query)));
+  assert(searchAgendas({ query, limit: 20 }).records.every(row => row.date.startsWith(query)));
+}
+assert.equal(searchVotes({ query: "2026-11-31" }).total, 0);
 const washoe = searchVotes({ jurisdiction: "Washoe County", query: "2026-11-13 canvass" });
 assert.deepEqual(washoe.records.map(v => [v.official, v.vote]), [["Clark", "No"], ["Herman", "No"]]);
 assert.ok(washoe.records.every(v => v.sourceUrl.includes("?M=M") && v.recordingUrl?.startsWith("https://washoe-nv.granicus.com/")));
