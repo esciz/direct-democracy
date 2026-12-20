@@ -28,6 +28,9 @@ export async function participate(form: FormData) {
     const thread = String(form.get("topic") ?? "");
     if (/^(square|[a-f0-9-]{36})$/.test(thread)) query.set("topic", thread);
   }
+  revalidatePath("/voices");
+  revalidatePath("/statements");
+  revalidatePath("/citizens/[userId]", "page");
   revalidatePath("/groups");
   revalidatePath("/discussions");
   redirect(path + "?" + query);

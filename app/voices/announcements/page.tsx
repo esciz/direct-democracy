@@ -1,3 +1,5 @@
+import { announcementStatement } from "@/lib/civic/project";
+import { StatementLink } from "@/components/domain/statement-link";
 import Link from "next/link";
 import { PageIntro } from "@/components/ui/page-intro";
 import { readAnnouncements } from "@/lib/candidates/announcement-store";
@@ -34,6 +36,10 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
               {promise.description && <p>{promise.description}</p>}
             </li>)}
           </ul>}
+          {names.has(row.profileId) && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <StatementLink statement={announcementStatement(row, names.get(row.profileId)!)} />
+            <Link className="text-sm font-bold text-[var(--dd-blue)]" href={"/citizens/" + encodeURIComponent(row.profileId) + "#civic-resume"}>View civic résumé</Link>
+          </div>}
           {(mine || actor?.moderator) && <form action={withdrawAnnouncement} className="flex flex-wrap gap-3">
             <input type="hidden" name="id" value={row.id} />
             <input type="hidden" name="revision" value={row.revision} />

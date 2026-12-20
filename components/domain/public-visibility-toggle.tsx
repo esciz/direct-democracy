@@ -11,8 +11,7 @@ export function PublicVisibilityToggle({ isPublic }: PublicVisibilityToggleProps
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-civic-700">Public citizen visibility</p>
       <h2 className="mt-2 text-xl font-semibold text-ink">{isPublic ? "Your citizen profile is public" : "Your citizen profile is private"}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Public citizens can appear in My Community discovery and show a lightweight public opinion summary. Anonymous is
-        still the default.
+        A public profile lets people follow your civic résumé and check your named statements. Public contributions appear automatically. You can list yourself in a local Voices directory separately. Private votes and group conversations stay off the résumé. Going private hides the résumé and removes public discussion bylines. The text of public comments stays visible.
       </p>
       <form action={togglePublicCitizenVisibility} className="mt-5">
         <input type="hidden" name="nextVisible" value={isPublic ? "false" : "true"} />

@@ -5,13 +5,14 @@ import { cache } from "react";
 import { getActivePreviewContext } from "@/lib/admin-preview/context";
 import { MOCK_AUTH_COOKIE } from "@/lib/auth/constants";
 import { isGuestUserId } from "@/lib/auth/session";
+import { civicActivity, type CivicItem } from "@/lib/civic/activity";
+import { sessionHasRecentMfa } from "@/lib/identity/session-tokens";
 import { resolveDurableSession } from "@/lib/identity/durable-sessions";
 import { prisma } from "@/lib/prisma";
-import { publicVoiceAccount, visibleVoice, voiceJurisdictions, voicePostFilter, voiceTagId } from "@/lib/profile/voice-policy";
+import { publicResident, publicVoiceAccount, visibleVoice, voiceTagId } from "@/lib/profile/voice-policy";
 import { getVisibilityOverrides } from "@/lib/profile/visibility";
-import { getReportedTargetIdsForUser } from "@/lib/server/content-reports";
 
-export const voiceAccountFields = { id: true, userId: true, status: true, disabledAt: true, email: true } as const;
+export const voiceAccountFields = { id: true, userId: true, status: true, disabledAt: true, email: true, emailVerificationStatus: true } as const;
 
 // An identity account and a public resident profile may have different IDs.
 // Only an authenticated durable session may modify the Follow relation.
@@ -20,97 +21,104 @@ export const getVoiceViewer = cache(async () => {
   if (await getActivePreviewContext()) return null;
   const session = await resolveDurableSession(jar.get(MOCK_AUTH_COOKIE)?.value);
   const account = session?.account;
-  if (!account?.userId || !publicVoiceAccount(account) || isGuestUserId(account.id) || isGuestUserId(account.userId)) return null;
+  if (!session || !account?.userId || account.mustChangePassword || account.mfaEnrollmentRequired ||
+      (account.mfaEnabled && !sessionHasRecentMfa(session)) || !publicVoiceAccount(account) || isGuestUserId(account.id) || isGuestUserId(account.userId)) return null;
   return { accountId: account.id, profileId: account.userId };
 });
 
-type Activity = { kind: "Post" | "Petition"; id: string; text: string; date: Date };
+// For /citizens after the profile's public access check. The durable Follow
+// relation is keyed by User.id. Do not use a viewer cookie or a seeded count.
+export const getVoiceFollowState = cache(async (profileId: string) => {
+  const viewer = await getVoiceViewer().catch(() => null);
+  const own = Boolean(viewer && (viewer.profileId === profileId || viewer.accountId === profileId));
+  const [followers, relation] = await Promise.all([
+    prisma.follow.count({ where: { followingUserId: profileId } }).catch(() => null),
+    viewer && !own ? prisma.follow.findUnique({
+      where: { followerUserId_followingUserId: { followerUserId: viewer.profileId, followingUserId: profileId } },
+      select: { id: true },
+    }).catch(() => undefined) : undefined,
+  ]);
+  return { own, enabled: relation !== undefined, following: Boolean(relation), followers };
+});
 
 export async function readLocalVoices(communityId: string, followingOnly: boolean, compact: boolean) {
   const viewer = await getVoiceViewer();
-  const [visibility, reported, following, self] = await Promise.all([
+  const [visibility, following, self] = await Promise.all([
     getVisibilityOverrides(),
-    viewer ? getReportedTargetIdsForUser(viewer.accountId, "post") : Promise.resolve(new Set<string>()),
     viewer ? prisma.follow.findMany({
       where: { followerUserId: viewer.profileId },
       select: { followingUserId: true },
     }).catch(() => null) : [],
-    viewer && !compact ? prisma.user.findUnique({
+    viewer && !compact && !followingOnly ? prisma.user.findUnique({
       where: { id: viewer.profileId },
       select: { isAnonymousPublic: true, role: true, userTags: { where: { id: voiceTagId(viewer.profileId) }, select: { value: true } } },
     }).catch(() => null) : null,
   ]);
-  const followed = new Set(following?.map((row) => row.followingUserId));
+  const followed = new Set(following?.map(row => row.followingUserId));
+  if (viewer) {
+    followed.delete(viewer.profileId);
+    followed.delete(viewer.accountId);
+  }
   const enabled = Boolean(viewer && following);
-  if (followingOnly && !followed.size) return { viewer, self, enabled, voices: [] };
+  const empty = { viewer, self, enabled, voices: [], feed: [], partial: false };
+  if (followingOnly && !followed.size) return empty;
+
+  // A public tag opts a resident into local discovery. Following is an explicit
+  // relationship across places and remains independent of that directory tag.
   const candidates = await prisma.user.findMany({
-    where: {
-      ...visibleVoice(communityId),
-      ...(followingOnly ? { id: { in: [...followed] } } : {}),
-    },
+    where: followingOnly ? { ...publicResident, id: { in: [...followed] } } : visibleVoice(communityId),
     select: {
       id: true, name: true, username: true,
       profileContent: { select: { localIssues: true } },
     },
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    take: 120,
+    ...(followingOnly ? {} : { take: 120 }),
   });
-  if (!candidates.length) return { viewer, self, enabled, voices: [] };
-
+  if (!candidates.length) return empty;
   const accounts = await prisma.identityAccount.findMany({
-    where: { userId: { in: candidates.map((person) => person.id) }, status: "active", disabledAt: null },
+    where: { userId: { in: candidates.map(person => person.id) }, status: "active", disabledAt: null },
     select: voiceAccountFields,
   });
-  const active = new Set(accounts.filter((a) => publicVoiceAccount(a) && visibility[a.id] !== false).map((a) => a.userId));
-  const people = candidates.filter((person) => active.has(person.id) && visibility[person.id] !== false);
-  const ids = people.map((person) => person.id);
-  if (!ids.length) return { viewer, self, enabled, voices: [] };
+  const active = new Map(accounts.flatMap(a => a.userId && !isGuestUserId(a.userId) && !isGuestUserId(a.id) &&
+    publicVoiceAccount(a) && visibility[a.id] !== false && visibility[a.userId] !== false ? [[a.userId, a.id] as const] : []));
+  const people = candidates.flatMap(person => {
+    const accountId = active.get(person.id);
+    if (!accountId || (followingOnly && !followed.has(person.id))) return [];
+    return [{ id: person.id, accountId }];
+  });
+  if (!people.length) return empty;
 
-  // Browser preview posts can be edited locally and must never be attributed to a neighbor.
-  const [entries, totals] = await Promise.all([
-    prisma.user.findMany({
-      where: { ...visibleVoice(communityId), id: { in: ids } },
-      select: {
-        id: true,
-        posts: {
-          where: voicePostFilter(communityId, [...reported]),
-          orderBy: { createdAt: "desc" }, take: 3,
-          select: { id: true, title: true, content: true, createdAt: true },
-        },
-        petitionsCreated: {
-          where: {
-            status: { in: ["ACTIVE", "ELIGIBLE_FOR_COSPONSORSHIP", "CLOSED"] },
-            organizationId: null, jurisdiction: { name: { in: voiceJurisdictions(communityId) } },
-          },
-          orderBy: { createdAt: "desc" }, take: 3,
-          select: { id: true, title: true, createdAt: true },
-        },
-      },
-    }).catch(() => null),
+  // The shared reader performs public-content and report checks. Never join
+  // activity by display name, browser previews or a guessed account ID.
+  const read = followingOnly ? civicActivity(people) : civicActivity(people, communityId);
+  const [activity, totals] = await Promise.all([
+    read.catch(() => ({ items: [] as CivicItem[], partial: true })),
     prisma.follow.groupBy({
-      by: ["followingUserId"], where: { followingUserId: { in: ids } }, _count: { _all: true },
+      by: ["followingUserId"], where: { followingUserId: { in: people.map(person => person.id) } }, _count: { _all: true },
     }).catch(() => null),
   ]);
-  const audience = new Map(totals?.map((row) => [row.followingUserId, row._count._all]));
-  const work = new Map(entries?.map((row) => [row.id, row]));
-  const voices = people.map((person) => {
-    const records = work.get(person.id);
-    const activity: Activity[] = [
-      ...(records?.posts ?? []).map((row) => ({
-        kind: "Post" as const, id: row.id, text: row.title?.trim() || row.content.trim(), date: row.createdAt,
-      })),
-      ...(records?.petitionsCreated ?? []).map((row) => ({
-        kind: "Petition" as const, id: row.id, text: row.title.trim(), date: row.createdAt,
-      })),
-    ].filter((item) => item.text).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 3);
-    return {
-      id: person.id, name: person.name, username: person.username, jurisdiction: "@" + person.username,
-      issues: (person.profileContent?.localIssues ?? []).filter(Boolean).slice(0, 3),
-      activity, followers: totals ? audience.get(person.id) ?? 0 : null,
-      own: person.id === viewer?.profileId, following: followed.has(person.id),
-    };
-  });
-  // First show local work by date, then public profiles by name. No popularity weights.
-  voices.sort((a, b) => (b.activity[0]?.date.getTime() ?? 0) - (a.activity[0]?.date.getTime() ?? 0) || a.name.localeCompare(b.name));
-  return { viewer, self, enabled, voices: voices.slice(0, compact ? 2 : 24) };
+  const audience = new Map(totals?.map(row => [row.followingUserId, row._count._all]));
+  const allowed = new Set(people.map(person => person.id));
+  const feed = activity.items.filter(item => allowed.has(item.profileId) && Number.isFinite(Date.parse(item.date)) &&
+    /^\/(?![\\/])/.test(item.href)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || a.href.localeCompare(b.href));
+  const recent = new Map<string, CivicItem[]>();
+  for (const item of feed) {
+    const rows = recent.get(item.profileId) ?? [];
+    if (rows.length < 3) rows.push(item);
+    recent.set(item.profileId, rows);
+  }
+  const voices = candidates.filter(person => allowed.has(person.id)).map(person => ({
+    id: person.id, name: person.name, username: person.username,
+    issues: (person.profileContent?.localIssues ?? []).filter(Boolean).slice(0, 3),
+    activity: recent.get(person.id) ?? [], followers: totals ? audience.get(person.id) ?? 0 : null,
+    own: person.id === viewer?.profileId, following: followed.has(person.id),
+  }));
+  if (!followingOnly) {
+    const latest = (v: typeof voices[number]) => v.activity.length ? Date.parse(v.activity[0].date) : 0;
+    voices.sort((a, b) => latest(b) - latest(a) || a.name.localeCompare(b.name));
+  }
+  return { viewer, self, enabled, voices: followingOnly ? voices : voices.slice(0, compact ? 2 : 24),
+    feed: followingOnly ? feed : [], partial: activity.partial };
 }
+
+export type Voice = Awaited<ReturnType<typeof readLocalVoices>>["voices"][number];

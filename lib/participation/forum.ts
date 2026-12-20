@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-export type Actor = { id: string; moderator: boolean };
-type Authored = { id: string; author: string; date: string; flags: string[] };
+export type Actor = { id: string; moderator: boolean; publicName?: string | null };
+type Authored = { attributed?: boolean; id: string; author: string; date: string; flags: string[] };
 export type Group = Authored & {
   removed?: boolean; name: string; purpose: string; members: string[]; approval: boolean;
   requests: { id: string; user: string }[]; organization?: string;
@@ -9,7 +9,7 @@ export type Group = Authored & {
 export type Topic = Authored & { source?: string; question: string; context: string; groups: string[] };
 export const positions = ["In favor", "Against", "Another view", "Question"] as const;
 export type Reply = Authored & {
-  topic: string; text: string; position: string; parent?: string;
+  topic: string; text: string; position: string; parent?: string; statement?: boolean;
 };
 export type Board = { recent?: { author: string; action: string; time: number }[]; groups: Group[]; topics: Topic[]; replies: Reply[] };
 export const emptyBoard = (): Board => ({ groups: [], topics: [], replies: [] });
@@ -68,7 +68,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
   const action = form.get("action");
   const group = board.groups.find(g => g.id === form.get("group"));
   const id = viewer.id;
-  const authored = () => ({ id: randomUUID(), author: id, date: new Date().toISOString(), flags: [] as string[] });
+  const authored = () => ({ id: randomUUID(), attributed: Boolean(viewer.publicName), author: id, date: new Date().toISOString(), flags: [] as string[] });
   const now = Date.now();
   let recent = board.recent;
   const limited = (threshold: number) => {
@@ -164,9 +164,11 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     check(!position || positions.some(p => p === position), "invalid");
     const parent = field(form, "parent", 0, 64);
     check(!parent || board.replies.some(r => r.id === parent && r.topic === thread), "unavailable");
-    const text = field(form, "text", 2, 1600);
+    const statement = form.get("statement") === "yes";
+    if (statement) check(viewer.publicName && thread === square && !parent, "restricted");
+    const text = field(form, "text", statement ? 12 : 2, statement ? 600 : 1600);
     check(!board.replies.some(r => r.author === id && r.topic === thread && r.text === text), "duplicate");
-    board.replies.unshift({ ...authored(), topic: thread, position, text, parent: parent || undefined });
+    board.replies.unshift({ ...authored(), topic: thread, position, text, statement, parent: parent || undefined });
     return result("added", thread);
   }
   const target = reply ?? (form.get("target") === thread ? topic : null);

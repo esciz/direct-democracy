@@ -1,0 +1,593 @@
+{
+  "candidates": [
+    {
+      "key": "aaron-ford-2026-governor",
+      "reviewed": "2026-07-22",
+      "name": "Aaron D. Ford",
+      "aliases": [
+        "Ford, Aaron D.",
+        "Aaron D. Ford",
+        "Aaron Ford"
+      ],
+      "office": "Governor",
+      "year": 2026,
+      "ids": [
+        "cmrwg70v70007lnpc1g6rvyga",
+        "cmq107sdp009nlnoxjxbzxh70"
+      ],
+      "officialId": "cmpzxd2i300c2ln078ytq1car",
+      "officialOffice": "Nevada Attorney General",
+      "officialName": "Aaron D. Ford",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Affordable Housing",
+          "slug": "affordable-housing",
+          "summary": "Supports encouraging new housing construction by working with municipalities on permitting and vacant land, while opposing large investment firms pricing families out of neighborhoods.",
+          "url": "https://www.fordfornevada.com/issues"
+        },
+        {
+          "issue": "Healthcare Access",
+          "slug": "healthcare-access",
+          "summary": "Supports addressing pharmacy-benefit-manager practices, creating medical-debt relief, and challenging price gouging and fraudulent medical billing.",
+          "url": "https://www.fordfornevada.com/issues"
+        },
+        {
+          "issue": "Energy Reliability",
+          "slug": "energy-reliability",
+          "summary": "Supports clean and affordable energy, residential solar and efficiency incentives, and requiring large data centers to pay their share of energy demand while conserving water.",
+          "url": "https://www.fordfornevada.com/issues"
+        },
+        {
+          "issue": "Education",
+          "slug": "education",
+          "summary": "Supports protecting federal education funding and using state leadership to expand educational opportunity, drawing on his prior work as a public-school teacher.",
+          "url": "https://www.fordfornevada.com/issues"
+        }
+      ]
+    },
+    {
+      "key": "joe-lombardo-2026-governor",
+      "reviewed": "2026-07-22",
+      "name": "Joseph Lombardo",
+      "aliases": [
+        "Lombardo, Joseph",
+        "Joe Lombardo",
+        "Joseph Lombardo",
+        "Joseph Michael Lombardo"
+      ],
+      "office": "Governor",
+      "year": 2026,
+      "ids": [
+        "cmrwg71fk000jlnpcl1vyujfx",
+        "cmq107sjt009zlnoxh6606omh"
+      ],
+      "officialId": "cmpzxd2dg00bwln07u0piv5yw",
+      "officialOffice": "Governor of Nevada",
+      "officialName": "Joe Lombardo",
+      "applyToOfficial": true,
+      "positions": [
+        {
+          "issue": "Growth and Infrastructure",
+          "slug": "growth-and-infrastructure",
+          "summary": "Supports diversifying Nevada's economy, attracting private investment and jobs, and reducing regulations and business taxes to improve long-term competitiveness.",
+          "url": "https://www.gov.nv.gov/press-releases/governor-lombardo-highlights-record-of-results-outlines-continued-priorities-at-vegas-chamber-luncheon/"
+        },
+        {
+          "issue": "Education",
+          "slug": "education",
+          "summary": "Supports improving K-12 outcomes through education investment, school choice, school safety, stronger school performance, and college-or-career readiness.",
+          "url": "https://www.gov.nv.gov/press-releases/governor-lombardo-highlights-record-of-results-outlines-continued-priorities-at-vegas-chamber-luncheon/"
+        },
+        {
+          "issue": "Public Safety",
+          "slug": "public-safety",
+          "summary": "Identifies public safety as a continued administration priority for Nevada families.",
+          "url": "https://www.gov.nv.gov/press-releases/governor-lombardo-highlights-record-of-results-outlines-continued-priorities-at-vegas-chamber-luncheon/"
+        },
+        {
+          "issue": "Healthcare Access",
+          "slug": "healthcare-access",
+          "summary": "Identifies health care as a continued administration priority for Nevada families.",
+          "url": "https://www.gov.nv.gov/press-releases/governor-lombardo-highlights-record-of-results-outlines-continued-priorities-at-vegas-chamber-luncheon/"
+        },
+        {
+          "issue": "Affordable Housing",
+          "slug": "affordable-housing",
+          "summary": "Identifies housing and affordability as continued administration priorities for Nevada families.",
+          "url": "https://www.gov.nv.gov/press-releases/governor-lombardo-highlights-record-of-results-outlines-continued-priorities-at-vegas-chamber-luncheon/"
+        }
+      ]
+    },
+    {
+      "key": "sandra-jauregui-2026-lieutenant-governor",
+      "reviewed": "2026-07-22",
+      "name": "Sandra Jauregui",
+      "aliases": [
+        "Jauregui, Sandra",
+        "Sandra Jauregui"
+      ],
+      "office": "Lieutenant Governor",
+      "year": 2026,
+      "ids": [
+        "cmrwg71u4000vlnpcfh84wmxa",
+        "cmq107stx00ajlnox7fw9ntqu"
+      ],
+      "officialId": "cmpzxd0ah008rln07mcfgsnzi",
+      "officialOffice": "Nevada Assembly District 41",
+      "officialName": "Sandra Jauregui",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Healthcare and Prescription Costs",
+          "slug": "healthcare-and-prescription-costs",
+          "summary": "Supports capping high prescription costs, expanding affordable coverage, requiring hospital price transparency, and holding pharmaceutical and insurance companies accountable.",
+          "url": "https://sandrafornevada.com/issues"
+        },
+        {
+          "issue": "Affordable Housing",
+          "slug": "affordable-housing",
+          "summary": "Supports stronger renter protections, action against hidden fees and anticompetitive housing practices, faster housing development, and limits on large investment firms buying homes.",
+          "url": "https://sandrafornevada.com/issues"
+        },
+        {
+          "issue": "Gun and Community Safety",
+          "slug": "gun-and-community-safety",
+          "summary": "Supports universal background checks, bans on bump stocks and ghost guns, extreme-risk protection orders, and restrictions for violent offenders and domestic abusers.",
+          "url": "https://sandrafornevada.com/issues"
+        },
+        {
+          "issue": "Jobs and Workforce Training",
+          "slug": "jobs-and-workforce-training",
+          "summary": "Supports low-water, sustainable economic development and expanded paid apprenticeships and job training through partnerships among unions, community colleges, and businesses.",
+          "url": "https://sandrafornevada.com/issues"
+        },
+        {
+          "issue": "Reproductive Rights",
+          "slug": "reproductive-rights",
+          "summary": "Supports protecting access to abortion and birth control in Nevada against federal restrictions.",
+          "url": "https://sandrafornevada.com/issues"
+        }
+      ]
+    },
+    {
+      "key": "stavros-anthony-2026-lieutenant-governor",
+      "reviewed": "2026-07-22",
+      "name": "Stavros Anthony",
+      "aliases": [
+        "Anthony, Stavros",
+        "Stavros Anthony"
+      ],
+      "office": "Lieutenant Governor",
+      "year": 2026,
+      "ids": [
+        "cmq107sqv00adlnox74musk55"
+      ],
+      "officialId": "cmpzxd2fa00byln07kkl0zonu",
+      "officialOffice": "Lieutenant Governor of Nevada",
+      "officialName": "Stavros Anthony",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Tourism and Outdoor Recreation",
+          "slug": "tourism-and-outdoor-recreation",
+          "summary": "Supports continued tourism growth across Las Vegas, rural Nevada, state parks, and outdoor-recreation destinations.",
+          "url": "https://www.stavrosfornv.com/services"
+        },
+        {
+          "issue": "Economic Development",
+          "slug": "economic-development",
+          "summary": "Supports attracting capital investment and businesses to create jobs and diversify Nevada's economy through the state's economic-development boards.",
+          "url": "https://www.stavrosfornv.com/services"
+        },
+        {
+          "issue": "Public Safety",
+          "slug": "public-safety",
+          "summary": "Supports providing state and local law-enforcement agencies with resources for public safety and critical-infrastructure protection.",
+          "url": "https://www.stavrosfornv.com/services"
+        },
+        {
+          "issue": "Sex-Based Athletic Eligibility",
+          "slug": "sex-based-athletic-eligibility",
+          "summary": "Supports sex-based eligibility restrictions for girls' and women's athletic categories and cites the lieutenant governor's task force as the vehicle for that policy.",
+          "url": "https://www.stavrosfornv.com/services"
+        },
+        {
+          "issue": "Transportation and Infrastructure",
+          "slug": "transportation-and-infrastructure",
+          "summary": "Supports continued transportation and infrastructure investment, connecting that work to mobility and economic growth.",
+          "url": "https://www.stavrosfornv.com/services"
+        }
+      ]
+    },
+    {
+      "key": "cisco-aguilar-2026-secretary-of-state",
+      "reviewed": "2026-07-22",
+      "name": "Francisco \"Cisco\" Aguilar",
+      "aliases": [
+        "Aguilar, Francisco Cisco",
+        "Francisco Cisco Aguilar",
+        "Cisco Aguilar",
+        "Francisco V. Aguilar"
+      ],
+      "office": "Secretary of State",
+      "year": 2026,
+      "ids": [
+        "cmq107swz00aplnoxiifv2lhg"
+      ],
+      "officialId": "cmpzxd2h300c0ln074lr2ztff",
+      "officialOffice": "Nevada Secretary of State",
+      "officialName": "Cisco Aguilar",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Business Licensing Modernization",
+          "slug": "business-licensing-modernization",
+          "summary": "Supports modernizing Nevada's business-filing infrastructure to reduce wait times and outages and make compliance easier for small businesses.",
+          "url": "https://cisconv.co/record-and-plan/"
+        },
+        {
+          "issue": "Election Cybersecurity",
+          "slug": "election-cybersecurity",
+          "summary": "Supports election cybersecurity investment and legal protections for election workers, including penalties for harassment and doxxing.",
+          "url": "https://cisconv.co/record-and-plan/"
+        },
+        {
+          "issue": "Poll Worker Recruitment",
+          "slug": "poll-worker-recruitment",
+          "summary": "Supports recruiting new poll workers, including veterans and military family members through Vet the Vote.",
+          "url": "https://cisconv.co/record-and-plan/"
+        },
+        {
+          "issue": "Voter Participation",
+          "slug": "voter-participation",
+          "summary": "Supports programs intended to increase voter participation among Native American communities and young voters.",
+          "url": "https://cisconv.co/record-and-plan/"
+        }
+      ]
+    },
+    {
+      "key": "jim-marchant-2026-secretary-of-state",
+      "reviewed": "2026-07-22",
+      "name": "Jim Marchant",
+      "aliases": [
+        "Marchant, Jim",
+        "Jim Marchant"
+      ],
+      "office": "Secretary of State",
+      "year": 2026,
+      "ids": [
+        "cmrwg72a20017lnpca8exxdcx",
+        "cmq107t2u00b1lnox3ns0qqpn"
+      ],
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Voter Identification",
+          "slug": "voter-identification",
+          "summary": "Supports voter identification requirements and proof of United States citizenship to register and vote.",
+          "url": "https://jimmarchant.com/whyiamrunning/"
+        },
+        {
+          "issue": "Paper and Hand-Counted Ballots",
+          "slug": "paper-and-hand-counted-ballots",
+          "summary": "Supports replacing electronic voting machines with paper ballots counted by hand at the precinct level with public observation.",
+          "url": "https://jimmarchant.com/whyiamrunning/"
+        },
+        {
+          "issue": "Universal Mail Voting",
+          "slug": "universal-mail-voting",
+          "summary": "Opposes universal mail voting and supports limiting absentee ballots to specified groups such as military, overseas, traveling, elderly, and medically unable voters.",
+          "url": "https://jimmarchant.com/whyiamrunning/"
+        },
+        {
+          "issue": "Voter Roll Administration",
+          "slug": "voter-roll-administration",
+          "summary": "Supports requiring Nevada voters to re-register, leaving ERIC, and placing voter-roll maintenance under the secretary of state.",
+          "url": "https://jimmarchant.com/whyiamrunning/"
+        },
+        {
+          "issue": "Business Registration Reform",
+          "slug": "business-registration-reform",
+          "summary": "Supports reducing incorporation costs, simplifying business filings, and advocating repeal of Nevada's Commerce Tax.",
+          "url": "https://jimmarchant.com/whyiamrunning/"
+        }
+      ]
+    },
+    {
+      "key": "tya-mathis-coleman-2026-state-treasurer",
+      "reviewed": "2026-07-22",
+      "name": "Tya Mathis-Coleman",
+      "aliases": [
+        "Mathis-Coleman, Tya",
+        "Tya Mathis-Coleman",
+        "Tya R. Mathis-Coleman"
+      ],
+      "office": "State Treasurer",
+      "year": 2026,
+      "ids": [
+        "cmrwg72ng001jlnpcfglfvren",
+        "cmq107t7u00bblnoxef1c3v0t"
+      ],
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Safeguarding State Funds",
+          "slug": "safeguarding-state-funds",
+          "summary": "Supports responsible investment strategies and stronger oversight intended to protect Nevada's financial stability across economic cycles.",
+          "url": "https://votetyafornevada.com/priorities"
+        },
+        {
+          "issue": "Financial Transparency",
+          "slug": "financial-transparency",
+          "summary": "Supports clear public reporting, accessible financial data, and regular communication about the management of state funds.",
+          "url": "https://votetyafornevada.com/priorities"
+        },
+        {
+          "issue": "Education Savings",
+          "slug": "education-savings",
+          "summary": "Supports expanding college-savings opportunities so families across income levels can plan for higher education.",
+          "url": "https://votetyafornevada.com/priorities"
+        },
+        {
+          "issue": "Prudent State Investment",
+          "slug": "prudent-state-investment",
+          "summary": "Supports evidence-based investment strategies intended to grow Nevada's resources while limiting risk.",
+          "url": "https://votetyafornevada.com/priorities"
+        },
+        {
+          "issue": "Community-Focused Financial Policy",
+          "slug": "community-focused-financial-policy",
+          "summary": "Supports weighing the needs of Nevada families and communities rather than special interests when making state financial decisions.",
+          "url": "https://votetyafornevada.com/priorities"
+        }
+      ]
+    },
+    {
+      "key": "drew-johnson-2026-state-treasurer",
+      "reviewed": "2026-07-22",
+      "name": "Drew Johnson",
+      "aliases": [
+        "Johnson, Drew",
+        "Drew Johnson"
+      ],
+      "office": "State Treasurer",
+      "year": 2026,
+      "ids": [
+        "cmrwg731s001vlnpcc4xp4ey6",
+        "cmq107t5v00b7lnoxrh6nfq6t"
+      ],
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "State Credit Rating",
+          "slug": "state-credit-rating",
+          "summary": "Supports strengthening Nevada's credit rating through fiscal management, transparency, and reserve protection to reduce borrowing costs.",
+          "url": "https://drewfornevada.com/priorities/"
+        },
+        {
+          "issue": "Financial Literacy",
+          "slug": "financial-literacy",
+          "summary": "Supports practical financial education for young people and seniors, including fraud awareness and information about predatory lending and debt.",
+          "url": "https://drewfornevada.com/priorities/"
+        },
+        {
+          "issue": "State Debt Refinancing",
+          "slug": "state-debt-refinancing",
+          "summary": "Supports refinancing state bonds when lower interest rates could reduce long-term borrowing costs.",
+          "url": "https://drewfornevada.com/priorities/"
+        },
+        {
+          "issue": "State Investment Returns",
+          "slug": "state-investment-returns",
+          "summary": "Supports long-term state investment strategies intended to improve returns while limiting unnecessary risk and increasing oversight.",
+          "url": "https://drewfornevada.com/priorities/"
+        },
+        {
+          "issue": "Unclaimed Property Returns",
+          "slug": "unclaimed-property-returns",
+          "summary": "Supports modernizing outreach, notification, and claims systems to return more unclaimed property to its owners.",
+          "url": "https://drewfornevada.com/priorities/"
+        }
+      ]
+    },
+    {
+      "key": "michael-macdougall-2026-state-controller",
+      "reviewed": "2026-07-22",
+      "name": "Michael MacDougall",
+      "aliases": [
+        "MacDougall, Michael",
+        "Michael MacDougall"
+      ],
+      "office": "State Controller",
+      "year": 2026,
+      "ids": [
+        "cmrwg73f00027lnpc19m9fm1k",
+        "cmq107t9v00bflnoxqks0jgwm"
+      ],
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Annual Financial Reporting",
+          "slug": "annual-financial-reporting",
+          "summary": "Supports bringing Nevada's annual financial reports current and into compliance so the public and policymakers have timely information on state finances.",
+          "url": "https://www.michaelmacdougall.com/priorities"
+        },
+        {
+          "issue": "Public Transportation",
+          "slug": "public-transportation",
+          "summary": "Supports using the controller's seat on the State Board of Transportation to improve public-transit access in every county.",
+          "url": "https://www.michaelmacdougall.com/priorities"
+        },
+        {
+          "issue": "Collection of Unpaid State Taxes",
+          "slug": "collection-of-unpaid-state-taxes",
+          "summary": "Supports reviewing outstanding state tax receivables, determining what is recoverable, and encouraging earlier payment of money owed to Nevada.",
+          "url": "https://www.michaelmacdougall.com/priorities"
+        }
+      ]
+    },
+    {
+      "key": "andy-matthews-2026-state-controller",
+      "reviewed": "2026-07-22",
+      "name": "Andy Matthews",
+      "aliases": [
+        "Matthews, Andy",
+        "Andy Matthews",
+        "Andrew Matthews"
+      ],
+      "office": "State Controller",
+      "year": 2026,
+      "ids": [
+        "cmq107tav00bhlnoxzm4jt36w"
+      ],
+      "officialId": "cmpzxd2k300c6ln07w3yrcfio",
+      "officialOffice": "Nevada State Controller",
+      "officialName": "Andy Matthews",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "State Inspector General",
+          "slug": "state-inspector-general",
+          "summary": "Supports legislation creating a Nevada inspector general with authority to conduct independent forensic audits of entities receiving state funds.",
+          "url": "https://andyfornevada.com/priorities/"
+        },
+        {
+          "issue": "Local Spending Transparency",
+          "slug": "local-spending-transparency",
+          "summary": "Supports helping counties, cities, and school districts publish more accessible information about local-government spending.",
+          "url": "https://andyfornevada.com/priorities/"
+        },
+        {
+          "issue": "Timely Audits and Financial Reports",
+          "slug": "timely-audits-and-financial-reports",
+          "summary": "Supports building on state reporting reforms so audit and financial information is produced more quickly and efficiently.",
+          "url": "https://andyfornevada.com/priorities/"
+        },
+        {
+          "issue": "Fiscal Discipline",
+          "slug": "fiscal-discipline",
+          "summary": "Supports continued scrutiny of state finances and describes fiscal discipline as a second-term priority.",
+          "url": "https://andyfornevada.com/priorities/"
+        }
+      ]
+    },
+    {
+      "key": "nicole-cannizzaro-2026-attorney-general",
+      "reviewed": "2026-07-22",
+      "name": "Nicole Jeanette Cannizzaro",
+      "aliases": [
+        "Cannizzaro, Nicole Jeanette",
+        "Nicole Jeanette Cannizzaro",
+        "Nicole J. Cannizzaro",
+        "Nicole Cannizzaro"
+      ],
+      "office": "Attorney General",
+      "year": 2026,
+      "ids": [
+        "cmrwg73sj002jlnpcohx5q22g",
+        "cmq107tcv00bllnox19rd91el"
+      ],
+      "officialId": "cmpzxd0uw009xln07tdyvrskg",
+      "officialOffice": "Nevada Senate District 6",
+      "officialName": "Nicole J. Cannizzaro",
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Public Safety",
+          "slug": "public-safety",
+          "summary": "Supports law-enforcement efforts against drug and human trafficking, gun violence, online child exploitation, fraud, and scams targeting Nevadans.",
+          "url": "https://www.nicolecannizzaro.com/community-safety"
+        },
+        {
+          "issue": "Reproductive Rights",
+          "slug": "reproductive-rights",
+          "summary": "Supports defending access to abortion, birth control, and IVF and protecting patients and providers from out-of-state prosecution or harassment for legal care.",
+          "url": "https://www.nicolecannizzaro.com/womens-rights"
+        }
+      ]
+    },
+    {
+      "key": "adriana-guzman-fralick-2026-attorney-general",
+      "reviewed": "2026-07-22",
+      "name": "Adriana Guzmán Fralick",
+      "aliases": [
+        "Guzman Fralick, Adriana",
+        "Guzmán Fralick, Adriana",
+        "Adriana Guzman Fralick",
+        "Adriana Guzmán Fralick"
+      ],
+      "office": "Attorney General",
+      "year": 2026,
+      "ids": [
+        "cmrwg745x002vlnpcra4expad",
+        "cmq107tev00bplnoxck0m7vt2"
+      ],
+      "applyToOfficial": false,
+      "positions": [
+        {
+          "issue": "Child Exploitation",
+          "slug": "child-exploitation",
+          "summary": "Supports aggressive prosecution of child trafficking and abuse, stronger prevention work with schools and law enforcement, and expanded services for victims and families.",
+          "url": "https://www.adrianafornevada.com/issues/"
+        },
+        {
+          "issue": "Domestic Violence",
+          "slug": "domestic-violence",
+          "summary": "Supports stronger restraining-order enforcement, prompt prosecution, expanded survivor resources, and additional training for police and prosecutors.",
+          "url": "https://www.adrianafornevada.com/issues/"
+        },
+        {
+          "issue": "Criminal Sentencing",
+          "slug": "criminal-sentencing",
+          "summary": "Supports rolling back provisions of Nevada's 2019 criminal-justice law and increasing penalties for violent offenders, drug traffickers, repeat offenders, and some theft offenses.",
+          "url": "https://www.adrianafornevada.com/issues/"
+        },
+        {
+          "issue": "Government Transparency",
+          "slug": "government-transparency",
+          "summary": "Supports faster public-records responses and applying transparency and open-meeting requirements more broadly to the Legislature and state government.",
+          "url": "https://www.adrianafornevada.com/issues/"
+        },
+        {
+          "issue": "Election Administration",
+          "slug": "election-administration",
+          "summary": "Supports same-day ballot counting, citizenship checks in voter registration, ending automatic voter registration, and ending universal mail ballots.",
+          "url": "https://www.adrianafornevada.com/issues/"
+        }
+      ]
+    }
+  ],
+  "minutes": [
+    {
+      "id": "current-official-818378e0f1978802",
+      "aliasId": "cmpzxd6as00gdln07jynkyiwo",
+      "name": "Lori Bagwell",
+      "seat": "Mayor",
+      "date": "2024-09-05",
+      "item": "5",
+      "summary": "Bagwell encouraged volunteer groups to care for sections of Lone Mountain Cemetery throughout the year.",
+      "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2513&doc_id=0bc9b8c4-81db-11ef-ab4b-005056a89546"
+    },
+    {
+      "id": "current-official-ff8eceeefa9a4051",
+      "aliasId": "cmpzxd6el00ghln07lggje3x2",
+      "name": "Maurice White",
+      "seat": "Supervisor, Ward 2",
+      "date": "2026-03-19",
+      "item": "20",
+      "summary": "White suggested that Victory Outreach work with Xquisite and Northern Nevada Dream Center.",
+      "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2848&doc_id=781bc0e4-3d99-11f1-bb28-005056a89546"
+    },
+    {
+      "id": "current-official-818378e0f1978802",
+      "aliasId": "cmpzxd6as00gdln07jynkyiwo",
+      "name": "Lori Bagwell",
+      "seat": "Mayor",
+      "date": "2024-06-06",
+      "item": "22",
+      "summary": "Bagwell said the Redevelopment Authority helped fund the July 4 fireworks and had no authority over the venue.",
+      "url": "https://carsoncity.granicus.com/MinutesViewer.php?view_id=2&clip_id=2451&doc_id=a6ffb267-3d42-11ef-8c72-005056a89546"
+    }
+  ]
+}

@@ -133,6 +133,7 @@ function RoundCard({ round, viewer, busy, onSave, open, next, previous, final }:
             const clip = round.clips[side];
             return clip && <p key={side} className="break-words"><strong className={side === "a" ? "text-[var(--dd-teal)]" : "text-[var(--dd-amber)]"}>{clip.speaker} </strong> {clip.transcript}
               {clip.source && <a className="ml-2 text-[var(--dd-blue)] underline" href={clip.source} target="_blank" rel="noreferrer nofollow ugc">Source ↗</a>}
+              {clip.checkHref && <Link href={clip.checkHref} className="mt-1 block py-1 font-bold text-[var(--dd-blue)] hover:underline">Check this statement</Link>}
             </p>;
           })}
         </div>}

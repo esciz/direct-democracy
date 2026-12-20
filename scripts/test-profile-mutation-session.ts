@@ -176,7 +176,7 @@ async function testVisibility() {
   selectSession(owner);
   await expectRedirect(toggle, form, "/profile?visibility=updated");
   assert.deepEqual(visibility.writes.at(-1), {
-    where: { id: "linked_a", role: { in: ["citizen", "trustedCitizen"] } },
+    where: { id: "linked_a", role: { in: ["citizen", "trustedCitizen", "verified_resident"] } },
     data: { isAnonymousPublic: true },
   });
   assert.deepEqual(calls, ["session:read", "visibility:write", "cookie:read", "cookie:write", "redirect:/profile?visibility=updated"]);

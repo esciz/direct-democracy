@@ -6,6 +6,8 @@ import { Activity, ArrowRight, Eye } from "lucide-react";
 import { AccountParticipationStatusCard } from "@/components/domain/account-participation-status-card";
 import { CivicLeadershipRecord } from "@/components/domain/civic-leadership-record";
 import { ParticipationReadinessPanel } from "@/components/domain/participation-readiness-panel";
+import { SharePublicLink } from "@/components/domain/share-public-link";
+import { getVoiceFollowState } from "@/lib/profile/local-voices";
 import { ProfileCivicActivitySection } from "@/components/domain/profile-civic-activity-section";
 import { ProfileDetailsForm } from "@/components/domain/profile-details-form";
 import { ProfileImagePlaceholder } from "@/components/domain/profile-image-placeholder";
@@ -144,7 +146,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const linkedProfile = signedIn && Boolean(currentUser.profileUserId);
   const canEdit = linkedProfile || demoProfile;
   const isPublicProfile = linkedProfile && !currentUser.isAnonymousPublic;
-  const canChangeVisibility = canEdit && (currentUser.role === "citizen" || currentUser.role === "trustedCitizen");
+  const citizen = linkedProfile && ["citizen", "trustedCitizen", "verified_resident"].includes(currentUser.role);
+  const audience = citizen && isPublicProfile ? await getVoiceFollowState(getProfileUserId(currentUser)) : null;
+  const canChangeVisibility = canEdit && ["citizen", "trustedCitizen", "verified_resident"].includes(currentUser.role);
   const nextProgressionStep = progression.steps.find((step) => step.state === "upcoming")?.label ?? "Complete";
   const canAccessAdminDashboard = hasAdminDashboardPermission(sessionUser, "dataops.view");
   const primaryAction =
@@ -335,6 +339,24 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           />
         </div>
       </section>
+
+      {citizen && <section className="dd-panel space-y-4 p-5 sm:p-6" id="civic-resume">
+        <h2 className="text-xl font-bold">Your civic résumé</h2>
+        <p className="text-sm leading-6 text-[var(--dd-secondary)]">{isPublicProfile ?
+          "Your public contributions appear here automatically. Share your résumé so people can follow your work across communities." :
+          "Your résumé is private. Make your profile public to let others follow your work, then choose a community on Voices to appear in its directory."}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {isPublicProfile ? <>
+            <Link className="dd-button-primary inline-flex min-h-11 items-center px-4 py-2 text-sm" href={publicProfileHref + "#civic-resume"}>View civic résumé</Link>
+            <SharePublicLink path={publicProfileHref} label="Copy résumé link" />
+            {audience?.followers != null && <span className="text-sm font-semibold">{audience.followers} {audience.followers === 1 ? "follower" : "followers"}</span>}
+          </> : <Link href="#profile-visibility" className="dd-button-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm">Profile visibility</Link>}
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-[var(--dd-blue)]">
+          <Link href="/voices">Local directory</Link><Link href="/voices?view=following">Following</Link>
+          <Link href="/statements">Statement checks</Link>
+        </div>
+      </section>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
         <section className="dd-panel p-4 sm:p-6 lg:col-start-1 lg:row-start-1">

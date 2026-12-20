@@ -1,4 +1,9 @@
 import "server-only";
+import { prisma } from "@/lib/prisma";
+import { publicNames } from "@/lib/participation/member";
+import { publicCitation } from "@/lib/statements/ratings";
+import { statementHref, type CivicStatement } from "@/lib/statements/subject";
+import type { Round, Side } from "./rounds";
 
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
@@ -33,7 +38,7 @@ async function readBoard(): Promise<{ board: Board; version?: string }> {
     return { board: raw ? JSON.parse(raw) : emptyBoard() };
   }
   if (!profileMediaBlobStorageIsConfigured()) throw new Error("storage_unavailable");
-  const data = await get(folder + "/" + indexFile, { access: "private", abortSignal: AbortSignal.timeout(5000) });
+  const data = await get(folder + "/" + indexFile, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000) });
   if (!data) return { board: emptyBoard() };
   if (data.statusCode !== 200) throw new Error("rounds_unavailable");
   return { board: await new Response(data.stream).json(), version: data.blob.etag };
@@ -54,11 +59,79 @@ async function storeBoard(board: Board, version?: string) {
   }
 }
 
+function transcript(round: Round, side: Side, profileId?: string, name?: string): CivicStatement | undefined {
+  const clip = round.clips[side];
+  if (round.sample || !clip?.publishedAt || !profileId || !name || ["Community member", "Trusted voice"].includes(clip.speaker)) return;
+  return {
+    kind: "video", key: round.id + "." + side, text: clip.transcript, form: "original",
+    authorId: profileId, author: name, date: clip.publishedAt, context: "Video transcript · " + round.question,
+    href: "/debates?round=" + encodeURIComponent(round.id), source: clip.source ? publicCitation(clip.source) ?? undefined : undefined,
+  };
+}
+
+async function speakers(ids: string[]) {
+  const people = new Map<string, { id: string; name: string }>();
+  if (!ids.length) return people;
+  const rows = await prisma.identityAccount.findMany({
+    where: { id: { in: ids }, status: "active", disabledAt: null }, select: { id: true, userId: true },
+  }).catch(() => []);
+  const names = await publicNames(rows.flatMap(r => r.userId ? [r.userId] : []));
+  for (const row of rows) {
+    const name = row.userId && names.get(row.userId);
+    if (row.userId && name) people.set(row.id, { id: row.userId, name });
+  }
+  return people;
+}
+
+export async function resolveVideoStatement(key: string) {
+  const [id, side, extra] = key.split(".");
+  if ((side !== "a" && side !== "b") || extra !== undefined) return;
+  const { board } = await readBoard();
+  const entry = board.entries.find(e => e.round.id === id);
+  const owner = entry?.speakers[side];
+  if (!owner || !entry) return;
+  const actor = (await speakers([owner])).get(owner);
+  const item = transcript(entry.round, side, actor?.id, actor?.name);
+  return item && { ...item, ownerIds: [owner] };
+}
+
+// Re-evaluate display names before rendering. Never persist display links or
+// substitute an account name for a clip originally published anonymously.
+async function displayFeed(board: Board, viewer: Viewer | null) {
+  const ids = new Set<string>(board.comments.map(c => c.author));
+  for (const e of board.entries) for (const id of Object.values(e.speakers)) if (id) ids.add(id);
+  const people = await speakers([...ids]);
+  for (const entry of board.entries) for (const side of ["a", "b"] as const) {
+    const clip = entry.round.clips[side];
+    if (!clip) continue;
+    const person = people.get(entry.speakers[side] ?? "");
+    const statement = transcript(entry.round, side, person?.id, person?.name);
+    if (statement) clip.checkHref = statementHref(statement);
+    clip.speaker = person && !["Community member", "Trusted voice"].includes(clip.speaker) ? person.name : "Trusted voice";
+  }
+  for (const c of board.comments) {
+    const name = people.get(c.author)?.name;
+    c.name = name && !["Community member", "Trusted voice"].includes(c.name) ? name : "Community member";
+  }
+  return feedFor(board, examples, viewer);
+}
+
+export async function publicVideoWork(people: Map<string, string>, names: Map<string, string>) {
+  const { board } = await readBoard();
+  return board.entries.flatMap(({ round, speakers }) => (["a", "b"] as const).flatMap(side => {
+    const profileId = people.get(speakers[side] ?? "");
+    const statement = transcript(round, side, profileId, names.get(profileId ?? ""));
+    if (!statement?.date || !profileId) return [];
+    return [{ kind: "Video" as const, profileId, title: round.question, text: statement.text,
+      date: statement.date, href: statement.href, statement }];
+  }));
+}
+
 export async function readVideoFeed() {
   try {
     const [{ board }, viewer] = await Promise.all([readBoard(), getViewer().catch(() => null)]);
     return {
-      rounds: feedFor(board, examples, viewer),
+      rounds: await displayFeed(board, viewer),
       viewer: viewer && { name: viewer.name, trusted: viewer.trusted, moderator: viewer.moderator },
       available: true,
     };
@@ -106,7 +179,7 @@ async function change(viewer: Viewer, data: FormData) {
     }
     throw error;
   }
-  return { roundId, rounds: feedFor(board, examples, viewer) };
+  return { roundId, rounds: await displayFeed(board, viewer) };
 }
 
 export async function writeVideoFeed(data: FormData) {

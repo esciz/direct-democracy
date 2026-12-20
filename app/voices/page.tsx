@@ -6,12 +6,13 @@ import { isGuestUser } from "@/lib/auth/session";
 import { getCommunityById, getDefaultCommunityForUser, getGeographicCommunities } from "@/lib/community/communities";
 import { briefDate, localBrief } from "@/lib/community/local-brief";
 import { getVoiceViewer } from "@/lib/profile/local-voices";
+import { voicesPath } from "@/lib/profile/voice-policy";
 import { getVoiceAccess } from "@/lib/voices/access";
 import { getCurrentSessionUser } from "@/lib/server/auth-session";
 
 export const metadata = { title: "Local voices" };
 
-type Params = { communityId?: string; view?: string; change?: string };
+type Params = { communityId?: string; view?: string; change?: string; page?: string };
 
 export default async function VoicesPage({ searchParams }: { searchParams: Promise<Params> }) {
   const [params, user, viewer, access] = await Promise.all([
@@ -20,9 +21,11 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
   ]);
   const community = getCommunityById(params.communityId) ??
     (user && !isGuestUser(user) ? getDefaultCommunityForUser(user) : getCommunityById("carson-city")!);
+  const following = params.view === "following";
+  const place = "?communityId=" + encodeURIComponent(community.id);
   const recent = localBrief(community.id).updates[0];
   const meetings = `/events?communityId=${encodeURIComponent(community.id)}`;
-  const status = params.change === "followed" ? "You’re following this voice. Find their profile under Following."
+  const status = params.change === "followed" ? "You’re following this voice. Their public activity will appear in Following."
     : params.change === "removed" ? "Removed from your Following list."
     : params.change === "listed" ? "Public community tag saved."
     : params.change === "cleared" ? "Public community tag removed."
@@ -31,7 +34,7 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
     {
       icon: BookOpen, title: "Participate as a citizen",
       detail: "Choose an issue, read a proposal and bring a question to a discussion. Join a group to keep working on it.",
-      links: [["Discussions", "/discussions"], ["Groups", "/groups"], [recent ? `${recent.body} · ${briefDate(recent.day)}` : "Find a meeting", recent?.href ?? meetings]],
+      links: [["Discussions", "/discussions" + place], ["Groups", "/groups" + place], [recent ? `${recent.body} · ${briefDate(recent.day)}` : "Find a meeting", recent?.href ?? meetings]],
     },
     {
       icon: MessageCircle, title: "Build a public record",
@@ -59,9 +62,14 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
     <div className="space-y-6 pb-8">
       <PageIntro
         eyebrow="Local voices"
-        title={`Who’s speaking up in ${community.name}?`}
-        description="Read what residents have worked on, follow the people you want to hear from and start building your own record of service."
-        actions={
+        title={following ? "Voices you follow" : `Who’s speaking up in ${community.name}?`}
+        description={following ? "Catch up on public discussions and civic work from people you follow across communities."
+          : "Read residents’ recent contributions, explore their civic résumés and follow the people you want to hear from."}
+        actions={following ? (
+          <Link className="dd-button-secondary inline-flex items-center gap-2 px-4 py-3 text-sm" href={voicesPath(community.id)}>
+            Find more voices <ArrowRight aria-hidden size={16} />
+          </Link>
+        ) : (
           <form action="/voices" method="get" className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:min-w-80">
             <label className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
               Community
@@ -69,12 +77,17 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
                 {getGeographicCommunities().map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
               </select>
             </label>
-            {params.view === "following" && viewer ? <input type="hidden" name="view" value="following" /> : null}
             <button type="submit" className="dd-button-primary rounded-xl px-4 py-3 text-sm font-semibold">View</button>
           </form>
-        }
+        )}
       />
       {status ? <p role="status" className="dd-panel-muted rounded-xl p-4 text-sm text-slate-100">{status}</p> : null}
+      <nav aria-label="Participation tools" className="flex flex-wrap gap-3">
+        <Link href={"/statements" + place} className="dd-button-primary inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm">Check public statements <ArrowRight size={16} aria-hidden /></Link>
+        <Link className="dd-button-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
+          href={viewer ? "/profile#civic-resume" : "/auth?next=%2Fprofile"}>{viewer ? "My civic résumé" : "Build a civic résumé"}</Link>
+      </nav>
+      <LocalVoices communityId={community.id} communityName={community.name} followingOnly={following} page={Number(params.page)} />
       <Link href="#service" className="dd-panel dd-inverse flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--dd-mint)]">Your path to public service</p>
@@ -82,7 +95,6 @@ export default async function VoicesPage({ searchParams }: { searchParams: Promi
         </div>
         <span className="flex items-center gap-2 text-sm font-semibold">{access?.trusted ? "Trusted voice · active" : access?.pending ? "Trust review pending" : "See how to get involved"} <ArrowRight size={16} aria-hidden /></span>
       </Link>
-      <LocalVoices communityId={community.id} communityName={community.name} followingOnly={params.view === "following"} />
       <section id="service" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-50">From a local issue to public service</h2>
         <ol className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

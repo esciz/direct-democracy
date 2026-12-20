@@ -1,6 +1,8 @@
 export type Side = "a" | "b";
 export type Clip = {
   speaker: string;
+  publishedAt?: string;
+  checkHref?: string;
   transcript: string;
   src: string;
   poster?: string;
@@ -113,7 +115,7 @@ export function applyRoundChange(board: Board, samples: Round[], viewer: Viewer,
     const url = URL.parse(source);
     if (!url || url.protocol !== "https:" || url.username || url.password) throw new RoundError("Use a public HTTPS link for your source.");
   }
-  const clip: Clip = { speaker: viewer.name, src: video, transcript, source };
+  const clip: Clip = { speaker: viewer.name, publishedAt: new Date().toISOString(), src: video, transcript, source };
   if (action === "reply" && entry) {
     const side = responseSide(entry, viewer);
     if (!side) throw new RoundError("This response belongs to another speaker or has already been filled.");

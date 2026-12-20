@@ -1,3 +1,5 @@
+import { discussionStatement } from "@/lib/civic/project";
+import { StatementLink } from "@/components/domain/statement-link";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, LockKeyhole, MessageCircle, MessagesSquare } from "lucide-react";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -56,7 +58,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
           placeholder="Share a local experience, a question or evidence. Focus on the idea." />
       </label>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={muted}>{member.publicName ?? "Community member"} · {topic?.groups.length ? "Group members only" : "Public"}</p>
+        <p className={muted}>{member.publicName ?? "Community member"} · {topic?.groups.length ? "Group members only" : member.publicName ? "Public · appears on your civic résumé" : "Public · name hidden"}</p>
         <button name="action" value="comment" className={button}>{parent ? "Post reply" : "Post comment"}</button>
       </div>
     </form>
@@ -65,6 +67,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   return <div className="mx-auto max-w-5xl space-y-6 py-6 [overflow-wrap:anywhere]">
     <ForumNav current="discussions" place={place.id} />
     <PageIntro eyebrow={place.name} title="Text debates" description="Ask a local question, make a case or hear another perspective. Anyone can read public conversations." />
+    <Link className={accent + " inline-flex min-h-10 items-center gap-2"} href={"/statements?communityId=" + place.id}>Check or share a public statement <ArrowRight size={15} aria-hidden /></Link>
     <ForumStatus id={place.id} status={params.status} available={!!data} page="discussions" />
     {data && <>
       {!member && <>
@@ -133,9 +136,10 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
               {topic.source && validSubject(topic.source) && <Link className={accent} href={topic.source}>View linked {topic.source.startsWith("/events/") ? "meeting" : "issue"}</Link>}
               <p className="whitespace-pre-wrap leading-7">{topic.context}</p>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Byline name={names.get(topic.author)} user={topic.author} mine={topic.author === member?.id} />
+                <Byline name={topic.attributed === false ? undefined : names.get(topic.author)} user={topic.author} mine={topic.author === member?.id} />
                 <span className={muted}>{date(topic.date)}</span>
                 {actions(topic)}
+                <StatementLink statement={discussionStatement(place, names.get(topic.author), topic)} />
               </div>
             </> : <p className={muted}>Share a local concern, ask for context or suggest a solution. Anyone can read these comments.</p>}
             {member && <div className="border-t border-[var(--dd-border)] pt-4">{editor()}</div>}
@@ -146,12 +150,13 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
             const parent = replies.find(row => row.id === r.parent);
             return <article className="dd-panel space-y-3 p-5" key={r.id} id={"reply-" + r.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Byline name={names.get(r.author)} user={r.author} mine={r.author === member?.id} />
+                <Byline name={r.attributed === false ? undefined : names.get(r.author)} user={r.author} mine={r.author === member?.id} />
                 {r.position && <span className="dd-chip rounded-full px-3 py-1 text-sm">{r.position}</span>}
                 <span className={muted}>{date(r.date)}</span>
               </div>
               {parent && <a className={muted + " block border-l-2 border-[var(--dd-border)] pl-3 hover:underline"} href={"#reply-" + parent.id}>In reply to “{parent.text.slice(0, 90)}{parent.text.length > 90 ? "…" : ""}”</a>}
               <p className="whitespace-pre-wrap leading-7">{r.text}</p>
+              <StatementLink statement={discussionStatement(place, names.get(r.author), topic, r)} />
               {member && <div className="flex flex-wrap items-start justify-between gap-3">
                 <details className="min-w-0 flex-1"><summary className={accent + " cursor-pointer"}>Reply</summary><div className="mt-3">{editor(r.id)}</div></details>
                 {actions(r)}

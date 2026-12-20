@@ -1,5 +1,5 @@
-import { get, put } from "@vercel/blob";
-import { mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { get, list, put } from "@vercel/blob";
+import { mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
@@ -57,4 +57,25 @@ export async function changeCollection<T, R>(key: string, empty: () => T, update
   } finally {
     if (lock) { await lock.close(); await unlink(file + ".lock"); }
   }
+}
+
+// Enumerate only existing forum files in this environment. A new community
+// is picked up on its first discussion without scanning every possible place.
+export async function forumKeys(): Promise<string[]> {
+  let files: string[] = [];
+  if (!cloud) {
+    files = await readdir(root).catch(error => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+  } else {
+    const folder = remote("forum").slice(0, -"forum.json".length);
+    let cursor: string | undefined;
+    do {
+      const page = await list({ prefix: folder + "forum-", cursor, abortSignal: AbortSignal.timeout(5000) });
+      for (const blob of page.blobs) files.push(blob.pathname.slice(folder.length));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+  }
+  return [...new Set(files.flatMap(file => /^forum-[a-z0-9-]+\.json$/.test(file) ? [file.slice(6, -5)] : []))];
 }

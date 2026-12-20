@@ -143,7 +143,7 @@ export async function togglePublicCitizenVisibility(formData: FormData) {
   const nextVisible = formData.get("nextVisible");
 
   if ((nextVisible !== "true" && nextVisible !== "false") ||
-      (currentUser.role !== "citizen" && currentUser.role !== "trustedCitizen")) {
+      !["citizen", "trustedCitizen", "verified_resident"].includes(currentUser.role)) {
     redirect("/profile");
   }
 
@@ -158,7 +158,7 @@ export async function togglePublicCitizenVisibility(formData: FormData) {
   // the login ID or a browser preference when that link is missing.
   if (!currentUser.profileUserId) redirect("/profile?visibility=unlinked");
   const result = await prisma.user.updateMany({
-    where: { id: currentUser.profileUserId, role: { in: ["citizen", "trustedCitizen"] } },
+    where: { id: currentUser.profileUserId, role: { in: ["citizen", "trustedCitizen", "verified_resident"] } },
     data: { isAnonymousPublic: nextVisible !== "true" },
   }).catch(() => null);
   if (result?.count !== 1) redirect("/profile?visibility=failed");

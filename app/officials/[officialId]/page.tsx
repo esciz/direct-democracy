@@ -1,3 +1,4 @@
+import { FigureStatements, reviewedFigurePage } from "@/components/domain/figure-statements";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -117,6 +118,8 @@ export default async function OfficialDetailPage({ params, searchParams }: Offic
   const [resolvedSearchParams, officialSummary] = await Promise.all([searchParams ? searchParams : Promise.resolve(undefined), getOfficialSummaryById(officialId)]);
 
   if (!officialSummary) {
+    const reviewed = await reviewedFigurePage({ kind: "official", id: officialId });
+    if (reviewed) return reviewed;
     notFound();
   }
 
@@ -723,6 +726,7 @@ async function OfficialProfileBody({
             : null
         }
       />
+      <FigureStatements kind="official" id={hydratedOfficial.id} />
       {member && votes.length > 0 && (
         <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(20rem,1fr)]">
           <OfficialRollCalls actions={votes} surname={member.surname} archiveUrl={boardSources.archive} />

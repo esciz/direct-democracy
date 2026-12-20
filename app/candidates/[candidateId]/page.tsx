@@ -1,3 +1,4 @@
+import { FigureStatements, reviewedFigurePage } from "@/components/domain/figure-statements";
 import { Suspense } from "react";
 import Link from "next/link";
 
@@ -335,7 +336,7 @@ function CandidateVoterEssentials({
   );
 }
 
-function ImportedCandidateDetailPage({
+async function ImportedCandidateDetailPage({
   candidate,
   viewerRole,
   issuePositions,
@@ -362,6 +363,8 @@ function ImportedCandidateDetailPage({
   const campaign = candidate.campaigns[0];
 
   if (!imported || !campaign) {
+    const reviewed = await reviewedFigurePage({ kind: "candidate", id: candidate.id });
+    if (reviewed) return reviewed;
     return (
       <CandidateUnavailableState
         title="Candidate record incomplete"
@@ -660,6 +663,8 @@ function ImportedCandidateDetailPage({
           </div>
         </div>
       </section>
+
+      <FigureStatements kind="candidate" id={candidate.id} />
 
       <CandidateVoterEssentials
         candidate={candidate}
@@ -1111,6 +1116,8 @@ export default async function CandidateDetailPage({ params, searchParams }: Cand
   ]);
 
   if (!candidateSummary && !candidateDetail) {
+    const reviewed = await reviewedFigurePage({ kind: "candidate", id: candidateId });
+    if (reviewed) return reviewed;
     return (
       <div className="space-y-6 py-8">
         <CandidateUnavailableState
@@ -1419,6 +1426,8 @@ export default async function CandidateDetailPage({ params, searchParams }: Cand
           sparse={candidateViewerAlignment.sparse}
         />
       ) : null}
+
+      <FigureStatements kind="candidate" id={candidate.id} />
 
       <IssuePositionsSection
         positions={issuePositions}
