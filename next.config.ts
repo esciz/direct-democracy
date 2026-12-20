@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
     "/ai": researchData,
+    "/credibility": researchData,
     "/groups": ["./data/generated/nevada-public-organizations.json"],
     "/mcp": researchData,
     "/api/ai/**": researchData,

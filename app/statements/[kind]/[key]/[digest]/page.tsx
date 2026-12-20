@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
 import { StatementRatings } from "@/components/domain/statement-ratings";
 import { SharePublicLink } from "@/components/domain/share-public-link";
+import { statementHistory } from "@/lib/credibility/directory";
 import { resolveStatement } from "@/lib/statements/resolve";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function StatementPage({ params, searchParams }: Page) {
   if (!statement) notFound();
   const person = statement.authorId && ["discussion", "resident", "announcement", "video"].includes(kind)
     ? "/citizens/" + encodeURIComponent(statement.authorId) + "#civic-resume" : statement.href;
+  const history = statementHistory(statement.kind, statement.authorId);
   const type = statement.form === "summary" ? "Sourced summary" : statement.form === "quote" ? "Direct quotation" : "In their own words";
   return <div className="mx-auto max-w-3xl space-y-5 pb-8 [overflow-wrap:anywhere]">
     <Link href="/statements" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--dd-blue)]"><ArrowLeft size={16} aria-hidden /> Statement checks</Link>
@@ -37,6 +39,7 @@ export default async function StatementPage({ params, searchParams }: Page) {
       {statement.form === "summary" && <p className="text-sm text-[var(--dd-muted)]">This summarizes a public source in our words. Check how faithfully it describes the speaker’s position.</p>}
       <div className="flex flex-wrap items-center gap-3">
         {statement.source && <a href={statement.source} rel="noopener noreferrer" target="_blank" className="dd-button-primary inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm"><FileText size={16} aria-hidden /> Open source <ArrowUpRight size={15} aria-hidden /></a>}
+        {history && <Link href={history} className="text-sm font-bold text-[var(--dd-blue)] hover:underline">Credibility history →</Link>}
         <SharePublicLink path={path} label="Copy statement link" />
         <Link className="text-sm font-bold text-[var(--dd-blue)] hover:underline" href={statement.href}>
           {kind === "official" || kind === "candidate" ? "View profile" : kind === "announcement" ? "View announcement" : kind === "video" ? "Watch debate" : "View discussion"}

@@ -35,7 +35,7 @@ export default async function StatementIndex({ searchParams }: { searchParams: P
   return <div className="mx-auto max-w-5xl space-y-6 pb-10 [overflow-wrap:anywhere]">
     <PageIntro eyebrow="Public evidence" title="Statement checks"
       description="What does the evidence support? Read the source, compare interpretations and add a citation of your own. Each rating applies to one statement."
-      actions={<Link href="#contribute" className={button}><PenLine size={16} aria-hidden /> Share a statement</Link>} />
+      actions={<><Link className={alt} href="/credibility">Credibility history</Link><Link href="#contribute" className={button}><PenLine size={16} aria-hidden /> Share a statement</Link></>} />
     {query.status && <p role="status" className="dd-panel-muted p-4">{query.status === "changed" ? "That statement changed or is no longer public. Check the latest version before rating." : "That record couldn’t be checked. Please try again."}</p>}
     <section id="figures" className="scroll-mt-28 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">

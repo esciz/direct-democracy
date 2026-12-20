@@ -2,6 +2,8 @@ import seeds from "../../data/seed/public-meeting-sources.json";
 import { civicEventDay, getEventLifecycleStatus } from "../events/lifecycle";
 import { records } from "../financials/nevada-records";
 import { board, boardActions } from "../officials/carson-board";
+import { isMeetingMinutesSource } from "../public-meetings/meeting-text-evidence";
+import { getPublicMeetingItems } from "../public-meetings/public-record-eligibility";
 import { publicNamedVotes } from "../public-meetings/public-votes";
 import type { OfficialMeetingActionRecord, PublicMeetingItemRecord, VoteRecord } from "../public-meetings/types";
 import { site } from "./site";
@@ -14,6 +16,10 @@ type Agenda = Meeting & { title: string; status: string; agendaUrl: string; item
 type Vote = Meeting & Item & {
   official: string; vote: "Yes" | "No" | "Abstained"; sourceUrl: string; agendaUrl: string | null;
   tally: string | null; recordingUrl?: string;
+};
+type Attribution = Meeting & Item & {
+  official: string; sourceUrl: string; agendaUrl: string | null;
+  vote: Vote["vote"] | null; role: "Moved" | "Seconded" | null;
 };
 type Listing = {
   meeting: Meeting; minutes: Set<string>; agenda: Agenda | null; blocked: boolean;
@@ -142,20 +148,28 @@ function publicListings({ bodies, events }: MeetingFiles) {
   return listings;
 }
 
+// Undefined means outside calendar coverage. Null means the calendar conflicts
+// with the archive and its earlier attribution must be withdrawn.
+function locateMinutes(listings: Map<string, Listing>, jurisdiction: string, body: string, date: string,
+  agendaUrl: string | null, minutes: string) {
+  const match = [...listings.values()].filter(row => row.meeting.jurisdiction === jurisdiction &&
+    (row.meeting.body === body || row.meeting.body.startsWith(body + " and ")) && row.meeting.date === date &&
+    (agendaUrl === null || row.agenda?.agendaUrl === agendaUrl || row.minutes.has(minutes) || row.namedMinutes?.get(body) === minutes));
+  if (match.length) {
+    const row = match[0];
+    const exact = row.namedMinutes ? row.namedMinutes.get(body) === minutes : !row.minutes.size || row.minutes.has(minutes);
+    return match.length === 1 && !row.blocked && exact
+      ? { ...row.meeting, body } : null;
+  }
+}
+
 function reviewedRollCalls(listings: Map<string, Listing>, agendas: Agenda[]) {
   const votes: Vote[] = [];
   // Reviewed archives can extend beyond the calendar. Never reattach an old
   // extraction to replacement minutes, even for the same board and day.
   function resolve(jurisdiction: string, body: string, date: string, agendaUrl: string, minutes: string, id: string) {
-    const match = [...listings.values()].filter(row => row.meeting.jurisdiction === jurisdiction &&
-      (row.meeting.body === body || row.meeting.body.startsWith(body + " and ")) && row.meeting.date === date &&
-      (row.agenda?.agendaUrl === agendaUrl || row.minutes.has(minutes) || row.namedMinutes?.get(body) === minutes));
-    if (match.length) {
-      const row = match[0];
-      const exact = row.namedMinutes ? row.namedMinutes.get(body) === minutes : !row.minutes.size || row.minutes.has(minutes);
-      return match.length === 1 && !row.blocked && exact
-        ? { ...row.meeting, body } : null;
-    }
+    const match = locateMinutes(listings, jurisdiction, body, date, agendaUrl, minutes);
+    if (match !== undefined) return match;
     const existing = agendas.find(row => row.meetingId === id);
     if (!existing) agendas.push({ meetingId: id, jurisdiction, body, date, url: agendaUrl, title: body, status: "listed", agendaUrl, items: [] });
     return { meetingId: id, jurisdiction, body, date, url: agendaUrl };
@@ -220,18 +234,49 @@ export function projectMeetings(files: MeetingFiles) {
 
   // Apply the same identity, confidence, conflict, source and non-inference
   // checks as the public meeting pages. Never expose parser names or snippets.
-  const approved = publicNamedVotes({
-    meetingItems,
-    officialActions: files.actions.filter(a => visible(a) && label(a.official_name_raw)) as OfficialMeetingActionRecord[],
-    voteRecords: files.votes.filter(v => visible(v) && ["approved", "parsed_named_vote"].includes(String(v.review_status))) as VoteRecord[],
-  });
+  const officialActions = files.actions.filter(a => visible(a) && label(a.official_name_raw)) as OfficialMeetingActionRecord[];
+  const voteRecords = files.votes.filter(v => visible(v) && ["approved", "parsed_named_vote"].includes(String(v.review_status))) as VoteRecord[];
+  const approved = publicNamedVotes({ meetingItems, officialActions, voteRecords });
+  // Keep the reviewed identity join separate from the public vote/search schema.
+  // Motion roles are independent evidence and never become individual votes.
+  const attributions = new Map<Attribution, string>();
+  // Even where only one approved action survived matching, hold a disputed
+  // named choice out of promise comparisons. Roster-based guesses never count.
+  const choices = new Map<string, string | null>();
+  if (approved.length) for (const row of files.votes) {
+    if (!visible(row) || !row.official_id || row.needs_roll_call_review || row.inference_rule ||
+        !["approved", "parsed_named_vote"].includes(String(row.review_status)) ||
+        !["inline_named_vote", "explicit_roll_call_group"].includes(String(row.evidenceType))) continue;
+    const key = JSON.stringify([row.meeting_item_id, row.official_id, row.source_url]);
+    const vote = String(row.vote);
+    choices.set(key, choices.has(key) && choices.get(key) !== vote ? null : vote);
+  }
   for (const v of approved) {
     const vote = v.vote === "yes" ? "Yes" : v.vote === "no" ? "No" : v.vote === "abstain" ? "Abstained" : null;
     const topic = topics.get(v.meeting_item_id);
     const listing = topic && listings.get(topic.meetingId);
     if (!vote || !listing || !topic || !v.source_url || !listing.minutes.has(v.source_url)) continue;
-    votes.push({ ...listing.meeting, ...topic.item, page: page(v.source_page), official: label(v.official_name, 100),
-      vote, sourceUrl: v.source_url, agendaUrl: listing.agenda?.agendaUrl ?? null, tally: null });
+    const row: Vote = { ...listing.meeting, ...topic.item, page: page(v.source_page), official: label(v.official_name, 100),
+      vote, sourceUrl: v.source_url, agendaUrl: listing.agenda?.agendaUrl ?? null, tally: null };
+    votes.push(row);
+    if (v.official_id && choices.get(JSON.stringify([v.meeting_item_id, v.official_id, v.source_url])) === v.vote) {
+      attributions.set({ ...row, role: null }, v.official_id);
+    }
+  }
+  if (officialActions.length) {
+    const evidence = new Map(getPublicMeetingItems(meetingItems).map(item => [item.id, item]));
+    for (const action of officialActions) {
+      const role = action.action_type === "MOTION_MADE" ? "Moved" : action.action_type === "MOTION_SECONDED" ? "Seconded" : null;
+      if (!role || action.review_status !== "approved" || action.needs_review || !action.official_id ||
+          !(action.confidence >= 0.82 || (action.match_confidence ?? 0) >= 0.88)) continue;
+      const item = evidence.get(action.topic_item_id);
+      const topic = topics.get(action.topic_item_id);
+      const listing = listings.get(action.meeting_id);
+      if (!topic || !item || !listing || topic.meetingId !== action.meeting_id || !action.source_url ||
+          item.source_url !== action.source_url || !isMeetingMinutesSource(item)) continue;
+      attributions.set({ ...listing.meeting, ...topic.item, official: label(action.official_name_raw, 100),
+        sourceUrl: action.source_url, agendaUrl: listing.agenda?.agendaUrl ?? null, vote: null, role }, action.official_id);
+    }
   }
   // Some calendar imports included a column heading in the body name.
   // Only merge a "Name, " alias into one exact counterpart. Sharing a packet
@@ -258,5 +303,8 @@ export function projectMeetings(files: MeetingFiles) {
     }
     return false;
   });
-  return { agendas: listingsForSearch, votes, aliases };
+  function archiveMatches(jurisdiction: string, body: string, day: string, agenda: string | null, minutes: string) {
+    return locateMinutes(listings, jurisdiction, body, day, agenda, minutes) !== null;
+  }
+  return { agendas: listingsForSearch, votes, aliases, attributions, archiveMatches };
 }

@@ -1,21 +1,22 @@
 import styles from "./records.module.css";
 import Link from "next/link";
 import areas from "@/data/seed/timeline-jurisdictions.json";
-import { ArrowUpRight, ChartBar, Files, History, Users } from "lucide-react";
+import { ArrowUpRight, ChartBar, Files, FileCheck2, History, Users } from "lucide-react";
 
 export function AccountabilityTabs({ view, communityId }: {
-  view: "spending" | "campaigns" | "timeline" | "records"; communityId?: string;
+  view: "spending" | "campaigns" | "timeline" | "records" | "promises"; communityId?: string;
 }) {
   const choices = [
     ["spending", "Spending", "Where money goes", ChartBar, "/accountability"],
     ["campaigns", "Campaigns", "Who gives money?", Users, "/accountability?view=campaigns"],
     ["timeline", "Timeline", "Follow a decision", History, "/accountability?view=timeline"],
+    ["promises", "Promises", "Check follow-through", FileCheck2, "/credibility"],
     ["records", "Records", "Search eight collections", Files, "/records"],
   ] as const;
   return <header className="space-y-4">
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
       <div>
-        <p className="dd-kicker">{areas.map(a => a.name).join(" · ")}</p>
+        <p className="dd-kicker">{view === "promises" ? "Nevada · " : ""}{areas.map(a => a.name).join(" · ")}</p>
         <h1 className="dd-title mt-1">Accountability</h1>
       </div>
       <nav aria-label="Follow up with local government" className="flex flex-wrap gap-x-3 text-sm font-semibold text-[color:var(--dd-blue)] sm:gap-x-5">

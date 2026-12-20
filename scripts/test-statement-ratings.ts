@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { type CivicStatement, statementHref, statementId } from "../lib/statements/subject";
 import {
-  choiceKeys, emptyRatings, publicCitation, RatingError, ratingKey, ratingSummary, ratingView,
+  choiceKeys, emptyRatings, historySnapshot, publicCitation, RatingError, ratingKey, ratingSummary, ratingView,
   resolveRatingTarget, updateRating, type RatingMember,
 } from "../lib/statements/ratings";
 
@@ -120,4 +120,105 @@ assert.equal(ratingSummary(data).total, 1);
 assert.throws(() => apply(member, "rate", "", evidence), denial("stale"));
 assert.equal(apply(member, "rate", view(member).revision, evidence), "saved");
 
-checkTargets().then(() => console.log("Statement binding, citations, ownership, revision checks, distribution, privacy and moderation passed."));
+// Legacy rows stay readable without a guessed timestamp. Only active evidence
+// participates in dispute state and recency, independent of moderation rights.
+const stamp = historySnapshot(data).last!;
+assert.equal(new Date(stamp).toISOString(), stamp);
+assert(!historySnapshot(data).disputed);
+apply(other, "rate", view(other).revision, { ...evidence, choice: "contradicts", updated: "2099-01-01" });
+assert(historySnapshot(data).disputed);
+assert.notEqual(historySnapshot(data).last, "2099-01-01");
+apply(reviewer, "hide", view(other).revision);
+assert(!historySnapshot(data).disputed);
+apply(reviewer, "restore", view(other).revision);
+assert(historySnapshot(data).disputed);
+apply(other, "withdraw", view(other).revision);
+assert(!historySnapshot(data).disputed);
+const legacy = structuredClone(data);
+for (const row of legacy.entries) if (row.evidence) delete row.evidence.updated;
+assert.equal(historySnapshot(legacy).last, undefined);
+assert.equal(historySnapshot(legacy).summary.total, 1);
+
+const resident: CivicStatement = { ...statement, authorId: author.id, kind: "resident", form: "original" };
+const target = statementId(resident);
+const corrections = emptyRatings();
+const show = (actor: RatingMember | null) => ratingView(corrections, target, resident, actor);
+const correction = { reason: "I misstated the date. Page 3 lists May 9.", citation: evidence.citation };
+function change(actor: RatingMember | null, intent: string, revision = "", extra: Record<string, string> = {}, subject = resident) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ intent, revision, ...extra })) form.set(key, value);
+  return updateRating(corrections, target, subject, actor, form);
+}
+assert(show(author).canCorrect);
+assert(!show(other).canCorrect);
+assert(!show(null).canCorrect);
+assert.throws(() => change(null, "correct", "", correction), denial("signin"));
+const alias = { ...member, accountId: author.accountId };
+for (const user of [member, alias, { ...member, id: "owner-profile" }, { ...member, accountId: author.id }]) {
+  assert.throws(() => change(user, "correct", "", correction), denial("restricted"));
+}
+for (const subject of [
+  statement, { ...resident, author: "" }, { ...resident, authorId: undefined },
+  { ...resident, kind: "candidate" as const }, { ...resident, kind: "official" as const },
+  { ...resident, form: "summary" as const }, { ...resident, form: "quote" as const },
+]) assert.throws(() => change(author, "correct", "", correction, subject), denial("restricted"));
+for (const kind of ["resident", "discussion", "video", "announcement"] as const) {
+  const subject = { ...resident, kind };
+  assert(ratingView(emptyRatings(), statementId(subject), subject, author).canCorrect);
+}
+assert.throws(() => change(author, "correct", "", correction, { ...resident, text: "Edited" }), denial("changed"));
+assert.throws(() => change(author, "correct", "", { ...correction, citation: "/profile" }), denial("citation"));
+assert.throws(() => change(author, "correct", "", { ...correction, reason: "Short" }), denial("reason"));
+assert.throws(() => change(author, "rate", "", evidence), denial("self"));
+assert.equal(change(author, "correct", "", { ...correction, choice: "supports" }), "corrected");
+const initial = show(author).correctionRevision;
+assert(initial);
+const firstNote = historySnapshot(corrections);
+assert.equal(firstNote.summary.total, 0);
+assert.equal(firstNote.correction?.text, correction.reason);
+assert.equal(firstNote.correction?.citation, correction.citation);
+assert.equal(firstNote.correction?.updated, firstNote.last);
+assert.equal(new Date(firstNote.last!).toISOString(), firstNote.last);
+assert.equal(show(null).entries.length, 0);
+assert.equal(show(null).correction?.reason, correction.reason);
+assert.throws(() => change(author, "report", initial), denial("self"));
+assert.throws(() => change(author, "hide", initial), denial("self"));
+assert.throws(() => change(alias, "withdrawCorrection", initial), denial("restricted"));
+assert.throws(() => change(author, "correct", "", correction), denial("stale"));
+assert.equal(change(author, "correct", initial, { ...correction, reason: "Correction. The date was June 9." }), "corrected");
+assert.throws(() => change(author, "withdrawCorrection", initial), denial("stale"));
+assert.throws(() => change(member, "report", initial), denial("stale"));
+const active = show(author).correctionRevision;
+assert.equal(historySnapshot(corrections).correction?.text, "Correction. The date was June 9.");
+change(member, "report", active);
+change(member, "report", active);
+const moderator = { ...reviewer, id: "other-moderator" };
+assert.equal(show(moderator).correction?.reportCount, 1);
+assert.equal(show(null).correction?.reportCount, 0);
+assert.throws(() => change(other, "hide", active), denial("restricted"));
+for (const key of [author.id, author.accountId, member.id, corrections.correction!.member, ...corrections.correction!.reports]) {
+  assert(!JSON.stringify(historySnapshot(corrections)).includes(key));
+  assert(!JSON.stringify(show(null)).includes(key));
+}
+change(moderator, "dismiss", active);
+assert.equal(show(member).correction?.reported, false);
+change(moderator, "hide", show(author).correctionRevision);
+assert.equal(show(moderator).correction?.hidden, true);
+assert.equal(show(null).correction, null);
+assert.equal(show(other).myCorrection, null);
+assert.equal(historySnapshot(corrections).correction, null);
+assert.equal(historySnapshot(corrections).last, undefined);
+assert.equal(change(author, "correct", show(author).correctionRevision, correction), "held");
+assert(!JSON.stringify(show(null)).includes(correction.reason));
+change(moderator, "restore", show(author).correctionRevision);
+assert.equal(historySnapshot(corrections).correction?.text, correction.reason);
+change(member, "rate", "", evidence);
+assert.equal(historySnapshot(corrections).summary.total, 1);
+change(author, "withdrawCorrection", show(author).correctionRevision);
+assert.equal(historySnapshot(corrections).correction, null);
+assert.equal(historySnapshot(corrections).summary.total, 1);
+assert.equal(show(null).entries.length, 1);
+assert(!JSON.stringify(corrections).includes(correction.reason));
+assert.throws(() => change(author, "correct", "", correction), denial("stale"));
+
+checkTargets().then(() => console.log("Statement binding, cited author corrections, dated disputes, privacy and moderation passed."));

@@ -11,10 +11,10 @@
   outline-offset: 2px;
 }
 
-/* Use the same scale for all four views, including at phone widths. */
+/* Use the same scale for all views, including at phone widths. */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 5px;
 }
@@ -195,8 +195,11 @@
   font-weight: 700;
 }
 
+@media (min-width: 741px) and (max-width: 940px) {
+  .tab { flex-direction: column; gap: 6px; font-size: 14px }
+}
 @media (max-width: 740px) {
-  .tabs { padding: 3px; gap: 1px }
+  .tabs { padding: 3px; gap: 1px; grid-template-columns: 1fr 1.28fr .98fr 1.07fr .97fr }
   .tab {
     flex-direction: column;
     font-size: clamp(11px, 3.1vw, 14px);
@@ -223,7 +226,7 @@
   .filter { font-size: 12px; padding-inline: 10px }
 }
 @media (max-width: 365px) {
-  .tab { font-size: 10.5px; letter-spacing: -.025em }
+  .tab { font-size: 10px; letter-spacing: -.03em }
   .search > input:not([type="hidden"]) { flex-basis: 100% }
   .search > button { flex: 1 }
 }

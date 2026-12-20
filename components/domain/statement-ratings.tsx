@@ -19,6 +19,8 @@ const bars = {
 const messages: Record<string, string> = {
   saved: "Your rating and citation are public. You can change or withdraw them here.",
   withdrawn: "Your rating and evidence were withdrawn.",
+  corrected: "Your dated correction is public alongside the original statement.",
+  correctionWithdrawn: "Your correction was withdrawn. The original statement remains public.",
   reported: "Flag recorded for moderator review.",
   moderated: "Evidence review updated.",
   held: "Changes saved. Your evidence stays hidden until a moderator restores it.",
@@ -31,7 +33,7 @@ const errors: Record<string, string> = {
   reason: "Write 12 to 400 characters about the evidence. Leave out contact information.",
   stale: "This entry changed. Review the latest version before trying again.",
   restricted: "This action is unavailable for your account.",
-  failed: "We couldn’t confirm the change. Check your rating before trying again.",
+  failed: "We couldn’t confirm the change. Check the latest entry before trying again.",
 };
 
 function Target({ path, revision, intent }: { path: string; revision: string; intent?: string }) {
@@ -75,14 +77,26 @@ function Distribution({ summary }: { summary: RatingSummary }) {
 
 type View = ReturnType<typeof ratingView>;
 
-function RatingForm({ path, view }: { path: string; view: View }) {
+function EvidenceForm({ path, view }: { path: string; view: View }) {
+  const correction = view.canCorrect;
+  const entry = correction ? view.myCorrection : view.mine;
+  const label = correction ? "correction" : "rating";
+  const revision = correction ? view.correctionRevision : view.revision;
+  const heading = correction ? (entry ? "Edit your correction" : "Add a correction") : (entry ? "Your rating" : "Add your evidence");
   return (
     <div className="dd-panel-muted space-y-4 p-4">
-      <h3 className="flex items-center gap-2 font-bold"><NotebookPen size={18} aria-hidden />{view.mine ? "Your rating" : "Add your evidence"}</h3>
-      {view.held && <p className="dd-chip-warning rounded-xl p-3 text-sm">A moderator hid your rating. Changes stay private pending review.</p>}
+      <h3 className="flex items-center gap-2 font-bold"><NotebookPen size={18} aria-hidden />
+        {heading}
+      </h3>
+      {correction && <p className="text-sm leading-6 text-[var(--dd-secondary)]">
+        Authors cannot rate their own statements. You can explain what changed and cite a public source. The original statement and its ratings stay visible.
+      </p>}
+      {(correction ? view.correctionHeld : view.held) && <p className="dd-chip-warning rounded-xl p-3 text-sm">
+        A moderator hid your {label}. Changes stay private pending review.
+      </p>}
       <form action={changeStatementRating} className="space-y-4">
-        <Target path={path} revision={view.revision} intent="rate" />
-        <fieldset className="min-w-0">
+        <Target path={path} revision={revision} intent={correction ? "correct" : "rate"} />
+        {!correction && <fieldset className="min-w-0">
           <legend className="mb-2 text-sm font-semibold">What does your source show?</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {choiceKeys.map(choice => (
@@ -92,39 +106,54 @@ function RatingForm({ path, view }: { path: string; view: View }) {
               </label>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <label className="block text-sm font-semibold">
           Public source
           <input className="dd-input mt-2 w-full min-w-0 px-3 py-2 text-base sm:text-sm" type="text" inputMode="url"
-            autoComplete="off" spellCheck={false} name="citation" required maxLength={800} defaultValue={view.mine?.citation}
+            autoComplete="off" spellCheck={false} name="citation" required maxLength={800} defaultValue={entry?.citation}
             placeholder="https://… or /records?…" aria-describedby="evidence-privacy" />
         </label>
         <label className="block text-sm font-semibold">
-          Why does this source matter?
+          {correction ? "What was incorrect, and what does the source show?" : "Why does this source matter?"}
           <textarea className="dd-input mt-2 w-full min-w-0 px-3 py-2 text-base sm:text-sm" rows={3}
-            required minLength={12} maxLength={400} name="reason" defaultValue={view.mine?.reason}
+            required minLength={12} maxLength={400} name="reason" defaultValue={entry?.reason}
             placeholder="Point to a page, figure or timestamp. Explain what it shows or leaves open." aria-describedby="evidence-privacy" />
         </label>
         <p id="evidence-privacy" className="text-xs leading-5 text-[var(--dd-muted)]">
-          Your rating, link and explanation (12–400 characters) will be public. Your name stays hidden. Omit personal details and private links.
+          {correction ? "Your correction (12–400 characters), link and update date appear under your public name." :
+            "Your rating, link and explanation (12–400 characters) will be public. Your name stays hidden."} Omit personal details and private links.
         </p>
-        <FormSubmitButton className={primary} idleLabel={view.mine ? "Update rating" : "Publish rating"} pendingLabel="Saving…" />
+        <FormSubmitButton className={primary} idleLabel={(entry ? "Update " : "Publish ") + label} pendingLabel="Saving…" />
       </form>
+      {correction && entry && <form action={changeStatementRating}>
+        <Target path={path} revision={revision} intent="withdrawCorrection" />
+        <FormSubmitButton className={secondary} idleLabel="Withdraw my correction" pendingLabel="Withdrawing…" />
+      </form>}
     </div>
   );
 }
 
-function Evidence({ entry, path, signedIn }: { entry: View["entries"][number]; path: string; signedIn: boolean }) {
+const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/Los_Angeles" });
+type VisibleEvidence = View["entries"][number] | NonNullable<View["correction"]>;
+
+function Evidence({ entry, path, signedIn }: { entry: VisibleEvidence; path: string; signedIn: boolean }) {
+  const label = "choice" in entry ? "rating" : "correction";
+  const Container = label === "correction" ? "aside" : "li";
   const source = entry.citation.startsWith("/") ? "Direct Democracy" + entry.citation : entry.citation.slice("https://".length);
   return (
-    <li className="dd-tile space-y-3 p-4">
+    <Container id={label === "correction" ? "correction" : undefined} className="dd-tile scroll-mt-24 space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="dd-chip rounded-full px-3 py-1 text-xs">{choices[entry.choice]}</span>
-        {entry.mine && <span className="text-xs font-bold text-[var(--dd-teal)]">Your evidence</span>}
+        {"choice" in entry
+          ? <span className="dd-chip rounded-full px-3 py-1 text-xs">{choices[entry.choice]}</span>
+          : <h3 className="font-bold text-[var(--dd-teal)]">Author’s correction</h3>}
+        {entry.updated && Number.isFinite(Date.parse(entry.updated)) && <time dateTime={entry.updated} className="text-xs font-medium text-[var(--dd-muted)]">
+          Updated {date.format(new Date(entry.updated))}
+        </time>}
+        {entry.mine && label === "rating" && <span className="text-xs font-bold text-[var(--dd-teal)]">Your evidence</span>}
         {entry.hidden && <span className="dd-chip-warning rounded-full px-3 py-1 text-xs">Hidden from public view</span>}
         {entry.reportCount > 0 && <span className="dd-chip-warning rounded-full px-3 py-1 text-xs">{entry.reportCount} flagged for review</span>}
       </div>
-      <p className="whitespace-pre-wrap text-sm leading-6">{entry.reason}</p>
+      <p className="whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere]">{entry.reason}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a target="_blank" rel="nofollow ugc noopener noreferrer" href={entry.citation} title={entry.citation}
           className="inline-flex min-h-10 min-w-0 items-center gap-1 text-sm font-bold text-[var(--dd-blue)] hover:underline">
@@ -135,13 +164,13 @@ function Evidence({ entry, path, signedIn }: { entry: View["entries"][number]; p
             <Target path={path} revision={entry.revision} />
             {entry.canModerate ? <>
               {!entry.hidden && entry.reportCount > 0 && <button name="intent" value="dismiss" className={secondary}>Dismiss reports</button>}
-              <button name="intent" value={entry.hidden ? "restore" : "hide"} className={secondary}>{entry.hidden ? "Restore rating" : "Hide rating"}</button>
+              <button name="intent" value={entry.hidden ? "restore" : "hide"} className={secondary}>{entry.hidden ? "Restore" : "Hide"} {label}</button>
             </> : entry.reported ? <span className="text-sm text-[var(--dd-muted)]">Reported</span> :
               <button name="intent" value="report" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--dd-muted)] hover:underline"><Flag size={15} aria-hidden />Report abuse</button>}
           </form>
         )}
       </div>
-    </li>
+    </Container>
   );
 }
 
@@ -167,6 +196,7 @@ export async function StatementRatings({ statement, status = "" }: { statement: 
       {error && <p role="alert" className="dd-chip-warning rounded-xl p-3 text-sm">{error}</p>}
       {message && <p role="status" className="dd-chip-accent rounded-xl p-3 text-sm">{message}</p>}
       {!view ? <p className="dd-panel-muted p-4 text-sm">Ratings are temporarily unavailable. Try reloading this statement.</p> : <>
+        {view.correction && <Evidence entry={view.correction} path={path} signedIn={Boolean(actor)} />}
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Distribution summary={view.summary} />
           <div className="min-w-0 space-y-3">
@@ -176,9 +206,9 @@ export async function StatementRatings({ statement, status = "" }: { statement: 
                 <p className="text-sm leading-6 text-[var(--dd-muted)]">Sign in with a confirmed email to rate this statement or report abusive evidence.</p>
                 <Link href={"/auth?next=" + encodeURIComponent(path)} className={primary}>Sign in to participate</Link>
               </div>
-            ) : view.ownStatement ?
+            ) : view.ownStatement && !view.canCorrect ?
               <p className="dd-panel-muted p-4 text-sm">You can read the evidence and report abuse. Authors cannot rate their own statements.</p> :
-              <RatingForm path={path} view={view} />}
+              <EvidenceForm path={path} view={view} />}
             {view.mine && <form action={changeStatementRating}>
               <Target path={path} revision={view.revision} intent="withdraw" />
               <FormSubmitButton className={secondary} idleLabel="Withdraw my rating" pendingLabel="Withdrawing…" />

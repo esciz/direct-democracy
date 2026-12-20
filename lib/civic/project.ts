@@ -5,7 +5,7 @@ import { statementHref, type CivicStatement } from "../statements/subject";
 export type CivicItem = {
   profileId: string; kind: "Debate" | "Comment" | "Video" | "Announcement" | "Post" | "Petition" | "Statement";
   title: string; text: string; date: string; href: string; communityId?: string; postId?: string;
-  statement?: CivicStatement;
+  statement?: CivicStatement; promises?: CivicStatement[];
 };
 
 type Place = { id: string; name: string };
@@ -55,6 +55,14 @@ export function announcementStatement(row: Announcement, author: string): CivicS
   return { kind: "announcement", key: row.id, author, authorId: row.profileId, form: "original", date: row.revision,
     text: row.statement, context: "Statement of intent · " + row.office + " · " + row.jurisdiction,
     href: "/voices/announcements#" + encodeURIComponent(row.id) };
+}
+
+export function announcementPromises(row: Announcement, author: string): CivicStatement[] {
+  const statement = announcementStatement(row, author);
+  return row.promises.map((p, i) => ({
+    ...statement, text: [p.title, p.description].filter(Boolean).join("\n"),
+    context: [statement.context, "Campaign promise " + (i + 1), p.category].filter(Boolean).join(" · "),
+  }));
 }
 
 export function orderedWork(items: CivicItem[]) {

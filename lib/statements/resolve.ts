@@ -5,7 +5,7 @@ import { emptyBoard, square } from "@/lib/participation/forum";
 import { publicNames } from "@/lib/participation/member";
 import { readCollection } from "@/lib/participation/storage";
 import { readAnnouncements } from "@/lib/candidates/announcement-store";
-import { announcementStatement, discussionStatement } from "@/lib/civic/project";
+import { announcementPromises, announcementStatement, discussionStatement } from "@/lib/civic/project";
 import { figureStatements } from "./public-figures";
 import { parseStatementPath, statementHref, type CivicStatement } from "./subject";
 
@@ -27,8 +27,8 @@ export async function resolveStatement(path: string, options?: { requireOwnershi
     if (!row) return null;
     const name = (await publicNames([row.profileId])).get(row.profileId);
     if (!name) return null;
-    const result = announcementStatement(row, name);
-    return statementHref(result) === path ? { ...result, ownerIds: [row.profileId, row.accountId] } : null;
+    const result = [announcementStatement(row, name), ...announcementPromises(row, name)].find(s => statementHref(s) === path);
+    return result ? { ...result, ownerIds: [row.profileId, row.accountId] } : null;
   }
   const [id, recordId, extra] = key.split(".");
   const place = getCommunityById(id);

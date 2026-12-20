@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EvidenceHistory } from "./evidence-history";
 import { ArrowRight, BookOpen, Check, Circle, Clock, FileText, HandHeart, MessageCircle, MessagesSquare, Presentation, Video } from "lucide-react";
 import { civicActivity, type CivicItem } from "@/lib/civic/activity";
 import { getCommunityById } from "@/lib/community/communities";
@@ -9,7 +10,7 @@ const icons = { Debate: MessagesSquare, Comment: MessageCircle, Post: FileText,
   Video, Petition: HandHeart, Announcement: Presentation, Statement: BookOpen };
 const filters = {
   all: { title: "All work", accepts: (_row: CivicItem) => true },
-  statements: { title: "Statements", accepts: (row: CivicItem) => Boolean(row.statement) },
+  statements: { title: "Credibility history", accepts: (row: CivicItem) => Boolean(row.statement) },
   discussion: { title: "Discussions", accepts: (row: CivicItem) => ["Debate","Comment","Video"].includes(row.kind) },
   action: { title: "Public action", accepts: (row: CivicItem) => ["Petition","Announcement","Post"].includes(row.kind) },
 };
@@ -29,10 +30,14 @@ type Props = { profileId: string; accountId: string; own: boolean; trusted: bool
 export async function CivicResume({ profileId, accountId, own, trusted, filter, page }: Props) {
   const { items, partial } = await civicActivity([{ id: profileId, accountId }]).catch(() => ({ items: [] as CivicItem[], partial: true }));
   const selected = filter && Object.hasOwn(filters, filter) ? filter as keyof typeof filters : "all";
-  const filtered = items.filter(filters[selected].accepts);
+  const entries = items.flatMap(i => i.statement ? [{ statement:i.statement, date:i.date, promise:false },
+    ...(i.promises ?? []).map(statement => ({statement, date:i.date, promise:true}))] : []);
+  const history = selected === "statements";
+  const work = items.filter(filters[selected].accepts);
+  const filtered = history ? entries : work;
   const pages = Math.max(1, Math.ceil(filtered.length / 5));
   const index = Math.min(pages, Math.max(1, Math.floor(Number(page)) || 1));
-  const rows = filtered.slice((index - 1) * 5, index * 5);
+  const rows = history ? [] : work.slice((index - 1) * 5, index * 5);
   const summaries = await statementRatingSummaries(rows.flatMap(r => r.statement ? [statementId(r.statement)] : []));
   const href = (key: string, n = 1) => "/citizens/" + encodeURIComponent(profileId) + "?work=" + key + "&page=" + n + "#work";
   const steps = [
@@ -67,11 +72,16 @@ export async function CivicResume({ profileId, accountId, own, trusted, filter, 
       <nav className="flex flex-wrap gap-2" aria-label="Filter public contributions">
         {Object.entries(filters).map(([key,f]) => <Link key={key} href={href(key)} aria-current={selected === key ? "page" : undefined}
           className={(selected === key ? "dd-button-primary" : "dd-button-secondary") + " inline-flex min-h-10 items-center gap-2 px-3 py-2 text-sm"}>
-          {f.title} <span className="font-normal tabular-nums">{items.filter(f.accepts).length}</span>
+          {f.title} <span className="font-normal tabular-nums">{key === "statements" ? entries.length : items.filter(f.accepts).length}</span>
         </Link>)}
       </nav>
       {partial && <p role="status" className="dd-chip-warning rounded-xl p-3 text-sm">Part of this record is unavailable. Counts reflect the entries we could confirm.</p>}
-      {!rows.length && <div className="dd-panel p-6">
+      {history && <>
+        <h3 className="mt-5 text-xl font-bold">Credibility history</h3>
+        <p className="text-sm leading-6 text-[var(--dd-muted)]">Named public statements, campaign commitments and corrections appear here automatically. Each entry shows current evidence ratings for that wording. <Link className="font-bold text-[var(--dd-blue)]" href="/credibility">Track promises in office →</Link></p>
+        <EvidenceHistory items={entries.slice((index-1)*5,index*5)} />
+      </>}
+      {!filtered.length && <div className="dd-panel p-6">
         <p className="font-semibold">{items.length ? "No public work in this section yet." : "No public contributions to show yet."}</p>
         {own && <p className="mt-2 text-sm text-[var(--dd-secondary)]">Start with a local issue. <Link className="font-bold text-[var(--dd-blue)]" href="/statements#contribute">Share a statement</Link> or <Link className="font-bold text-[var(--dd-blue)]" href="/discussions">join a discussion</Link>.</p>}
       </div>}

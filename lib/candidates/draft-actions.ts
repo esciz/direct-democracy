@@ -68,6 +68,7 @@ export async function publishCandidateDraft(form: FormData) {
   })).catch(() => null);
   if (!id) redirect(path + "?error=changed");
   revalidatePath(announcements);
+  revalidatePath("/citizens/[userId]", "page");
   redirect(announcements + "#" + id);
 }
 
@@ -81,5 +82,6 @@ export async function withdrawAnnouncement(form: FormData) {
     return true;
   }).catch(() => false);
   revalidatePath(announcements);
+  revalidatePath("/citizens/[userId]", "page");
   redirect(ok ? announcements : announcements + "?error=changed");
 }

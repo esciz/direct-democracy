@@ -1,4 +1,4 @@
-import { announcementStatement } from "@/lib/civic/project";
+import { announcementStatement, announcementPromises } from "@/lib/civic/project";
 import { StatementLink } from "@/components/domain/statement-link";
 import Link from "next/link";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -31,13 +31,15 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
           <p className="text-sm text-[var(--dd-muted)]">{row.jurisdiction} · {row.electionDay ? "Election " + row.electionDay : "Future election, date unspecified"} · Updated {row.revision.slice(0, 10)}</p>
           <p className="whitespace-pre-wrap leading-7">{row.statement}</p>
           {row.promises.length > 0 && <ul className="dd-panel-muted space-y-3 p-4 text-sm leading-6">
-            {row.promises.map(promise => <li key={promise.id}>
+            {row.promises.map((promise, i) => <li key={promise.id}>
               <strong>{promise.title}</strong>{promise.category && " · " + promise.category}
               {promise.description && <p>{promise.description}</p>}
+              {names.has(row.profileId) && <StatementLink statement={announcementPromises(row, names.get(row.profileId)!)[i]} />}
             </li>)}
           </ul>}
           {names.has(row.profileId) && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <StatementLink statement={announcementStatement(row, names.get(row.profileId)!)} />
+            <Link className="text-sm font-bold text-[var(--dd-blue)]" href={"/citizens/" + encodeURIComponent(row.profileId) + "?work=statements#work"}>Credibility history</Link>
             <Link className="text-sm font-bold text-[var(--dd-blue)]" href={"/citizens/" + encodeURIComponent(row.profileId) + "#civic-resume"}>View civic résumé</Link>
           </div>}
           {(mine || actor?.moderator) && <form action={withdrawAnnouncement} className="flex flex-wrap gap-3">

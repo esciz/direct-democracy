@@ -42,6 +42,9 @@ function index() {
   return data;
 }
 
+// Internal server callers also need the full set of attributed actions, without search pagination.
+export { index as meetingIndex };
+
 const agendaNote = "Nevada local dates. Agendas can change. Listed dates and proposed items do not establish attendance, a decision or a payment. Item counts cover only indexed excerpts. An empty list can mean the text is unavailable. Check the linked agenda for the full text.";
 const voteNote = "Selected individual choices from official minutes. Washoe’s reviewed canvass names only the dissenters. No vote is inferred from a tally, attendance, motion or second. When a joint meeting lists separate minutes, only the matching board’s unconflicted document qualifies. Missing records leave the official’s position unknown.";
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();

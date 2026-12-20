@@ -13,7 +13,7 @@ export const PRIMARY_NAV_ITEMS = [
   { href: "/events?source=official", label: "Meetings", icon: CalendarDays, matches: ["/events"] },
   { href: "/voting", label: "Vote", icon: Vote, matches: ["/voting", "/vote"] },
   { href: "/debates", label: "Debates", icon: MessagesSquare, matches: ["/debates"] },
-  { href: "/accountability", label: "Accountability", icon: Scale, matches: ["/records", "/accountability"] },
+  { href: "/accountability", label: "Accountability", icon: Scale, matches: ["/records", "/accountability", "/credibility"] },
 ];
 
 export function NavLinks({ mobile = false }: { mobile?: boolean }) {

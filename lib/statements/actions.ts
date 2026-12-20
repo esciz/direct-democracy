@@ -20,6 +20,7 @@ export async function changeStatementRating(form: FormData) {
       updateRating(data, id, statement, member, form));
     revalidatePath(path);
     revalidatePath("/statements");
+    revalidatePath("/credibility");
     revalidatePath("/citizens/[userId]", "page");
   } catch (error) {
     status = error instanceof RatingError ? error.message : "failed";

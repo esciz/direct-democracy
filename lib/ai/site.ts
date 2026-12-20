@@ -19,6 +19,7 @@ export const sections = [
   ["Officials", "/officials", "Find elected representatives and their public records."],
   ["Elections", "/elections", "Review races, candidates and election information."],
   ["Voices", "/voices", "Explore public civic résumés, follow contributors and learn about public service."],
+  ["Credibility history", "/credibility", "Compare dated campaign promises with individual votes, official actions and documented outcomes. Read the limits for each comparison."],
   ["Statement checks", "/statements", "Compare published statements with citations. Community ratings describe how members interpret the evidence."],
   ["Debates", "/debates", "Read written debates or watch local video debates."],
   ["Take action", "/take-action", "Find ways to participate, from petitions to running for office."],

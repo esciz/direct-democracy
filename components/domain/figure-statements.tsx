@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { historyPerson, historyUrl, tracked } from "@/lib/credibility/directory";
 import { ExternalLink } from "lucide-react";
 import { StatementLink } from "@/components/domain/statement-link";
 import { figureStatements } from "@/lib/statements/public-figures";
@@ -44,8 +45,23 @@ function StatementList({ rows }: { rows: CivicStatement[] }) {
   </section>;
 }
 
+function HistoryLink({kind,id}:Props) {
+  const person = historyPerson(kind,id);
+  if (!person) return null;
+  const count = tracked(person.id).length;
+  return <Link href={historyUrl(person)} className="dd-tile flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+    <div>
+      <h2 className="text-xl font-bold">Credibility history</h2>
+      <p className="mt-1 text-sm leading-6 text-[var(--dd-muted)]">{count
+        ? count + (count === 1 ? " campaign comparison" : " campaign comparisons") + " · See what followed in office."
+        : person.office ? "Review named votes and motions. Commitments appear as we verify campaign sources." : "Read the campaign positions and see how members assessed the evidence."}</p>
+    </div>
+    <span className="text-sm font-bold text-[var(--dd-blue)]">View history →</span>
+  </Link>;
+}
+
 export async function FigureStatements({ kind, id }: Props) {
-  return <StatementList rows={await figureStatements(kind, id)} />;
+  return <><HistoryLink kind={kind} id={id} /><StatementList rows={await figureStatements(kind, id)} /></>;
 }
 
 // A short, source-only page for a reviewed public ID when the full imported
@@ -60,6 +76,7 @@ export async function reviewedFigurePage({ kind, id }: Props) {
       <p className="mt-2 text-sm text-[var(--dd-muted)]">The full profile is unavailable. The reviewed statements and their sources are available below.</p>
       <Link className="mt-3 inline-block text-sm font-semibold text-[var(--dd-blue)] underline" href="/statements">Browse statements</Link>
     </header>
+    <HistoryLink kind={kind} id={id} />
     <StatementList rows={rows} />
   </div>;
 }

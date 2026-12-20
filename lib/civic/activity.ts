@@ -9,7 +9,7 @@ import { emptyBoard } from "@/lib/participation/forum";
 import { participationMember, publicNames } from "@/lib/participation/member";
 import { publicVideoWork } from "@/lib/debates/video/store";
 import { readAnnouncements } from "@/lib/candidates/announcement-store";
-import { publicDiscussions, announcementStatement, orderedWork, type CivicItem } from "./project";
+import { publicDiscussions, announcementPromises, announcementStatement, orderedWork, type CivicItem } from "./project";
 export type { CivicItem } from "./project";
 
 const forum = cache((id: string) => readCollection("forum-" + id, emptyBoard));
@@ -70,7 +70,7 @@ export async function civicActivity(people: Person[], communityId?: string) {
       if (!author || profiles.get(row.accountId) !== row.profileId || (communityId && place?.id !== communityId)) return [];
       const statement = announcementStatement(row, author);
       return [{ kind: "Announcement" as const, profileId: row.profileId, title: "Intent to run · " + row.office,
-        text: row.statement, href: statement.href, statement, date: row.revision, communityId: place?.id }];
+        text: row.statement, href: statement.href, statement, promises: announcementPromises(row, author), date: row.revision, communityId: place?.id }];
     })),
   ];
   if (!communityId) work.push(publicVideoWork(profiles, names));
