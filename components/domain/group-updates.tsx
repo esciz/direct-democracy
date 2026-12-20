@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, BellOff, CalendarDays, Check, FileCheck2, HandHeart, Landmark, MessageSquareText, Newspaper, Radio, Vote } from "lucide-react";
+import { Goal, Bell, BellOff, CalendarDays, Check, FileCheck2, HandHeart, Landmark, MessageSquareText, Newspaper, Radio, Vote } from "lucide-react";
 import { organize, readGroupInbox } from "@/lib/organizing/actions";
 import { groupPath, inboxRevision, type Alert, type groupInbox } from "@/lib/organizing/inbox";
 import { kinds, labels, type GroupUpdate, type GroupView } from "@/lib/organizing/updates";
@@ -7,10 +7,10 @@ import type { CivicSource } from "@/lib/organizing/sources";
 import { accent, button, secondary, input, label, muted } from "./participation";
 import { GroupDraft } from "./group-draft";
 
-const icons={news:Newspaper,event:CalendarDays,vote:Vote,decision:FileCheck2,petition:HandHeart,discussion:MessageSquareText};
-const actions={news:"Read news",event:"View event",vote:"Review vote",decision:"Review decision",petition:"View petition",discussion:"Join discussion"};
-const posts={news:"News",event:"Event",vote:"Vote",decision:"Decision",petition:"Petition",discussion:"Discussion"};
-const descriptions={organizer:"Organizer update",discussion:"Group discussion",automatic:"Topic match"};
+const icons={campaign:Goal,news:Newspaper,event:CalendarDays,vote:Vote,decision:FileCheck2,petition:HandHeart,discussion:MessageSquareText};
+const actions={campaign:"Open campaign",news:"Read news",event:"View event",vote:"Review vote",decision:"Review decision",petition:"View petition",discussion:"Join discussion"};
+const posts={campaign:"Campaign",news:"News",event:"Event",vote:"Vote",decision:"Decision",petition:"Petition",discussion:"Discussion"};
+const descriptions={campaign:"Organizer milestone",record:"Linked meeting record",organizer:"Organizer update",discussion:"Group discussion",automatic:"Topic match"};
 const status:Record<string,string>={
   drafted:"Private draft saved. Review it below.",published:"Published to the group.", discarded:"Draft discarded.",
   preferences:"Your group alerts have been updated.",keywords:"Topic tracking updated.",read:"Marked as read.",
@@ -89,7 +89,7 @@ export function Organizer({group,place,view,items,name,affiliation}:{items:Civic
     <details className="border-t border-[var(--dd-border)] pt-3">
       <summary className={accent+" cursor-pointer py-1"}>{draft ? "Edit private draft" : "Write a group update"}</summary>
       <GroupDraft key={view.draftRevision} group={group} place={place} items={items} draft={draft} revision={view.draftRevision}
-        choices={kinds.filter(k=>k!=="discussion").map(k=>[k,posts[k]])}/>
+        choices={kinds.filter(k=>k!=="discussion" && k!=="campaign").map(k=>[k,posts[k]])}/>
     </details>
     <details id="watch" className="scroll-mt-28 border-t border-[var(--dd-border)] pt-3">
       <summary className={accent+" cursor-pointer py-1"}><Radio size={16} aria-hidden className="mr-2 inline"/>Track local topics automatically</summary>
@@ -114,7 +114,7 @@ export function UpdateCard({item,group,place,alert}:{ item:GroupUpdate;group:str
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="dd-kicker inline-flex items-center gap-2"><Icon size={16} aria-hidden/>{posts[item.kind]}</span>
       {!item.read && <span className="dd-chip-accent rounded-full px-2 py-1 text-xs font-semibold">Unread</span>}
-      <time className={muted} dateTime={item.date}>{formatted(item.origin==="automatic" ? item.date.slice(0,10) : item.date)}</time>
+      <time className={muted} dateTime={item.date}>{item.origin==="record" && "Record date · "}{formatted(item.origin==="automatic" || item.origin==="record" ? item.date.slice(0,10) : item.date)}</time>
     </div>
     {row && <p className="flex flex-wrap gap-x-2 text-sm">
       {[row,...(alert?.also ?? [])].map(m=><Link key={m.group} href={groupPath(m.communityId,m.group)} className={accent}>{m.name} →</Link>)}

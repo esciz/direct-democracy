@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { GroupAlertState } from "../organizing/updates";
+import type { Campaign } from "../organizing/campaigns";
 
 export type Actor = { id: string; moderator: boolean; publicName?: string | null };
 type Authored = { attributed?: boolean; id: string; author: string; date: string; flags: string[] };
 export type Group = Authored & {
   alerts?: GroupAlertState;
+  campaigns?: Campaign[];
   removed?: boolean; name: string; purpose: string; members: string[]; approval: boolean;
   requests: { id: string; user: string }[]; organization?: string;
 };
@@ -34,7 +36,12 @@ export function forumDestination(value: string) {
   if (match[1] === "groups") {
     const group = params.get("group");
     if (params.get("view") === "mine") next.set("view","mine");
-    if (group && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(group)) next.set("group",group);
+    const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+    if (group && uuid.test(group)) {
+      next.set("group", group);
+      const campaign = params.get("campaign");
+      if (campaign && uuid.test(campaign)) next.set("campaign", campaign);
+    }
     const org = params.get("organization");
     if (org && /^[a-zA-Z0-9_:-]{1,160}$/.test(org)) next.set("organization", org);
   } else {
@@ -77,6 +84,13 @@ function join(group: Group, id: string, joined: number) {
   alerts.members = [...(alerts.members ?? []).filter(m => m.id !== id), { id, joined, revision:randomUUID() }];
 }
 function leave(group: Group, id: string) {
+  // Participation belongs to the current membership only, even in groups
+  // created before alert settings existed. Rejoining must not restore consent.
+  for (const campaign of group.campaigns ?? []) {
+    campaign.supporters = campaign.supporters.filter(user => user !== id);
+    campaign.signatures = campaign.signatures.filter(user => user !== id);
+    campaign.rsvps = campaign.rsvps.filter(rsvp => rsvp.user !== id);
+  }
   const alerts = group.alerts;
   if (!alerts) return;
   alerts.members = alerts.members?.filter(m => m.id !== id);
@@ -129,6 +143,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     group.purpose = "";
     group.removed = true;
     delete group.alerts;
+    delete group.campaigns;
     delete group.organization;
     group.members = [];
     group.requests = [];

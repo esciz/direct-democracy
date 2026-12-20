@@ -23,7 +23,11 @@ export async function participate(form: FormData) {
       const result = updateBoard(board, viewer, form, listed ?? undefined);
       if (path === "/groups") {
         const selected = result.status === "created" ? board.groups[0] : board.groups.find(g => g.id === form.get("group"));
-        if (selected && !selected.removed && selected.members.includes(viewer.id)) query.set("group", selected.id);
+        if (selected && !selected.removed && selected.members.includes(viewer.id)) {
+          query.set("group", selected.id);
+          const campaign = selected.campaigns?.find(c => c.id === form.get("campaign"));
+          if (campaign && result.status === "joined") query.set("campaign", campaign.id);
+        }
       }
       return result;
     });

@@ -17,6 +17,7 @@ type Meetings = Pick<ReturnType<typeof meetingIndex>, "calendar" | "votes">;
 const limit = 24;
 const meetingId = /^meeting-[a-z0-9-]{1,192}$/;
 const key = (...parts: unknown[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+export const eventSourceId = (id: string) => "event-" + key(id);
 
 function text(value: string, max = 240) {
   const clean = value.replace(/\s+/g, " ").trim();
@@ -49,20 +50,21 @@ function releasedVote(row: PublicVote, today: string) {
 
 // The picker and detail route apply the same withdrawal and conflict checks.
 function rollCalls(rows: PublicVote[], today: string, names?: string[]) {
-  type Call = { first: PublicVote; choices: Map<string, PublicVote["vote"]> };
+  type Call = { first: PublicVote; choices: Map<string, PublicVote["vote"]>; meetingIds: Set<string> };
   const calls = new Map<string, Call>();
   const conflicts = new Set<string>();
   for (const row of rows) {
     if ((names && !names.includes(row.jurisdiction)) || !releasedVote(row, today)) continue;
     const hash = rollCallKey(row);
     if (conflicts.has(hash)) continue;
-    const call = calls.get(hash) ?? { first: row, choices: new Map<string, PublicVote["vote"]>() };
+    const call = calls.get(hash) ?? { first: row, choices: new Map<string, PublicVote["vote"]>(), meetingIds: new Set<string>() };
     if (row.tally !== call.first.tally || (call.choices.has(row.official) && call.choices.get(row.official) !== row.vote)) {
       conflicts.add(hash);
       calls.delete(hash);
       continue;
     }
     call.choices.set(row.official, row.vote);
+    call.meetingIds.add(row.meetingId);
     calls.set(hash, call);
   }
   return calls;
@@ -80,30 +82,39 @@ export function publicRollCall(id: string) {
   };
 }
 
-export function meetingSources(communityId: string, data: Meetings, today: string): CivicSource[] {
+// Campaigns need to re-check older links against the same public records
+// as the picker without treating its display limit as a withdrawal.
+export function meetingRecords(communityId: string, data: Meetings, today: string, from = today) {
   const scope = sourceScope(communityId);
-  if (!scope) return [];
-  const events: CivicSource[] = [];
-  const decisions: CivicSource[] = [];
+  const events: { source: CivicSource; row: Meetings["calendar"][number] }[] = [];
+  const decisions: { source: CivicSource; row: PublicVote; meetingIds: Set<string> }[] = [];
+  if (!scope) return { events, decisions };
   for (const row of data.calendar) {
-    if (!scope.names.includes(row.jurisdiction) || !meetingId.test(row.meetingId) || row.date < today ||
+    if (!scope.names.includes(row.jurisdiction) || !meetingId.test(row.meetingId) || row.date < from ||
         civicEventDay(row.date) !== row.date || !["listed", "rescheduled"].includes(row.status)) continue;
     const detail = [row.status === "rescheduled" && "Rescheduled", row.agendaUrl ? "Agenda available" : "Calendar notice · Agenda pending",
       row.title.includes(row.body) ? null : row.body, row.items[0]?.title].filter(Boolean).join(" · ");
-    events.push({ id: "event-" + key(row.meetingId), kind: "event", date: row.date,
-      title: text(row.title), detail: text(detail), href: "/events/" + row.meetingId });
+    events.push({ row, source: { id: eventSourceId(row.meetingId), kind: "event", date: row.date,
+      title: text(row.title), detail: text(detail), href: "/events/" + row.meetingId } });
   }
 
   // Use only named roll calls already released by the public meeting reader.
   // Never infer an outcome or the remaining votes from a partial tally.
-  for (const [hash, { first: row }] of rollCalls(data.votes, today, scope.names)) {
+  for (const [hash, { first: row, meetingIds }] of rollCalls(data.votes, today, scope.names)) {
     const detail = [row.body, row.item && "Item " + row.item, row.tally || "Named votes recorded"].filter(Boolean).join(" · ");
-    decisions.push({ id: "decision-" + hash, kind: "decision", date: row.date, title: text(row.title),
-      detail: text(detail), href: "/decisions/rollcall-" + hash });
+    decisions.push({ row, meetingIds, source: { id: "decision-" + hash, kind: "decision", date: row.date, title: text(row.title),
+      detail: text(detail), href: "/decisions/rollcall-" + hash } });
   }
+  events.sort((a, b) => a.source.date.localeCompare(b.source.date));
+  decisions.sort((a, b) => b.source.date.localeCompare(a.source.date));
+  return { events, decisions };
+}
+
+export function meetingSources(communityId: string, data: Meetings, today: string): CivicSource[] {
+  const { events, decisions } = meetingRecords(communityId, data, today);
   return [
-    ...events.sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit),
-    ...decisions.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit),
+    ...events.slice(0, limit).map(record => record.source),
+    ...decisions.slice(0, limit).map(record => record.source),
   ];
 }
 

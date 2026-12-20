@@ -11,7 +11,7 @@ export const input = "dd-input mt-1.5 w-full min-w-0 max-w-full px-3 py-2.5 text
 export const label = "block min-w-0 text-sm font-semibold";
 export const muted = "text-sm leading-6 text-[var(--dd-muted)]";
 export const accent = "text-sm font-semibold text-[var(--dd-blue)] hover:underline";
-export type Params = { settings?:string; view?: string; category?: string; page?: string; alert?: string; new?: string; source?: string; communityId?: string; topic?: string; status?: string; group?: string; q?: string; organization?: string };
+export type Params = { campaign?:string; result?:string; settings?:string; view?: string; category?: string; page?: string; alert?: string; new?: string; source?: string; communityId?: string; topic?: string; status?: string; group?: string; q?: string; organization?: string };
 
 export async function readForum(params: Params) {
   const member = await participationMember().catch(() => null);

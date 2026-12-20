@@ -357,7 +357,7 @@
     "auth:sessions:test": "node --import tsx scripts/test-durable-sessions.ts && node --import tsx scripts/test-vote-profile-identity.ts && npm run participation:test",
     "auth:recovery:test": "NODE_ENV=test node --import tsx scripts/test-account-recovery.ts",
     "financials:runtime:test": "NODE_ENV=test node --import tsx scripts/test-finance-runtime-fallback.ts && npm run ai:test",
-    "groups:test": "node --import tsx scripts/test-group-updates.ts && node --import tsx scripts/test-organization-groups.cjs && node --import tsx scripts/test-group-sources.ts",
+    "groups:test": "node --import tsx scripts/test-group-updates.ts && node --import tsx scripts/test-organization-groups.cjs && node --import tsx scripts/test-group-sources.ts && node --import tsx scripts/test-campaigns.ts && node --import tsx scripts/test-campaign-records.ts && node --import tsx scripts/test-campaign-alerts.ts",
     "participation:test": "node --import tsx scripts/test-discussions.ts && node --import tsx scripts/test-local-comments.ts && node --import tsx scripts/test-trusted-voice.ts && node --import tsx scripts/test-video-debates.ts && npm run groups:test && npm run civic:test",
     "civic:test": "node --import tsx scripts/test-local-voices.ts && node --import tsx scripts/test-civic-resume.ts && node --import tsx scripts/test-statement-ratings.ts && node --import tsx scripts/test-figure-statements.ts && npm run credibility:test",
     "credibility:test": "node --import tsx scripts/test-credibility-records.ts && node --import tsx scripts/test-credibility-history.ts",

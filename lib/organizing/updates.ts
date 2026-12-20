@@ -1,17 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
 import { civicEventDay } from "../events/lifecycle";
 import { canRead, ForumError, type Actor, type Board, type Group } from "../participation/forum";
+import type { CampaignRecords } from "./campaign-records";
 import type { CivicSource } from "./sources";
 
-export const kinds = ["news", "decision", "event", "vote", "petition", "discussion"] as const;
+export const kinds = ["news", "decision", "event", "vote", "petition", "discussion", "campaign"] as const;
 export type UpdateKind = typeof kinds[number];
 export const labels: Record<UpdateKind, string> = {
   news: "News", decision: "Decisions", event: "Events", vote: "Votes",
-  petition: "Petitions", discussion: "Discussions",
+  petition: "Petitions", discussion: "Discussions", campaign:"Campaigns",
 };
 
 type Text = {
-  kind: Exclude<UpdateKind, "discussion">; title: string; body: string;
+  kind: Exclude<UpdateKind, "discussion" | "campaign">; title: string; body: string;
   source: string; fingerprint?: string;
 };
 type Notice = Text & { id: string; author: string; date: string; flags: string[] };
@@ -30,7 +31,7 @@ export type GroupAlertState = {
 type Link = { sourceTitle?: string; href?: string; sourceDate?: string };
 export type GroupUpdate = Link & {
   id: string; kind: UpdateKind; title: string; body: string; date: string;
-  origin: "organizer" | "discussion" | "automatic";
+  origin: "organizer" | "discussion" | "automatic" | "campaign" | "record";
   read: boolean; notify: boolean; canRemove: boolean; canFlag: boolean; flagged: boolean;
 };
 export type GroupView = {
@@ -128,7 +129,7 @@ function discussions(board: Board, group: Group, member: Actor, communityId: str
 // A pure, per-viewer projection. Never pass the private board or the membership
 // ledger to a client. Source removal, withdrawals and membership changes are live.
 export function groupUpdates(board: Board, viewer: Actor | null, groupId: string, communityId: string,
-  sources: readonly CivicSource[] = [], now = Date.now()): GroupView | null {
+  sources: readonly CivicSource[] = [], now = Date.now(), records?: CampaignRecords): GroupView | null {
   const group = board.groups.find(g => g.id === groupId);
   if (!viewer?.id || !group || group.removed || !group.members.includes(viewer.id)) return null;
   const owner = group.author === viewer.id;
@@ -142,11 +143,39 @@ export function groupUpdates(board: Board, viewer: Actor | null, groupId: string
   const index = sourceIndex(sources,today);
   function add(item: Item, own = false, legacy = false, flags: string[] = []) {
     const manual = item.origin === "organizer";
-    const before = item.origin === "automatic" ? false : Date.parse(item.date) < (member?.joined ?? 0);
+    // A record can arrive after membership even if the source date or
+    // original meeting link predates it. Only authored items use join time.
+    const before = item.origin !== "automatic" && item.origin !== "record" && Date.parse(item.date) < (member?.joined ?? 0);
     const notify = !muted && enabled.includes(item.kind) && !own && !legacy && !before;
     updates.push({ ...item, read: !notify || seen.has(item.id), notify,
       canRemove: manual && owner, canFlag: manual && !own && !flags.includes(viewer!.id),
       flagged: flags.includes(viewer!.id) });
+  }
+  // One item for the latest organizer milestone. Member actions never
+  // change this revision or expose who supported, signed or planned to go.
+  for (const c of group.campaigns ?? []) {
+    const href = "/groups?" + new URLSearchParams({ communityId, group:group.id, campaign:c.id });
+    const base = { kind:"campaign" as const, href, title:c.title };
+    const event = c.meeting && records?.resolve({started:c.date, event:c.meeting, eventDate:c.meetingDate});
+    const message = c.date === c.updatedAt ? c.goal :
+      c.closedAt === c.updatedAt ? "The organizer closed this campaign. Review the timeline." :
+      c.outcome?.date === c.updatedAt ? "The organizer added an assessment. Compare it with the public record." :
+      c.meetingUpdatedAt === c.updatedAt ? "The meeting plan changed. Check the details before you attend." :
+      "The organizer updated this campaign. Check the latest timeline.";
+    add({ ...base, id:"campaign-"+c.id+"-"+c.revision, date:c.updatedAt,
+      body:message, origin:"campaign" }, c.updatedBy === viewer.id);
+    if (!event) continue;
+    if (event.changed && event.event && event.upcoming && !c.closedAt) {
+      add({ ...base, id:"rescheduled-"+c.id+"-"+event.event.date, date:event.event.date+"T12:00:00.000Z",
+        body:"The public meeting date changed to "+event.event.date+". Review your plans and confirm your RSVP if needed.", origin:"record" });
+    }
+    if (event.matches.length) {
+      const ids = event.matches.map(row=>row.id).sort();
+      const day = event.matches.map(row=>row.date).sort().at(-1)!;
+      const key = createHash("sha256").update(JSON.stringify(ids)).digest("hex");
+      add({ ...base, id:"decisions-"+c.id+"-"+key, date:day+"T12:00:00.000Z", origin:"record",
+        body:"Named votes are available for the linked meeting. Check which decisions relate to the campaign goal." });
+    }
   }
   for (const p of a?.posts ?? []) {
     add({ id:p.id, kind:p.kind, title:p.title, body:p.body, date:p.date,
@@ -192,7 +221,7 @@ export function flaggedUpdates(board: Board, viewer: Actor | null) {
 // Called only inside changeCollection against the current authenticated board.
 // Validate first, then mutate. This never sends messages or enqueues delivery.
 export function applyGroupUpdate(board: Board, viewer: Actor | null, form: FormData, communityId: string,
-  sources: readonly CivicSource[] = [], now = Date.now()): { status: string } {
+  sources: readonly CivicSource[] = [], now = Date.now(), records?: CampaignRecords): { status: string } {
   check(viewer?.id, "signin");
   const action = form.get("action");
   const group = board.groups.find(g => g.id === form.get("group"));
@@ -248,8 +277,8 @@ export function applyGroupUpdate(board: Board, viewer: Actor | null, form: FormD
       next.revision = randomUUID();
     } else {
       const ids = form.getAll("target");
-      check(ids.length >= 1 && ids.length <= (action === "read" ? 1 : 120), "invalid");
-      const view = groupUpdates(board,viewer,group.id,communityId,sources,now)!;
+      check(ids.length >= 1 && ids.length <= (action === "read" ? 1 : 300) && new Set(ids).size === ids.length, "invalid");
+      const view = groupUpdates(board,viewer,group.id,communityId,sources,now,records)!;
       const current = new Set(view.updates.map(u => u.id));
       const read = new Set(next.read ?? []);
       for (const key of ids) {
@@ -282,7 +311,7 @@ export function applyGroupUpdate(board: Board, viewer: Actor | null, form: FormD
   const index = sourceIndex(sources,civicEventDay(date)!);
   if (action === "draft") {
     const kind = kinds.find(k => k === form.get("kind"));
-    check(kind && kind !== "discussion", "invalid");
+    check(kind && kind !== "discussion" && kind !== "campaign", "invalid");
     const title = text(form,"title",3,120).replace(/\s+/g," ");
     check(title.length >= 3, "invalid");
     const body = text(form,"body",8,1000);
