@@ -46,8 +46,9 @@ def day(raw):
     return datetime.strptime(raw, "%m/%d/%Y").date().isoformat()
 
 
-def reconcile(pages, start, end, meeting, stated, entries=None):
+def reconcile(pages, start, end, meeting, stated, entries=None, *, scope="All Except Stale"):
     """Check row count, dates, both printed totals and the staff statement independently."""
+    require(scope in ("All Except Stale", "Cleared and Uncleared"))
     checks = {}
     cleared = outstanding = voids = void_count = early = postdated = 0
     account_total = generated = None
@@ -68,7 +69,7 @@ def reconcile(pages, start, end, meeting, stated, entries=None):
             return dict(count=len(checks), generated=generated, page=number, statedCents=stated, clearedCents=cleared,
                         outstandingCents=outstanding, voidCents=voids, voidCount=void_count,
                         earlyClearCount=early, postdatedCount=postdated)
-        require(not account_total and "FOR CASH ACCOUNT: 999 101000 FOR: All Except Stale" in text)
+        require(not account_total and "FOR CASH ACCOUNT: 999 101000 FOR: " + scope in text)
         header = "CHECK # CHECK DATE TYPE VENDOR NAME UNCLEARED CLEARED BATCH CLEAR DATE"
         lines = [" ".join(line.split()) for line in page.splitlines() if line.strip()]
         require(lines.count(header) == 1)

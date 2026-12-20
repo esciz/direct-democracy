@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
     ],
     "/voices": ["./data/generated/events-runtime.json", "./data/generated/public-meeting-bodies.json"],
     "/records/state-filings": ["./data/generated/nevada-financial-coverage.json", "./data/generated/civic-data-release.json"],
+    "/api/carson-payments": ["./data/seed/nevada-records-dec-2026.json", "./data/generated/nevada-financial-records-runtime.json", "./data/generated/civic-data-release.json"],
     "/api/state-filings": ["./data/generated/nevada-financial-coverage.json", "./data/generated/civic-data-release.json"],
     "/records": ["./data/generated/nevada-financial-coverage.json", "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json"],
     "/accountability": ["./data/generated/nevada-financial-coverage.json", "./data/seed/nevada-records-dec-2026.json", "./data/seed/nevada-checkbook-review.json", "./data/generated/nevada-financial-records-runtime.json"],

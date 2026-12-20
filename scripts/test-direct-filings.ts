@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { archivedDirectReports, collectDirectFilings, previousDirectProfiles } from "../lib/financials/collect-direct-filings";
-import { directFilingAudit, directFreshnessFailures, districtMatchesOffice, sosReportKey, validDirectReport, validSosReportUrl, type DirectProfile } from "../lib/financials/direct-filings";
+import { archivedDirectReports, collectDirectFilings, previousDirectProfiles, readInBrowser } from "../lib/financials/collect-direct-filings";
+import standaloneSeed from "../data/seed/nevada-sos-standalone-2026.json";
+import { directFilingAudit, directFreshnessFailures, districtMatchesOffice, standaloneProfiles, standaloneOwner, sosReportKey, validDirectReport, validSosReportUrl, type DirectProfile } from "../lib/financials/direct-filings";
 import { parseDirectFiling } from "../lib/financials/direct-filing-parser";
 import { legislativeDirectory } from "../lib/financials/legislative-filings";
 import { releaseArtifactAllowed, workerArtifactAllowed } from "../lib/dataops/artifact-policy";
@@ -52,6 +53,9 @@ export async function testDirectFilings(folder: string) {
     assert.equal(districtMatchesOffice(office, district + "0"), false);
   }
   assert.equal(districtMatchesOffice("State Assembly, District 16", "NV State Senator District 16"), false);
+  await testDirectCadence(folder);
+  await testStandaloneFilings(folder);
+  if (process.env.NV_SOS_OFFLINE_BROWSER_TEST === "1") await testOfflineBrowser();
   const actual = parse(html);
   assert.ok(actual);
   assert.equal(actual.sha256, createHash("sha256").update(raw).digest("hex"));
@@ -64,7 +68,7 @@ export async function testDirectFilings(folder: string) {
   for (const foreign of [url.replace("nvsos.gov", "nvsos.gov.example.org"), url + "&other=1", url + "#link", url.replace("ExampleID", "test%26external")])
     assert.equal(validSosReportUrl(foreign), false);
   for (const malformed of [
-    html.replace("ExampleID", "DifferentID"), html.replace("Sep 30", "Sep 29"),
+    html.replace("href=", "title="), html.replace("ExampleID", "DifferentID"), html.replace("Sep 30", "Sep 29"),
     html.replace("Oct <b>15", "Feb <b>31"), html.replace("Report #3 - Due", "Report #2 - Due"),
     html.replace("chkCANDIDATE", "chkLEGALDEFENSE"), html.replace("chkAMENDED", "chkMISSING"),
     html.replace("This Period", "Cumulative"), html.replace("$ 255.00", ""), html.replace("$ 5.00", "$ 4.99"),
@@ -172,4 +176,141 @@ export async function testDirectFilings(folder: string) {
     }
   }
   assert.equal(reports.some(r => r.sha256.startsWith("3b1ff157daea")), false, "Legal defense is not a candidate filing");
+}
+
+async function testDirectCadence(folder: string) {
+  const root = path.join(folder, "cooldown");
+  let requests = 0;
+  const observe = async (when: string) => collectDirectFilings([profile()], {
+    root, now: at(when), allowNetwork: true, read: async () => {
+      requests++;
+      // Unknown template with HTTP 200 and no recognized vendor challenge.
+      return { status: 200, bytes: Buffer.from("<html><title>One moment</title></html>") };
+    },
+  });
+  const first = await observe("2026-12-20T17:57:46.000Z");
+  assert.equal(first.blocked, true);
+  assert.equal(first.blockedUntil, "2026-12-21T16:57:46.000Z");
+  assert.equal(first.attempts[0].reason, "unexpected_document");
+  const raw = JSON.stringify({ records: [profile()], directFilingChecks: first });
+  const dir = path.join(root, "data/generated");
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, "nevada-financial-coverage.json"), raw);
+  await writeFile(path.join(dir, "nevada-financial-coverage-audit.json"),
+    JSON.stringify({ strictPassed: true, freshnessPassed: false, coverageSha256: createHash("sha256").update(raw).digest("hex") }));
+  // Recovery from a byte-audited release alone must preserve the deadline.
+  await unlink(path.join(root, "data/raw/nevada-financials/nv-sos-verified.json"));
+  for (const when of ["2026-12-21T06:17:00.000Z", "2026-12-21T16:57:45.999Z"]) {
+    const waiting = await observe(when);
+    assert.equal(waiting.blockedUntil, first.blockedUntil);
+    assert.equal(waiting.attempted, 0);
+  }
+  assert.equal(requests, 1);
+  const next = await observe("2026-12-22T06:17:00.000Z");
+  assert.equal(next.attempted, 1, "The skipped run must not move the next permitted attempt");
+  assert.equal(requests, 2);
+  assert.equal(next.blockedUntil, "2026-12-23T05:17:00.000Z");
+  const sameDay = await observe("2026-12-22T09:30:00.000Z");
+  assert.equal(sameDay.blockedUntil, next.blockedUntil, "An older release cannot weaken a newer checkpoint");
+  assert.equal(requests, 2);
+
+  const dailyRoot = path.join(folder, "daily");
+  const row = profile();
+  const links = Array.from({ length: 25 }, (_, i) => ({ ...profile().campaignFinance.officialReportLeads![0],
+    sourceUrl: url.replace("ExampleID", "ExampleID" + i) }));
+  const batch = (date: string) => collectDirectFilings([row], { root: dailyRoot, now: at(date), allowNetwork: true,
+    read: async () => ({ status: 404, bytes: Buffer.alloc(0) }) });
+  row.campaignFinance.officialReportLeads = links;
+  const run = await batch("2026-10-18T00:17:00.000Z");
+  assert.equal(run.attempted, 12);
+  row.campaignFinance.officialReportLeads = [];
+  await batch("2026-10-18T01:17:00.000Z");
+  row.campaignFinance.officialReportLeads = links;
+  assert.equal((await batch("2026-10-18T06:17:00.000Z")).attempted, 0, "An index outage cannot refund today's budget");
+  const afterMidnight = await batch("2026-10-18T07:17:00.000Z");
+  assert.equal(afterMidnight.attempted, 12);
+  assert.equal(new Set([...run.attempts, ...afterMidnight.attempts].map(r => r.sourceUrl)).size, 24);
+}
+
+// Reconstruct the official HTML layout from already reviewed summary cells.
+// The live site is never contacted, and fixture digests never leave this test.
+async function testStandaloneFilings(folder: string) {
+  const root = path.join(folder, "separate");
+  const forms = standaloneProfiles();
+  assert.equal(forms.flatMap(p => p.forms).length, standaloneSeed.reports.length);
+  const targets = forms.map((owner, i) => ({
+    ...profile(), name: "Other directory name " + i, office: owner.office, entityId: "directory-" + i,
+    campaignFinance: { snapshot: null, directReports: [], officialReportLeads: owner.forms.map(form => ({
+      ...profile().campaignFinance.officialReportLeads![0], sourceUrl: form.sourceUrl.replaceAll("%25", "%"),
+    })) },
+  }));
+  const noLinks = [profile()];
+  noLinks[0].campaignFinance.officialReportLeads = [];
+  const offline = { root, allowNetwork: false };
+  assert.equal((await collectDirectFilings(noLinks, offline)).eligible, 0);
+  await mkdir(path.join(root, "data/seed"), { recursive: true });
+  await writeFile(path.join(root, "data/seed/nevada-sos-standalone-2026.json"), JSON.stringify(standaloneSeed));
+  assert.equal((await collectDirectFilings([], offline)).eligible, 0);
+  const lookup = new Map(standaloneSeed.reports.map(entry => [sosReportKey(entry.sourceUrl), entry]));
+  const responses = async (link: string) => {
+    const r = lookup.get(sosReportKey(link))!;
+    const quarter = ["Jan 01, 2026 - Mar 31, 2026", "Apr 01, 2026 - Jun 30, 2026", "Jul 01, 2026 - Sep 30, 2026"][r.quarter - 1];
+    const [,month, date] = r.filedOn.split("-");
+    const name = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(month)-1];
+    let line = 0;
+    const body = html.replace("Test Candidate", r.candidate).replace("State Assembly, District 23", r.office)
+      .replace("Oct <b>15</b> 2026", name + " <b>" + date + "</b> 2026")
+      .replace(canonical, r.sourceUrl).replaceAll("Report #3", "Report #" + r.quarter)
+      .replace("Jul 01, 2026 - Sep 30, 2026", quarter)
+      .replace(/\$ \d+\.00/g, () => "$ " + (r.linesCents[line++] / 100).toFixed(2));
+    return { status: 200, bytes: Buffer.from(body) };
+  };
+  const first = await collectDirectFilings(targets, { root, allowNetwork: true, read: responses, now: at(stamp) });
+  assert.equal(first.eligible, lookup.size);
+  assert.equal(first.verified, 12);
+  assert.deepEqual(directFilingAudit(targets, first), []);
+  const second = await collectDirectFilings(targets, { root, allowNetwork: true, read: responses, now: at(later) });
+  assert.equal(second.standalone?.length, lookup.size);
+  assert.equal(second.verified + second.retained, lookup.size);
+  assert.ok(second.standalone!.every(r => standaloneOwner(r.sourceUrl)));
+  assert.ok(targets.every(row => row.campaignFinance.directReports.length === 0));
+  assert.deepEqual(directFilingAudit(targets, second), []);
+  const r = second.standalone![0];
+  for (const patch of [{ candidate: "Other directory name" }, { raisedCents: r.raisedCents + 1 }, { office: "Attorney General" },
+    { filedOn: "2026-10-14" === r.filedOn ? "2026-10-13" : "2026-10-14" }, { sourceUrl: url }]) {
+    const changed = structuredClone(second);
+    Object.assign(changed.standalone![0], patch);
+    assert.ok(directFilingAudit(targets, changed).length);
+  }
+  const misplaced = { ...profile(), name: r.candidate, office: r.office };
+  misplaced.campaignFinance.directReports = [r];
+  assert.ok(directFilingAudit([misplaced], { ...second, standalone: second.standalone!.slice(1) }).length);
+  const stopped = await collectDirectFilings(targets, { root, allowNetwork: true,
+    now: at("2026-10-22T13:01:01.000Z"), read: async () => ({ status: 403, bytes: Buffer.alloc(0) }) });
+  assert.equal(stopped.attempted, 1);
+  assert.equal(stopped.retained, lookup.size);
+  assert.deepEqual(directFilingAudit(targets, stopped), []);
+}
+
+// Optional integration test for workers with the Playwright Chromium binary.
+// Network is disabled at the browser level. Only fixture bytes are returned.
+async function testOfflineBrowser() {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const response = await readInBrowser({
+      async newContext(options) {
+        const context = await browser.newContext({ ...options, offline: true });
+        context.on("page", page => {
+          void page.route("**/*", route => route.request().url() === url
+            ? route.fulfill({ contentType: "text/html", status: 200, body: raw })
+            : route.abort());
+        });
+        return context;
+      },
+    }, url, 10_000);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.bytes, raw);
+    assert.equal(parseDirectFiling(response.bytes, url, { retrievedAt: stamp })?.raisedCents, 25500);
+  } finally { await browser.close(); }
 }

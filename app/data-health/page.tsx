@@ -87,6 +87,11 @@ export default async function DataHealthPage() {
           <p className={muted}>Checked {when(l.checkedAt)} · {number(l.rows)} rows</p>
           {l.recheck && <p className={muted}>The first download failed validation. {l.recheck === "matched_previous" ?
             "A second download matched the previous ledger." : "A second check could not resolve the difference."}</p>}
+          {l.invoices && <div className={muted}>
+            <p>{l.invoices.invoices} ledger invoice references on {l.invoices.reviewed.count} selected checks · {l.invoices.cleared.count} marked cleared · {l.invoices.issued.count} issued without a clearing date · {l.invoices.unconfirmed.count} without a matched register.</p>
+            <p>Checked {when(l.invoices.checkedAt)}. {l.invoices.held ? "The latest verification failed. Showing saved results." : l.invoices.reviewNeeded ? "Some sources need review." : ""}</p>
+            <Link href="/records?section=payments#invoice-evidence" className={link}>Compare invoices and checks →</Link>
+          </div>}
           {l.series && <div className={muted}>
             <p>{l.series.held ? "Saved copies of " : ""}{l.series.documents} city registers show {number(l.series.count)} entries issued after this cutoff through {when(l.series.through)}. We keep these separate from the checkbook.</p>
             <p>{l.series.missingRanges} gaps between covered dates · {l.series.earlyClearCount} clearing dates before issue</p>
@@ -119,6 +124,10 @@ export default async function DataHealthPage() {
           <h3 className="font-semibold">Nevada Secretary of State · {finance.state.published} distinct filings</h3>
           <p className={muted}>{finance.state.browserReviewed} forms reviewed on {when(finance.state.observedOn)}. {finance.state.archived} from archived documents. {finance.state.unmatchedLinks} of {finance.state.uniqueLinks} distinct links have no matched amount.</p>
           <p className={muted}>{finance.state.scheduled ? <>The {when(finance.state.checkedAt)} automated check confirmed {finance.state.verified} filings and deferred {finance.state.deferred}. {finance.state.blocked && "The state restricted automated access. "} {finance.state.needsReview > 0 && <>{finance.state.needsReview} need review.</>}</> : "This release predates automatic state form checks."}</p>
+          {finance.state.standalone > 0 && <p className={muted}>{finance.state.standalone} forms are filed under the printed names only. Profile matches are still pending.</p>}
+          {finance.state.blockedUntil && <p className={muted}>The worker pauses direct requests until at least {when(finance.state.blockedUntil,true)}. Saved checks keep their original dates.</p>}
+          {finance.state.bulk?.status === "checked" && <p className={muted}>Separate comparison with a saved export · {finance.state.bulk.balanced} itemized totals agree, {finance.state.bulk.different} differ and {finance.state.bulk.ambiguous + finance.state.bulk.unmatched} could not be matched uniquely. This does not establish freshness.</p>}
+          {finance.state.bulk?.status === "unavailable" && <p className={muted}>We couldn’t verify the saved bulk export in this collection.</p>}
         </div> : <p className={muted}>{finance.reports != null && finance.matches != null && <>{number(finance.reports)} official quarterly reports matched {number(finance.matches)} profiles by candidate and office. </>}
           {!!finance.unverifiedLinks && <>{number(finance.unverifiedLinks)} potential filing links await verification and contribute no amounts. </>}
           Deferred checks can overlap with unavailable sources. Missing amounts remain unknown. Compare filings for the same office and reporting period.</p>}

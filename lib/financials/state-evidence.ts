@@ -1,12 +1,15 @@
+import { bulkSummary, type AuroraCheck } from "./aurora-summary";
 import { createHash } from "node:crypto";
+import standalone from "@/data/seed/nevada-sos-standalone-2026.json";
 import review from "@/data/seed/nevada-sos-observations-2026.json";
 import {
   type DirectFilingChecks, type DirectIdentity, type DirectProfile, type DirectReport,
-  directFilingAudit, districtMatchesOffice, reportingQuarter, sosReportKey, validDirectIdentity,
+  directFilingAudit, standaloneOwner, standaloneProfiles, districtMatchesOffice, reportingQuarter, sosReportKey, validDirectIdentity,
 } from "./direct-filings";
 
-export type StateCoverage = { generatedAt?: string; records?: DirectProfile[]; directFilingChecks?: DirectFilingChecks };
+export type StateCoverage = { auroraBulk?: AuroraCheck; generatedAt?: string; records?: DirectProfile[]; directFilingChecks?: DirectFilingChecks };
 type Form = DirectIdentity & {
+  standalone: boolean;
   status: DirectReport["status"] | "reviewed";
   observedOn: string | null; linesCents: number[] | null;
   retrievedAt: string | null; sha256: string | null;
@@ -33,7 +36,7 @@ export function validateObservations(seed: typeof review) {
         !amounts.every(n => Number.isSafeInteger(n) && n >= 0) || sum(0,7) !== amounts[7] || sum(8,11) !== amounts[11]) {
       throw new Error("invalid_state_observation");
     }
-    const report: Form = { candidate, office, sourceUrl, ...dates, filedOn, amended, raisedCents: amounts[7], spentCents: amounts[11],
+    const report: Form = { standalone: false, candidate, office, sourceUrl, ...dates, filedOn, amended, raisedCents: amounts[7], spentCents: amounts[11],
       observedOn: seed.observedOn, linesCents: amounts, status: "reviewed", retrievedAt: null, sha256: null };
     if (periods.has(samePeriod(report))) throw new Error("ambiguous_state_observation");
     periods.add(samePeriod(report));
@@ -56,13 +59,23 @@ export function buildStateEvidence(coverage?: StateCoverage) {
       if (key) links.set(key, [...(links.get(key) ?? []), profile]);
     }
   }
-  for (const form of validateObservations(review)) {
+  // The name printed on an official form may differ from a directory
+  // name. A separate, source-ID-bound list is never a profile alias.
+  const isolated = validateObservations(standalone);
+  const identities = new Map(standaloneProfiles().map(p => [p.entityId,p]));
+  if (isolated.some(f => !/^State (?:Assembly|Senate), District \d{1,2}$/.test(f.office))) throw new Error("invalid_standalone_office");
+  for (const form of [...validateObservations(review), ...isolated.map(r => ({...r, standalone:true}))]) {
     const key = sosReportKey(form.sourceUrl)!;
+    if (forms.has(key)) throw new Error("duplicate_state_observation");
     const profiles = links.get(key);
+    const owner = identities.get(standaloneOwner(form.sourceUrl) ?? "");
+    if (form.standalone && (!owner || !validDirectIdentity(form, owner))) throw new Error("invalid_standalone_identity");
     if (profiles?.some(p => {
       const lead = p.campaignFinance.officialReportLeads?.find(l => sosReportKey(l.sourceUrl) === key);
       const quarter = 1 + (Number(form.periodStart.slice(5,7)) - 1) / 3;
-      return !validDirectIdentity(form, p) || (lead && (lead.listedFiledOn !== form.filedOn ||
+      const compatible = form.standalone ? lead && p.electionYear === standalone.year && p.jurisdiction === "Nevada" &&
+        p.office.replace(/^Nevada /,"State ").replace(/,? District /,", District ") === form.office : validDirectIdentity(form, p);
+      return !compatible || (lead && (lead.listedFiledOn !== form.filedOn ||
         lead.listedReport !== "Report " + quarter + (form.amended ? " (Amended)" : "")));
     })) disputed.add(key);
     forms.set(key, form);
@@ -70,7 +83,7 @@ export function buildStateEvidence(coverage?: StateCoverage) {
   for (const attempt of [...(checks?.attempts ?? []), ...(checks?.pendingReview ?? [])]) {
     if (attempt.outcome === "needs_review") disputed.add(sosReportKey(attempt.sourceUrl)!);
   }
-  for (const p of records) for (const r of p.campaignFinance.directReports ?? []) {
+  for (const r of [...records.flatMap(p => p.campaignFinance.directReports ?? []), ...(checks?.standalone ?? [])]) {
     const key = sosReportKey(r.sourceUrl)!;
     const saved = forms.get(key);
     if (r.status === "review" || (saved && !matches(saved, r))) {
@@ -79,7 +92,7 @@ export function buildStateEvidence(coverage?: StateCoverage) {
     }
     const { candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
       raisedCents, spentCents, status, retrievedAt, sha256 } = r;
-    forms.set(key, { candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
+    forms.set(key, { standalone: saved?.standalone ?? false, candidate, office, sourceUrl, reportingPeriod, periodStart, periodEnd, filedOn, amended,
       raisedCents, spentCents, status, retrievedAt, sha256, observedOn: saved?.observedOn ?? null, linesCents: saved?.linesCents ?? null });
   }
   const periods = new Map<string,string>();
@@ -93,15 +106,16 @@ export function buildStateEvidence(coverage?: StateCoverage) {
   const summary = {
     published: reports.length, profiles: new Set(reports.map(r => JSON.stringify([r.candidate,r.office]))).size,
     observedOn: review.observedOn, browserReviewed: reports.filter(r => r.observedOn).length,
+    standalone: reports.filter(r => r.standalone).length,
     uniqueLinks: links.size, unmatchedLinks: [...links.keys()].filter(k => !forms.has(k)).length,
     scheduled: !!checks, checkedAt: checks && coverage?.generatedAt && Number.isFinite(Date.parse(coverage.generatedAt)) ?
-      new Date(coverage.generatedAt).toISOString() : null, attempted: checks?.attempted ?? 0, blocked: checks?.blocked ?? false,
+      new Date(coverage.generatedAt).toISOString() : null, attempted: checks?.attempted ?? 0, blocked: checks?.blocked ?? false, blockedUntil: checks?.blockedUntil ?? null,
     deferred: checks?.deferred ?? 0, unavailable: checks?.unavailable ?? 0,
     verified: reports.filter(r => r.status === "verified").length,
     retained: reports.filter(r => r.status === "retained").length,
     archived: reports.filter(r => r.status === "archived").length,
     needsReview: Math.max(checks?.needsReview ?? 0, disputed.size),
-    digest: hash(reports),
+    bulk: bulkSummary(coverage?.auroraBulk), digest: hash(reports),
   };
   return { summary, reports };
 }

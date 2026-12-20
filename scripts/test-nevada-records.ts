@@ -23,6 +23,8 @@ import businessRecords from "../data/seed/nevada-business-evidence.json";
 import city from "../data/seed/carson-draft-minutes.json";
 import evidence from "../data/seed/nevada-records-coverage.json";
 
+import { reconcileCity } from "../lib/financials/carson-reconciliation";
+
 const file = "data/generated/nevada-financial-records-runtime.json";
 const [calendarOnly] = evidence.meetings.filter(m => m.date === references.washoe.date);
 assert.equal(calendarOnly.date, "2026-04-29");
@@ -365,6 +367,26 @@ const projection = JSON.stringify(records);
 assert.doesNotMatch(projection, /\.local\/|@|file:\/\/|needs_human_review|"address"|"terms"|"reading":.*draft interpretation/i);
 
 function assertVerifiedSeries(runtime: Runtime) {
+  const city = runtime.carson;
+  if (city.reconciliation?.status === "verified") {
+    const invoiceEvidence = reconcileCity(city.reconciliation,city.data);
+    assert.ok(invoiceEvidence, "Carson City invoice reconciliation failed");
+    const subset = invoiceEvidence.summary;
+    assert.equal(subset.reviewed.cents,subset.issued.cents+subset.unconfirmed.cents+subset.cleared.cents);
+    const changed = structuredClone(city.reconciliation);
+    changed.data!.payments[0].invoices[0].cents++;
+    assert.equal(reconcileCity(changed,city.data),null);
+    const wrongCheck = structuredClone(city.reconciliation);
+    wrongCheck.data!.payments[0].checkCents++;
+    assert.equal(reconcileCity(wrongCheck,city.data),null);
+    assert.equal(reconcileCity(city.reconciliation,{...city.data,rowsSha256:"a".repeat(64)}),null);
+    const wrongId = structuredClone(city.reconciliation);
+    wrongId.data!.grants[0].invoices[0].id = wrongId.data!.grants[1].invoices[0].id;
+    assert.equal(reconcileCity(wrongId,city.data),null);
+    const fake = structuredClone(city.reconciliation);
+    fake.data!.grants[0].sourceUrl = "https://example.org/false";
+    assert.equal(reconcileCity(fake,city.data),null);
+  }
   const { register, data } = runtime.carson;
   if (register?.status === "verified" && register.series !== undefined) {
     assert.ok(data && paymentSeries(register, data.latest), "Carson payment register series failed reconciliation");

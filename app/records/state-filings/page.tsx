@@ -38,7 +38,8 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
         <p>{!s.scheduled ? "Automatic checks are unavailable for this release." :
           <>The {s.checkedAt && date(s.checkedAt)} check confirmed {s.verified} forms and deferred {s.deferred}. {s.blocked ? "Nevada restricted automated access. " : s.unavailable ? "Some requests failed. " : ""}</>}
           {release?.status === "overdue" && " The daily update is overdue."}
-          {!!s.unmatchedLinks && <> We left out amounts for {s.unmatchedLinks} unmatched links.</>}</p>
+          {!!s.unmatchedLinks && <> We left out amounts for {s.unmatchedLinks} links that still need verification.</>}</p>
+        {s.standalone > 0 && <p>{s.standalone} reports use the name printed on the filing only. We haven’t connected them to a directory profile.</p>}
       </div>
       <details className={muted}>
         <summary className="cursor-pointer py-1 font-semibold text-[color:var(--dd-text)]">How to check a number</summary>
@@ -57,11 +58,11 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
     {!groups.size && <div className={card}><p>No matched reports for this search. Other forms may be available from the state.</p>{search}</div>}
     {Array.from(groups).sort(([a],[b]) => a.localeCompare(b)).map(([key, list]) =>
       <article key={key} className={card}>
-        <header><h3 className="text-xl font-bold">{list[0].candidate}</h3><p className={muted}>{list[0].office}</p></header>
+        <header><h3 className="text-xl font-bold">{list[0].candidate}</h3><p className={muted}>{list[0].office}</p>{list.every(r => r.standalone) && <p className="text-sm font-semibold text-[color:var(--dd-amber)]">Name from state filing · Profile match pending</p>}</header>
         {list.sort((a,b) => b.periodStart.localeCompare(a.periodStart)).map(r =>
           <div key={r.sourceUrl} className="grid grid-cols-2 items-center gap-x-3 gap-y-2 border-t border-[var(--dd-border)] pt-3 text-sm md:grid-cols-[2fr_1fr_1fr_auto]">
             <div className="col-span-2 md:col-span-1">
-              <p className="font-semibold">{r.reportingPeriod}{r.amended && <span className="text-[color:var(--dd-amber)]"> · Amended</span>}</p>
+              <p className="font-semibold">{r.reportingPeriod}{r.standalone && !list.every(item => item.standalone) && " · Profile match pending"}{r.amended && <span className="text-[color:var(--dd-amber)]"> · Amended</span>}</p>
               <p className={muted}>Filed {date(r.filedOn)} · {r.status === "archived" ? "Archived copy" : r.retrievedAt ?
                 (r.status === "retained" ? "Saved " : "Retrieved ") + date(r.retrievedAt) : "Reviewed " + date(r.observedOn!)}</p>
             </div>

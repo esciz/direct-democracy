@@ -7,6 +7,7 @@ import { validateManifest } from "@/lib/dataops/artifact-policy";
 import { calendarEvidence, isUpcoming, nevadaDate, trackedBoards } from "@/lib/dataops/calendar-evidence";
 
 import type { Ledger as SourceLedger } from "@/lib/financials/nevada-records";
+import { reconcileCity } from "@/lib/financials/carson-reconciliation";
 import { paymentSeries, registerEvidence } from "@/lib/financials/register-series";
 import { buildStateEvidence, type StateCoverage } from "@/lib/financials/state-evidence";
 
@@ -19,7 +20,7 @@ type Row = { providerId: string; strictBlocking: boolean; upcomingMeetings: numb
 type Calendar = { generatedAt: string; rows: Row[]; totals: { strictBlockingProviders: number } };
 type Event = Parameters<typeof isUpcoming>[0] & { id: string; public_body_id?: string; governing_body?: string; meeting_summary?: string };
 type Finance = { generatedAt: string; coverageSha256: string; coverageGeneratedAt: string; strictPassed: boolean; freshnessPassed: boolean; totals: Record<string, number> };
-type Ledger = { status: string; retry?: { outcome: string }; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: SourceLedger["register"] };
+type Ledger = { status: string; retry?: { outcome: string }; data?: { latest?: string; checkedAt?: string; rows?: number; sha256?: string; rowsSha256?: string }; register?: SourceLedger["register"]; reconciliation?: SourceLedger["reconciliation"] };
 type Run = { completedAt: string; stages?: { status: string; commands?: { status: string; command: string[] }[] }[] };
 
 // Only read files bound to this release. A missing report must never fall back to
@@ -47,7 +48,8 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
   const failures = runs[0]?.stages?.flatMap(s => s.status !== "failed" ? [] : !s.commands?.some(c => c.status === "failed") ? ["Other collection check"] : [
     ...(s.commands?.filter(c => c.status === "failed").map(c =>
       c.command.includes("scripts/audit-upcoming-meeting-coverage.ts") ? "Meeting calendars" :
-      c.command.includes("scripts/audit-nevada-financial-coverage.ts") ? "Campaign finance" : "Other collection check") ?? []),
+      c.command.includes("scripts/audit-nevada-financial-coverage.ts") ? "Campaign finance" :
+      c.command.includes("scripts/refresh-civic-database.ts") ? "Civic database sources" : "Other collection check") ?? []),
   ]);
   const calendarVerified = !!calendar && recent(calendar.generatedAt) && !!calendar.rows?.length && !!providers?.length && !!events?.length &&
     calendar.rows.filter(r => r.strictBlocking).length === calendar.totals?.strictBlockingProviders;
@@ -95,7 +97,7 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     evidence["nevada-financial-coverage"] === audit.coverageSha256 &&
     date(audit.generatedAt) && date(audit.coverageGeneratedAt) ? {
       auditedAt: date(audit.generatedAt), collectedAt: date(audit.coverageGeneratedAt),
-      state, fresh: audit.freshnessPassed === true && !state.blocked && !state.needsReview && !state.unavailable && recent(audit.generatedAt) && recent(audit.coverageGeneratedAt),
+      state, fresh: audit.freshnessPassed === true && !state.blocked && state.bulk.status !== "unavailable" && !state.needsReview && !state.unavailable && recent(audit.generatedAt) && recent(audit.coverageGeneratedAt),
       sources, unverifiedLinks: state.unmatchedLinks,
       profiles: count(totals.auditedEntities), attempted: count(totals.sourceRequestsAttempted), succeeded: count(totals.sourceRequestsSucceeded),
       cachedAfterError: count(totals.sourceRequestsUsingCacheAfterError), deferred: count(totals.sourceChecksDeferred),
@@ -113,13 +115,15 @@ export function buildSourceHealth(root: string, manifest: Pick<CivicManifest, "f
     const series = s ? { through: s.through, count: s.afterLedger.count, documents: s.periods.length,
       held: s.held || !recent(s.checkedAt), checkedAt: s.checkedAt, missingRanges: s.gaps.length, earlyClearCount: s.afterLedger.earlyClearCount,
       ...registerEvidence(s) } : null;
-    return { area, status, series, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
+    const invoices = area === "carson" ? reconcileCity(ledger?.reconciliation, data)?.summary ?? null : null;
+    if (ledger?.reconciliation?.status === "verified" && !invoices) throw new Error("invalid_invoice_comparison");
+    return { area, status, series, invoices, latest, checkedAt, ageDays, recheck: ledger?.retry ? ledger.retry.outcome === "matched_previous" ? "matched_previous" : "unresolved" : null, rows: count(data?.rows), sha256: hash,
       rowsSha256: data?.rowsSha256 && /^[a-f0-9]{64}$/.test(data.rowsSha256) ? data.rowsSha256 : null,
       register: !register?.series && register?.status === "verified" && date(register.data?.start) && date(register.data?.end) && count(register.data?.count)
         ? { start: date(register.data?.start), end: date(register.data?.end), count: count(register.data?.count) } : null };
   });
   const complete = !!finance?.fresh && finance.profiles !== null && !finance.state.unmatchedLinks && !finance.state.deferred && finance.deferred === 0 && finance.unavailable === 0 && finance.cachedAfterError === 0 && calendarVerified && !gaps.length && boards.every(b => b.status === "listed") &&
-    ledgers.every(l => l.status === "recent" && !l.series?.held && !l.series?.missingRanges) && failures?.length === 0 && !!runs[0]?.stages?.length;
+    ledgers.every(l => l.status === "recent" && !l.invoices?.held && !l.invoices?.reviewNeeded && !l.series?.held && !l.series?.missingRanges) && failures?.length === 0 && !!runs[0]?.stages?.length;
   return { schema: 1, complete, lastRunAt: date(runs[0]?.completedAt), failures: failures ?? null,
     calendars: { auditedAt: date(calendar?.generatedAt), verified: calendarVerified, blocking: count(calendar?.totals?.strictBlockingProviders), boards, gaps },
     finance, ledgers, evidence };
@@ -134,6 +138,9 @@ export function summarizeHealth(h: SourceHealth) {
     "", h.finance ? "Finance checks — " + h.finance.succeeded + " succeeded, " + h.finance.deferred + " deferred, " + h.finance.unavailable + " unavailable" : "Finance evidence unverified",
     ...(h.finance?.state ? ["- Nevada SOS · " + h.finance.state.published + " distinct forms · " + h.finance.state.verified +
       " confirmed this run · " + h.finance.state.unmatchedLinks + " unmatched links" + (h.finance.state.blocked ? " · access restricted" : "")] : []),
+    ...h.ledgers.flatMap(l => l.invoices ? ["- Carson City · " + l.invoices.invoices + " ledger invoice references across " +
+      l.invoices.reviewed.count + " checks · " + l.invoices.cleared.count + " marked cleared · " + l.invoices.unconfirmed.count +
+      " awaiting register evidence" + (l.invoices.held ? " · last saved copy" : "")] : []),
     ...h.ledgers.flatMap(l => l.series ? ["- Carson registers · " + l.series.count + " entries after ledger through " + l.series.through +
       " · " + l.series.missingRanges + " gaps" + (l.series.held ? " · last saved copy" : "")] : []),
     ...h.ledgers.map(l => "- " + l.area + " checkbook · " + l.status + " · through " + (l.latest ?? "unknown")), ""];

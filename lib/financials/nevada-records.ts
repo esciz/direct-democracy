@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Reconciliation } from "./carson-reconciliation";
 import type { RegisterSeries } from "./register-series";
 import type approved from "../../data/seed/nevada-records-dec-2026.json";
 
@@ -24,6 +25,7 @@ export type Register = {
   earlyClearCount: number; postdatedCount: number;
 };
 export type Ledger = {
+  reconciliation?: Reconciliation;
   attemptedAt?: string | null;
   register?: {
     status: "verified" | "held"; attemptedAt?: string; data: Register | null;

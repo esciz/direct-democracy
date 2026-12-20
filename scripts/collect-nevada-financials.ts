@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { scheduledBulk } from "./records/aurora-archive";
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -6,7 +7,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { atomicFinancialWrite, financialCacheRetrievedAt, fetchFinancialCache, fetchFinancialBuffer, finiteMoney, sourceDate, type FinancialSourceAttempt } from "../lib/financials/source-cache";
 import path from "node:path";
-import { collectDirectFilings, previousDirectProfiles } from "../lib/financials/collect-direct-filings";
+import { collectDirectFilings } from "../lib/financials/collect-direct-filings";
 import type { DirectReport } from "../lib/financials/direct-filings";
 import { legislativeDirectory, legislativeLeads, parseLegislativeIndex, type FilingLead } from "../lib/financials/legislative-filings";
 import { isFederalOffice, supportsNevadaAggregate } from "../lib/financials/authority";
@@ -1511,7 +1512,7 @@ async function main() {
     legislativeIndex,
   );
   const directFilingChecks = await collectDirectFilings(coverage, {
-    root: ROOT, allowNetwork, previous: await previousDirectProfiles(ROOT),
+    root: ROOT, allowNetwork,
   });
   // Publish the valid collected artifact even if a later database write fails.
   let syncedEntities = 0;
@@ -1539,6 +1540,7 @@ async function main() {
     },
     discoveryAttempts,
     directFilingChecks,
+    auroraBulk: await scheduledBulk(allowNetwork),
     sourceHealth: {
       checkedAt: collectedAt.toISOString(),
       attempted: sourceAttempts.filter(attempt => attempt.attemptedAt).length,
@@ -1556,7 +1558,7 @@ async function main() {
   // rewrite this snapshot after its provenance has been verified.
   await atomicFinancialWrite(OUTPUT_PATH, `${JSON.stringify(output)}\n`);
   console.log(JSON.stringify(output.audit, null, 2));
-  console.log(JSON.stringify({ directFilingChecks: { ...directFilingChecks, attempts: undefined, pendingReview: undefined } }, null, 2));
+  console.log(JSON.stringify({ directFilingChecks: { ...directFilingChecks, attempts: undefined, pendingReview: undefined, standalone: undefined } }, null, 2));
   console.log(`Wrote statewide financial coverage to ${path.relative(ROOT, OUTPUT_PATH)}`);
   console.log(JSON.stringify({ sourceHealth: { ...output.sourceHealth, attempts: undefined }, databaseSync: output.databaseSync }, null, 2));
   if (syncError) process.exitCode = 1;

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ClipboardCheck, Landmark, Search, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
 import { records as snapshot, difference, money, readRuntime, runtimeDigest, sum, type Runtime } from "@/lib/financials/nevada-records";
+import { cityComparison, PaymentSummary, ProjectEvidence } from "./city-payments";
 import { carsonGrants } from "./carson-grants";
 import { Freshness, Source, Watch, trails } from "./trails";
 
@@ -90,7 +91,7 @@ const followUp: Record<Section, { question: string; label: string; href: string 
 const scope = (value: string) => value === "Washoe" ? "Washoe office" : value === "Other office" ? "Sparks office" : "Office unspecified";
 
 type Row = { title: string; value: string; meta: string; note: string; sources: ReactNode; search?: string; content?: ReactNode };
-function rows(section: Section, runtime: Runtime | null): Row[] {
+function rows(section: Section, runtime: Runtime | null, query = ""): Row[] {
   if (section === "trails") return trails(runtime);
   if (section === "minutes") return minutesRows(runtime);
   if (section === "invoices") return snapshot.invoices.map(p => ({
@@ -108,7 +109,8 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
     </details>,
     sources: <><Source url={p.portal} label="Contract" />{p.sources.map(s => <Source key={s.url} {...s}/>)}</>,
   }));
-  if (section === "payments") return [carsonGrants(runtime), ...snapshot.payments.map(p => {
+  const city = section === "payments" ? cityComparison(runtime) : null;
+  if (section === "payments") return [carsonGrants(runtime,city,query), ...snapshot.payments.map(p => {
     const more = runtime?.carson.data?.added[p.project] ?? [];
     const total = p.paid + sum(more);
     const target = p.project.startsWith("Solenis") ? "minutes figure" : "approved limit";
@@ -117,10 +119,10 @@ function rows(section: Section, runtime: Runtime | null): Row[] {
       title: p.project, value: money(total) + " identified",
       meta: difference(total, p.limit) + " the " + target + " of " + money(p.limit) + ".",
       note: p.note + (more.length ? " Includes " + money(sum(more)) + " in additional contract-number matches awaiting review." : ""),
-      search: [p.supplier, p.vendor, ...lines.map(l => l.doc), ...p.evidence.map(l => l.invoice)].join(" "),
-      content: <details className="text-sm"><summary className="cursor-pointer text-[color:var(--dd-blue)]">{p.supplier} · {lines.length} accounting lines</summary>
+      search: [p.supplier, p.vendor, p.contract, p.project.startsWith("Tyler") ? city?.supplierInvoice?.id : "", ...lines.map(l => l.doc), ...p.evidence.map(l => l.invoice)].join(" "),
+      content: <>{city && <ProjectEvidence project={p.project} evidence={city} query={query}/>}<details className="text-sm"><summary className="cursor-pointer text-[color:var(--dd-blue)]">{p.supplier} · {lines.length} accounting lines</summary>
         {lines.map((line, i) => <p className="break-words py-1" key={i}>{line.day} · Check {line.doc} · {money(line.cents)}
-          {"invoice" in line && " · Ledger invoice " + line.invoice}</p>)}</details>,
+          {"invoice" in line && " · Ledger invoice " + line.invoice}</p>)}</details></>,
       sources: <>
         <Source url={p.approval} label="Minutes" /><Source url={p.detail} label={p.project.startsWith("Tyler") ? "Invoice" : "Staff explanation"} />
         {p.checks.map((url, i) => <Source key={url} url={url} label={"Register " + (i + 1)} />)}
@@ -200,7 +202,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   const view = !params.section && (params.view === "campaigns" || params.view === "spending" || params.view === "timeline") ? params.view : "records";
   const communityId = typeof params.communityId === "string" ? params.communityId : undefined;
   const matches = (r: Row) => [r.title, r.meta, r.note, r.search, r.value].join(" ").toLowerCase().includes(query.toLowerCase());
-  const list = view === "records" ? rows(section, runtime).filter(matches) : [];
+  const list = view === "records" ? rows(section, runtime, query).filter(matches) : [];
   const related = view === "records" && query ? (Object.keys(sections) as Section[]).filter(key =>
     key !== section && rows(key, runtime).some(matches)) : [];
   const next = followUp[section];
@@ -242,10 +244,10 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
-      {section === "payments" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href="/accountability?communityId=carson-city#payment-registers">Check city payments after the ledger cutoff →</Link>}
+      {section === "payments" && (!query ? <PaymentSummary runtime={runtime}/> : <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)]" href="/records?section=payments#invoice-evidence">← All reviewed checks and totals</Link>)}
       {section === "campaigns" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href={"/records/state-filings" + (query ? "?q=" + encodeURIComponent(query) : "")}>Search Nevada’s quarterly filing summaries →</Link>}
       {section === "campaigns" && <FilingCoverage runtime={runtime} />}
-      <form action="/records" className={styles.search}>
+      <form action={section==="payments" ? "/records#comparison-results" : "/records"} className={styles.search}>
         <input type="hidden" name="section" value={section}/>
         <input className="dd-input" aria-label="Search this collection" name="q" maxLength={100} defaultValue={query} placeholder="Search this collection" />
         <button className="dd-button-primary"><Search size={16} aria-hidden />Search</button>
@@ -260,7 +262,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         </nav>}
         {!list.length && !related.length && <p>Try a surname, company name or document number. These collections cover selected records.</p>}
       </div>
-      <div className={section === "trails" ? "grid gap-6" : "grid gap-4 sm:grid-cols-2"}>
+      <div id="comparison-results" className={section === "trails" ? "grid gap-6" : "grid scroll-mt-24 gap-4 sm:grid-cols-2"}>
         {list.map((row, i) => <article key={section + "-" + i + "-" + row.title} className={styles.record + " dd-tile"}>
           <h2 className="break-words text-lg font-bold">{row.title}</h2>
           <p className="text-base font-bold tabular-nums text-[color:var(--dd-teal)]">{row.value}</p>

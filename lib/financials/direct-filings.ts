@@ -1,3 +1,4 @@
+import standaloneSeed from "../../data/seed/nevada-sos-standalone-2026.json";
 import type { OfficialReport } from "./official-reports";
 import type { FilingLead } from "./legislative-filings";
 
@@ -33,6 +34,7 @@ export type DirectFilingChecks = {
   eligible: number; attempted: number; verified: number; retained: number; archived: number;
   needsReview: number; unavailable: number; deferred: number; blocked: boolean;
   blockedUntil: string | null; attempts: DirectAttempt[]; pendingReview: DirectAttempt[];
+  standalone?: DirectReport[];
 };
 
 // The portal encodes the same identifier once or twice. Compare the literal
@@ -119,6 +121,50 @@ export function districtMatchesOffice(office: string, district: string) {
   return !letter || letter.toUpperCase() === seat?.toUpperCase();
 }
 
+// These source IDs were reviewed against the printed state form, but the
+// printed names did not match the directory profiles. They are never aliases.
+export type StandaloneProfile = DirectProfile & { entityType: "standalone"; forms: DirectIdentity[] };
+
+function groupStandaloneForms(seed: typeof standaloneSeed) {
+  const owners = new Map<string, StandaloneProfile>();
+  const ids = new Set<string>();
+  for (const r of seed.reports) {
+    const key = sosReportKey(r.sourceUrl);
+    const dates = reportingQuarter(seed.year, r.quarter);
+    const lines = r.linesCents;
+    const sum = (first: number, end: number) => lines.slice(first, end).reduce((s,n) => s + n, 0);
+    if (!key || ids.has(key) || !dates || seed.year !== 2026 || !validDay(seed.observedOn) ||
+        !/^State (Assembly|Senate), District [1-9]\d?$/.test(r.office) || !districtMatchesOffice(r.office, r.district) ||
+        !r.candidate.trim() || r.candidate !== r.candidate.trim() || typeof r.amended !== "boolean" ||
+        !validDay(r.filedOn) || r.filedOn < dates.periodEnd || r.filedOn > seed.observedOn ||
+        !Array.isArray(lines) || lines.length !== 12 || !lines.every(c => Number.isSafeInteger(c) && c >= 0) ||
+        sum(0,7) !== lines[7] || sum(8,11) !== lines[11]) throw new Error("Invalid standalone state report");
+    ids.add(key);
+    const entityId = JSON.stringify([seed.year, r.candidate, r.office]);
+    const owner = owners.get(entityId) ?? {
+      entityId, entityType: "standalone", office: r.office, name: r.candidate, jurisdiction: "Nevada",
+      electionYear: seed.year, campaignFinance: { snapshot: null, directReports: [] }, forms: [] as DirectIdentity[],
+    };
+    if (owner.forms.some(f => f.periodStart === dates.periodStart)) throw new Error("Ambiguous standalone state report");
+    owner.forms.push({ candidate: r.candidate, office: r.office, sourceUrl: r.sourceUrl, filedOn: r.filedOn,
+      amended: r.amended, ...dates, raisedCents: lines[7], spentCents: lines[11] });
+    owners.set(entityId, owner);
+  }
+  return [...owners.values()];
+}
+
+const standalone = groupStandaloneForms(standaloneSeed);
+const standaloneIndex = new Map(standalone.flatMap(p => p.forms.map(form =>
+  [sosReportKey(form.sourceUrl)!, { owner: p.entityId, form }] as const)));
+
+export function standaloneProfiles(): StandaloneProfile[] {
+  return structuredClone(standalone);
+}
+
+export function standaloneOwner(sourceUrl: string) {
+  return standaloneIndex.get(sosReportKey(sourceUrl) ?? "")?.owner ?? null;
+}
+
 export function validDirectIdentity(r: DirectIdentity, profile: DirectProfile) {
   if (!r || !validSosReportUrl(r.sourceUrl) || typeof r.amended !== "boolean" ||
       ![r.raisedCents, r.spentCents].every(n => Number.isSafeInteger(n) && n >= 0) ||
@@ -127,6 +173,16 @@ export function validDirectIdentity(r: DirectIdentity, profile: DirectProfile) {
   const dates = reportingQuarter(profile.electionYear, quarter);
   if (!dates || dates.reportingPeriod !== r.reportingPeriod || dates.periodStart !== r.periodStart || dates.periodEnd !== r.periodEnd) return false;
   const key = sosReportKey(r.sourceUrl);
+  const binding = standaloneIndex.get(key!);
+  if (binding || profile.entityType === "standalone") {
+    if (!binding || profile.entityType !== "standalone" || profile.entityId !== binding.owner ||
+        profile.name !== r.candidate || profile.office !== r.office || profile.jurisdiction !== "Nevada") return false;
+    const expected = binding.form;
+    return r.candidate === expected.candidate && r.office === expected.office &&
+      r.periodStart === expected.periodStart && r.periodEnd === expected.periodEnd &&
+      r.filedOn === expected.filedOn && r.amended === expected.amended &&
+      r.raisedCents === expected.raisedCents && r.spentCents === expected.spentCents;
+  }
   const review = profile.campaignFinance.officialReports?.find(form => sosReportKey(form.sourceUrl) === key);
   if (review) {
     return profile.entityType === "candidate" && /^Washoe County(?:, Nevada)?$/.test(profile.jurisdiction) &&
@@ -168,7 +224,16 @@ export function directFilingAudit(records: DirectProfile[], checks: DirectFiling
     if (key) seen.add(key);
     if (a?.outcome === "blocked") denied = true;
   }
-  for (const row of records) {
+  const independent = standaloneProfiles();
+  if (checks?.standalone !== undefined && !Array.isArray(checks.standalone)) errors.add("invalid_standalone_reports");
+  for (const report of Array.isArray(checks?.standalone) ? checks.standalone : []) {
+    const owner = standaloneOwner(report?.sourceUrl);
+    const profile = independent.find(p => p.entityId === owner);
+    if (!profile) errors.add("unrecognized_standalone_report");
+    else profile.campaignFinance.directReports!.push(report);
+  }
+  if (records.some(p => p.entityType === "standalone")) errors.add("misplaced_standalone_profile");
+  for (const row of [...records, ...independent]) {
     const forms = row.campaignFinance.directReports;
     if (forms == null) continue;
     if (!Array.isArray(forms)) { errors.add("invalid_direct_reports"); continue; }
@@ -205,7 +270,7 @@ export function directFilingAudit(records: DirectProfile[], checks: DirectFiling
 
 export function directFreshnessFailures(checks: DirectFilingChecks | undefined) {
   if (!checks) return [];
-  if (checks.blocked) return ["Nevada Secretary of State denied access. The direct filing refresh stopped and prior evidence retained its original dates."];
+  if (checks.blocked) return ["Nevada Secretary of State denied access or returned an unexpected page. The direct filing refresh stopped and prior evidence retained its original dates."];
   if (checks.unavailable) return [checks.unavailable + " direct Nevada filing checks could not be completed."];
   if (checks.pendingReview?.length || checks.attempts.some(row => row.outcome === "needs_review")) return ["An official Nevada filing changed or could not be verified against the expected race and period."];
   return [];

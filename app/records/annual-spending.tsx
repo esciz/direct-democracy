@@ -181,7 +181,7 @@ export function AnnualSpending({ communityId, runtime }: { communityId?: string;
     <SpendingPriorities area={area} runtime={runtime} />
     <nav aria-label="Check approvals against payments" className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
       <Link className={link} href={"/accountability?view=timeline&communityId=" + (county ? "washoe-county" : "carson-city")}>Follow a payment through time →</Link>
-      <Link className={link} href={county ? "/records?section=invoices" : "/records?section=payments"}>{county ? "Compare county invoices" : "Compare city approvals and payments"} →</Link>
+      <Link className={link} href={county ? "/records?section=invoices" : "/records?section=payments#invoice-evidence"}>{county ? "Compare county invoices" : "Compare city approvals and payments"} →</Link>
       <Link className={link} href="/actions?fiscal=1">Look up spending decisions →</Link>
     </nav>
   </>;

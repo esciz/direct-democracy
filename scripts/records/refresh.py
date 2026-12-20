@@ -19,6 +19,7 @@ from checkbook_totals import totals as spending_totals
 from timeline_queue import QUEUE, scan_queue
 from carson_packets import monitor as packet_monitor, plain
 from carson_register import monitor_series as register_monitor
+from carson_reconciliation import monitor as reconciliation_monitor
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "data/seed/nevada-records-dec-2026.json"
@@ -581,6 +582,17 @@ def ledger_summary(key, state, today):
         summary["retry"] = state["retry"]
     if "register" in state:
         summary["register"] = state["register"]
+    if "reconciliation" in state:
+        proof = state["reconciliation"]
+        verified = proof.get("data") or {}
+        summary["reconciliation"] = {
+            "status": proof["status"], "attemptedAt": proof.get("attemptedAt"),
+            "reason": proof.get("reason"), "checkedAt": verified.get("checkedAt"),
+            "ledgerThrough": verified.get("ledgerThrough"), "reviewNeeded": verified.get("reviewNeeded"),
+            "unavailableSources": verified.get("unavailableSources", []),
+            **{group: dict(Counter(row["status"] for row in verified.get(group, ())))
+               for group in ("grants", "payments")},
+        }
     return summary
 
 
@@ -631,16 +643,30 @@ def main():
             results["carson"]["register"] = register
             if register["status"] == "held":
                 print("::warning::Carson City payment registers held for review at " + register["reason"])
-        elif (options.only == "carson" or options.replay and not options.only) and "register" in old.get("carson", {}):
+            proof = reconciliation_monitor(tmp, fetch, old.get("carson", {}).get("reconciliation"),
+                                           results["carson"], seed["payments"])
+            results["carson"]["reconciliation"] = proof
+            if proof["status"] == "held":
+                print("::warning::Carson City invoice evidence held for review at " + proof["reason"])
+            elif proof["data"]["reviewNeeded"]:
+                print("::warning::Review new postings or missing Carson City invoice sources.")
+        elif options.only == "carson" or options.replay and not options.only:
             # A ledger-only retry does not re-check the registers or check-number overlap.
-            original = old["carson"]
-            prior = original["register"]
-            data, baseline = results["carson"]["data"] or {}, original["data"] or {}
+            original = old.get("carson", {})
+            data, baseline = results["carson"]["data"] or {}, original.get("data") or {}
             same = any(data.get(key) and data[key] == baseline.get(key) for key in ("sha256", "rowsSha256"))
-            if (results["carson"]["status"] != "verified" or not same or
-                    data.get("latest") != baseline.get("latest")):
-                prior = dict(prior, status="held", reason="ledger")
-            results["carson"]["register"] = prior
+            for key in ("register", "reconciliation"):
+                if key not in original:
+                    continue
+                prior = original[key]
+                # The project proof verifies the actual CSV bytes as well as
+                # the row set. A reordered export needs a full recheck.
+                bytes_changed = (key == "reconciliation" and
+                                 data.get("sha256") != (prior.get("data") or {}).get("ledgerSha256"))
+                if (results["carson"]["status"] != "verified" or not same or bytes_changed or
+                        data.get("latest") != baseline.get("latest")):
+                    prior = dict(prior, status="held", reason="ledger")
+                results["carson"][key] = prior
     runtime = dict(schema=1, seed=seed_hash, asOf=seed["asOf"], probes=probes, **results)
     report = {"seed": seed_hash, "probes": probes, "ledgers": {}}
     for key, state in results.items():

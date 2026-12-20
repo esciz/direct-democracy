@@ -1,22 +1,29 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { Browser } from "playwright";
-import { isAccessDeniedBlocked, isIncapsulaBlocked } from "../nv-sos/pipeline";
+import standaloneSeed from "../../data/seed/nevada-sos-standalone-2026.json";
+import { isAccessDeniedBlocked, isIncapsulaBlocked, isNevadaSosNotFoundPage } from "../nv-sos/pipeline";
 import { atomicFinancialWrite } from "./source-cache";
-import { maxFormBytes, parseDirectFiling } from "./direct-filing-parser";
+import { hasCandidateHeader, maxFormBytes, parseDirectFiling } from "./direct-filing-parser";
 import {
-  sosReportKey, validDirectAttempt, validDirectReport, validSosReportUrl, type DirectAttempt,
+  directFilingAudit, sosReportKey, standaloneOwner, standaloneProfiles, validDirectAttempt, validDirectReport, validSosReportUrl, type DirectAttempt,
   type DirectFilingChecks, type DirectProfile, type DirectReport,
 } from "./direct-filings";
 
-type Received = { status: number; bytes: Buffer };
+type Received = { status: number; bytes: Buffer; unexpectedNavigation?: boolean };
 type Target = { profile: DirectProfile; url: string; report?: DirectReport; lastAttempt: string };
 type Saved = { entityType: string; entityId: string; report: DirectReport };
 type State = { reports: Saved[]; pendingReview?: DirectAttempt[]; attempts: Record<string, string>; blockedUntil: string | null };
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const day = (time: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(time);
 const limit = 12;
+const cooldownMs = 23 * 60 * 60 * 1000;
+const sweepMs = 90_000;
+const pageMs = 15_000;
+const validTime = (value: unknown): value is string => typeof value === "string" &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 
 async function loadState(file: string): Promise<State> {
   try {
@@ -52,26 +59,38 @@ export async function archivedDirectReports(root: string, years: Set<number>) {
   return reports;
 }
 
-async function readInBrowser(browser: Browser, url: string): Promise<Received> {
+export async function readInBrowser(browser: Pick<Browser, "newContext">, url: string, timeout: number): Promise<Received> {
   if (!validSosReportUrl(url)) throw new Error("Invalid report URL");
   const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
+  // The HTML itself is the evidence. Do not wait for JavaScript, analytics or
+  // other assets, or allow a page to trigger a second document navigation.
+  const deadline = setTimeout(() => { void context.close().catch(() => {}); }, timeout);
+  let navigated = false;
   try {
     const page = await context.newPage();
     await context.route("**/*", route => {
       const req = route.request();
       const target = new URL(req.url());
       if (target.origin !== "https://www.nvsos.gov" || req.method() !== "GET" ||
-          (req.isNavigationRequest() && req.url() !== url)) return route.abort();
+          (req.isNavigationRequest() && (navigated || req.url() !== url))) return route.abort();
+      if (req.isNavigationRequest()) navigated = true;
       return route.continue();
     });
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15_000 });
-    if (!response || response.url() !== url || response.request().redirectedFrom()) throw new Error("Unexpected document route");
-    if (response.status() !== 200) return { status: response.status(), bytes: Buffer.alloc(0) };
+    const response = await page.goto(url, { waitUntil: "commit", timeout });
+    if (!response) throw new Error("No document response");
+    if (response.url() !== url || response.request().redirectedFrom()) {
+      return { status: response.status(), bytes: Buffer.alloc(0), unexpectedNavigation: true };
+    }
+    if ([401, 403, 407, 429, 451].includes(response.status()))
+      return { status: response.status(), bytes: Buffer.alloc(0) };
     if (Number(response.headers()["content-length"]) > maxFormBytes) throw new Error("Document too large");
     const bytes = await response.body();
     if (bytes.length > maxFormBytes) throw new Error("Document too large");
     return { status: response.status(), bytes };
-  } finally { await context.close(); }
+  } finally {
+    clearTimeout(deadline);
+    await context.close().catch(() => {});
+  }
 }
 
 function refused(response: Received) {
@@ -87,13 +106,44 @@ function sameReport(a: DirectReport, b: DirectReport) {
     a.raisedCents === b.raisedCents && a.spentCents === b.spentCents;
 }
 
+// Require an actual seed in the worker and an eligible seat in the current
+// inventory. A link can never authorize creating or joining a personal profile.
+async function standaloneQueue(root: string, profiles: DirectProfile[]) {
+  const seats = new Set(profiles.flatMap(p => {
+    if (p.jurisdiction !== "Nevada" || p.electionYear !== standaloneSeed.year ||
+        (p.entityType !== "candidate" && p.entityType !== "official")) return [];
+    const seat = /^(?:State|Nevada) (Assembly|Senate),? District (\d{1,2})$/.exec(p.office);
+    return seat ? ["State " + seat[1] + ", District " + seat[2]] : [];
+  }));
+  const eligible = standaloneProfiles().filter(p => seats.has(p.office));
+  if (!eligible.length) return [];
+  const file = path.join(root, "data/seed/nevada-sos-standalone-2026.json");
+  try {
+    const seed = JSON.parse(await readFile(file, "utf8"));
+    if (!isDeepStrictEqual(seed, standaloneSeed)) throw new Error("Unexpected standalone source declarations");
+    return eligible;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
 export async function collectDirectFilings(profiles: DirectProfile[], options: {
-  root: string; allowNetwork: boolean; previous?: DirectProfile[];
+  root: string; allowNetwork: boolean;
   read?: (url: string) => Promise<Received>; now?: () => Date;
 }): Promise<DirectFilingChecks> {
   const now = options.now ?? (() => new Date());
   const file = path.join(options.root, "data/raw/nevada-financials/nv-sos-verified.json");
-  const saved = await loadState(file);
+  const [saved, release] = await Promise.all([loadState(file), previousDirectCoverage(options.root)]);
+  const history = release.directFilingChecks;
+  // A release-only restore (or a corrupt/missing worker checkpoint) must still
+  // honor the original denial deadline and spend each daily request only once.
+  const previousAttempts = Object.create(null) as Record<string, string>;
+  for (const [key, time] of Object.entries(saved.attempts)) if (validTime(time)) previousAttempts[key] = time;
+  for (const attempt of history?.attempts ?? []) {
+    const key = sosReportKey(attempt.sourceUrl)!;
+    if (attempt.attemptedAt > (previousAttempts[key] ?? "")) previousAttempts[key] = attempt.attemptedAt;
+  }
   // Previously observed government forms can veto an unexplained change.
   // They never supply a hash, a retrieval date, or a new direct report.
   type Observation = { sourceUrl: string; candidate: string; office: string; filedOn: string;
@@ -108,12 +158,22 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
     const key = sosReportKey(form.sourceUrl);
     if (key) observations.set(key, form);
   }
+  const independent = await standaloneQueue(options.root, profiles);
+  const active = [...profiles, ...independent];
+  for (const p of independent) for (const r of p.forms) {
+    const key = sosReportKey(r.sourceUrl)!;
+    const observation = standaloneSeed.reports.find(row => sosReportKey(row.sourceUrl) === key)!;
+    if (observations.has(key)) throw new Error("Conflicting direct filing assignments");
+    observations.set(key, observation);
+  }
   const archived = await archivedDirectReports(options.root, new Set(profiles.map(p => p.electionYear)));
   const targets = new Map<string, Target>();
   const duplicateKeys = new Set<string>();
   const add = (profile: DirectProfile, url: string, report?: DirectReport) => {
     const key = sosReportKey(url);
     if (!key || duplicateKeys.has(key)) return;
+    const owner = standaloneOwner(url);
+    if (owner && (profile.entityType !== "standalone" || profile.entityId !== owner)) return;
     const old = targets.get(key);
     if (old && old.profile !== profile) {
       // Candidate and incumbent directories often represent the exact same
@@ -132,7 +192,7 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
       targets.delete(key);
       return;
     }
-    const target = old ?? { profile, url, lastAttempt: saved.attempts[key] ?? "" };
+    const target = old ?? { profile, url, lastAttempt: previousAttempts[key] ?? "" };
     if (report && validDirectReport(report, profile) &&
         (!target.report || (report.retrievedAt ?? "") > (target.report.retrievedAt ?? ""))) {
       target.report = { ...report, status: report.status === "review" ? "review" : report.retrievedAt ? "retained" : "archived" };
@@ -140,14 +200,16 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
     targets.set(key, target);
   };
 
-  for (const profile of profiles) {
+  for (const owner of independent) for (const form of owner.forms) add(owner, form.sourceUrl);
+  for (const profile of active) {
     const finance = profile.campaignFinance;
     finance.directReports = [];
     for (const r of finance.officialReports ?? []) add(profile, r.sourceUrl);
     for (const r of finance.officialReportLeads ?? []) add(profile, r.sourceUrl);
-    const previous = options.previous?.find(p => p.entityType === profile.entityType && p.entityId === profile.entityId);
+    const previous = release.records.find(p => p.entityType === profile.entityType && p.entityId === profile.entityId);
     const matching = saved.reports.filter(r => r.entityType === profile.entityType && r.entityId === profile.entityId).map(r => r.report);
-    for (const r of [...matching, ...(previous?.campaignFinance.directReports ?? []), ...archived]) {
+    const older = profile.entityType === "standalone" ? history?.standalone : previous?.campaignFinance.directReports;
+    for (const r of [...matching, ...(older ?? []), ...archived]) {
       if (validDirectReport(r, profile)) add(profile, r.sourceUrl, r);
     }
   }
@@ -158,21 +220,32 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
     Number(!!a.profile.campaignFinance.snapshot) - Number(!!b.profile.campaignFinance.snapshot) ||
     Number(!!a.report) - Number(!!b.report) || a.url.localeCompare(b.url));
   const attempts: DirectAttempt[] = [];
+  const today = day(now());
   const latest = Object.create(null) as Record<string, string>;
-  for (const [key, target] of targets) if (target.lastAttempt) latest[key] = target.lastAttempt;
-  let blockedUntil = saved.blockedUntil && Date.parse(saved.blockedUntil) > now().getTime() ? saved.blockedUntil : null;
+  let usedToday = 0;
+  for (const [key, time] of Object.entries(previousAttempts)) {
+    const used = day(new Date(time)) === today;
+    // A directory outage must not refund today's budget by dropping a URL.
+    if (used) usedToday++;
+    if (used || targets.has(key)) latest[key] = time;
+  }
+  let blockedUntil = [saved.blockedUntil, history?.blockedUntil].filter(validTime)
+    .filter(time => Date.parse(time) > now().getTime()).sort().at(-1) ?? null;
   let browser: Browser | undefined;
   const pending = new Map<string, DirectAttempt>();
   for (const prior of saved.pendingReview ?? []) {
     const key = sosReportKey(prior.sourceUrl);
     if (key && validDirectAttempt(prior) && prior.outcome === "needs_review") pending.set(key, prior);
   }
-  const today = day(now());
-  const budget = Math.max(0, limit - Object.values(saved.attempts).filter(t => day(new Date(t)) === today).length);
+  for (const prior of history?.pendingReview ?? []) {
+    const key = sosReportKey(prior.sourceUrl)!;
+    if (!pending.has(key) && (saved.attempts[key] ?? "") <= prior.attemptedAt) pending.set(key, prior);
+  }
+  const budget = Math.max(0, limit - usedToday);
   const started = Date.now();
   try {
     if (options.allowNetwork && !blockedUntil) for (const target of queue.slice(0, budget)) {
-      if (Date.now() - started > 90_000) break;
+      if (Date.now() - started >= sweepMs || day(now()) !== today) break;
       if (target.lastAttempt && day(new Date(target.lastAttempt)) === day(now())) continue;
       const { profile, url } = target;
       const key = sosReportKey(url)!;
@@ -181,25 +254,29 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
       attempts.push(attempt);
       latest[key] = attempt.attemptedAt;
       try {
-        if (!options.read && !browser) browser = await (await import("playwright")).chromium.launch({ headless: true, timeout: 15_000 });
-        const response = options.read ? await options.read(url) : await readInBrowser(browser!, url);
-        if (refused(response)) {
-          // Do not probe again on another job or after a checkpoint restore.
-          blockedUntil = new Date(now().getTime() + 23 * 60 * 60 * 1000).toISOString();
+        if (!options.read && !browser) browser = await (await import("playwright")).chromium.launch({ headless: true, timeout: pageMs });
+        const remaining = Math.min(pageMs, Math.max(1, started + sweepMs - Date.now()));
+        const response = options.read ? await options.read(url) : await readInBrowser(browser!, url, remaining);
+        const denial = refused(response);
+        const prefix = response.bytes.subarray(0, 32_768).toString("utf8");
+        // Never let an unrecognized 200 interstitial erase previous reports or
+        // lead to more requests to the same origin in another job.
+        const missing = isNevadaSosNotFoundPage(prefix);
+        const interstitial = response.unexpectedNavigation || (response.status === 200 && !missing &&
+          !hasCandidateHeader(response.bytes));
+        if (denial || interstitial) {
+          blockedUntil = new Date(now().getTime() + cooldownMs).toISOString();
           attempt.outcome = "blocked";
-          attempt.reason = "access_denied";
+          attempt.reason = denial ? "access_denied" : "unexpected_document";
           break;
         }
-        if (response.status !== 200) {
+        if (response.status !== 200 || missing) {
           if (response.status >= 500) break;
           continue;
         }
         const report = parseDirectFiling(response.bytes, url, { retrievedAt: now().toISOString() });
         if (!report) {
           attempt.reason = "unexpected_document";
-          // A 200 interstitial is not evidence. Stop even if its provider
-          // changed the challenge template beyond the known signatures.
-          if (!response.bytes.includes("_mobjReportSummary_tdCandidateNameCell")) break;
           attempt.outcome = "needs_review";
           if (target.report) target.report.status = "review";
           continue;
@@ -233,7 +310,7 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
 
   const retained: Saved[] = [];
   for (const { profile, report } of queue) if (report) profile.campaignFinance.directReports!.push(report);
-  for (const profile of profiles) for (const report of profile.campaignFinance.directReports!) {
+  for (const profile of active) for (const report of profile.campaignFinance.directReports!) {
     const peers = profile.campaignFinance.directReports!.filter(r => r.periodStart === report.periodStart);
     if (peers.length > 1) {
       report.status = "review";
@@ -256,7 +333,9 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
     await atomicFinancialWrite(file, JSON.stringify({ version: 1, state, digest: digest(JSON.stringify(state)) }));
   }
   const count = (status: DirectReport["status"]) => retained.filter(row => row.report.status === status).length;
+  const standalone = independent.flatMap(p => p.campaignFinance.directReports!);
   return {
+    ...(standalone.length ? { standalone } : {}),
     eligible: queue.length, attempted: attempts.length, verified: count("verified"),
     retained: count("retained"), archived: count("archived"),
     needsReview: duplicateKeys.size + count("review") + pendingReview.filter(a =>
@@ -268,7 +347,8 @@ export async function collectDirectFilings(profiles: DirectProfile[], options: {
 
 // A restored release is a recovery path only when the audit binds the exact
 // bytes. A new checkout, mtime or pipeline run cannot date a saved observation.
-export async function previousDirectProfiles(root: string): Promise<DirectProfile[]> {
+type PreviousCoverage = { records: DirectProfile[]; directFilingChecks?: DirectFilingChecks };
+async function previousDirectCoverage(root: string): Promise<PreviousCoverage> {
   try {
     const directory = path.join(root, "data/generated");
     const [raw, metadata] = await Promise.all([
@@ -276,8 +356,15 @@ export async function previousDirectProfiles(root: string): Promise<DirectProfil
       readFile(path.join(directory, "nevada-financial-coverage-audit.json"), "utf8"),
     ]);
     const audit = JSON.parse(metadata);
-    if (audit.strictPassed !== true || digest(raw) !== audit.coverageSha256) return [];
-    const previous = JSON.parse(raw.toString("utf8"));
-    return Array.isArray(previous.records) ? previous.records : [];
-  } catch { return []; }
+    if (audit.strictPassed !== true || digest(raw) !== audit.coverageSha256) return { records: [] };
+    const previous: PreviousCoverage = JSON.parse(raw.toString("utf8"));
+    if (!Array.isArray(previous.records)) return { records: [] };
+    if (previous.directFilingChecks && directFilingAudit(previous.records, previous.directFilingChecks).length)
+      return { records: [] };
+    return { records: previous.records, directFilingChecks: previous.directFilingChecks };
+  } catch { return { records: [] }; }
+}
+
+export async function previousDirectProfiles(root: string) {
+  return (await previousDirectCoverage(root)).records;
 }

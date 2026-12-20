@@ -27,6 +27,10 @@ function cents(cell: string) {
 
 export const maxFormBytes = 8 * 1024 * 1024;
 
+export function hasCandidateHeader(bytes: Buffer) {
+  return /<td\b[^>]{0,180}\bid=["'][^"']{0,100}_mobjReportSummary_tdCandidateNameCell["']/i.test(bytes.toString("utf8"));
+}
+
 // The HTML form contains every filing deadline and cumulative totals. Select
 // exactly one checked quarter and reconcile this-period amounts, in cents.
 // Only the public header and summary rows are projected. No address, contact
@@ -45,7 +49,7 @@ export function parseDirectFiling(bytes: Buffer, sourceUrl: string, time:
   const amendments = checks.filter(t => /\bid=["'][^"']*_mobjReportSummary_chkAMENDED["']/i.test(t));
   if (amendments.length !== 1 || isChecked(amendments[0]) !== Boolean(heading[3])) return null;
   const header = (field: string) => {
-    const matches = [...form.matchAll(new RegExp('<td\\b[^>]{0,180}id="[^"]*_mobjReportSummary_td' + field + 'Cell"[^>]*>([^<]{0,150})</td>', 'gi'))];
+    const matches = [...form.matchAll(new RegExp(`<td\\b[^>]{0,180}\\bid=["'][^"']{0,100}_mobjReportSummary_td${field}Cell["'][^>]*>([^<]{0,150})</td>`, "gi"))];
     return matches.length === 1 ? text(matches[0][1]) : null;
   };
   const candidate = header("CandidateName"), office = header("Office"), district = header("District");
@@ -63,13 +67,14 @@ export function parseDirectFiling(bytes: Buffer, sourceUrl: string, time:
     const label = cells[0] ?? "";
     if (/Period:/i.test(row) && [...row.matchAll(/<input\b[^>]*>/gi)].some(m => isChecked(m[0]))) {
       const period = /^Report #([1-4]) - Due .{1,40} Period: (.+?) - (.+)$/.exec(text(row));
-      const href = row.match(/\bhref=["']([^"']+)["']/i)?.[1];
-      if (!period || period[1] !== heading[2] || day(period[2]) !== dates.periodStart || day(period[3]) !== dates.periodEnd) return null;
-      if (href) {
-        let canonical: string;
-        try { canonical = new URL(href, sourceUrl).href; } catch { return null; }
-        if (sosReportKey(canonical) !== sosReportKey(sourceUrl)) return null;
-      }
+      const links = [...row.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)];
+      if (links.length !== 1 || !period || period[1] !== heading[2] ||
+          day(period[2]) !== dates.periodStart || day(period[3]) !== dates.periodEnd) return null;
+      // The selected row must identify this exact form. The state viewer may
+      // instead point an obsolete original at a newer amendment.
+      let canonical: string;
+      try { canonical = new URL(links[0][1], sourceUrl).href; } catch { return null; }
+      if (sosReportKey(canonical) !== sosReportKey(sourceUrl)) return null;
       periodCount++;
     }
     if (label === "CONTRIBUTIONS SUMMARY") {

@@ -2,6 +2,7 @@ import "../../lib/env/load-local-env";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { buildStateEvidence } from "../../lib/financials/state-evidence";
+import { reconcileCity } from "../../lib/financials/carson-reconciliation";
 import { paymentSeries } from "../../lib/financials/register-series";
 import { reviewedCases, timelineAreas, timelineDigest, timelineUrl } from "../../lib/financials/timelines";
 import { readRuntime, runtimeDigest } from "../../lib/financials/nevada-records";
@@ -41,6 +42,18 @@ async function verify() {
         series.periods.some(p => !html.includes('href="' + p.sourceUrl + "#page=" + p.page + '"')))
       throw new Error("City register coverage differs from release");
     console.log("Verified", series.periods.length, "city registers through", series.through);
+  }
+  const cityEvidence = reconcileCity(runtime.carson.reconciliation,runtime.carson.data);
+  if (cityEvidence) {
+    const payments = await load("/api/carson-payments");
+    const page = await load("/records?section=payments");
+    const html = await page.text();
+    if (!payments.ok || !page.ok || !isDeepStrictEqual((await payments.json()).evidence,cityEvidence) ||
+        !html.includes('data-invoice-digest="' + cityEvidence.summary.digest + '"') ||
+        cityEvidence.checks.some(c=>!html.includes('data-city-check="' + c.check + '"') ||
+          (c.sourceUrl && !html.includes('href="' + c.sourceUrl + '#page=' + c.page + '"'))))
+      throw new Error("Published city payment evidence differs from release");
+    console.log("Verified city invoice comparisons on",cityEvidence.checks.length,"checks");
   }
   for (const area of timelineAreas) {
     const cases = reviewedCases(area, runtime);
