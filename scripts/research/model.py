@@ -93,7 +93,7 @@ def download(asset, path, timeout):
             raise ValueError("Pinned resource mismatch")
 
 
-def provision(tmp, deadline):
+def provision(tmp, deadline, weights_asset=WEIGHTS):
     archive = tmp / "runtime.tar.gz"
     download(RUNTIME, archive, remaining(deadline, 40))
     with tarfile.open(archive, "r:gz") as release:
@@ -102,7 +102,7 @@ def provision(tmp, deadline):
     if not cli.is_file() or not os.access(cli, os.X_OK):
         raise ValueError("Missing runtime")
     weights = tmp / "model.gguf"
-    download(WEIGHTS, weights, remaining(deadline, 175))
+    download(weights_asset, weights, remaining(deadline, 175))
     return cli, weights
 
 

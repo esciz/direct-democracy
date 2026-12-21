@@ -1,18 +1,18 @@
 import { cache } from "react";
-import { carsonCenter } from "./featured";
-import { publishedQuestions } from "./public";
+import { publishedNews } from "./public";
 import { get } from "@vercel/blob";
-import { editionPath, validatedEdition, editionItems, type Edition } from "./coverage";
+import { editionFor, validatedEdition, editionItems, type Edition } from "./coverage";
+import { defaultRegion,requireRegion } from "./regions";
 
-// No live publisher requests or writes on a page view. The feed can still show
-// the reviewed story if the independent publisher refresh is unavailable.
-export const readEdition = cache(async () => {
+// No requests to publisher sites, private draft reads or model runs on page views.
+export const readEdition = cache(async (communityId:string=defaultRegion.communityId) => {
+  const region=requireRegion(communityId);
   let edition:Edition|null = null;
   try {
     if (process.env.VERCEL_ENV==="production" || process.env.BLOB_READ_WRITE_TOKEN) {
-      const result=await get(editionPath,{access:"private",useCache:false,abortSignal:AbortSignal.timeout(1400)});
+      const result=await get(editionFor(communityId),{access:"private",useCache:false,abortSignal:AbortSignal.timeout(2200)});
       if (result?.statusCode===200 && result.stream && result.blob.size<=180000) {
-        edition=validatedEdition(await new Response(result.stream).json());
+        edition=validatedEdition(await new Response(result.stream).json(),Date.now(),region);
       }
     }
   } catch {
@@ -21,13 +21,16 @@ export const readEdition = cache(async () => {
   return edition;
 });
 
-export const readLocalNews=cache(async()=>{
-  const [edition,prompts]=await Promise.all([readEdition(),publishedQuestions(carsonCenter.communityId)]);
+export const readLocalNews=cache(async(communityId:string=defaultRegion.communityId)=>{
+  const region=requireRegion(communityId);
+  const [edition,{questions:prompts,summaries}]=await Promise.all([readEdition(communityId),publishedNews(communityId)]);
   const questions=new Map(prompts.map(q=>[q.sourceUrl,q]));
-  const items=editionItems(edition);
-  for (const {title,category,sourceUrl,publishedAt} of prompts) {
+  const interpretations=new Map(summaries.map(row=>[row.item.sourceUrl,row.interpretation]));
+  const items=editionItems(edition,Date.now(),region);
+  for (const {title,category,sourceUrl,publishedAt} of [...prompts,...summaries.map(s=>s.item)]) {
     if (!items.some(row=>row.sourceUrl===sourceUrl)) items.push({title,category,sourceUrl,publishedAt});
   }
   items.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
-  return {edition,items,questions};
+  // The view needs refresh metadata, never a second copy of the raw edition.
+  return {region,edition:edition?{checkedAt:edition.checkedAt,sources:edition.sources}:null,items,questions,interpretations};
 });

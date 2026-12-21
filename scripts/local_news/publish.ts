@@ -2,7 +2,10 @@ import { readFile } from "node:fs/promises";
 import { get,put,BlobPreconditionFailedError,BlobAccessError } from "@vercel/blob";
 import { privateBlobForUpdate } from "../../lib/private-blob";
 import { screen } from "../../lib/news/screen";
-import { editionPath, mergeEdition, validatedEdition } from "../../lib/news/coverage";
+import { editionFor, mergeEdition, validatedEdition } from "../../lib/news/coverage";
+import { requireRegion } from "../../lib/news/regions";
+const region=requireRegion(process.argv[4]??"carson-city");
+const editionPath=editionFor(region.communityId);
 
 let stage="input";
 async function current() {
@@ -10,24 +13,24 @@ async function current() {
   if (!response) return null;
   if (!response.stream || response.statusCode!==200 || !response.blob.etag || response.blob.size>180000)
     throw Error("news_read_failed");
-  return validatedEdition(await new Response(response.stream).json());
+  return validatedEdition(await new Response(response.stream).json(),Date.now(),region);
 }
 
 async function main() {
   const bytes=await readFile(process.argv[2]);
   if (bytes.length>180000) throw Error("input_size");
-  const input=validatedEdition(JSON.parse(bytes.toString("utf8")));
+  const input=validatedEdition(JSON.parse(bytes.toString("utf8")),Date.now(),region);
   const verifyOnly=process.argv[3]==="--check";
-  if (!verifyOnly && (process.env.GITHUB_REPOSITORY!=="esciz/direct-democracy" ||
+  if (!verifyOnly && (process.argv[3]!=="--store" || process.env.GITHUB_REPOSITORY!=="esciz/direct-democracy" ||
       process.env.GITHUB_REF!=="refs/heads/main" || !process.env.BLOB_READ_WRITE_TOKEN)) throw Error("wrong_environment");
   stage="read current version";
   const prior=verifyOnly ? null : await privateBlobForUpdate(editionPath,15000);
   if (prior && prior.size>180000) throw Error("news_read_failed");
   if (prior) console.log("Previous edition found. Download and storage version labels agree:",prior.sameVersionHeader);
   stage="validate and merge";
-  const previous=prior ? validatedEdition(await new Response(prior.stream).json()) : null;
-  const edition=mergeEdition(previous,input);
-  const suggested=edition.stories.filter(row=>screen(row).suggested).length;
+  const previous=prior ? validatedEdition(await new Response(prior.stream).json(),Date.now(),region) : null;
+  const edition=mergeEdition(previous,input,Date.now(),region);
+  const suggested=edition.stories.filter(row=>screen(row,[],region).suggested).length;
   console.log("Screened for editorial review",edition.stories.length,"potential debates",suggested);
   const body=JSON.stringify(edition);
   if (Buffer.byteLength(body)>180000) throw Error("output_size");

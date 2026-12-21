@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isFeature, type Headline } from "./coverage";
 import { carsonCenter } from "./featured";
 import type { NewsEvidence } from "./evidence";
+import {defaultRegion,sourceFor,type NewsRegion} from "./regions";
 
 export function headlineId(item:Headline) {
   if (isFeature(item)) return carsonCenter.slug;
@@ -33,19 +34,21 @@ const topics:Record<Headline["category"],string> = {
 
 // This runs on each refresh. The queue repeats it with the newest government
 // records when opened. It never produces public positions, scores or votes.
-export function screen(item:Headline, evidence:NewsEvidence[]=[]) {
+export function screen(item:Headline, evidence:NewsEvidence[]=[],region:NewsRegion=defaultRegion) {
   const pattern=policies.find(p=>p.pattern.test(item.title));
   const choice=/\b(?:propos(?:e[sd]?|al[s]?|ing)|considers?|weighs?|votes? on|plans? for|debates?|seeks? approval|asks? for|would|rate (?:hike|increase)|cuts?|expansion)\b/i.test(item.title);
   const routine=/\b(?:road report|unchanged|inspection results?|health inspections?|weekly update|detours?|closure schedule|election results?)\b/i.test(item.title);
+  const decision=evidence.some(e=>e.kind==="decision");
   const agenda=evidence.some(e=>e.kind==="agenda");
   const funds=evidence.some(e=>e.kind==="payment"||e.kind==="authorization");
   const reasons = [
     ...(agenda?["An upcoming agenda item matches this story"]:[]),
+    ...(decision?["An official account confirms a decision"]:[]),
     ...(funds?["Reviewed spending records match this story"]:[]),
     ...(pattern?[pattern.reason]:[]),
     ...(choice?["The headline describes a possible change"]:[]),
   ];
-  const suggested = !isFeature(item) && (agenda || funds || ((!routine || choice) && Boolean(pattern || choice)));
+  const suggested = !isFeature(item) && (agenda || decision || funds || ((!routine || choice) && Boolean(pattern || choice)));
   const topic=pattern?.topic ?? topics[item.category];
   const [question,sideA,sideB,context]=proposals[topic]??[
     "Should Carson City require a public impact report on "+topic+"?",
@@ -54,8 +57,8 @@ export function screen(item:Headline, evidence:NewsEvidence[]=[]) {
   ];
   return {
     suggested,
-    priority:(agenda?8:0)+(funds?4:0)+(choice?2:0)+(pattern?1:0),
+    priority:(agenda?8:0)+(decision?4:0)+(funds?4:0)+(choice?2:0)+(pattern?1:0),
     reasons:suggested ? reasons : [isFeature(item)?"Previously reviewed by the site":routine?"A routine report or status update":"No clear public decision identified"],
-    draft:{question,sideA,sideB,context:"Carson Now reports on "+topic+". "+context},
+    draft:{question:question.replace("Carson City",region.name),sideA,sideB,context:(sourceFor(item,region)?.publisher??"The source")+" reports on "+topic+". "+context},
   };
 }

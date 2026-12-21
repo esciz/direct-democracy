@@ -11,6 +11,7 @@ on:
       - 'lib/news/**'
       - 'lib/private-blob.ts'
       - 'scripts/local_news/**'
+      - 'scripts/research/model.py'
 
 permissions:
   contents: read
@@ -20,11 +21,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  headlines:
+  registry:
     if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.LOCAL_NEWS_PAUSED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      communities: ${{ steps.ids.outputs.communities }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: lib/news
+      - id: ids
+        run: |
+          python3 -B - <<'PY' >> "$GITHUB_OUTPUT"
+          import json,re
+          with open("lib/news/jurisdictions.json") as f: regions=json.load(f)
+          ids=[r["communityId"] for r in regions]
+          if not ids or len(ids)!=len(set(ids)) or not all(re.fullmatch(r"[a-z0-9-]{1,80}",i) for i in ids):
+              raise SystemExit("Invalid news registry")
+          print("communities="+json.dumps(ids))
+          PY
+
+  headlines:
+    needs: registry
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        community: ${{ fromJSON(needs.registry.outputs.communities) }}
+    env:
+      COMMUNITY: ${{ matrix.community }}
     environment: production
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +62,7 @@ jobs:
           sparse-checkout: |
             lib/news
             scripts/local_news
+            scripts/research
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -43,12 +74,37 @@ jobs:
           node --import tsx scripts/local_news/test-edition.ts
           node --import tsx scripts/local_news/test-review.ts
           node --import tsx scripts/local_news/test-storage.cjs
+          node --import tsx scripts/local_news/test-interpretation.ts
       - name: Read publisher feeds without credentials
         run: |
           umask 077
-          python3 -B scripts/local_news/collect.py > "$RUNNER_TEMP/headlines.json"
-          node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json" --check
+          python3 -B scripts/local_news/collect.py --community "$COMMUNITY" > "$RUNNER_TEMP/headlines.json"
+          node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json" --check "$COMMUNITY"
       - name: Merge and read back the rolling edition
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
-        run: node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json"
+        run: node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json" --store "$COMMUNITY"
+      - name: Select changed public news clips for private review
+        if: vars.LOCAL_NEWS_AI_PAUSED != 'true'
+        id: plan
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/news-review"
+          node --import tsx scripts/local_news/drafts.ts plan "$COMMUNITY" "$RUNNER_TEMP/news-review"
+          if test "$(wc -c < "$RUNNER_TEMP/news-review/jobs.json")" -gt 2; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Interpret public excerpts without storage credentials
+        if: steps.plan.outputs.due == 'true'
+        id: interpret
+        timeout-minutes: 10
+        continue-on-error: true
+        run: python3 -B scripts/local_news/interpret.py "$RUNNER_TEMP/news-review"
+      - name: Validate and verify private editorial suggestions
+        if: steps.plan.outputs.due == 'true'
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/local_news/drafts.ts save "$COMMUNITY" "$RUNNER_TEMP/news-review"
+      - name: Report unavailable interpretation separately from published news
+        if: steps.interpret.outcome == 'failure'
+        run: echo "::warning::AI draft generation incomplete for $COMMUNITY. The headline edition was verified independently."

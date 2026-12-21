@@ -1,5 +1,6 @@
 import { carsonCenter } from "@/lib/news/featured";
 import { headlineId } from "@/lib/news/screen";
+import { regionFor } from "@/lib/news/regions";
 import { readLocalNews } from "@/lib/news/read-edition";
 import { CivicArticle, DataCenterArticle } from "@/components/domain/local-news";
 import { CommentNotice } from "@/components/domain/comment-notice";
@@ -29,6 +30,7 @@ type NewsDetailPageProps = {
     storyId: string;
   }>;
   searchParams?: Promise<{
+    communityId?: string;
     comment?: string;
     commentError?: string;
     truth?: string;
@@ -56,12 +58,16 @@ function formatTimestamp(value: string) {
 
 export default async function NewsDetailPage({ params, searchParams }: NewsDetailPageProps) {
   const [{ storyId }, query] = await Promise.all([params, searchParams ? searchParams : Promise.resolve(undefined)]);
-  if (storyId === carsonCenter.slug) return <DataCenterArticle/>;
-  if (/^civic-news-[0-9a-f]{24}$/.test(storyId)) {
-    const {items,questions}=await readLocalNews();
+  if (storyId === carsonCenter.slug || /^civic-news-[0-9a-f]{24}$/.test(storyId)) {
+    const selected=query?.communityId ?? carsonCenter.communityId;
+    const region=typeof selected==="string" ? regionFor(selected) : undefined;
+    if (!region || (storyId===carsonCenter.slug && region.communityId!==carsonCenter.communityId)) notFound();
+    const {items,questions,interpretations}=await readLocalNews(region.communityId);
+    if (storyId===carsonCenter.slug) return <DataCenterArticle interpretation={interpretations.get(carsonCenter.sourceUrl)}/>;
     const item=items.find(row=>headlineId(row)===storyId);
     if (!item) notFound();
-    return <CivicArticle item={item} question={questions.get(item.sourceUrl)}/>;
+    return <CivicArticle item={item} region={region} interpretation={interpretations.get(item.sourceUrl)}
+      question={questions.get(item.sourceUrl)}/>;
   }
   if (storyId.startsWith("mention-")) {
     const story = await publicGroupNews(storyId.slice("mention-".length));
@@ -73,7 +79,7 @@ export default async function NewsDetailPage({ params, searchParams }: NewsDetai
         <p className="text-[var(--dd-muted)]">{story.publisher} · {story.date.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium" })}</p>
         <a href={story.url} target="_blank" rel="noopener noreferrer nofollow"
           className="inline-block font-semibold text-[var(--dd-blue)] hover:underline">Read the article at {new URL(story.url).hostname} ↗</a>
-        <p><Link href="/news" className="hover:underline">Browse more news</Link></p>
+        <p><Link href={"/news?communityId="+encodeURIComponent(regionFor(story.jurisdiction)?.communityId??story.jurisdiction)} className="hover:underline">Browse more news</Link></p>
       </article>
     );
   }

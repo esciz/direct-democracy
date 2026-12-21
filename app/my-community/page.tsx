@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { regionFor } from "@/lib/news/regions";
 
 import { CommunityHero } from "@/components/domain/community-hero";
 import { CommunityMeetingIntelligenceCard } from "@/components/domain/community-meeting-intelligence-card";
@@ -322,6 +323,7 @@ function buildCoverageSections({
   relationships: CommunityRelationshipBucket;
 }): CommunityCoverageSection[] {
   const communityHref = `/my-community?communityId=${currentCommunity.id}`;
+  const news=regionFor(currentCommunity.id);
   const counts = relationships.counts;
 
   return [
@@ -426,13 +428,12 @@ function buildCoverageSections({
       id: "news",
       label: "News",
       title: "News and source updates",
-      summary: ["carson-city","carson-city-county"].includes(currentCommunity.id)
-        ? "Read Carson Now coverage, check the original sources and discuss local proposals."
+      summary: news ? "Read "+news.name+" news, check the original sources and discuss local proposals."
         : "Browse the civic feed for reporting in this community.",
-      href: ["carson-city","carson-city-county"].includes(currentCommunity.id) ? "/news" :
+      href: news ? "/news?communityId="+encodeURIComponent(news.communityId) :
         "/feed?type=media&community="+encodeURIComponent(currentCommunity.name),
-      statusLabel: ["carson-city","carson-city-county"].includes(currentCommunity.id) ? "Local headlines" : "Civic feed",
-      hasData: ["carson-city","carson-city-county"].includes(currentCommunity.id),
+      statusLabel: news ? "Local headlines" : "Civic feed",
+      hasData: Boolean(news),
     },
   ];
 }

@@ -69,6 +69,33 @@ assert.equal(matchNewsAgendas(batch, rows({}, { title: "Consider Silver Ridge St
 assert.equal(matchNewsAgendas(batch, current.map(row => ({ ...row, jurisdiction: "Carson City School District, NV" })), now).size, 0);
 assert.equal(matchNewsAgendas(batch, current.map(row => ({ ...row, jurisdiction: "Reno, NV" })), now).size, 0);
 
+const washoeBody = { id: "county", name: "Washoe County Planning Commission", jurisdiction: "Washoe County, NV",
+  level: "county", active: true, seed_source_id: "washoe-county-commission" };
+const washoeUrl = "https://washoe-nv.legistar.com/View.ashx?M=A&ID=1405669&GUID=B4DC65F3-2BDB-49AF-9C16-B35E042FA729";
+const county = { ...article, communityId: "washoe-county", sourceUrl: "https://example.org/zone",
+  title: "Zoning questions in Washoe County", excerpt: "The proposed change concerns case WRZA26-0004." };
+function countyMeeting(title: string) {
+  return projectMeetings({
+    events: [{...meeting, public_body_id: "county", jurisdiction: washoeBody.jurisdiction, title: washoeBody.name,
+      governing_body: washoeBody.name, agenda_url: washoeUrl}],
+    items: [{...topic, source_url: washoeUrl, title}], bodies: [washoeBody], actions: [], votes: [],
+  }).calendar;
+}
+const zone = countyMeeting("Public Hearing: Master Plan Amendment Case Number WMPA26-0003 and Regulatory Zone Amendment Case Number WRZA26-0004");
+const zoneLinks = matchNewsAgendas([county], zone, now).get(county.sourceUrl)!;
+assert.equal(zoneLinks.length, 1);
+assert.equal(zoneLinks[0].sourceUrl, washoeUrl);
+assert.equal(zoneLinks[0].kind, "agenda");
+for (const code of ["WMPA26-0003", "H26-0003VARI"]) {
+  const caseStory = {...county,title:"County considers "+code,excerpt:undefined};
+  assert.equal(matchNewsAgendas([caseStory],countyMeeting("Public hearing on "+code),now).size,1);
+}
+for (const text of ["Public hearing on WRZA26-00041", "Public hearing on WRZA26-0004-B", "Public hearing on WMPA26-0004",
+    "Public hearing on 26-0004","No action on WRZA26-0004","Discussion only on WRZA26-0004"])
+  assert.equal(matchNewsAgendas([county],countyMeeting(text),now).size,0);
+for (const id of ["reno","sparks","carson-city"]) assert.equal(matchNewsAgendas([{...county,communityId:id}],zone,now).size,0);
+assert.equal(matchNewsAgendas([county],rows({}, {title: "Public hearing on WRZA26-0004"}),now).size,0);
+
 async function runtime() {
   const results = await newsAgendas([article], now);
   assert((results.get(article.sourceUrl) ?? []).every(e => e.date! >= "2026-12-20" && e.sourceUrl.startsWith("https://")));

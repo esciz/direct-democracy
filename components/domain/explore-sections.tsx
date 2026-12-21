@@ -2,6 +2,7 @@
 
 import { ArrowRight, Building2, CalendarDays, GraduationCap, Landmark, LayoutGrid, MessagesSquare, Search, Users, UsersRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
+import { regionFor } from "@/lib/news/regions";
 import { useRef, useState } from "react";
 
 type Section = { label: string; href: string; keywords?: string };
@@ -12,6 +13,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const location = "?communityId=" + encodeURIComponent(communityId);
+  const news=regionFor(communityId);
   const shortcuts = [
     { label: "Groups & organizing", href: "/groups" + location, icon: UsersRound, keywords: "organize create join updates news decisions events votes petitions members" },
     { label: "Organizations", href: "/organizations" + location, icon: Building2, keywords: "orgs directory membership unions associations parties groups" },
@@ -26,7 +28,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
   const groups: Group[] = [
     { title: "Community", links: [
       { label: "Local brief", href: "/" + location, keywords: "home" },
-      { label: "Carson City news", href: "/news", keywords: "headlines local coverage civic feed Carson Now" },
+      { label: news?news.name+" news":"Local news editions", href: "/news"+location, keywords: "headlines local coverage civic feed "+(news?.sources.map(s=>s.publisher).join(" ")??"") },
       organizing,
       organizations,
       { label: "Community page", href: "/community/" + encodeURIComponent(communityId), keywords: "projects" },
@@ -84,7 +86,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
       debates,
       { label: "Petitions", href: "/petitions" },
       { label: "Take action", href: "/take-action" },
-      { label: "Civic feed", href: "/feed", keywords: "news" },
+      { label: "Civic feed", href: "/feed"+location, keywords: "news" },
       { label: "Posts", href: "/posts", keywords: "perspectives" },
       { label: "Civic Q&A", href: "/answers", keywords: "questions answers" },
     ] },

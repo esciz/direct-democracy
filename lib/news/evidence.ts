@@ -4,10 +4,11 @@ export type NewsSubject = {
   sourceUrl: string;
   publishedAt: string;
   category: string;
+  excerpt?: string;
 };
 
 export type NewsEvidence = {
-  kind: "agenda" | "official" | "authorization" | "payment";
+  kind: "decision" | "agenda" | "official" | "authorization" | "payment";
   title: string;
   detail: string;
   href: string;

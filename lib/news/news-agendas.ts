@@ -7,13 +7,17 @@ import { carsonCenter } from "./featured";
 type Calendar = ReturnType<typeof meetingIndex>["calendar"];
 const localName = (s: string) => s.replace(/, (?:NV|Nevada)$/i, "").replace(/^Carson City County$/i, "Carson City");
 const words = (s: string) => " " + s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ";
-function docket(text: string): string[] {
+function docket(text: string, jurisdiction: string): string[] {
   const lower = text.toLowerCase();
   const planning = lower.match(/\b[a-z]{2,7}-20\d{2}-\d{3,6}\b(?!-\w)/g) ?? [];
+  // Washoe's adopted format includes e.g. WMPA26-0003, WRZA26-0004
+  // and H26-0003VARI. Numeric suffixes alone are ambiguous across boards.
+  const county = jurisdiction === "Washoe County"
+    ? lower.match(/\b(?:w[a-z]{2,6}\d{2}-\d{4}|h\d{2}-\d{4}vari)\b(?!-\w)/g) ?? [] : [];
   // Preserve the reference type and leading zeros. A numbered ordinance
   // cannot establish the identity of a similarly numbered contract.
   const numbered = lower.matchAll(/\b(contract|resolution|ordinance)\s*(?:no\.?|number|#)?\s*(\d{7,12}|\d{4}-\d{2,6})\b(?!-\w)/g);
-  return [...planning, ...Array.from(numbered, ([, kind, id]) => kind + "-" + id)];
+  return [...planning, ...county, ...Array.from(numbered, ([, kind, id]) => kind + "-" + id)];
 }
 
 const action = /\b(?:possible action|public hearing|consider(?:ation)?|vote on|request for approval|approve|authorize|adopt)\b/i;
@@ -29,14 +33,14 @@ function subjectTest(story: NewsSubject, jurisdiction: string) {
         !/\bdata[ -]?cent(?:er|re)\b/i.test(story.title)) return null;
     return (title: string) => /\bebay\b/i.test(title) && /\bdata[ -]?cent(?:er|re)\b/i.test(title);
   }
-  const ids = docket(story.title);
-  if (ids.length) return (title: string) => docket(title).some(id => ids.includes(id));
+  const ids = [...docket(story.title, jurisdiction), ...docket(story.excerpt ?? "", jurisdiction)];
+  if (ids.length) return (title: string) => docket(title, jurisdiction).some(id => ids.includes(id));
   const projects = story.title.matchAll(
     /\b([A-Za-z]{4,}[ -][A-Za-z]{3,}) (?:apartments|subdivision|townhomes|industrial park|solar farm|shopping center|business park|data center)\b/gi,
   );
   const names = Array.from(projects).flatMap(([project, name]) => {
     if (!/^[A-Z][A-Za-z]{3,}[ -][A-Z][A-Za-z]{2,}$/.test(name) || words(name).includes(words(jurisdiction)) ||
-        /\b(?:proposed|plans|largest|affordable|new|local|city|county|east|west|north|south|nevada|carson|housing|public)\b/i.test(name)) return [];
+        /\b(?:proposed|plans|largest|affordable|new|local|city|county|east|west|north|south|nevada|carson|washoe|reno|sparks|housing|public)\b/i.test(name)) return [];
     return [words(project)];
   });
   return names.length ? (title: string) => names.some(name => words(title).includes(name)) : null;
@@ -81,5 +85,9 @@ export function matchNewsAgendas(items: NewsSubject[], calendar: Calendar, now: 
 
 export async function newsAgendas(items: NewsSubject[], now = Date.now()): Promise<Map<string, NewsEvidence[]>> {
   if (!items.length) return new Map();
-  return matchNewsAgendas(items, meetingIndex().calendar, now);
+  const calendar = meetingIndex().calendar;
+  const jurisdictions = new Set(items.map(item => getCommunityById(item.communityId)?.name).filter(Boolean));
+  if (!calendar.some(row => row.items.length && row.agendaUrl && jurisdictions.has(localName(row.jurisdiction))))
+    throw Error("agenda_index_unavailable");
+  return matchNewsAgendas(items, calendar, now);
 }

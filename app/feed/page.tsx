@@ -1,6 +1,6 @@
-import { NewsTile } from "@/components/domain/local-news";
-import { carsonCenter } from "@/lib/news/featured";
-import { feedStories, isCarson, isFeature } from "@/lib/news/coverage";
+import { articleHref, NewsTile, publisherLabel } from "@/components/domain/local-news";
+import { feedStories } from "@/lib/news/coverage";
+import { defaultRegion, regionFor, regions } from "@/lib/news/regions";
 import { readLocalNews } from "@/lib/news/read-edition";
 import { CommentNotice } from "@/components/domain/comment-notice";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ import { getCurrentFeedViewer } from "@/lib/server/auth-session";
 import { getSeedUserById } from "@/lib/auth/mock-users";
 import { GUEST_BROWSE_USER_ID } from "@/lib/auth/constants";
 import { getCommunityEventTypeLabel, getFeedEventPreviews, type FeedEventPreview } from "@/lib/community/events";
-import { getDefaultCommunityForJurisdiction, getLocalCommunityBundle } from "@/lib/community/communities";
+import { getCommunityById, getDefaultCommunityForJurisdiction, getLocalCommunityBundle } from "@/lib/community/communities";
 import { LOCAL_SCOPE_LABEL } from "@/lib/community/scope-labels";
 import { getCivicJurisdictionTag } from "@/lib/civic/jurisdiction-context";
 import { getFeedDebatePreviews, type DebateFeedPreview } from "@/lib/debates/store";
@@ -48,6 +48,7 @@ type FeedPageProps = {
     scope?: string;
     type?: string;
     community?: string;
+    communityId?: string;
     view?: string;
     brief?: string;
     denied?: string;
@@ -126,6 +127,8 @@ function buildFeedReturnPath(params?: Awaited<FeedPageProps["searchParams"]>) {
     search.set("community", params.community);
   }
 
+  if (params?.communityId) search.set("communityId", params.communityId);
+
   if (params?.view) {
     search.set("view", params.view);
   }
@@ -154,6 +157,7 @@ function buildFeedHref(
   if (nextParams.scope) search.set("scope", nextParams.scope);
   if (nextParams.type) search.set("type", nextParams.type);
   if (nextParams.community) search.set("community", nextParams.community);
+  if (params?.communityId) search.set("communityId", params.communityId);
   if (nextParams.view) search.set("view", nextParams.view);
   if (nextParams.brief) search.set("brief", nextParams.brief);
 
@@ -900,10 +904,12 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
   const primaryScope = scopes.includes("all") ? "all" : scopes[0] ?? "all";
   const { user, usedFallback: userFallback } = await getSafeCurrentUser();
   const queryScope: FeedScope = "all";
-  const community = typeof params?.community === "string" && params.community ?
-    params.community.split("|").map(c=>isCarson(c)?carsonCenter.jurisdictionName:c).join("|") : undefined;
-  const localCoverage = community ? community.split("|").some(isCarson) :
-    isCarson(user.jurisdictionName) || user.jurisdictionName === "Nevada" || user.id === GUEST_BROWSE_USER_ID;
+  const location=params?.communityId ?? params?.community;
+  const community=typeof location==="string" && location ? location.split("|")
+    .map(c=>regionFor(c)?.name ?? getCommunityById(c)?.name ?? c).join("|") : undefined;
+  const requested=community?.split("|");
+  const home=user.id===GUEST_BROWSE_USER_ID || user.jurisdictionName==="Nevada" ? defaultRegion : regionFor(user.jurisdictionName);
+  const localRegions=regions.filter(r=>requested ? requested.includes(r.name) : location===undefined && r.communityId===home?.communityId);
   const [
     { posts, usedFallback: postsFallback },
     { polls, usedFallback: pollsFallback },
@@ -911,7 +917,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     { debates, usedFallback: debatesFallback },
     { media, usedFallback: mediaFallback },
     { events, usedFallback: eventsFallback },
-    edition,
+    editions,
   ] = await Promise.all([
     getSafeFeedPosts(view, queryScope, user.jurisdictionName, user.id),
     getSafeFeedPolls(queryScope, user.jurisdictionName, user.id),
@@ -919,7 +925,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     getSafeFeedDebates(queryScope, user.jurisdictionName),
     getSafeFeedMedia(queryScope, user.jurisdictionName, user.id),
     getSafeFeedEvents(queryScope, user.jurisdictionName),
-    localCoverage ? readLocalNews() : null,
+    Promise.all(localRegions.map(r=>readLocalNews(r.communityId))),
   ]);
   const localCounts = new Map<string, number>();
   for (const { postId } of await getStoredComments()) localCounts.set(postId, (localCounts.get(postId) ?? 0) + 1);
@@ -939,10 +945,12 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
   // A meeting's future date can fill the mixed preview. Include local reporting
   // separately so the News filter and existing petition slot both survive.
-  const stories = feedStories(edition?.items ?? []);
-  const localItems = stories.map((item):FeedPreviewItem => ({
-    id:"publisher-"+item.sourceUrl, type:"media", scope:"local", jurisdictionName:carsonCenter.jurisdictionName,
-    createdAt:item.publishedAt, preview:<NewsTile key={item.sourceUrl} item={item} question={edition?.questions.get(item.sourceUrl)}/>,
+  const stories=editions.flatMap(({items,region,questions,interpretations})=>
+    feedStories(items).map((item,rank)=>({item,rank,region,question:questions.get(item.sourceUrl),
+      interpretation:interpretations.get(item.sourceUrl)}))).sort((a,b)=>a.rank-b.rank);
+  const localItems = stories.map(({item,region,question,interpretation}):FeedPreviewItem => ({
+    id:"publisher-"+region.communityId+"-"+item.sourceUrl, type:"media", scope:"local", jurisdictionName:region.name,
+    createdAt:item.publishedAt, preview:<NewsTile key={region.communityId+item.sourceUrl} item={item} region={region} question={question} interpretation={interpretation}/>,
   }));
   for (const [i,item] of localItems.entries()) feedItems.splice(Math.min(i*4,feedItems.length),0,item);
 
@@ -959,7 +967,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     media,
     events,
     cadence: briefCadence,
-    localFeature: stories.some(isFeature) ? carsonCenter : undefined,
+    localFeatures: stories.filter(row=>row.rank===0).map(({item,region})=>({
+      title:item.title,publishedAt:item.publishedAt,storyHref:articleHref(item,region),
+      reason:region.name+" · "+item.category,label:publisherLabel(item),
+    })),
   }).catch((error) => {
     console.error("[feed] civic brief failed", error);
     return null;
@@ -974,6 +985,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     petitions.find((petition) => petition.issueTags?.length)?.issueTags?.[0] ??
     debates.find((debate) => debate.issueText)?.issueText ??
     null;
+  const localSuffix=localRegions.length===1 ? "?communityId="+encodeURIComponent(localRegions[0].communityId) : "";
   const nextLowFrictionAction = polls[0]
     ? "Vote on one public question"
     : petitions[0]
@@ -999,7 +1011,8 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           <p className="mt-1 text-sm leading-6 text-[var(--dd-secondary)]">{nextLowFrictionAction}.</p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {localCoverage && <Link href="/news" className="inline-flex min-h-11 items-center rounded-xl border border-white/40 px-4 py-2 text-sm font-bold text-white">Carson City news →</Link>}
+          {localRegions.map(region=><Link key={region.communityId} href={"/news?communityId="+region.communityId}
+            className="inline-flex min-h-11 items-center rounded-xl border border-white/40 px-4 py-2 text-sm font-bold text-white">{region.name} news →</Link>)}
           {featuredIssue ? (
             <Link
               href={`/issues/${slugifyIssueText(featuredIssue)}`}
@@ -1103,10 +1116,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           <Link href="/petitions" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open petitions
           </Link>
-          <Link href="/debates" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
+          <Link href={"/debates"+localSuffix} className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open debates
           </Link>
-          <Link href="/events" className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
+          <Link href={"/events"+localSuffix} className="dd-button-secondary inline-flex items-center px-3 py-2 text-sm">
             Open events
           </Link>
         </div>

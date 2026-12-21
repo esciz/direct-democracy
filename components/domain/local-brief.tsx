@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { readLocalNews } from "@/lib/news/read-edition";
-import { feedStories, isCarson, isFeature, newsDate } from "@/lib/news/coverage";
-import { carsonCenter } from "@/lib/news/featured";
+import { feedStories, newsDate } from "@/lib/news/coverage";
+import { regionFor } from "@/lib/news/regions";
+import { articleHref, publisherLabel } from "./local-news";
 import { ArrowRight, ArrowUpRight, ChevronRight, Files, History, Wallet } from "lucide-react";
 import { briefDate, localBrief } from "@/lib/community/local-brief";
 import { money } from "@/lib/financials/nevada-records";
@@ -10,20 +11,21 @@ import css from "./local-brief.module.css";
 
 type Props = { communityId: string; communityName: string };
 
-async function LocalHeadline() {
-  const story = feedStories((await readLocalNews()).items)[0];
-  if (!story) return null;
+async function LocalHeadline({communityId}:{communityId:string}) {
+  const area=regionFor(communityId);
+  if (!area) return null;
+  const {items,questions,region}=await readLocalNews(area.communityId);
+  const story=feedStories(items)[0];
+  const prompt=story && questions.get(story.sourceUrl);
   return <article className={css.meetings}>
-    <div className={css.meetingHead}><h3>Local news</h3><Link href="/news">All news<ArrowRight aria-hidden/></Link></div>
-    {isFeature(story) ? <>
-      <Link className={css.update} href={carsonCenter.storyHref}>
-        <span><b>{story.title}</b><small>Carson Now · {newsDate(story.publishedAt)}</small></span><ChevronRight aria-hidden/>
-      </Link>
-      <div className={css.links}><Link href={carsonCenter.discussionHref}>Discuss the proposal →</Link>
-        <Link href={carsonCenter.debateHref}>Debate →</Link></div>
-    </> : <a className={css.update} href={story.sourceUrl} target="_blank" rel="noopener noreferrer">
-      <span><b>{story.title}</b><small>Carson Now · {newsDate(story.publishedAt)}</small></span><ArrowUpRight aria-hidden/>
-    </a>}
+    <div className={css.meetingHead}><h3>Local news</h3><Link href={"/news?communityId="+region.communityId}>All news<ArrowRight aria-hidden/></Link></div>
+    {story ? <Link className={css.update} href={articleHref(story,region)}>
+      <span><b>{story.title}</b><small>{publisherLabel(story)} · {newsDate(story.publishedAt)}</small></span><ChevronRight aria-hidden/>
+    </Link> : <p className={css.note}>No recent {region.name} headlines are available.</p>}
+    {prompt && <div className={css.links}>
+      <Link href={prompt.discussionHref}>Discuss this story →</Link>
+      <Link href={prompt.debateHref}>Debate →</Link>
+    </div>}
   </article>;
 }
 
@@ -67,7 +69,7 @@ export function LocalBrief({ communityId, communityName }: Props) {
         </>}
       </article>
 
-      {isCarson(communityId) && <Suspense fallback={null}><LocalHeadline/></Suspense>}
+      <Suspense fallback={null}><LocalHeadline communityId={communityId}/></Suspense>
       <article className={css.meetings}>
         <div className={css.meetingHead}>
           <h3>Meeting updates</h3>

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MessagesSquare, Newspaper, Video } from "lucide-react";
-import { isFeature, newsDate, type Headline } from "@/lib/news/coverage";
+import { isFeature, newsDate, reviewedStory, type Headline } from "@/lib/news/coverage";
 import { carsonCenter as story, type NewsQuestion } from "@/lib/news/featured";
-import { reviewedStory } from "@/lib/news/coverage";
+import { regionQuery, sourceFor, type NewsRegion } from "@/lib/news/regions";
+import type { PublicInterpretation } from "@/lib/news/review";
 import { headlineId } from "@/lib/news/screen";
 import { ArticleRecords } from "./news-records";
 
@@ -20,24 +21,50 @@ export function TopicLinks({story:prompt=story}:{story?:NewsQuestion}) {
   </nav>;
 }
 
-export function NewsTile({item,question}:{item:Headline;question?:NewsQuestion}) {
-  const feature=isFeature(item);
-  return <article data-local-story={item.sourceUrl}
+type PublicStory = {item:Headline;region:NewsRegion;question?:NewsQuestion;interpretation?:PublicInterpretation};
+
+export function publisherLabel(item:Headline) {
+  const source=sourceFor(item);
+  if (!source) return "Local coverage";
+  return source.publisher+" · "+(source.type==="official"?"Official release":"Local reporting");
+}
+
+export function articleHref(item:Headline,region:NewsRegion) {
+  return "/news/"+headlineId(item)+regionQuery(region);
+}
+
+function Summary({brief,compact=false}:{brief:PublicInterpretation;compact?:boolean}) {
+  return <div data-reviewed-interpretation className={compact?"space-y-1":"dd-panel space-y-3 rounded-2xl p-5"}>
+    <p className="text-sm font-semibold text-[var(--dd-muted)]">
+      {brief.assisted?"AI-assisted · ":""}Editor reviewed{!compact && <> · <time dateTime={brief.approvedAt}>{newsDate(brief.approvedAt)}</time></>}
+    </p>
+    <p className="leading-7">{brief.summary}</p>
+    {!compact && <>
+      <h2 className="pt-1 text-xl font-bold">Why it matters</h2>
+      <p className="leading-7">{brief.impact}</p>
+    </>}
+  </div>;
+}
+
+export function NewsTile({item,region,question,interpretation}:PublicStory) {
+  const feature=region.communityId===story.communityId && isFeature(item);
+  return <article data-local-story={item.sourceUrl} data-news-region={region.communityId}
     className="dd-panel min-w-0 space-y-3 rounded-2xl p-5 text-[var(--dd-text)] [overflow-wrap:anywhere] sm:p-6">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <p className="dd-kicker inline-flex items-center gap-2"><Newspaper size={16} aria-hidden />Carson City · {item.category}</p>
-      <p className="text-sm text-[var(--dd-muted)]">Carson Now · <time dateTime={item.publishedAt}>{newsDate(item.publishedAt)}</time></p>
+      <p className="dd-kicker inline-flex items-center gap-2"><Newspaper size={16} aria-hidden />{region.name} · {item.category}</p>
+      <p className="text-sm text-[var(--dd-muted)]">{publisherLabel(item)} · <time dateTime={item.publishedAt}>{newsDate(item.publishedAt)}</time></p>
     </div>
     <h2 className="text-xl font-bold leading-tight tracking-tight sm:text-2xl">
       {feature ? <Link className="hover:underline" href={story.storyHref}>{item.title}</Link> :
         <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{item.title} ↗</a>}
     </h2>
+    {interpretation && <Summary brief={interpretation} compact/>}
     {!feature && <>
-      <Link className={link} href={"/news/"+headlineId(item)}>Check public records <ArrowRight size={16} aria-hidden/></Link>
+      <Link className={link} href={articleHref(item,region)}>{interpretation?"Why it matters and public records":"Check public records"} <ArrowRight size={16} aria-hidden/></Link>
       {question && <><p className="font-semibold">{question.question}</p><TopicLinks story={question}/></>}
     </>}
     {feature && <>
-      <p className="max-w-3xl text-sm leading-6 sm:text-base">eBay says the proposed 24.9-megawatt facility would use air to cool a closed loop. It also plans to help pay for a municipal water tank. What should residents be able to verify?</p>
+      {!interpretation && <p className="max-w-3xl text-sm leading-6 sm:text-base">eBay says the proposed 24.9-megawatt facility would use air to cool a closed loop. It also plans to help pay for a municipal water tank. What should residents be able to verify?</p>}
       <div className="flex flex-wrap gap-x-5">
         <Link className={link} href={story.storyHref}>What’s proposed <ArrowRight size={16} aria-hidden /></Link>
         <a className={link} href={story.sourceUrl} target="_blank" rel="noopener noreferrer">Read Carson Now <ArrowUpRight size={16} aria-hidden /></a>
@@ -47,34 +74,37 @@ export function NewsTile({item,question}:{item:Headline;question?:NewsQuestion})
   </article>;
 }
 
-export function CivicArticle({item,question}:{item:Headline;question?:NewsQuestion}) {
+export function CivicArticle({item,region,question,interpretation}:PublicStory) {
   return <article className="mx-auto max-w-3xl space-y-5 pb-10 text-[var(--dd-text)]" data-story={headlineId(item)}>
-    <Link href="/news" className={link}>← Local news</Link>
+    <Link href={"/news?communityId="+encodeURIComponent(region.communityId)} className={link}>← {region.name} news</Link>
     <header className="space-y-3">
-      <p className="dd-kicker">Carson City · {item.category}</p>
+      <p className="dd-kicker">{region.name} · {item.category}</p>
       <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{item.title}</h1>
-      <p className="text-sm text-[var(--dd-muted)]">Carson Now · <time dateTime={item.publishedAt}>{newsDate(item.publishedAt)}</time></p>
-      <a className={link} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Read the original reporting <ArrowUpRight size={16} aria-hidden/></a>
+      <p className="text-sm text-[var(--dd-muted)]">{publisherLabel(item)} · <time dateTime={item.publishedAt}>{newsDate(item.publishedAt)}</time></p>
+      <a className={link} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceFor(item)?.type==="official"?"Read the official release":"Read the original reporting"} <ArrowUpRight size={16} aria-hidden/></a>
     </header>
-    <ArticleRecords item={item}/>
+    {interpretation && <Summary brief={interpretation}/>}
+    <ArticleRecords item={item} communityId={region.communityId}/>
     {question && <section className="dd-panel space-y-4 rounded-2xl p-5">
       <p className="dd-kicker">Public discussion</p>
       <h2 className="text-xl font-bold leading-snug">{question.question}</h2>
+      <h3 className="font-bold">Editorial context</h3>
       <p className="leading-7">{question.context}</p>
       <TopicLinks story={question}/>
     </section>}
   </article>;
 }
 
-export function DataCenterArticle() {
+export function DataCenterArticle({interpretation}:{interpretation?:PublicInterpretation}) {
   return <article className="mx-auto max-w-3xl space-y-5 pb-10 text-[var(--dd-text)]" data-story={story.slug}>
-    <Link href="/news" className={link}>← Local news</Link>
+    <Link href={"/news?communityId="+story.communityId} className={link}>← Carson City news</Link>
     <header className="space-y-3">
       <p className="dd-kicker">Carson City · Development · Proposal</p>
       <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{story.title}</h1>
       <p className="text-sm text-[var(--dd-muted)]">Based on reporting by Jeff Munson in Carson Now · <time dateTime={story.publishedAt}>{newsDate(story.publishedAt)}</time></p>
       <p className="text-lg leading-8">eBay and Mayor Lori Bagwell announced plans on December 18 for a facility serving eBay’s own marketplace. The company is aiming to start construction in early 2027, subject to approvals.</p>
     </header>
+    {interpretation && <Summary brief={interpretation}/>}
     <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {[
         ["24.9 MW","Initial power capacity"],
@@ -98,7 +128,7 @@ export function DataCenterArticle() {
       </ul>
       <p className="text-sm leading-6 text-[var(--dd-muted)]">These are announced plans. The sources below do not establish a final approval, a city payment or measured utility use.</p>
     </section>
-    <ArticleRecords item={reviewedStory}/>
+    <ArticleRecords item={reviewedStory} communityId={story.communityId}/>
     <section className="dd-panel space-y-4 rounded-2xl p-5">
       <p className="dd-kicker">Public discussion</p>
       <h2 className="text-xl font-bold leading-snug">{story.question}</h2>

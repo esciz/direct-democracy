@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
+import { regionFor } from "@/lib/news/regions";
 import { Activity, ArrowRight, BadgeCheck, Bell, Bookmark, CalendarDays, ChevronDown, Compass, House, LockKeyhole, MapPin, MessagesSquare, Moon, Newspaper, Scale, Sun, UserRound, Users, Vote, X } from "lucide-react";
 import { APP_THEME_STORAGE_KEY, applyAppTheme } from "@/lib/ui/app-theme";
 import styles from "./civic-nav.module.css";
 
 export const PRIMARY_NAV_ITEMS = [
   { href: "/", label: "Home", icon: House, matches: ["/", "/take-action", "/feed", "/community-pulse", "/voices"] },
-  { href: "/explore", label: "Explore", icon: Compass, matches: ["/explore"] },
+  { href: "/explore", label: "Explore", icon: Compass, matches: ["/explore", "/news"] },
   { href: "/events?source=official", label: "Meetings", icon: CalendarDays, matches: ["/events"] },
   { href: "/voting", label: "Vote", icon: Vote, matches: ["/voting", "/vote"] },
   { href: "/debates", label: "Debates", icon: MessagesSquare, matches: ["/debates"] },
@@ -17,14 +18,21 @@ export const PRIMARY_NAV_ITEMS = [
   { href: "/accountability", label: "Accountability", icon: Scale, matches: ["/records", "/accountability", "/credibility"] },
 ];
 
+function useBrowseCommunity() {
+  const params=useSearchParams();
+  const location=params.get("communityId");
+  const isFeed=usePathname()==="/feed";
+  return location || (isFeed ? regionFor(params.get("community"))?.communityId : undefined);
+}
+
 export function NavLinks({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
-  const community = useSearchParams().get("communityId");
+  const community = useBrowseCommunity();
   return (
     <nav aria-label={mobile ? "Mobile navigation" : "Primary navigation"} className={mobile ? styles.mobile : styles.primary}>
       {PRIMARY_NAV_ITEMS.filter(item => !mobile || item.href !== "/explore").map(({ href, label, icon: Icon, matches }) => {
         const active = matches.some(path => path === pathname || pathname.startsWith(path + "/"));
-        const url = community && ["/", "/events?source=official", "/explore", "/groups", "/accountability"].includes(href)
+        const url = community && ["/", "/events?source=official", "/explore", "/groups", "/debates", "/accountability"].includes(href)
           ? href + (href.includes("?") ? "&" : "?") + "communityId=" + encodeURIComponent(community) : href;
         return <Link key={href} href={url} prefetch={false} className={label === "Vote" ? styles.vote : undefined} aria-current={active ? "page" : undefined}>
           <Icon size={18} aria-hidden />{label}
@@ -39,7 +47,7 @@ export function MobileBottomNav() {
 }
 
 export function MobileExplore() {
-  const community = useSearchParams().get("communityId");
+  const community = useBrowseCommunity();
   return (
     <Link href={community ? "/explore?communityId=" + encodeURIComponent(community) : "/explore"}
       aria-current={usePathname() === "/explore" ? "page" : undefined} className={styles.explore}>
@@ -50,7 +58,7 @@ export function MobileExplore() {
 
 type Place = { id: string; name: string };
 export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultId: string }) {
-  const selected = useSearchParams().get("communityId");
+  const selected = useBrowseCommunity();
   const current = places.find(place => place.id === selected) ?? places.find(place => place.id === defaultId) ?? places[0];
   const dialog = useRef<HTMLDialogElement>(null);
   const [id, setId] = useState(current.id);
@@ -68,6 +76,7 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
         </select>
       </label>
       <Link href={"/?communityId=" + id}>View local brief and actions</Link>
+      {regionFor(id) && <Link href={"/news?communityId="+id}>Read local news</Link>}
       <Link href={"/events?source=official&communityId=" + id}>Find local meetings</Link>
       <Link href={"/explore?communityId=" + id}>Explore this community</Link>
       <Link href={"/groups?communityId=" + id}>Find groups and organizations</Link>
@@ -90,6 +99,11 @@ const memberLinks = [
   ["/account/verification", "Verification", BadgeCheck],
   ["/account/security/change-password", "Password", LockKeyhole],
 ] as const;
+
+function AccountNewsLink() {
+  const id=useBrowseCommunity();
+  return <Link href={id?"/news?communityId="+encodeURIComponent(id):"/news"}>Local news</Link>;
+}
 
 export function AccountMenu({ children, member }: { children: ReactNode; member: { name: string; role: string } | null }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -120,7 +134,7 @@ export function AccountMenu({ children, member }: { children: ReactNode; member:
         <Link href="/explore">Explore all topics</Link>
         <Link href="/take-action">Full action center</Link>
         <Link href="/voices">Local voices</Link>
-        <Link href="/news">Carson City news</Link>
+        <Suspense fallback={<Link href="/news">Local news</Link>}><AccountNewsLink/></Suspense>
         <Link href="/officials">Officials</Link>
         <Link href="/elections">Elections</Link>
         <Link href="/communities">Communities</Link>

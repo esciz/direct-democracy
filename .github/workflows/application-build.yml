@@ -56,6 +56,8 @@ jobs:
           node --import tsx scripts/test-news-accountability.ts
           node --import tsx scripts/test-news-boards.cjs
           node --import tsx scripts/test-news-review-route.cjs
+          node --import tsx scripts/test-news-surfaces.cjs
+          node --import tsx scripts/local_news/test-interpretation.ts
           python3 -B -m unittest discover -s scripts/local_news
           node --import tsx scripts/test-durable-profile-content.ts
           node --import tsx scripts/test-profile-mutation-session.ts

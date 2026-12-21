@@ -29,6 +29,93 @@ def feed(*items):
     return ("<rss><channel>" + "".join(items) + "</channel></rss>").encode()
 
 
+WASHOE = "washoe-county"
+WASHOE_FEEDS = [s["url"] for s in news.COMMUNITIES[WASHOE]["sources"]]
+REPORT = "https://thisisreno.com/2026/12/example-contract/"
+OFFICIAL = "https://washoelife.washoecounty.gov/washoe-county/example-contract/"
+REVIEW = "https://renonr.com/2026/12/20/example-contract/"
+
+
+def county_item(url=REPORT, title="Washoe County considers new contract", categories=("Government",),
+                excerpt="A proposed agreement could change the cost of providing public transit."):
+    return item(title, url, categories=categories).replace(
+        "Do not store or parse the full story.", "<![CDATA[" + excerpt + "]]>")
+
+
+class CountyFeed(unittest.TestCase):
+    def test_registry(self):
+        for key, place in news.COMMUNITIES.items():
+            self.assertRegex(key, r"^[a-z0-9-]+$")
+            endpoints = set()
+            for config in place["sources"]:
+                self.assertIn(config["type"], ("reporting", "official"))
+                self.assertIn(config.get("datePath"), (None, "mdy", "ym", "ymd"))
+                self.assertTrue(config["url"].startswith(config["origin"] + "/"))
+                self.assertTrue(config["pathPattern"].startswith("^"))
+                self.assertTrue(config["pathPattern"].endswith("$"))
+                self.assertNotIn(config["url"], endpoints)
+                endpoints.add(config["url"])
+            self.assertTrue(endpoints)
+
+    def test_named_community_keeps_reporting_and_notice_separate(self):
+        reno, review, official = WASHOE_FEEDS
+        rows = {
+            reno: feed(county_item(categories=("Government", "Courts & Crime")), county_item(REPORT + "?ref=rss")),
+            review: feed(county_item(REVIEW, "Wildfires affect schools and students", ("Washoe County School District",))),
+            official: feed(county_item(OFFICIAL, "Board of County Commissioners meeting highlights", ("Washoe County",))),
+        }
+        edition = news.collect(NOW, rows.__getitem__, WASHOE)
+        self.assertEqual(edition["sources"], WASHOE_FEEDS)
+        self.assertEqual([s["sourceUrl"] for s in edition["stories"]], [REPORT, REVIEW, OFFICIAL])
+        self.assertEqual([s["type"] for s in news.COMMUNITIES[WASHOE]["sources"]],
+                         ["reporting", "reporting", "official"])
+        self.assertEqual(news.parse(rows[reno], NOW), [])
+        self.assertEqual(news.parse(rows[official], NOW, WASHOE, reno), [])
+        self.assertEqual(news.parse(feed(item()), NOW, WASHOE, official), [])
+
+    def test_geography_dates_and_private_content(self):
+        rejected = [
+            county_item(title="City of Reno considers new housing", categories=("Reno", "News")),
+            county_item(title="Washoe County manager faces arrest", categories=("Crime",)),
+            county_item(title="Washoe County contracts", categories=("Opinion", "Government")),
+            county_item(title="Washoe County employment", categories=("Jobs",)),
+            county_item(title="Washoe County contract vacancy", categories=("Courts & Crime",)),
+            county_item(title="Upcoming Washoe County Commissioners meeting"),
+            county_item(REPORT.replace("12/", "11/")), county_item(REPORT.replace(".com", ".com.test")),
+            county_item(REPORT + "other"), county_item(REPORT + "/"), county_item(REPORT.replace("https:", "http:")),
+        ]
+        self.assertEqual(news.parse(feed(*rejected), NOW, WASHOE), [])
+        self.assertEqual(news.parse(feed(county_item(REVIEW.replace("/20/", "/21/"))),
+                                    NOW, WASHOE, WASHOE_FEEDS[1]), [])
+        self.assertEqual(news.parse(feed(county_item(OFFICIAL.replace("/washoe-county/", "/human-resources/"),
+                                    categories=("Washoe County",))), NOW, WASHOE, WASHOE_FEEDS[2]), [])
+
+    def test_feed_descriptions_are_plain_short_and_optional(self):
+        text = "The commission discussed public transportation funding and the costs of expanding routes."
+        summary = "<img src='https://invalid.example/photo'/>" + "<p>" + text + "</p>"
+        summary += "<p>The post <a href='https://invalid.example/'>Title</a> appeared first on Site.</p>"
+        rows = news.parse(feed(county_item(excerpt=summary)), NOW, WASHOE)
+        self.assertEqual(rows[0]["excerpt"], text)
+        for suffix in (" info@example.org", " www.example.org", " https://example.org", " example.org",
+                       " 775-555-1234", " <script>run()</script>", " &#x202e;", " &lt;tag&gt;", " @resident"):
+            self.assertNotIn("excerpt", news.parse(feed(county_item(excerpt=text+suffix)), NOW, WASHOE)[0])
+        clipped = news.parse(feed(county_item(excerpt=text + " Additional reports suggest [&#8230;]")), NOW, WASHOE)
+        self.assertEqual(clipped[0]["excerpt"], text)
+        clipped = news.parse(feed(county_item(excerpt="🗳 " * 300)), NOW, WASHOE)[0]["excerpt"]
+        self.assertLessEqual(len(clipped.encode("utf-16-le")), 960)
+        self.assertTrue(clipped.endswith("…"))
+
+    def test_washoe_partial_coverage(self):
+        def fetch(url):
+            if url == WASHOE_FEEDS[0]:
+                return feed(county_item())
+            raise TimeoutError
+        with redirect_stderr(StringIO()):
+            batch = news.collect(NOW, fetch, WASHOE)
+        self.assertEqual(batch["sources"], WASHOE_FEEDS[:1])
+        self.assertEqual(len(batch["stories"]), 1)
+
+
 class NewsFeed(unittest.TestCase):
     def test_two_feeds_canonical_source_and_plain_text(self):
         main, business = news.FEEDS

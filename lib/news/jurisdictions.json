@@ -1,0 +1,60 @@
+[
+  {
+    "communityId": "carson-city",
+    "name": "Carson City",
+    "aliases": ["Carson City County", "Carson City, NV", "Carson City, Nevada", "carson-city-county"],
+    "sources": [
+      {
+        "url": "https://www.carsonnow.org/feed",
+        "publisher": "Carson Now",
+        "type": "reporting",
+        "origin": "https://www.carsonnow.org",
+        "pathPattern": "^/[0-9]{2}/[0-9]{2}/20[0-9]{2}/[a-z0-9][a-z0-9-]{0,219}$",
+        "datePath": "mdy",
+        "requiredTags": ["Carson City"]
+      },
+      {
+        "url": "https://www.carsonnow.org/category/business/feed",
+        "publisher": "Carson Now",
+        "type": "reporting",
+        "origin": "https://www.carsonnow.org",
+        "pathPattern": "^/[0-9]{2}/[0-9]{2}/20[0-9]{2}/[a-z0-9][a-z0-9-]{0,219}$",
+        "datePath": "mdy",
+        "requiredTags": ["Carson City"]
+      }
+    ]
+  },
+  {
+    "communityId": "washoe-county",
+    "name": "Washoe County",
+    "aliases": ["Washoe", "Washoe County, NV", "Washoe County, Nevada"],
+    "sources": [
+      {
+        "url": "https://thisisreno.com/feed/",
+        "publisher": "This Is Reno",
+        "type": "reporting",
+        "origin": "https://thisisreno.com",
+        "pathPattern": "^/20[0-9]{2}/(?:0[1-9]|1[012])/[a-z0-9][a-z0-9-]{0,219}/$",
+        "datePath": "ym",
+        "localTags": ["Washoe County", "Washoe Board of County Commissioners", "Washoe County School District", "Washoe County Commission"]
+      },
+      {
+        "url": "https://renonr.com/feed/",
+        "publisher": "Reno News & Review",
+        "type": "reporting",
+        "origin": "https://renonr.com",
+        "pathPattern": "^/20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9][a-z0-9-]{0,219}/$",
+        "datePath": "ymd",
+        "localTags": ["Washoe County", "Washoe Board of County Commissioners", "Washoe County School District", "Washoe County Commission"]
+      },
+      {
+        "url": "https://washoelife.washoecounty.gov/feed/",
+        "publisher": "Washoe Life",
+        "type": "official",
+        "origin": "https://washoelife.washoecounty.gov",
+        "pathPattern": "^/(?:washoe-county|library-system|nnph)/[a-z0-9][a-z0-9-]{0,219}/$",
+        "requiredTags": ["Washoe County", "Northern Nevada Public Health", "Library System"]
+      }
+    ]
+  }
+]

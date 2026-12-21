@@ -6,14 +6,14 @@ import { carsonCenter } from "./featured";
 import type { Research } from "./review";
 
 function supported(link:NewsEvidence) {
-  return /^\/(?:events|officials|accountability)[/?]/.test(link.href) && !/[\s\\]/.test(link.href)
+  return ((link.kind==="decision" && link.href===link.sourceUrl) || /^\/(?:events|officials|accountability|news)[/?]/.test(link.href)) && !/[\s\\]/.test(link.href)
     && /^https:\/\/[a-z0-9.-]+\//i.test(link.sourceUrl) && !/[\s\\]/.test(link.sourceUrl);
 }
 
 // Re-evaluate the latest local release at read time so a new agenda, a removed
 // item or an amended payment does not require another publisher refresh.
-export async function researchNews(stories:Headline[],now=Date.now()) {
-  const subjects=stories.map(item=>({...item,communityId:carsonCenter.communityId}));
+export async function researchNews(stories:Headline[],now=Date.now(),communityId:string=carsonCenter.communityId) {
+  const subjects=stories.map(item=>({...item,communityId}));
   const [meetings,records]=await Promise.all([
     newsAgendas(subjects,now).catch(()=>null),
     newsAccountability(subjects,now).catch(()=>null),
