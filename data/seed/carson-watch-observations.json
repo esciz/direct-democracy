@@ -1,0 +1,41 @@
+{
+  "observedOn": "2026-12-21",
+  "meetings": [
+    {
+      "id": "carson-calendar-13567",
+      "body": "Carson City Culture & Tourism Authority",
+      "day": "2027-01-11",
+      "time": "16:00",
+      "url": "https://www.carsoncity.gov/Home/Components/Calendar/Event/13567/14",
+      "status": "listed",
+      "items": []
+    },
+    {
+      "id": "carson-calendar-13545",
+      "body": "9-1-1 Surcharge Advisory Committee",
+      "day": "2027-01-26",
+      "time": "08:30",
+      "url": "https://www.carsoncity.gov/Home/Components/Calendar/Event/13545/14",
+      "status": "listed",
+      "items": []
+    },
+    {
+      "id": "carson-calendar-13593",
+      "body": "Parks and Recreation Commission",
+      "day": "2027-02-02",
+      "time": "17:30",
+      "url": "https://www.carsoncity.gov/Home/Components/Calendar/Event/13593/14",
+      "status": "listed",
+      "items": []
+    },
+    {
+      "id": "carson-calendar-13569",
+      "body": "Carson City Culture & Tourism Authority",
+      "day": "2027-02-08",
+      "time": "16:00",
+      "url": "https://www.carsoncity.gov/Home/Components/Calendar/Event/13569/14",
+      "status": "listed",
+      "items": []
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import {actionItem} from "@/lib/issue-tracker/meetings";
 import {beforeStart,localMinute,type Notice} from "@/lib/meeting-watch/edition";
 import type {WatchMeeting} from "@/lib/meeting-watch/types";
 import type {WatchView} from "@/lib/meeting-watch/read";
+import {publisher,cityCalendar} from "@/lib/meeting-watch/carson-policy";
+import {calendar,speak,rss,county,api} from "@/lib/meeting-watch/washoe-policy";
 import {watchHref} from "@/lib/meeting-watch/registry";
 
 const link="inline-flex items-center gap-1 py-1 text-sm font-semibold text-[var(--dd-blue)] hover:underline";
@@ -27,7 +29,7 @@ export function WatchSummary({view,now}:{view:WatchView;now:number}){
       <p className="dd-kicker inline-flex items-center gap-2"><CalendarClock size={16} aria-hidden/>{view.region.name} · Meeting watch</p>
       {next?<><h2 className="font-bold">{next.body}</h2>
         <p className={small}>{when(next)} · {next.agendaUrl?"Agenda posted":"Agenda pending"}</p></>:
-        <h2 className="font-bold">{view.stale||view.partial?"Some dates need confirmation.":"No upcoming dates found in the calendars checked."}</h2>}
+        <h2 className="font-bold">{view.saved.length?view.saved.length+" earlier calendar listings to confirm":view.stale||view.partial?"Some dates need confirmation.":"No upcoming dates found in the calendars checked."}</h2>}
       <p className={small}>{view.lastSuccess?"Last successful read "+timestamp.format(Date.parse(view.lastSuccess))+". ":""}
         {(view.stale||view.partial)&&"Coverage is incomplete."}</p>
     </div>
@@ -110,6 +112,15 @@ export function SavedNotices({view}:{view:WatchView}){
 
 export function Coverage({view}:{view:WatchView}){
   const sources=[...new Set(view.sources)];
+  const checks=view.region.id==="carson-city"?[
+    {name:"City calendar",url:cityCalendar,seen:sources.includes(cityCalendar)},
+    {name:"Meeting agendas",url:publisher,seen:sources.includes(publisher)},
+  ]:[
+    {name:"Commission calendar",url:calendar,seen:sources.includes(calendar)},
+    {name:"Public comment portal",url:speak,seen:sources.includes(speak)},
+    {name:"Commission notices",url:county,seen:sources.includes(rss)||sources.includes(county)},
+    {name:"County meeting data",url:api,seen:sources.includes(api)},
+  ];
   return <section className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
       <span className={(view.stale||view.partial?"dd-chip-warning":"dd-chip-accent")+" rounded-lg px-2 py-1 text-xs font-bold"}>
@@ -117,12 +128,18 @@ export function Coverage({view}:{view:WatchView}){
       <span className={small}>{view.checkedAt?"Last check "+timestamp.format(Date.parse(view.checkedAt)):"No recent check available"}</span>
     </div>
     <p className={small}>Scheduled hourly. This watch looks up to 60 days ahead. A missing date or item can mean the source was unavailable. Confirm plans and comment deadlines with the host.</p>
+    {view.partial&&view.checkedAt&&!view.stale&&checks.some(c=>!c.seen)&&
+      <p className={small}>The latest check could not verify the {checks.filter(c=>!c.seen).map(c=>c.name.toLowerCase()).join(", ")}.</p>}
     <details><summary className="cursor-pointer text-sm font-semibold text-[var(--dd-blue)]">Official sources and coverage</summary>
       <div className="mt-2 space-y-1 text-sm">
         <p>{view.lastSuccess?"Last successful read "+timestamp.format(Date.parse(view.lastSuccess))+".":"Waiting for a successful read."}</p>
-        <p>Primary calendar · <OfficialLink href={view.region.calendar}>{view.region.name}</OfficialLink></p>
-        {!!sources.length&&<p>Sources reached during the last check</p>}
-        <ul>{sources.map(s=><li key={s}><OfficialLink href={s}>{new URL(s).hostname+new URL(s).pathname+new URL(s).search}</OfficialLink></li>)}</ul>
+        <ul className="divide-y divide-[var(--dd-border)]">
+          {checks.map(c=><li className="flex flex-wrap items-center justify-between gap-2 py-1" key={c.name}>
+            <OfficialLink href={c.url}>{c.name}</OfficialLink>
+            <span>{!c.seen?"Unconfirmed":view.stale?"Earlier check":"Reached"}</span>
+          </li>)}
+        </ul>
+        <p className={small}>{sources.length} source links checked successfully. Each listing links to its official source.</p>
       </div>
     </details>
   </section>;

@@ -17,14 +17,29 @@ type Reader = (url:string)=>Promise<string>;
 // Refuse storage links from page content, redirects to other objects, huge
 // responses, access interstitials and binary documents.
 async function html(url:string):Promise<string> {
+  let code = 0;
+  try {
+    const result = await fetchHtml(url,status=>{code=status;});
+    if (url.startsWith(cityCalendar) && !/\bcalendar_day\b/i.test(result)) throw Error("Calendar markup unavailable");
+    return result;
+  } catch {
+    const source=url===cityCalendar?"city":url.startsWith(cityCalendar+"/")?"month":
+      url===publisher?"publisher":url===districtCalendar?"district":url===NEVADA_NOTICES?"notice":"agenda";
+    console.warn("Carson watch",source,code || "network_error");
+    throw Error("Carson source unavailable");
+  }
+}
+async function fetchHtml(url:string,status:(code:number)=>void):Promise<string> {
   if (!validCarsonSource(url) && !granicusKey(url)) throw Error("Unsupported Carson source");
   const options = {redirect:"manual",signal:AbortSignal.timeout(16000),headers:{accept:"text/html"}} as const;
   let response = await fetch(url,options);
+  status(response.status);
   if (response.status>=300 && response.status<400) {
     await response.body?.cancel();
     const target = response.headers.get("location")??"";
     if (!granicusKey(url) || !storedAgenda.test(target)) throw Error("Unknown Carson redirect");
     response = await fetch(target,options);
+    status(response.status);
   }
   if (response.status!==200 || !response.body || !/^text\/html(?:;|$)/i.test(response.headers.get("content-type")??"")) {
     await response.body?.cancel();
@@ -94,27 +109,46 @@ export async function collectCarson(now:number=Date.now(), read:Reader=html):Pro
     } catch {partial=true;}
   } else partial=true;
 
-  // Follow explicit next-month links only. The current month can be followed
-  // by three more when today is near month-end and February intervenes.
+  // These are the city calendar's published Next Month links. Each month
+  // stands on its own when an earlier page fails. Never copy a saved event
+  // into the collector or assume that a missing occurrence was cancelled.
+  const visited = new Set<string>();
+  function addMonth(url:string, content:string, month?:string) {
+    const rows = parseCarsonPublicCalendar(content,seed,url);
+    const entries = rows.map(localCandidate).filter(c=>!!c);
+    if (month && !entries.some(c=>c.meeting.day.startsWith(month))) return;
+    sources.push(url);
+    candidates.push(...entries.filter(c=>!month || c.meeting.day.startsWith(month)));
+  }
+  let calendarGap=native.status!=="fulfilled";
   if (native.status==="fulfilled") {
     try {
       let url=cityCalendar, content=native.value;
       for (let i=0;i<4;i++) {
-        const rows = parseCarsonPublicCalendar(content,seed,url);
-        sources.push(url);
-        for (const row of rows) {
-          const candidate = localCandidate(row);
-          if (candidate) candidates.push(candidate);
-        }
+        visited.add(url);
+        addMonth(url,content);
         const next=sourceLinks(content,url).find(a=>/Next Month/i.test(a.label)&&
           a.href.startsWith(cityCalendar+"/")&&validCarsonSource(a.href))?.href;
-        if (!next || sources.includes(next) || i===3) break;
+        if (!next || visited.has(next) || i===3) break;
         const month=next.match(/-curm-(\d+)\/-cury-(\d+)$/)!;
         if (month[2]+"-"+month[1].padStart(2,"0")>through.slice(0,7)) break;
-        url=next;content=await read(next);
+        url=next;visited.add(url);content=await read(next);
       }
-    } catch {partial=true;}
-  } else partial=true;
+    } catch {calendarGap=true;}
+  }
+  if (calendarGap) {
+    partial=true;
+    const cursor=new Date(today.slice(0,7)+"-01T12:00:00Z");
+    for (let i=0;i<3;i++) {
+      cursor.setUTCMonth(cursor.getUTCMonth()+1);
+      const month=cursor.toISOString().slice(0,7);
+      if (month>through.slice(0,7)) break;
+      const url=cityCalendar+"/-curm-"+(cursor.getUTCMonth()+1)+"/-cury-"+cursor.getUTCFullYear();
+      if (visited.has(url) || !validCarsonSource(url)) continue;
+      try { addMonth(url,await read(url),month); }
+      catch { /* Other published months may still be available. */ }
+    }
+  }
 
   // A statewide landing page with today's notices is supplemental. Only an
   // exact supervisor notice bound to a native city event can advance coverage.

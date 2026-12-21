@@ -4,7 +4,7 @@ import {get} from "@vercel/blob";
 import {cache} from "react";
 import {civicEventDay} from "../events/lifecycle";
 import {watchRegion,watchPath,type WatchRegion} from "./registry";
-import {savedCarson} from "./carson-saved";
+import {savedCarson,savedCityCalendar} from "./carson-saved";
 import {savedWashoe} from "./washoe-saved";
 import {isCurrent,maxBytes,mergeEdition,readAttempt,readEdition,shift,staleAfter,type Edition,type Notice} from "./edition";
 import type {WatchMeeting} from "./types";
@@ -14,7 +14,7 @@ export type WatchView={
   sources:string[];current:Notice[];retained?:Notice[];
   saved:{meeting:WatchMeeting;observedOn:string}[];
 };
-const fallback={"carson-city":savedCarson,"washoe-county":savedWashoe};
+const fallback={"carson-city":[savedCityCalendar,savedCarson],"washoe-county":[savedWashoe]};
 export function watchView(region:WatchRegion,data:Edition|null,now:number):WatchView{
   const today=civicEventDay(new Date(now))!;
   const earliest=shift(today,-7),latest=shift(today,60);
@@ -24,9 +24,11 @@ export function watchView(region:WatchRegion,data:Edition|null,now:number):Watch
   const retained=all.filter(m=>!current.includes(m));
   const saved=retained.filter(m=>m.day>=today)
     .map(meeting=>({meeting:meeting as WatchMeeting,observedOn:civicEventDay(meeting.observedAt)!}));
-  const snapshot=fallback[region.id]();
-  if(snapshot.observedOn<=today)for(const m of snapshot.meetings){
-    if(region.valid(m)&&m.day>=today&&m.day<=latest)saved.push({meeting:m,observedOn:snapshot.observedOn});
+  for(const source of fallback[region.id]){
+    const snapshot=source();
+    if(snapshot.observedOn<=today)for(const m of snapshot.meetings){
+      if(region.valid(m)&&m.day>=today&&m.day<=latest)saved.push({meeting:m,observedOn:snapshot.observedOn});
+    }
   }
   // A less recent date is for reference only. Never attach items or revive
   // a cancelled meeting by matching on a similar title or calendar day.

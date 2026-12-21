@@ -107,7 +107,15 @@ async function fixtures() {
   delete pages[cityCalendar];
   const partial=await collectCarson(now,read);
   assert.equal(partial.partial,true);
-  assert.equal(partial.meetings[0].agendaUrl,viewer);
+  assert.equal(partial.meetings.find(m=>m.id==="carson-granicus-event-7134")?.agendaUrl,viewer);
+  assert.ok(partial.sources.includes(cityNext));
+  assert.ok(partial.meetings.some(m=>m.id==="carson-calendar-13"&&m.time==="16:00"));
+  assert.ok(!partial.meetings.some(m=>m.id==="carson-calendar-13567"),"No saved data in live collection");
+  pages[cityNext]=cal(13,"Carson City Culture &amp; Tourism Authority","December 22, 2026");
+  const wrongMonth=await collectCarson(now,read);
+  assert.ok(!wrongMonth.sources.includes(cityNext));
+  assert.ok(!wrongMonth.meetings.some(m=>m.id==="carson-calendar-13"));
+  delete pages[cityNext];
   pages[viewer]="unavailable";
   assert.equal((await collectCarson(now,read)).meetings.length,0);
   pages[publisher]=upcoming(row(viewer,"Canceled — Board of Supervisors"));

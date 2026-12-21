@@ -1,7 +1,21 @@
+import recentCalendar from "../../data/seed/carson-watch-observations.json";
 import observations from "../../data/seed/carson-school-calendar-observations.json";
 import {civicEventDay} from "../events/lifecycle";
-import {districtCalendar, schoolBoard} from "./carson-policy";
+import {districtCalendar, schoolBoard,validCarson} from "./carson-policy";
 import type {WatchMeeting} from "./types";
+
+// Reviewed city listings can still be inspected if a cloud run cannot read
+// the month grid. Never use this snapshot to assert a new meeting or agenda.
+export function savedCityCalendar(){
+  const {observedOn,meetings}=recentCalendar;
+  const rows=meetings.flatMap(row=>{
+    if(row.status!=="listed"||row.items.length||!/^carson-calendar-\d+$/.test(row.id)||
+       civicEventDay(row.day)!==row.day||!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.time))return [];
+    const entry:WatchMeeting={id:row.id,url:row.url,body:row.body,day:row.day,time:row.time,status:"listed",items:[]};
+    return validCarson(entry)?[entry]:[];
+  });
+  return {observedOn,meetings:civicEventDay(observedOn)===observedOn?rows:[]};
+}
 
 const clock = new Intl.DateTimeFormat("en-US", {
   timeZone:"America/Los_Angeles", hourCycle:"h23", hour:"2-digit", minute:"2-digit",
