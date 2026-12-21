@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { localIssue } from "../participation/issue";
 import { civicEventDay } from "../events/lifecycle";
 import { ForumError, type Actor, type Board, type Group } from "../participation/forum";
 import type { CampaignEvidence, CampaignRecords } from "./campaign-records";
@@ -10,11 +11,12 @@ type Outcome = { decision: string; assessment: CampaignAssessment; note: string;
 // The request, signature text and target are immutable once members can act.
 type Summary = {
   id: string; title: string; goal: string; date: string; target: number;
-  deadline?: string; petition?: string; meeting?: string; meetingDate?: string;
+  issueId?: string; deadline?: string; petition?: string; meeting?: string; meetingDate?: string;
   meetingUpdatedAt?: string; outcome?: Outcome; closedAt?: string; revision: string;
 };
 export type Campaign = Summary & {
   author: string; updatedBy: string; updatedAt: string; flags: string[];
+  speakers?: { user: string; date: string }[];
   supporters: string[]; signatures: string[]; rsvps: { user: string; date: string }[];
 };
 
@@ -22,6 +24,7 @@ export type CampaignView = Summary & {
   owner: boolean; active: boolean; evidence: CampaignEvidence;
   supporters: number; signatures: number; attending: number;
   supporting: boolean; signed: boolean; going: boolean; needsConfirmation: boolean;
+  volunteers: number; speaking: boolean; reconfirmSpeaking: boolean;
   canRsvp: boolean; canFlag: boolean; flagged: boolean;
 };
 
@@ -70,16 +73,20 @@ export function campaignViews(board: Board, viewer: Actor | null, groupId: strin
     const date = evidence.event?.date;
     const open = active(c, today);
     const rsvp = c.rsvps.find(r => r.user === viewer.id);
+    const speakers = c.speakers ?? [];
+    const speaker = speakers.find(r => r.user === viewer.id);
     const flagged = c.flags.includes(viewer.id);
     return {
       id: c.id, title: c.title, date: c.date, goal: c.goal, target: c.target, deadline: c.deadline,
-      petition: c.petition, revision: formRevision(group, viewer.id, c), meeting: c.meeting, meetingDate: c.meetingDate,
+      issueId: c.issueId, petition: c.petition, revision: formRevision(group, viewer.id, c), meeting: c.meeting, meetingDate: c.meetingDate,
       meetingUpdatedAt: c.meetingUpdatedAt, closedAt: c.closedAt, outcome: c.outcome, evidence,
       active: open, owner: group.author === viewer.id,
       supporters: count(c.supporters), signatures: count(c.signatures),
       attending: c.rsvps.filter(r => r.date === date && members.has(r.user)).length,
       supporting: c.supporters.includes(viewer.id), signed: c.signatures.includes(viewer.id),
       going: !!rsvp && rsvp.date === date, needsConfirmation: !!rsvp && rsvp.date !== date,
+      volunteers: speakers.filter(r => r.date === date && members.has(r.user)).length,
+      speaking: !!speaker && speaker.date === date, reconfirmSpeaking: !!speaker && speaker.date !== date,
       canRsvp: open && evidence.upcoming && !!date && date >= today,
       canFlag: !flagged && (c.author !== viewer.id || c.updatedBy !== viewer.id), flagged,
     };
@@ -119,7 +126,7 @@ function throttle(board: Board, author: string, action: string, limit: number, t
 // Called inside the forum's compare-and-swap write with the current account,
 // current board and the community's server-resolved public record index.
 export function applyCampaign(board: Board, viewer: Actor | null, form: FormData,
-  records?: CampaignRecords, now = Date.now()): { status: string; campaign: string } {
+  records?: CampaignRecords, now = Date.now(), communityId?: string): { status: string; campaign: string } {
   check(viewer?.id, "signin");
   const user = viewer.id;
   const action = field(form, "action", 1, 32);
@@ -134,6 +141,8 @@ export function applyCampaign(board: Board, viewer: Actor | null, form: FormData
   const today = civicEventDay(date)!;
   if (action === "create") {
     check(owner, "restricted");
+    const issueId = field(form, "issue", 0, 100);
+    check(!issueId || localIssue(issueId, communityId), "invalid");
     const title = field(form, "title", 3, 120).replace(/\s+/g, " ");
     const goal = field(form, "goal", 12, 600);
     const target = field(form, "target", 1, 7);
@@ -148,7 +157,7 @@ export function applyCampaign(board: Board, viewer: Actor | null, form: FormData
     throttle(board, user, "campaign-create", 6, now);
     const campaign: Campaign = {
       id: randomUUID(), author: user, date, revision: randomUUID(), updatedAt: date, updatedBy: user,
-      title, goal, target: Number(target), deadline: deadline || undefined, petition: petition || undefined,
+      issueId: issueId || undefined, title, goal, target: Number(target), deadline: deadline || undefined, petition: petition || undefined,
       meeting: meeting?.id, meetingDate: meeting?.date, meetingUpdatedAt: meeting ? date : undefined,
       supporters: [], rsvps: [], signatures: [], flags: [],
     };
@@ -174,21 +183,24 @@ export function applyCampaign(board: Board, viewer: Actor | null, form: FormData
 
   // Explicit desired state makes a double submission safe. Members can
   // always withdraw consent, including after a deadline or source removal.
-  if (action === "support" || action === "sign" || action === "rsvp") {
+  if (action === "support" || action === "sign" || action === "rsvp" || action === "speak") {
     const choice = field(form, "enabled", 1, 1);
     check(choice === "1" || choice === "0", "invalid");
     const enable = choice === "1";
     check(!enable || active(c, today), "closed");
-    if (action === "rsvp") {
-      const others = c.rsvps.filter(r => r.user !== user);
+    if (action === "rsvp" || action === "speak") {
+      const key = action === "speak" ? "speakers" : "rsvps";
+      const entries = c[key] ?? [];
+      const others = entries.filter(r => r.user !== user);
       if (enable) {
+        if (action === "speak") check(localIssue(c.issueId, communityId), "unavailable");
         const { event, upcoming } = resolve(c, records);
         check(c.meeting && event && upcoming && event.date >= today, "unavailable");
-        check(form.get("meetingDate") === event.date, "stale");
-        if (c.rsvps.some(r => r.user === user && r.date === event.date)) return result;
+        check(field(form, "meetingDate", 0, 10) === event.date, "stale");
+        if (entries.some(r => r.user === user && r.date === event.date)) return result;
         others.push({ user, date: event.date });
       }
-      c.rsvps = others;
+      c[key] = others;
     } else {
       check(action !== "sign" || c.petition, "unavailable");
       const key = action === "support" ? "supporters" : "signatures";
@@ -213,6 +225,7 @@ export function applyCampaign(board: Board, viewer: Actor | null, form: FormData
     check(c.meeting !== event?.id || c.meetingDate !== event?.date, "duplicate");
     milestone();
     c.rsvps = c.meeting === event?.id ? c.rsvps.filter(r => r.date === event?.date) : [];
+    if (c.speakers) c.speakers = c.meeting === event?.id ? c.speakers.filter(r => r.date === event?.date) : [];
     c.meeting = event?.id;
     c.meetingDate = event?.date;
     c.meetingUpdatedAt = date;

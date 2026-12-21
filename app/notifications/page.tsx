@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {Suspense} from "react";
+import {issueAgendaCount} from "@/lib/issue-tracker/agenda-alerts";
 import {IssueWatch} from "@/components/domain/issue-watch";
 import { groupInbox } from "@/lib/organizing/inbox";
 import { InboxUpdates } from "@/components/domain/group-updates";
@@ -27,13 +28,14 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
     getNotificationPreferences(user.id), groupInbox(),
   ]);
 
+  const agenda=await issueAgendaCount(inbox.alerts);
   return (
     <div className="space-y-5 pb-10">
       <PageIntro
         eyebrow="Account"
         title="Notifications"
         description="Keep up with your groups, petitions, debates and the people you follow."
-        meta={<span className="dd-chip rounded-full px-3 py-1 text-xs">{(unreadCount+inbox.unread).toLocaleString()} unread</span>}
+        meta={<span className="dd-chip rounded-full px-3 py-1 text-xs">{(unreadCount+inbox.unread+agenda.count-agenda.overlap).toLocaleString()} unread</span>}
         actions={
           <>
             <a href="#notification-preferences" className="dd-button-secondary inline-flex items-center gap-2 px-4 py-2 text-sm">

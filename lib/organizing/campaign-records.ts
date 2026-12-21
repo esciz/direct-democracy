@@ -1,3 +1,5 @@
+import {topicById} from "../issue-tracker/topics";
+import {projectMeetingRecords,type TrackedMeeting} from "../issue-tracker/meetings";
 import { meetingIndex } from "@/lib/ai/meetings";
 import { civicEventDay } from "@/lib/events/lifecycle";
 import { eventSourceId, meetingRecords, type CivicSource } from "./sources";
@@ -19,6 +21,7 @@ export type CampaignRecords = {
   decisions: CivicSource[];
   resolve: (reference: Reference) => CampaignEvidence;
   unavailable?: boolean;
+  upcomingForIssue?: (id:string)=>readonly TrackedMeeting[];
 };
 
 const empty = (): CampaignEvidence => ({
@@ -77,7 +80,17 @@ export function projectCampaignRecords(communityId: string, data: Projection, no
     };
   };
 
-  return { events: events.filter(entry => entry.row.date >= today).map(entry => entry.source), decisions, resolve };
+  const agendaByIssue=new Map<string,TrackedMeeting[]>();
+  function upcomingForIssue(id:string){
+    const topic=topicById(id);
+    if(!topic || topic.communityId!==communityId)return [];
+    if(!agendaByIssue.has(id)){
+      const result=projectMeetingRecords(topic,data,now);
+      agendaByIssue.set(id,result.items.filter(item=>item.kind==="upcoming"));
+    }
+    return agendaByIssue.get(id)!;
+  }
+  return { events: events.filter(entry => entry.row.date >= today).map(entry => entry.source), decisions, resolve, upcomingForIssue };
 }
 
 export function campaignRecords(communityId: string, now = Date.now()): CampaignRecords {

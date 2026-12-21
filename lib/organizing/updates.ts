@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { civicEventDay } from "../events/lifecycle";
 import { canRead, ForumError, type Actor, type Board, type Group } from "../participation/forum";
+import {agendaToken} from "../issue-tracker/agenda-token";
+import {topicById} from "../issue-tracker/topics";
 import type { CampaignRecords } from "./campaign-records";
 import type { CivicSource } from "./sources";
 
@@ -30,7 +32,7 @@ export type GroupAlertState = {
 
 type Link = { sourceTitle?: string; href?: string; sourceDate?: string };
 export type GroupUpdate = Link & {
-  id: string; kind: UpdateKind; title: string; body: string; date: string;
+  id: string; kind: UpdateKind; title: string; body: string; date: string; issueId?:string;
   origin: "organizer" | "discussion" | "automatic" | "campaign" | "record";
   read: boolean; notify: boolean; canRemove: boolean; canFlag: boolean; flagged: boolean;
 };
@@ -151,6 +153,22 @@ export function groupUpdates(board: Board, viewer: Actor | null, groupId: string
       canRemove: manual && owner, canFlag: manual && !own && !flags.includes(viewer!.id),
       flagged: flags.includes(viewer!.id) });
   }
+  // Current agenda items only. A campaign cannot introduce a meeting URL,
+  // infer a decision or reveal who plans to speak. Multiple campaigns on
+  // the same issue share one read receipt for each listing.
+  const agenda=new Map<string,Item>();
+  for (const campaign of group.campaigns??[]) {
+    if(!campaign.issueId || campaign.closedAt || (campaign.deadline && campaign.deadline<today))continue;
+    const topic=topicById(campaign.issueId);
+    if(!topic || topic.communityId!==communityId)continue;
+    for(const row of records?.upcomingForIssue?.(topic.id)??[]){
+      if(row.kind!=="upcoming" || row.day<today || civicEventDay(row.day)!==row.day)continue;
+      const id="issue-agenda-"+agendaToken(topic.id,row);
+      agenda.set(id,{id,kind:"event",date:row.day+"T12:00:00.000Z",origin:"record",
+        issueId:topic.id,title:row.title,body:topic.title+" · "+row.detail,href:row.href});
+    }
+  }
+  for(const item of [...agenda.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,20))add(item);
   // One item for the latest organizer milestone. Member actions never
   // change this revision or expose who supported, signed or planned to go.
   for (const c of group.campaigns ?? []) {
@@ -167,7 +185,7 @@ export function groupUpdates(board: Board, viewer: Actor | null, groupId: string
     if (!event) continue;
     if (event.changed && event.event && event.upcoming && !c.closedAt) {
       add({ ...base, id:"rescheduled-"+c.id+"-"+event.event.date, date:event.event.date+"T12:00:00.000Z",
-        body:"The public meeting date changed to "+event.event.date+". Review your plans and confirm your RSVP if needed.", origin:"record" });
+        body:"The public meeting date changed to "+event.event.date+". Review your RSVP and any plan to speak.", origin:"record" });
     }
     if (event.matches.length) {
       const ids = event.matches.map(row=>row.id).sort();
@@ -191,6 +209,8 @@ export function groupUpdates(board: Board, viewer: Actor | null, groupId: string
       sourceTitle:s.title, href:s.href, sourceDate:s.date, origin:"automatic" });
   }
   updates.sort((x,y) => {
+    if(Boolean(x.issueId)!==Boolean(y.issueId))return x.issueId?-1:1;
+    if(x.issueId && y.issueId)return x.date.localeCompare(y.date);
     const future = (row: GroupUpdate) => row.origin === "automatic" && row.kind === "event";
     if (future(x) && future(y)) return x.date.localeCompare(y.date);
     if (future(x) !== future(y)) return future(x) ? 1 : -1;

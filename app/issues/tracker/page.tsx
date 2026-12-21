@@ -47,7 +47,7 @@ export default async function Tracker({searchParams}:{searchParams:Promise<Param
   return <div className={styles.page}>
     <header className={styles.header}>
       <div><p className="dd-kicker">Local accountability</p><h1>Issue tracker</h1>
-      <p>Follow a local issue from the first report through votes, contracts and payments. See what changed and check the sources yourself.</p></div>
+      <p>Follow a local issue from the first report through votes, contracts and payments. Check the sources, prepare a public comment or organize with a group.</p></div>
       <Link className="dd-button-secondary inline-flex min-h-11 items-center px-4 text-sm" href="/issues">Browse all issue hubs</Link>
     </header>
     <div className={styles.toolbar}>

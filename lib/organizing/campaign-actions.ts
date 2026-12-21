@@ -7,6 +7,7 @@ import { ForumError, emptyBoard } from "@/lib/participation/forum";
 import { participationMember } from "@/lib/participation/member";
 import { changeCollection } from "@/lib/participation/storage";
 import { campaignRecords } from "./campaign-records";
+import { localIssue } from "../participation/issue";
 import { applyCampaign } from "./campaigns";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -21,6 +22,8 @@ export async function changeCampaign(form: FormData) {
   const moderation = action === "remove";
   const query = new URLSearchParams({communityId:place.id});
   if (!moderation) query.set("group", group);
+  const issue = action === "create" && localIssue(form.get("issue"), place.id);
+  if (issue) query.set("issue",issue.id);
   let campaign = String(form.get("campaign") ?? "");
   let result = "saved";
   try {
@@ -35,7 +38,7 @@ export async function changeCampaign(form: FormData) {
     }
     const change = await changeCollection("forum-"+place.id, emptyBoard, board => {
       const now = Date.now();
-      return applyCampaign(board, member, form, campaignRecords(place.id, now), now);
+      return applyCampaign(board, member, form, campaignRecords(place.id, now), now, place.id);
     });
     campaign = change.campaign;
     // No participation choices or member details in the redirect URL.
@@ -43,6 +46,7 @@ export async function changeCampaign(form: FormData) {
     if (moderation) result = "removed";
     revalidatePath("/groups");
     revalidatePath("/notifications");
+    revalidatePath("/issues/tracker/[id]/organize", "page");
   } catch (error) {
     result = error instanceof ForumError ? error.message : "failed";
     if (action === "create") campaign = "new";

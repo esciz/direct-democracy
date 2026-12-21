@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, FileSignature, Goal, Landmark, Plus, Users } from "lucide-react";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { civicEventDay } from "@/lib/events/lifecycle";
+import { organizeHref } from "@/lib/issue-tracker/organize";
+import { topicHref, topics, type Topic } from "@/lib/issue-tracker/topics";
+import { localIssue, issueForumPath } from "@/lib/participation/issue";
 import { changeCampaign } from "@/lib/organizing/campaign-actions";
 import type { CampaignRecords } from "@/lib/organizing/campaign-records";
 import { assessments, type CampaignAssessment, type CampaignView, type flaggedCampaigns } from "@/lib/organizing/campaigns";
@@ -14,7 +17,7 @@ import { accent, button, input, label, muted, secondary } from "./participation"
 
 type Scope = { place:string; group:string };
 type CampaignProps = Scope & { c:CampaignView };
-type ListProps = Scope & { owner:boolean; campaigns:CampaignView[] };
+type ListProps = Scope & { owner:boolean; campaigns:CampaignView[]; issue?:Topic };
 const panel = "dd-panel min-w-0 space-y-4 p-5 sm:p-6";
 const heading = "flex items-center gap-2 text-lg font-bold tracking-tight";
 const notice = "dd-chip-warning rounded-xl px-3 py-2 text-sm leading-6";
@@ -65,16 +68,29 @@ function State({c}:{c:CampaignView}) {
   </span>;
 }
 
-export function CampaignList({group,place,campaigns,owner}:ListProps) {
-  const path=groupPath(place,group)+"&campaign=";
-  const live=campaigns.filter(c=>c.active), past=campaigns.filter(c=>!c.active);
+export function CampaignList({group,place,campaigns,owner,issue}:ListProps) {
+  const path=(issue ? issueForumPath("groups",issue,group) : groupPath(place,group))+"&campaign=";
+  const filtered=issue ? campaigns.filter(c=>c.issueId===issue.id) : campaigns;
+  const live=filtered.filter(c=>c.active), past=filtered.filter(c=>!c.active);
+  const canStart=owner && campaigns.filter(c=>c.active).length<12 && campaigns.length<60;
   return <section id="campaigns" className={panel+" scroll-mt-24"}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className={heading}><Goal size={20} aria-hidden/>Action campaigns</h2>
-      {owner && live.length<12 && campaigns.length<60 &&
+      {canStart &&
         <Link className={button} href={path+"new"}><Plus size={16} aria-hidden/>Start a campaign</Link>}
     </div>
-    {!live.length && <p className={muted}>{owner
+    {issue && <div className="space-y-2">
+      <h3 className="font-bold">{issue.title}</h3>
+      <p className={muted}>{issue.question}</p>
+      {!live.length && <p className={muted}>No active campaign in this group for this issue. {canStart
+        ? "Choose a goal for members to consider." : "You can suggest a goal in the group discussion."}</p>}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link className={accent} href={topicHref(issue)}>Review issue timeline →</Link>
+        <Link className={accent} href={issueForumPath("discussions",issue,group)}>Discuss with members →</Link>
+        <Link className={accent} href={groupPath(place,group)+"#campaigns"}>Show all campaigns</Link>
+      </div>
+    </div>}
+    {!issue && !live.length && <p className={muted}>{owner
       ? "Set a goal, gather supporters, organize a group petition and follow the public decision."
       : "No active campaigns yet. When the organizer starts one, you can show support, sign a group petition or plan to attend a meeting."}</p>}
     {live.length>0 && <div className={"grid gap-3 "+(live.length>1?"sm:grid-cols-2":"")}>
@@ -84,6 +100,7 @@ export function CampaignList({group,place,campaigns,owner}:ListProps) {
           <State c={c}/>{c.supporting && <span className={accent}>You support this</span>}
         </div>
         <h3 className="text-lg font-bold leading-snug">{c.title}</h3>
+        {!issue && c.issueId && <span className={accent}>{localIssue(c.issueId,place)?.title}</span>}
         <p className={muted+" line-clamp-2"}>{c.goal}</p>
         <div className="mt-auto"><Progress c={c}/></div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -119,7 +136,7 @@ function Control({place,group,c,action,children,enabled,text,style=secondary}:Ca
   return <form action={changeCampaign} className="min-w-0 space-y-3">
     <Fields place={place} group={group} id={c.id} revision={c.revision} action={action}/>
     {enabled!==undefined && <input type="hidden" name="enabled" value={enabled?"1":"0"}/>}
-    {action==="rsvp" && enabled && <input type="hidden" name="meetingDate" value={c.evidence.event?.date}/>}
+    {(action==="rsvp" || action==="speak") && enabled && <input type="hidden" name="meetingDate" value={c.evidence.event?.date}/>}
     {children}
     <FormSubmitButton className={style} idleLabel={text} pendingLabel="Saving…"/>
   </form>;
@@ -137,6 +154,7 @@ function PublicLink({row}:{row:CivicSource}) {
 function Commitments(props:CampaignProps) {
   const {c} = props;
   const event=c.evidence.event;
+  const issue=localIssue(c.issueId,props.place);
   return <div className="min-w-0 space-y-4">
     <section className={panel}>
       <h2 className={heading}><Users aria-hidden size={19}/>Group support</h2>
@@ -156,14 +174,25 @@ function Commitments(props:CampaignProps) {
     {c.meeting && <section className={panel}>
       <h2 className={heading}><CalendarDays size={19} aria-hidden/>Meeting plans</h2>
       {event ? <PublicLink row={event}/> : <p className={notice}>The meeting is no longer available in the public calendar. Check the host’s schedule.</p>}
-      {c.evidence.changed && <p className={notice}>The date changed{c.meetingDate ? " from "+date(c.meetingDate) : ""}. Only RSVPs for the current date count.</p>}
+      {c.evidence.changed && <p className={notice}>The date changed{c.meetingDate ? " from "+date(c.meetingDate) : ""}. Only plans for the current date count.</p>}
       {event && <p className="text-sm font-bold">{number(c.attending)} {c.attending===1?"RSVP":"RSVPs"}{c.going?" · You responded":""}</p>}
       {c.needsConfirmation && <p className={muted}>Your previous RSVP is no longer current.</p>}
       <div className="flex flex-wrap items-center gap-2">
         {c.canRsvp && !c.going && <Control {...props} action="rsvp" enabled text={c.needsConfirmation?"Confirm new date":"I plan to attend"}/>}
         {(c.going || c.needsConfirmation) && <Control {...props} action="rsvp" enabled={false} text="Withdraw RSVP"/>}
       </div>
-      <p className={muted}>RSVPs show plans only. Check the host’s instructions for registration and public comment.</p>
+      {issue || c.speaking || c.reconfirmSpeaking ? <div className="space-y-3 border-t border-[var(--dd-border)] pt-4">
+        <h3 className="font-bold">Public comment</h3>
+        {event && <p className="text-sm font-semibold">{number(c.volunteers)} {c.volunteers===1?"volunteer":"volunteers"} for {date(event.date)}{c.speaking && " · You volunteered"}</p>}
+        {c.reconfirmSpeaking && <p className={muted}>Your previous offer to speak is no longer current.</p>}
+        <p className={muted}>Volunteering is separate from your RSVP. It only updates the group count. Check the official agenda and register with the host if required. No comment is submitted.</p>
+        <div className="flex flex-wrap gap-2">
+          {issue && c.canRsvp && <Link className={secondary} href={organizeHref(issue)+"#comment"}>Prepare my comment</Link>}
+          {issue && c.canRsvp && !c.speaking && <Control {...props} action="speak" enabled
+            text={c.reconfirmSpeaking?"Volunteer for new date":"I can give public comment"}/>}
+          {(c.speaking || c.reconfirmSpeaking) && <Control {...props} action="speak" enabled={false} text="Withdraw offer to speak"/>}
+        </div>
+      </div> : <p className={muted}>RSVPs show plans only. Check the host’s instructions for registration and public comment.</p>}
     </section>}
   </div>;
 }
@@ -224,7 +253,7 @@ function OrganizerTools({events,...props}:CampaignProps & {events:CivicSource[]}
             {c.meeting && <option value="detach">Remove the current meeting</option>}
           </select>
         </label>
-        {c.meeting && <p className={muted}>Replacing or removing a meeting clears its RSVPs and automatic vote matches. Reconfirming a changed date keeps RSVPs for the new date.</p>}
+        {c.meeting && <p className={muted}>Replacing or removing a meeting clears RSVPs, offers to speak and automatic vote matches. Confirming a changed date keeps only plans for the new date.</p>}
       </Control> : <p className={muted}>No upcoming public meetings are listed here yet. Check back after the next calendar update.</p>}
     </details>}
     <details>
@@ -263,31 +292,35 @@ function OrganizerTools({events,...props}:CampaignProps & {events:CivicSource[]}
   </section>;
 }
 
-export function CampaignPage({place,group,name,community,owner,selected,campaigns,records,result}:ListProps & {
+export function CampaignPage({place,group,name,community,owner,selected,campaigns,records,result,issue:requested}:ListProps & {
   name:string; community:string; selected:string; records:CampaignRecords; result?:string;
 }) {
   const path=groupPath(place,group);
   const c=campaigns.find(x=>x.id===selected);
+  const issue=c ? localIssue(c.issueId,place) : requested;
+  const back=(issue ? issueForumPath("groups",issue,group) : path)+"#campaigns";
   const scope={place,group};
   return <>
     <nav className="flex flex-wrap items-center justify-between gap-3">
-      <Link className={accent+" inline-flex items-center gap-2"} href={path+"#campaigns"}><ArrowLeft size={16} aria-hidden/>{name}</Link>
+      <Link className={accent+" inline-flex items-center gap-2"} href={back}><ArrowLeft size={16} aria-hidden/>{name}</Link>
       <SharePublicLink path={path} label="Copy group invitation"/>
     </nav>
     <CampaignResult code={result}/>
     {records.unavailable && <p className={notice}>Public meeting records are temporarily unavailable. Campaign commitments remain accessible.</p>}
     {selected==="new" && owner ? <>
       <header className="space-y-2"><p className="dd-kicker">{community} · {name}</p><h1 className="dd-title">Start a campaign</h1></header>
-      <CampaignBuilder {...scope} name={name} events={records.events} today={civicEventDay(new Date())!}/>
+      <CampaignBuilder key={group+":"+issue?.id} {...scope} name={name} events={records.events} today={civicEventDay(new Date())!}
+        initialIssue={issue?.id} issues={topics.filter(t=>t.communityId===place).map(({id,title,question})=>({id,title,question}))}/>
     </> : !c ? <section className={panel}><h1 className="text-xl font-bold">Campaign unavailable</h1>
-      <Link className={accent} href={path+"#campaigns"}>Browse group campaigns →</Link>
+      <Link className={accent} href={back}>Browse group campaigns →</Link>
     </section> : <>
       <header className={panel}>
         <div className="flex flex-wrap items-center gap-3"><span className="dd-kicker">{community} · Member campaign</span><State c={c}/></div>
         <h1 className="dd-title">{c.title}</h1>
+        {issue && <Link className={accent+" block"} href={topicHref(issue)}>Tracked issue · {issue.title} →</Link>}
         <p className="max-w-3xl whitespace-pre-wrap leading-7">{c.goal}</p>
         <div className="flex flex-wrap items-center gap-4">
-          <Link className={secondary} href={"/discussions?"+new URLSearchParams({communityId:place,group})}>Group discussions</Link>
+          <Link className={secondary} href={issue ? issueForumPath("discussions",issue,group) : "/discussions?"+new URLSearchParams({communityId:place,group})}>Group discussions</Link>
           <SharePublicLink path={path+"&campaign="+c.id} label="Copy member link"/>
         </div>
         <p className={muted}>Invite supporters with the group link. They’ll need to join to see this campaign. Anyone who joins later can also see it.</p>

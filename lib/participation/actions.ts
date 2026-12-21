@@ -8,12 +8,14 @@ import { getGroupOrganization } from "@/lib/organizations/store";
 import { changeCollection } from "./storage";
 import { emptyBoard, ForumError, square, updateBoard } from "./forum";
 import { participationMember } from "./member";
+import { localIssue } from "./issue";
 
 export async function participate(form: FormData) {
   const place = getCommunityById(String(form.get("communityId")));
   const path = form.get("page") === "groups" ? "/groups" : "/discussions";
   if (!place) redirect(path + "?status=invalid");
   const query = new URLSearchParams({ communityId: place.id });
+  const issue = localIssue(form.get("issue"), place.id);
   try {
     const viewer = await participationMember();
     if (!viewer) throw new ForumError("signin");
@@ -42,9 +44,18 @@ export async function participate(form: FormData) {
     const thread = String(form.get("topic") ?? "");
     if (/^(square|[a-f0-9-]{36})$/.test(thread)) query.set("topic", thread);
   }
+  if (issue) {
+    if (path === "/discussions" && typeof form.get("group") === "string") {
+      const group = String(form.get("group"));
+      if (/^[a-f0-9-]{36}$/.test(group)) query.set("group", group);
+    }
+    query.set("issue", issue.id);
+    revalidatePath("/issues/tracker/" + issue.id);
+  }
   revalidatePath("/voices");
   revalidatePath("/statements");
   revalidatePath("/citizens/[userId]", "page");
+  revalidatePath("/issues/tracker/[id]/organize","page");
   revalidatePath("/groups");
   revalidatePath("/notifications");
   revalidatePath("/discussions");

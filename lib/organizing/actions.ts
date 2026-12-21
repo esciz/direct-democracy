@@ -29,7 +29,7 @@ export async function organize(form:FormData) {
     const sources = ["draft","publish","read","read-all"].includes(String(action)) ? (await catalog(place.id)).items : [];
     const result = await changeCollection("forum-"+place.id,emptyBoard,board=>{
       const need = (action==="read" || action==="read-all") &&
-        board.groups.find(g=>g.id===group)?.campaigns?.some(c=>c.meeting);
+        board.groups.find(g=>g.id===group)?.campaigns?.some(c=>c.meeting||c.issueId);
       return applyGroupUpdate(board,viewer,form,place.id,sources,Date.now(),need ? campaignRecords(place.id) : undefined);
     });
     status=result.status;
@@ -62,7 +62,7 @@ export async function readGroupInbox(form:FormData) {
     for (const [place,groups] of byPlace) {
       const {items}=await catalog(place);
       await changeCollection("forum-"+place,emptyBoard,board=>{
-        const need = board.groups.some(g=>groups.has(g.id) && g.campaigns?.some(c=>c.meeting));
+        const need = board.groups.some(g=>groups.has(g.id) && g.campaigns?.some(c=>c.meeting||c.issueId));
         const records = need ? campaignRecords(place) : undefined;
         for(const [group,ids] of groups) {
           const fields=new FormData();

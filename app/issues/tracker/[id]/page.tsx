@@ -7,6 +7,7 @@ import {trackerViewer} from "@/lib/issue-tracker/follows";
 import {updateTracker} from "@/lib/issue-tracker/actions";
 import {supplyHref} from "@/lib/records/source-topics";
 import {newsDate} from "@/lib/news/coverage";
+import {organizeHref} from "@/lib/issue-tracker/organize";
 import styles from "../tracker.module.css";
 
 export const dynamic="force-dynamic";
@@ -119,6 +120,11 @@ export default async function IssueTimeline({params,searchParams}:Params) {
             <Link className="text-[var(--dd-blue)]" href={"/events?source=official&communityId="+topic.communityId}>Check meetings →</Link></span>}
       </div>
     </div>
+    <nav aria-label="Take action" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-[var(--dd-blue)]">
+      <Link className="dd-button-primary inline-flex min-h-11 items-center px-4 py-2" href={organizeHref(topic)}>Organize around this issue →</Link>
+      {Object.entries({comment:"Prepare a comment",groups:"Groups",petitions:"Petitions",debates:"Debates"}).map(([id,label])=>
+        <Link key={id} href={organizeHref(topic)+"#"+id} className="py-2">{label}</Link>)}
+    </nav>
     <div className={styles.layout}>
       <section className={styles.stream} id="timeline" aria-label="Issue timeline">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-1">

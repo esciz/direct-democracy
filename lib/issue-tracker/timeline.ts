@@ -10,6 +10,7 @@ import {timelineAreas,timelineUrl} from "../financials/timelines";
 import type {TimelineEvent,TimelineSource} from "../financials/timeline-types";
 import {historyPath,validHistory,type History} from "./history";
 import {type Topic,matchesTopic} from "./topics";
+import {agendaToken} from "./agenda-token";
 import {milestones} from "./milestones";
 import {financialRecords,type FinancialRecords} from "./finance";
 import {meetingRecords} from "./meetings";
@@ -89,7 +90,9 @@ export function assembleTimeline(topic:Topic,local:Edition|null,archive:History|
     // A corrected amount, changed qualification or revised motion is a new
     // update. Refresh times and changing internal navigation are not.
     const listing=entry.kind==="agenda" || entry.kind==="upcoming";
-    const token=digest([topic.id,listing?"agenda":entry.kind,entry.day,entry.title,listing?null:entry.detail,entry.cents,
+    const token=listing && entry.day && entry.sources[0] ? agendaToken(topic.id,{
+      day:entry.day,title:entry.title,reference:entry.reference,sourceUrl:entry.sources[0].url,
+    }):digest([topic.id,entry.kind,entry.day,entry.title,entry.detail,entry.cents,
       entry.status,entry.reference,entry.recipient,entry.sources,entry.kind==="debate"?entry.href:null]);
     unique.set(token,{...entry,token});
   }

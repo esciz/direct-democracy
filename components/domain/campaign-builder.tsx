@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowRight, CalendarDays, LockKeyhole, PenLine, Users } from "lucide-react";
 import { changeCampaign } from "@/lib/organizing/campaign-actions";
+import type { Topic } from "@/lib/issue-tracker/topics";
 import type { CivicSource } from "@/lib/organizing/sources";
 
 const field = "dd-input mt-1.5 block w-full min-w-0 max-w-full px-3 py-2.5 text-base";
@@ -14,9 +15,12 @@ const day = (date: string) => new Date(date + "T12:00Z").toLocaleDateString("en-
   dateStyle: "medium", timeZone: "America/Los_Angeles",
 });
 
-type Props = { place: string; group: string; name: string; events: CivicSource[]; today: string };
+type Props = {
+  place: string; group: string; name: string; events: CivicSource[]; today: string;
+  issues: Pick<Topic, "id" | "title" | "question">[]; initialIssue?: string;
+};
 type Draft = {
-  title: string; goal: string; target: string; deadline: string; petition: string; meeting?: CivicSource;
+  issue?: string; title: string; goal: string; target: string; deadline: string; petition: string; meeting?: CivicSource;
 };
 
 function Meeting({ event }: { event: CivicSource }) {
@@ -45,11 +49,13 @@ function LaunchControls({ edit }: { edit: () => void }) {
   </div>;
 }
 
-export function CampaignBuilder({ place, group, name, events, today }: Props) {
-  const [draft, setDraft] = useState<Draft>({ title: "", goal: "", target: "", deadline: "", petition: "" });
+export function CampaignBuilder({ place, group, name, events, today, issues, initialIssue }: Props) {
+  const [draft, setDraft] = useState<Draft>({ issue: initialIssue, title: "", goal: "", target: "", deadline: "", petition: "" });
   const [preview, setPreview] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const { title, goal, target, deadline, petition, meeting } = draft;
+
+  const issue = issues.find(item => item.id === draft.issue);
 
   function switchStep(review: boolean) {
     setPreview(review);
@@ -78,9 +84,10 @@ export function CampaignBuilder({ place, group, name, events, today }: Props) {
       <input type="hidden" name="communityId" value={place} />
       <input type="hidden" name="group" value={group} />
       <input type="hidden" name="action" value="create" />
-      {Object.entries({ title, goal, target, deadline, petition, meeting: meeting?.id, meetingDate: meeting?.date })
+      {Object.entries({ issue: issue?.id, title, goal, target, deadline, petition, meeting: meeting?.id, meetingDate: meeting?.date })
         .map(([key, value]) => value ? <input key={key} type="hidden" name={key} value={value} /> : null)}
       <article className="space-y-4 border-y border-[var(--dd-border)] py-5">
+        {issue && <p className="dd-kicker">Tracked issue · {issue.title}</p>}
         <h3 className="text-2xl font-bold leading-tight tracking-tight">{title}</h3>
         <p className="whitespace-pre-wrap leading-7">{goal}</p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -97,13 +104,26 @@ export function CampaignBuilder({ place, group, name, events, today }: Props) {
         </div>}
       </article>
       <p className={hint}>Current and future members can see this campaign and participation totals. Individual choices stay private. Launching adds an in-app update for members who follow campaigns.</p>
-      <p className={hint}>The title, goal, supporter target, deadline and petition text are fixed at launch. You can update the meeting later.</p>
+      <p className={hint}>The title, goal, supporter target, deadline{issues.length > 0 && ", issue link"} and petition text are fixed at launch. You can update the meeting later.</p>
       <LaunchControls edit={() => switchStep(false)} />
     </form> : <form key="draft" onSubmit={review} className="grid min-w-0 gap-4">
       {/* Only the reviewed form has named controls or a server action. */}
+      {issues.length > 0 && <div className="min-w-0 space-y-2">
+        <label className={label}>Tracked issue · optional
+          <select className={field} value={issue?.id ?? ""}
+            onChange={e => setDraft({ ...draft, issue: e.target.value })}>
+            <option value="">No linked issue</option>
+            {issues.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </label>
+        {issue && <div className="dd-panel-muted space-y-1 p-4">
+          <p className="text-sm font-semibold leading-6">{issue.question}</p>
+          <p className={hint}>What should the group ask for? Members can find this campaign from the issue tracker and follow related agendas.</p>
+        </div>}
+      </div>}
       <label className={label}>Campaign title
         <input className={field} required minLength={3} maxLength={120} value={title}
-          placeholder="Keep the evening bus running"
+          placeholder={issue ? "Questions about " + issue.title : "Keep the evening bus running"}
           onChange={e => {
             const value = e.target.value;
             e.target.setCustomValidity(value.trim().replace(/\s+/g, " ").length < 3 ? "Use at least 3 characters." : "");
@@ -112,7 +132,7 @@ export function CampaignBuilder({ place, group, name, events, today }: Props) {
       </label>
       <label className={label}>What should the decision makers do?
         <textarea className={field} required rows={3} minLength={12} maxLength={600} value={goal}
-          placeholder="Ask the transit board to fund the last bus home through the next budget year."
+          placeholder={issue ? "Name the decision maker, the request and how members can check the response." : "Ask the transit board to fund the last bus home through the next budget year."}
           onChange={e => {
             e.target.setCustomValidity(e.target.value.trim().length < 12 ? "Describe the goal in at least 12 characters." : "");
             setDraft({ ...draft, goal: e.target.value });
@@ -137,7 +157,7 @@ export function CampaignBuilder({ place, group, name, events, today }: Props) {
           </select>
         </label>
         {meeting && <Meeting event={meeting} />}
-        <p className={hint}>Link a meeting so members can RSVP and follow the decision.</p>
+        <p className={hint}>{issue ? "Check the agenda before linking a meeting. Members can RSVP and volunteer to give public comment separately." : "Link a meeting so members can RSVP and follow the decision."}</p>
       </div>
       <div className="space-y-2">
         <label className={label}>Group petition · optional

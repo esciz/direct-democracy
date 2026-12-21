@@ -36,6 +36,7 @@ export async function updateTracker(form: FormData) {
       }
       status = await saveFollow(member.accountId, id, intent, visible);
       revalidatePath("/issues/tracker/" + id);
+      revalidatePath("/issues/tracker/" + id + "/organize");
       revalidatePath("/issues/tracker");
       revalidatePath("/issues");
       revalidatePath("/profile/updates");

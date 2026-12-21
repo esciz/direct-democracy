@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Users } from "lucide-react";
+import { Bell, CalendarDays, Users } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -11,6 +11,9 @@ export function NotificationBell({ activity, children }: { activity:number; chil
   const popup=useRef<HTMLDetailsElement>(null);
   const [count, setCount]=useState(0);
   const [partial, setPartial]=useState(false);
+  const [agenda,setAgenda]=useState(0);
+  const [overlap,setOverlap]=useState(0);
+  const [agendaPartial,setAgendaPartial]=useState(false);
   useEffect(()=>{
     const el=popup.current;
     if (el) el.open=false;
@@ -25,8 +28,11 @@ export function NotificationBell({ activity, children }: { activity:number; chil
         if (!controller.signal.aborted) {
           setCount(Number.isSafeInteger(data.unread) && data.unread>0 ? data.unread : 0);
           setPartial(!r.ok || Boolean(data.partial));
+          setAgenda(Number.isSafeInteger(data.agenda)&&data.agenda>0?data.agenda:0);
+          setOverlap(Number.isSafeInteger(data.overlap)&&data.overlap>0?data.overlap:0);
+          setAgendaPartial(!r.ok || Boolean(data.agendaPartial));
         }
-      } catch { if (!controller.signal.aborted) setPartial(true); }
+      } catch { if (!controller.signal.aborted) { setPartial(true);setAgendaPartial(true); } }
       finally { working=false; }
     }
     const toggle=()=>{ if (el?.open) void refresh(); };
@@ -44,7 +50,7 @@ export function NotificationBell({ activity, children }: { activity:number; chil
       document.removeEventListener("pointerdown",outside);
     };
   },[path,params]);
-  const total=activity+count;
+  const total=activity+count+agenda-Math.min(overlap,count,agenda);
   return <details ref={popup} className="relative"
     onKeyDown={e=>{ if(e.key==="Escape" && popup.current?.open) {
       popup.current.open=false; popup.current.querySelector("summary")?.focus();
@@ -57,10 +63,15 @@ export function NotificationBell({ activity, children }: { activity:number; chil
         {total>99 ? "99+" : total}
       </span>}
     </summary>
-    <div className="dd-panel absolute right-0 top-[calc(100%+0.75rem)] z-30 max-h-[min(70dvh,34rem)] w-[22rem] overflow-y-auto p-4">
+    <div className="dd-panel absolute right-0 top-[calc(100%+0.75rem)] z-30 max-h-[min(70dvh,34rem)] w-[min(22rem,calc(100vw-4.75rem))] overflow-y-auto p-4">
       <div className="mb-3 flex items-center justify-between gap-2 text-sm font-bold">
         <p>Notifications</p><Link href="/notifications" prefetch={false} className="text-[var(--dd-blue)] hover:underline">View all</Link>
       </div>
+      <Link href="/notifications#issue-updates" prefetch={false} className="dd-panel-muted mb-3 flex items-center gap-3 p-3 text-sm">
+        <CalendarDays size={19} aria-hidden className="shrink-0 text-[var(--dd-teal)]"/>
+        <span className="flex-1 font-bold">Issue agendas</span>
+        <span className="font-semibold text-[var(--dd-blue)]">{agenda ? agenda+" new" : agendaPartial ? "Check coverage" : "Open →"}</span>
+      </Link>
       <Link href="/notifications#group-updates" prefetch={false} className="dd-panel-muted mb-3 flex items-center gap-3 p-3 text-sm">
         <Users size={19} aria-hidden className="shrink-0 text-[var(--dd-blue)]"/>
         <span className="flex-1 font-bold">Group updates</span>

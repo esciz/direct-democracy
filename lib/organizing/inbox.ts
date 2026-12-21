@@ -26,7 +26,7 @@ async function communityInbox(communityId:string, actor:Actor) {
   const board = await readCollection("forum-" + communityId,emptyBoard);
   const groups = board.groups.filter(g => !g.removed && g.members.includes(actor.id));
   const { items, partial } = groups.some(needsSources) ? await catalog(communityId) : {items:[],partial:false};
-  const records = groups.some(g=>g.campaigns?.some(c=>c.meeting)) ? campaignRecords(communityId) : undefined;
+  const records = groups.some(g=>g.campaigns?.some(c=>c.meeting||c.issueId)) ? campaignRecords(communityId) : undefined;
   const today = civicEventDay(new Date())!;
   const memberships: Membership[] = [];
   for (const g of groups) {
@@ -75,7 +75,9 @@ export const groupInbox = cache(async () => {
     } else map.set(key,{item,membership,also:[]});
   }
   const alerts = [...map.values()].sort((a,b)=>Number(a.item.read)-Number(b.item.read) ||
-    b.item.date.localeCompare(a.item.date) || a.item.id.localeCompare(b.item.id));
+    Number(!!b.item.issueId)-Number(!!a.item.issueId) ||
+    (a.item.issueId ? a.item.date.localeCompare(b.item.date) : b.item.date.localeCompare(a.item.date)) ||
+    a.item.id.localeCompare(b.item.id));
   const unread=alerts.filter(a=>!a.item.read);
   return {member,memberships,alerts,partial,unread:unread.length};
 });

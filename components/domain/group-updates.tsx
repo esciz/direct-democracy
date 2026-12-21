@@ -5,6 +5,8 @@ import { groupPath, inboxRevision, type Alert, type groupInbox } from "@/lib/org
 import { kinds, labels, type GroupUpdate, type GroupView } from "@/lib/organizing/updates";
 import type { CivicSource } from "@/lib/organizing/sources";
 import { accent, button, secondary, input, label, muted } from "./participation";
+import {topicById} from "@/lib/issue-tracker/topics";
+import {organizeHref} from "@/lib/issue-tracker/organize";
 import { GroupDraft } from "./group-draft";
 
 const icons={campaign:Goal,news:Newspaper,event:CalendarDays,vote:Vote,decision:FileCheck2,petition:HandHeart,discussion:MessageSquareText};
@@ -47,7 +49,7 @@ export function Preferences({group,place,view,open}:Scope & {open:boolean}) {
     <form action={organize} className="mt-4 space-y-4">
       <Target place={place} group={group} action="preferences" revision={view.revision}/>
       <fieldset>
-        <legend className={muted}>Choose what appears in your notification bell and inbox. You can always read the full group feed here.</legend>
+        <legend className={muted}>Choose what appears in your notification bell and inbox. Events include agenda matches for active issue campaigns. You can always read the full group feed here.</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {kinds.map(kind=><label key={kind} className="dd-panel-muted flex min-h-11 items-center gap-2 p-3 text-sm font-semibold">
             <input className="size-4 accent-[var(--dd-action)]" type="checkbox" name="enabled" value={kind} defaultChecked={view.enabled.includes(kind)} />
@@ -110,23 +112,25 @@ export function Organizer({group,place,view,items,name,affiliation}:{items:Civic
 export function UpdateCard({item,group,place,alert}:{ item:GroupUpdate;group:string;place:string;alert?:Alert }) {
   const Icon=icons[item.kind];
   const row=alert?.membership;
+  const issue=item.issueId?topicById(item.issueId):undefined;
   return <article className={"dd-panel min-w-0 space-y-3 p-4 sm:p-5 "+(!item.read ? "border-l-4 border-l-[var(--dd-blue)]" : "")}>
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="dd-kicker inline-flex items-center gap-2"><Icon size={16} aria-hidden/>{posts[item.kind]}</span>
       {!item.read && <span className="dd-chip-accent rounded-full px-2 py-1 text-xs font-semibold">Unread</span>}
-      <time className={muted} dateTime={item.date}>{item.origin==="record" && "Record date · "}{formatted(item.origin==="automatic" || item.origin==="record" ? item.date.slice(0,10) : item.date)}</time>
+      <time className={muted} dateTime={item.date}>{issue?"Meeting date · ":item.origin==="record" && "Record date · "}{formatted(item.origin==="automatic" || item.origin==="record" ? item.date.slice(0,10) : item.date)}</time>
     </div>
     {row && <p className="flex flex-wrap gap-x-2 text-sm">
-      {[row,...(alert?.also ?? [])].map(m=><Link key={m.group} href={groupPath(m.communityId,m.group)} className={accent}>{m.name} →</Link>)}
+      {[row,...(alert?.also ?? [])].map(m=><Link key={m.group} href={groupPath(m.communityId,m.group)+(issue?"&issue="+issue.id+"#campaigns":"")} className={accent}>{m.name} →</Link>)}
       <span className={muted}>{row.place}</span>
     </p>}
     <h3 className="text-lg font-bold leading-6">{item.title}</h3>
-    <p className="text-xs font-semibold text-[var(--dd-muted)]">{descriptions[item.origin]}</p>
+    <p className="text-xs font-semibold text-[var(--dd-muted)]">{issue?"On the agenda for a tracked campaign":descriptions[item.origin]}</p>
     {item.body && <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--dd-secondary)]">{item.body}</p>}
     {item.sourceTitle && item.origin==="organizer" && <p className="dd-panel-muted p-3 text-sm font-semibold">
       <Landmark aria-hidden size={16} className="mr-2 inline" />{item.sourceTitle}{item.sourceDate && " · "+formatted(item.sourceDate)}
     </p>}
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {issue && <Link className={accent} href={organizeHref(issue)+"#comment"}>Plan a public comment →</Link>}
       {item.href && <Link href={item.href} prefetch={false} className={secondary}>{actions[item.kind]} →</Link>}
       {!item.read && <form action={alert ? readGroupInbox : organize}>
         {alert ? <><input type="hidden" name="item" value={item.id}/><input type="hidden" name="communityId" value={place}/></> :

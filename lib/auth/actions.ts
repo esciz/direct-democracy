@@ -1,6 +1,7 @@
 "use server";
 
 import { safeReturnPath } from "@/lib/statements/subject";
+import { issueDestination } from "@/lib/issue-tracker/organize";
 import { forumDestination } from "@/lib/participation/forum";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -98,6 +99,8 @@ export async function signInWithDemoCredentials(_previousState: AuthFormState, f
       "/messages", "/notifications", "/feedback", "/account/verification", "/get-started", "/my-community",
     ];
     if (safeReturnPath(destination)) redirect(destination);
+    const issue = issueDestination(destination);
+    if (issue) redirect(issue);
     const forum = forumDestination(destination);
     if (forum) redirect(forum);
     redirect(memberPages.find(path => path === destination) ?? "/");

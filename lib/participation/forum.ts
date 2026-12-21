@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { issueSubject, localIssue } from "./issue";
+import { matchesTopic, topicHref, type Topic as TrackedIssue } from "../issue-tracker/topics";
 import { carsonCenter, type NewsQuestion } from "../news/featured";
 import type { GroupAlertState } from "../organizing/updates";
 import type { Campaign } from "../organizing/campaigns";
@@ -21,8 +23,8 @@ export const emptyBoard = (): Board => ({ groups: [], topics: [], replies: [] })
 export class ForumError extends Error {}
 export const square = "square";
 
-export function validSubject(value: string) {
-  return /^\/(events|issues)\/[a-zA-Z0-9_:-]{1,300}$/.test(value);
+export function validSubject(value: string, communityId?: string) {
+  return /^\/(events|issues)\/[a-zA-Z0-9_:-]{1,300}$/.test(value) || Boolean(issueSubject(value, communityId));
 }
 
 export function isNewsPromptSlug(value: unknown): value is string {
@@ -34,35 +36,50 @@ export function forumDestination(value: string) {
   if (value === "/groups?view=mine") return value;
   const match = /^\/(groups|discussions|debates)\?(.+)$/.exec(value);
   if (!match || value.length > 3000) return null;
-  const params = new URLSearchParams(match[2]);
+  const [query, anchor] = match[2].split("#");
+  const params = new URLSearchParams(query);
   const communityId = params.get("communityId") ?? "";
   if (!/^[a-z0-9-]{1,90}$/.test(communityId)) return null;
   const next = new URLSearchParams({ communityId });
-  if (match[1] === "debates") {
+  const issue = localIssue(params.get("issue"), communityId);
+  if (params.has("issue") && (!issue || params.getAll("issue").length !== 1 || params.getAll("communityId").length !== 1)) return null;
+  const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  if (issue && params.has("group") && (params.getAll("group").length !== 1 || !uuid.test(params.get("group")!))) return null;
+  if (match[1] === "debates" && issue) {
+    if (params.has("round") || params.has("from") || params.has("group")) return null;
+    next.set("issue", issue.id);
+  } else if (match[1] === "debates") {
     const slug = params.get("from") ?? "";
     if (!isNewsPromptSlug(slug)) return null;
     next.set("from", slug);
   } else if (match[1] === "groups") {
     const group = params.get("group");
     if (params.get("view") === "mine") next.set("view","mine");
-    const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
     if (group && uuid.test(group)) {
       next.set("group", group);
       const campaign = params.get("campaign");
       if (campaign && uuid.test(campaign)) next.set("campaign", campaign);
     }
+    if (issue) next.set("issue", issue.id);
     const org = params.get("organization");
     if (org && /^[a-zA-Z0-9_:-]{1,160}$/.test(org)) next.set("organization", org);
   } else {
     const source = params.get("source");
     const topic = params.get("topic") ?? "";
-    if (/^[a-f0-9-]{36}$/.test(topic)) next.set("topic", topic);
-    else if (source && validSubject(source)) {
+    if (issue) {
+      const group = params.get("group");
+      if (params.has("topic") && (!uuid.test(topic) || params.getAll("topic").length !== 1)) return null;
+      if (group) next.set("group", group);
+      next.set("issue", issue.id);
+      if (uuid.test(topic)) next.set("topic", topic);
+    } else if (/^[a-f0-9-]{36}$/.test(topic)) next.set("topic", topic);
+    else if (source && validSubject(source, communityId)) {
       next.set("source", source);
       if (params.get("q")) next.set("q", params.get("q")!.slice(0, 160));
     }
   }
-  return "/" + match[1] + "?" + next.toString();
+  const section = match[1] === "groups" && issue && (anchor === "organize" || anchor === "campaigns") ? "#" + anchor : "";
+  return "/" + match[1] + "?" + next.toString() + section;
 }
 
 // A question supplied by the site has no member, group membership or flags.
@@ -71,6 +88,14 @@ export function forumDestination(value: string) {
 export type DiscussionTopic = Topic | (Pick<Topic, "id" | "date" | "groups" | "question" | "context" | "source"> & {
   editorial: NewsQuestion;
 });
+
+// Visibility is checked separately with canRead. Member text can only join
+// the issue by its explicit link. News prompts come from approved stories.
+export function issueDiscussion(row: DiscussionTopic, issue: TrackedIssue) {
+  return "editorial" in row
+    ? row.editorial.communityId === issue.communityId && matchesTopic(issue, row.editorial.title)
+    : row.source === topicHref(issue);
+}
 
 // The server supplies the published list. Never infer approval from form fields,
 // a URL, a saved reply, or the presence of a story in a news feed.
@@ -128,6 +153,7 @@ function leave(group: Group, id: string) {
     campaign.supporters = campaign.supporters.filter(user => user !== id);
     campaign.signatures = campaign.signatures.filter(user => user !== id);
     campaign.rsvps = campaign.rsvps.filter(rsvp => rsvp.user !== id);
+    if (campaign.speakers) campaign.speakers = campaign.speakers.filter(r => r.user !== id);
   }
   const alerts = group.alerts;
   if (!alerts) return;
@@ -143,6 +169,8 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
   communityId?: string, published?: readonly NewsQuestion[]) {
   check(viewer?.id, "signin");
   const action = form.get("action");
+  const issue = localIssue(form.get("issue"), communityId);
+  if (form.has("issue")) check(issue && form.getAll("issue").length === 1, "invalid");
   const group = board.groups.find(g => g.id === form.get("group"));
   const id = viewer.id;
   const authored = () => ({ id: randomUUID(), attributed: Boolean(viewer.publicName), author: id, date: new Date().toISOString(), flags: [] as string[] });
@@ -225,10 +253,14 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
     const first = field(form, "audience", 0, 64);
     const second = field(form, "partner", 0, 64);
     check(!second || (first && first !== second), "audience");
-    if (first) check(board.groups.some(g => g.id === first && g.members.includes(id)), "restricted");
-    if (second) check(board.groups.some(g => g.id === second && g.members.length), "audience");
+    if (first) check(board.groups.some(g => !g.removed && g.id === first && g.members.includes(id)), "restricted");
+    if (second) check(board.groups.some(g => !g.removed && g.id === second && g.members.length), "audience");
     const source = field(form, "source", 0, 320);
-    check(!source || validSubject(source), "invalid");
+    check(form.getAll("source").length <= 1 && (!source || validSubject(source, communityId)), "invalid");
+    if (issue) {
+      check(source === topicHref(issue), "invalid");
+      if (form.has("group")) check(group && !group.removed && first === group.id && !second, "restricted");
+    }
     const topic = { ...authored(), groupAlert: Boolean(first), question, context, source: source || undefined, groups: [first, second].filter(Boolean) };
     board.topics.unshift(topic);
     return result("started", topic.id);
@@ -236,6 +268,11 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
 
   const thread = field(form, "topic", 1, 64);
   const topic = board.topics.find(t => t.id === thread);
+  if (issue) {
+    const linked = topic ?? discussionTopics(board, communityId, published).find(row => row.id === thread);
+    check(linked && issueDiscussion(linked, issue), "restricted");
+    if (form.has("group")) check(group && !group.removed && group.members.includes(id) && linked.groups.includes(group.id), "restricted");
+  }
   const reply = board.replies.find(r => r.id === form.get("target") && r.topic === thread);
   const flagged = Boolean(reply?.flags.length || (form.get("target") === thread && topic?.flags.length));
   check(canReadThread(board, thread, viewer, communityId, published) || (viewer.moderator && flagged && action === "remove"), "restricted");

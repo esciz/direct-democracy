@@ -7,6 +7,8 @@ import { CampaignList, CampaignPage, CampaignReports, CampaignResult } from "@/c
 import { campaignRecords } from "@/lib/organizing/campaign-records";
 import { campaignViews, flaggedCampaigns } from "@/lib/organizing/campaigns";
 import { SharePublicLink } from "@/components/domain/share-public-link";
+import { topicHref, type Topic } from "@/lib/issue-tracker/topics";
+import { issueForumPath, localIssue } from "@/lib/participation/issue";
 import { participate } from "@/lib/participation/actions";
 import { type Group } from "@/lib/participation/forum";
 import { publicNames } from "@/lib/participation/member";
@@ -25,15 +27,26 @@ const notifications = "/notifications#group-updates";
 const wrapper = "mx-auto max-w-5xl space-y-5 pb-10 [overflow-wrap:anywhere]";
 const count = (n:number)=>n.toLocaleString()+" "+(n===1?"member":"members");
 const kindName = {decision:"Decision",news:"News",event:"Event",vote:"Vote",petition:"Petition"};
-const publicInfo = "Group names, descriptions and counts are public. Updates, campaigns and discussions are visible to current and future members. Members can choose alerts or mute a group. Affiliations are self-reported.";
+const publicInfo = "Group names, descriptions and membership counts are public. Updates, campaigns and discussions are visible to current and future members. Members can choose alerts or mute a group. Affiliations are self-reported.";
 
-function Join({g,place,member,campaign}:{g:Group;place:string;member:Member;campaign?:string}) {
-  const destination = groupPath(place,g.id)+(campaign ? "&campaign="+encodeURIComponent(campaign) : "");
+function IssuePrompt({issue}:{issue:Topic}) {
+  return <section id="organize" className="dd-panel scroll-mt-24 space-y-2 p-5 sm:p-6">
+    <p className="dd-kicker">Organize around a local issue</p>
+    <h2 className="text-xl font-bold">{issue.title}</h2>
+    <p className="leading-7">{issue.question}</p>
+    <p className={muted}>What should residents ask local officials? Join or start a group to compare ideas. Organizers can launch a campaign, gather signatures and plan public comments. Each group decides what to support.</p>
+    <Link href={topicHref(issue)} className={accent}>Review the issue timeline →</Link>
+  </section>;
+}
+
+function Join({g,place,member,campaign,issue}:{g:Group;place:string;member:Member;campaign?:string;issue?:Topic}) {
+  const destination = (issue ? issueForumPath("groups",issue,g.id) : groupPath(place,g.id))+(campaign ? "&campaign="+encodeURIComponent(campaign) : "");
   if (!member) return <Link className={button} href={"/auth?next="+encodeURIComponent(destination)}>Sign in to join</Link>;
   const joined=g.members.includes(member.id),pending=g.requests.some(r=>r.user===member.id);
   const inactive=g.approval && !g.members.length && g.author!==member.id;
   return <form action={participate} className="flex flex-wrap items-center gap-4">
     <Scope place={place} groups/><input type="hidden" name="group" value={g.id}/>
+    {issue && <input type="hidden" name="issue" value={issue.id}/>}
     {campaign && <input type="hidden" name="campaign" value={campaign}/>}
     {inactive ? <p className={muted}>Inactive</p> : <button name="action" value={joined||pending?"leave":"join"} className={joined||pending?secondary:button}>
       {joined?"Leave group":pending?"Cancel request":g.approval && g.members.length?"Request to join":"Join group"}
@@ -66,12 +79,13 @@ async function Requests({place,g}:{place:string;g:Group}) {
   </section>;
 }
 
-function GroupFeed({g,place,view,params}:{g:Group;place:string;view:GroupView;params:Params}) {
+function GroupFeed({g,place,view,params,issue}:{g:Group;place:string;view:GroupView;params:Params;issue?:Topic}) {
   const filter=kinds.find(k=>k===params.category);
   const rows=view.updates.filter(u=>!filter || u.kind===filter);
   const pages=Math.max(1,Math.ceil(rows.length/8));
   const index=Math.min(pages,Math.max(1,Math.floor(Number(params.page))||1));
-  const url=(kind:string,n=1)=>groupPath(place,g.id)+(kind?"&category="+kind:"")+"&page="+n+"#updates";
+  const path=issue ? issueForumPath("groups",issue,g.id) : groupPath(place,g.id);
+  const url=(kind:string,n=1)=>path+(kind?"&category="+kind:"")+"&page="+n+"#updates";
   return <section id="updates" className="scroll-mt-28 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-xl font-bold">Member updates · {view.unread} unread</h2>
@@ -89,7 +103,7 @@ function GroupFeed({g,place,view,params}:{g:Group;place:string;view:GroupView;pa
     {!rows.length && <div className="dd-panel space-y-2 p-5">
       <p className="font-semibold">{filter?"No updates in this category.":"No group updates yet."}</p>
       <p className={muted}>{view.owner?"Set topics above to follow local records, or prepare an update for your members.":"New discussions, organizer posts and matching local records will appear here."}</p>
-      <Link href={"/discussions?communityId="+place+"&group="+g.id} className={accent}>Start a group discussion →</Link>
+      <Link href={issue ? issueForumPath("discussions",issue,g.id) : "/discussions?communityId="+place+"&group="+g.id} className={accent}>Start a group discussion →</Link>
     </div>}
     {rows.slice((index-1)*8,index*8).map(item=><UpdateCard key={item.id} item={item} group={g.id} place={place}/>)}
     {pages>1 && <div className="flex flex-wrap items-center gap-3">
@@ -100,7 +114,7 @@ function GroupFeed({g,place,view,params}:{g:Group;place:string;view:GroupView;pa
   </section>;
 }
 
-async function Detail({g,forum,params}:{g:Group;forum:Forum;params:Params}) {
+async function Detail({g,forum,params,issue}:{g:Group;forum:Forum;params:Params;issue?:Topic}) {
   const {data,place,member}=forum;
   const id=place.id;
   const joined=!!member && g.members.includes(member.id);
@@ -109,15 +123,15 @@ async function Detail({g,forum,params}:{g:Group;forum:Forum;params:Params}) {
   const campaigns = data && joined ? campaignViews(data,member,g.id,records,now) : [];
   const campaign = typeof params.campaign==="string" && /^[0-9a-f-]{36}$/.test(params.campaign) ? params.campaign : undefined;
   if (joined && member && params.campaign && records) return <div className={wrapper}>
-    <CampaignPage name={g.name} community={place.name} place={id} group={g.id} owner={member.id===g.author}
+    <CampaignPage issue={issue} name={g.name} community={place.name} place={id} group={g.id} owner={member.id===g.author}
       selected={params.campaign} campaigns={campaigns} records={records} result={params.result} />
   </div>;
   const result=joined && (member?.id===g.author || needsSources(g)) ? await catalog(id):{items:[],partial:false};
   const view=data && joined ? groupUpdates(data,member,g.id,id,result.items,now,records):null;
-  const debate="/discussions?communityId="+id+"&group="+g.id;
+  const debate=issue ? issueForumPath("discussions",issue,g.id) : "/discussions?communityId="+id+"&group="+g.id;
   return <div className={wrapper}>
     <nav className="flex flex-wrap items-center justify-between gap-3">
-      <Link href={"/groups?communityId="+id} className={accent+" inline-flex items-center gap-2"}><ArrowLeft size={16} aria-hidden/>{place.name} groups</Link>
+      <Link href={issue ? issueForumPath("groups",issue)+"#organize" : "/groups?communityId="+id} className={accent+" inline-flex items-center gap-2"}><ArrowLeft size={16} aria-hidden/>{place.name} groups</Link>
       {member && <Link href={notifications} className={secondary}><Bell size={16} aria-hidden/>Group inbox</Link>}
     </nav>
     <header className="dd-panel space-y-3 p-5 sm:p-7">
@@ -132,47 +146,48 @@ async function Detail({g,forum,params}:{g:Group;forum:Forum;params:Params}) {
       </div> : <>
         <p className={muted}>{publicInfo} Joining enables in-app alerts for all categories.</p>
         {campaign && <p className="font-semibold">Join this group to view member campaigns.</p>}
-        <Join g={g} place={id} member={member} campaign={campaign}/>
+        <Join g={g} place={id} member={member} campaign={campaign} issue={issue}/>
       </>}
     </header>
+    {!view && issue && <IssuePrompt issue={issue}/>}
     <CampaignResult code={params.result}/>
     {params.status && <ForumStatus compact id={id} status={params.status} available page="groups"/>}
     {params.alert && <div id="alert-result" className="scroll-mt-28"><AlertStatus code={params.alert}/></div>}
     {view && <>
       {result.partial && <p className="dd-panel-muted p-4 text-sm">Some local records are unavailable. Group discussions and saved updates remain accessible.</p>}
       {view.owner && g.approval && !!g.requests.length && <Requests g={g} place={id}/>}
-      <CampaignList place={id} group={g.id} owner={view.owner} campaigns={campaigns}/>
+      <CampaignList issue={issue} place={id} group={g.id} owner={view.owner} campaigns={campaigns}/>
       <Preferences place={id} group={g.id} view={view} open={params.settings==="1"}/>
       <Organizer place={id} group={g.id} view={view} items={result.items} name={g.name} affiliation={!!g.organization}/>
-      <GroupFeed g={g} place={id} params={params} view={view}/>
+      <GroupFeed issue={issue} g={g} place={id} params={params} view={view}/>
       <details className="dd-panel p-5"><summary className="cursor-pointer font-semibold">Membership and reporting</summary>
         <p className={muted+" my-3"}>{publicInfo} Reported updates may be reviewed by a moderator.
           {view.owner && " Leaving clears your private draft and transfers organizing to the longest-standing member still in the group."}
           {view.owner && g.approval && " If no one remains, only you can reopen this group."}</p>
-        <Join g={g} place={id} member={member}/>
+        <Join g={g} place={id} member={member} issue={issue}/>
       </details>
     </>}
   </div>;
 }
 
-async function MyGroups({place}:{place:string}) {
+async function MyGroups({place,issue}:{place:string;issue?:Topic}) {
   const {member,memberships,partial,unread}=await groupInbox();
   return <div className={wrapper}>
     <PageIntro eyebrow="Across communities" title="My groups" description="Pick up a discussion, check a local decision or change the alerts you receive."
-      actions={<Link href={"/groups?communityId="+place} className={secondary}>Find more groups</Link>}/>
-    {!member ? <SignIn path={mine}/> : <>
+      actions={<Link href={issue ? issueForumPath("groups",issue)+"#organize" : "/groups?communityId="+place} className={secondary}>Find more groups</Link>}/>
+    {!member ? <SignIn path={issue ? issueForumPath("groups",issue)+"&view=mine" : mine}/> : <>
       <Link href={notifications} className={button}><Bell size={16} aria-hidden/>Group inbox · {unread} unread</Link>
       {partial && <p className={muted}>Some memberships or public records are temporarily unavailable.</p>}
       {!memberships.length && <p className="dd-panel p-5">When you join a group, you’ll find its updates and notification controls here.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {memberships.map(m=>{
-          const path=groupPath(m.communityId,m.group);
+          const path=issue?.communityId===m.communityId ? issueForumPath("groups",issue,m.group) : groupPath(m.communityId,m.group);
           return <article className="dd-panel space-y-3 p-5" key={path}>
             <p className="dd-kicker">{m.place} · {m.view.owner?"Organizer":"Member"}</p>
             <h2 className="text-xl font-bold"><Link href={path}>{m.name}</Link></h2>
             <p className={muted}>{count(m.count)} · {m.view.muted || !m.view.enabled.length ? "Muted":m.view.unread+" unread"}
               {m.requests>0 && " · "+m.requests+" pending requests"}</p>
-            {m.activeCampaigns>0 && <Link className={accent+" block"} href={path+"#campaigns"}>
+            {m.activeCampaigns>0 && <Link className={accent+" block"} href={groupPath(m.communityId,m.group)+"#campaigns"}>
               {m.activeCampaigns} active {m.activeCampaigns===1 ? "campaign" : "campaigns"} →
             </Link>}
             <div className="flex flex-wrap items-center gap-4">
@@ -202,15 +217,16 @@ function CivicItems({items,place}:{items:CivicSource[];place:string}) {
   </section>;
 }
 
-export default async function GroupsPage({searchParams}:{searchParams:Promise<Params>}) {
+export default async function GroupsPage({searchParams}:{searchParams:Promise<Params & {issue?:string}>}) {
   const params=await searchParams;
   const forum=await readForum(params);
   const {member,data,place}=forum;
-  const path="/groups?communityId="+place.id;
-  if (params.view==="mine") return <MyGroups place={place.id}/>;
+  const issue=params.communityId===place.id ? localIssue(params.issue,place.id) : undefined;
+  const path=issue ? issueForumPath("groups",issue) : "/groups?communityId="+place.id;
+  if (params.view==="mine") return <MyGroups place={place.id} issue={issue}/>;
   const groups=data?.groups.filter(g=>!g.removed) ?? [];
   const selected=groups.find(g=>g.id===params.group || (params.organization && params.organization===g.organization));
-  if (selected) return <Detail g={selected} forum={forum} params={params}/>;
+  if (selected) return <Detail issue={issue} g={selected} forum={forum} params={params}/>;
   const [directory,sources]=await Promise.all([
     data && (member || params.organization) ? getPublicOrganizationsForCommunity(place.id).catch(()=>[]):Promise.resolve([]),catalog(place.id),
   ]);
@@ -222,9 +238,10 @@ export default async function GroupsPage({searchParams}:{searchParams:Promise<Pa
   const createPath=params.organization ? path+"&organization="+encodeURIComponent(String(params.organization).slice(0,160)):path;
   return <div className={wrapper}>
     <PageIntro eyebrow={place.name} title="Groups & organizing"
-      description="Join a group to start a campaign, gather support and plan for public meetings. Follow local decisions, votes, petitions, news and discussions."
-      actions={<><Link href={mine} className={button}><Users size={16} aria-hidden/>My groups</Link>
+      description="Join a group to support a campaign or start your own group to organize one. Plan for public meetings and gather signatures. Follow local decisions, votes, petitions, news and discussions."
+      actions={<><Link href={issue ? path+"&view=mine" : mine} className={button}><Users size={16} aria-hidden/>My groups</Link>
         <Link className={secondary} href={"/organizations?communityId="+place.id}>Organizations <ArrowUpRight size={15} aria-hidden/></Link></>} />
+    {issue && <IssuePrompt issue={issue}/>}
     <ForumStatus id={place.id} status={params.status} available={!!data} page="groups"/>
     {params.alert && <div id="alert-result" className="scroll-mt-28"><AlertStatus code={params.alert}/></div>}
     <CampaignResult code={params.result}/>
@@ -245,6 +262,7 @@ export default async function GroupsPage({searchParams}:{searchParams:Promise<Pa
         <summary className="cursor-pointer text-lg font-bold"><Plus size={18} className="mr-2 inline" aria-hidden/>Create a group or affiliation</summary>
         <form action={participate} className="mt-4 grid gap-4">
           <Scope place={place.id} groups/>
+          {issue && <input type="hidden" name="issue" value={issue.id}/>}
           <label className={label}>Group name
             <input className={input} name="name" maxLength={90} minLength={3} placeholder="For example, Westside bus riders"/>
           </label>
@@ -278,19 +296,19 @@ export default async function GroupsPage({searchParams}:{searchParams:Promise<Pa
           <p className={muted}>Choose a neighborhood, shared interest or affiliation. Set a supporter goal, collect group signatures and follow the public decision.</p>
         </div>:<div className="grid gap-4 sm:grid-cols-2">
           {[...groups].sort((a,b)=>Number(joined.includes(b))-Number(joined.includes(a))).map(g=>{
-            const inGroup=joined.includes(g), url=groupPath(place.id,g.id);
+            const inGroup=joined.includes(g), url=issue ? issueForumPath("groups",issue,g.id) : groupPath(place.id,g.id);
             return <article key={g.id} className="dd-panel flex min-w-0 flex-col gap-3 p-5">
               <GroupLabel g={g}/>
               <h3 className="text-xl font-bold"><Link href={url} className="hover:underline">{g.name}</Link></h3>
               <p className={muted}>{g.purpose}</p>
               <Listed g={g} place={place.id}/>
               <div className="mt-auto flex flex-wrap items-center gap-3">
-                <Link href={url} className={inGroup?button:secondary}>{inGroup?<DoorOpen size={16} aria-hidden/>:<LockKeyhole size={15} aria-hidden/>}
-                  {inGroup?"Member updates":"View group"}</Link>
+                <Link href={inGroup && issue ? url+"#campaigns" : url} className={inGroup?button:secondary}>{inGroup?<DoorOpen size={16} aria-hidden/>:<LockKeyhole size={15} aria-hidden/>}
+                  {inGroup ? (issue ? "Issue campaigns" : "Member updates") : "View group"}</Link>
                 {inGroup && <Link className={accent} href={url+"&settings=1#alerts"}>My alerts</Link>}
                 {g.author===member?.id && inGroup && <span className={muted}>Organizer{g.requests.length ? " · "+g.requests.length+" requests":""}</span>}
               </div>
-              {!inGroup && member && <Join g={g} member={member} place={place.id}/>}
+              {!inGroup && member && <Join g={g} member={member} place={place.id} issue={issue}/>}
             </article>;
           })}
         </div>}
