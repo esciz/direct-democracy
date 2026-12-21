@@ -352,6 +352,7 @@ def choose(work, providers, first, changes, history, today, target=4):
                 return (
                     not changed(k),
                     bool(pending) != want_open,
+                    not v.get("filing_gap"),
                     follow_rank(k)
                     if pending
                     else (

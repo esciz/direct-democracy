@@ -191,7 +191,7 @@ function rows(section: Section, runtime: Runtime | null, query = ""): Row[] {
   }));
 }
 
-export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string; view?: string; communityId?: string; case?: string; kind?: string }> }) {
+export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ section?: string; q?: string; view?: string; communityId?: string; case?: string; kind?: string; vendor?: string }> }) {
   const params = await searchParams;
   const section = (Object.keys(sections) as Section[]).find(k => k === params.section) ?? "trails";
   const release = readRuntime();
@@ -244,7 +244,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
-      {section === "payments" && (!query ? <PaymentSummary runtime={runtime}/> : <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)]" href="/records?section=payments#invoice-evidence">← All reviewed checks and totals</Link>)}
+      {section === "payments" && (!query ? <PaymentSummary runtime={runtime} vendor={typeof params.vendor === 'string' ? params.vendor : undefined}/> : <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)]" href="/records?section=payments#invoice-evidence">← All reviewed checks and totals</Link>)}
       {section === "campaigns" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href={"/records/state-filings" + (query ? "?q=" + encodeURIComponent(query) : "")}>Search Nevada’s quarterly filing summaries →</Link>}
       {section === "campaigns" && <FilingCoverage runtime={runtime} />}
       <form action={section==="payments" ? "/records#comparison-results" : "/records"} className={styles.search}>

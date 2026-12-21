@@ -26,6 +26,41 @@ The planner rotates active providers and tracks changed records and due follow-u
 
 The worker requests at most ten selected source PDFs from the archive. Live checks are limited to three public attempts per case on allowed hosts. Text extraction scans at most 80 pages per PDF. Image-only pages, split votes and amendments can require human review. The optional question selector uses pinned [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) inside a disposable runner. A failed model download or inference leaves the evidence intact. The model may choose a follow-up question only. It cannot approve a fact, access a website, or take an action.
 
+## Verification across releases
+
+The same workflow checks a verified production release after Civic Data Production finishes on main, on research changes and on the existing daily and manual runs. A production coverage failure can accompany a valid partial release. The worker always reads the live manifest and its digest-bound files. It ignores upstream artifacts and untrusted PR code. The production-completed trigger runs verification alone. The daily meeting review keeps its own immutable history. Repository pause settings cover both.
+
+The private verification journal is stored under `civic-research/v1/verification/`. Each immutable compressed object contains the source release, the previous object digest, evidence dates, open items, newly resolved keys and a Markdown brief. A single workflow writer validates the parent again and reads back the new bytes. A successful check skips a duplicate same-day release and revision. A changed release or code revision gets another check. A failed adapter leaves its prior issues open, marks unavailable evidence, saves the partial result where possible and reports a failed check after the daily batch. Re-run on main after source recovery. Never delete an earlier checkpoint to force a refresh.
+
+Pull the latest verification into a fresh private directory using the same store credential as the daily brief.
+
+```sh
+private_dir=$(mktemp -d)
+node --import tsx scripts/research/verification-store.ts pull "$private_dir/verification"
+```
+
+The two output files are `Verification brief.md` and `Verification.json`. The latter preserves check numbers, ledger IDs and source locations, plus opaque filing keys and reasons. Neither is a public release. A prior question closes only when the same key has affirmative evidence. Silence, removal of a directory link, an incomplete ledger and a failed download cannot establish resolution. Regressions reopen questions. Feed status and data coverage dates are separate.
+
+### Scope and safeguards
+
+- Every active provider in the configured meeting registry and coverage report enters the source inventory. Changes feed the existing rotation. Ledger inventory accepts additional areas with the same released row and date fields. Missing adapters remain outside transaction-level verification.
+- The Nevada review checks filed periods and identities, detects competing filings and mirrored references, and reconciles three archived schedules by digest. The summary distinguishes archived and retained reports from fresh state checks. The filing collector alone handles the state portal. Unmatched links give the finance slot a focused question. Unknown identities and disputed quarters stay out of confirmed links. The small-dollar check is per report. Amounts already in schedules cannot be added again.
+- The Carson City comparison uses a fixed public CSV endpoint. It allows one retry in a fresh file and requires the published row count, latest date and order-independent digest. Selected checks require exact payee, check, distribution, status and cent matches. Prior allocations are pinned. Checks from new verified vendor registers join the private review and remain tracked across ledger cutoff changes. Disputed document versions require review. A new payment feed needs a mapped and tested adapter.
+- The public payment page shows the 233 reviewed checks only while the pinned evidence, register and release still agree. It excludes the separate project comparison and outstanding invoice requests. Refreshing this public baseline requires source review and regression tests. Automatic discoveries stay private. Whole checks cannot establish project allocations, and register dates alone cannot prove clearance.
+- Agency correspondence remains outside Actions. No inbox credentials or agency attachments belong in the repository, model prompts or public reports. Keep any reply private and verify its origin before comparing it with a release. Automation has no authority to contact anyone, approve fees, submit requests or publish interpretations.
+
+### Repeating and extending verification
+
+For an offline replay, start in a fresh, private scratch directory populated by the release and journal read steps. Supply the saved complete city export explicitly to avoid downloading it again.
+
+```sh
+python3 -B scripts/research/verify.py "$DESK" "$CHECKBOOK_CSV"
+node --import tsx scripts/research/test-verification-store.ts
+node --import tsx scripts/test-check-register-index.ts
+```
+
+Add a jurisdiction through the source registry and verify its coverage audit. For a new transaction format, register a separate adapter in `verify.py`, scope its issue keys to the jurisdiction and record ID, validate the manifest and stable source identifiers, and supply explicit evidence for each closed question. Test missing rows, reversals, partial exports, duplicate records, updated versions, malicious links and a second identical run. Retain original source links, page locators and retrieval dates where known. Run the offline checks and inspect a private replay before adding public results.
+
 ## Offline checks
 
 ```sh

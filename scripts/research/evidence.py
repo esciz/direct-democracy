@@ -19,6 +19,8 @@ def public_endpoint(url, allowed):
         or u.port not in (None, 443)
         or u.username is not None
         or u.hostname not in allowed
+        # Only the dedicated collector tracks state access pauses, including redirects.
+        or (u.hostname or "").lower().rstrip(".").split(".")[-2:] == ["nvsos", "gov"]
         or not re.fullmatch(r"[a-zA-Z0-9.-]+", u.netloc)
         or len(url) > 2300
         or re.search(

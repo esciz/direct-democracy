@@ -3,6 +3,7 @@ import { laterVendorEvidence } from "@/lib/financials/carson-vendors";
 import { type CityEvidence, reconcileCity } from "@/lib/financials/carson-reconciliation";
 import { money, type Runtime } from "@/lib/financials/nevada-records";
 import { Source } from "./trails";
+import { LedgerChecks } from "./ledger-checks";
 
 const link = "inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline";
 const warning = "text-[color:var(--dd-amber)]";
@@ -10,7 +11,7 @@ export function cityComparison(runtime: Runtime | null) {
   return reconcileCity(runtime?.carson.reconciliation,runtime?.carson.data);
 }
 
-export function PaymentSummary({runtime}:{runtime:Runtime|null}) {
+export function PaymentSummary({runtime,vendor}:{runtime:Runtime|null;vendor?:string}) {
   const evidence = cityComparison(runtime);
   if (!evidence) return <p className="dd-panel rounded-xl p-4 text-sm">
     The automated invoice comparison is unavailable for this release. The individual records below show the earlier review.</p>;
@@ -55,6 +56,7 @@ export function PaymentSummary({runtime}:{runtime:Runtime|null}) {
         {" "}The minutes list {money(evidence.orderExplanation.approvedCents)}. Two checks total {money(evidence.orderExplanation.staffCents)}, matching the staff explanation. The original purchase order is still needed.
         {" "}<Link className={link} href="/records?section=payments&q=Solenis#comparison-results">Compare the records →</Link></p>}
       {evidence.priceLetter && <p>The <a className={link} href={evidence.priceLetter.sourceUrl}>July 7 pricing letter ↗</a> quotes $1.78 per pound delivered. We still need the invoiced weight and any adjustments.</p>}
+      <LedgerChecks city={runtime?.carson} evidence={evidence} vendor={vendor}/>
       {later && later.checks.length>0 && <details className="dd-panel-muted rounded-xl p-4" data-later-digest={later.summary.digest}>
         <summary className="cursor-pointer font-semibold">{later.summary.all.count} later checks to {later.summary.vendors} of these vendors · {money(later.summary.all.cents)}</summary>
         <p className="mt-3">After {later.summary.ledgerThrough} through {later.summary.through}, city registers show these whole checks.

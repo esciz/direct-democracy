@@ -5,6 +5,10 @@ on:
     - cron: '7 10 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Civic Data Production"]
+    branches: [main]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -20,7 +24,13 @@ concurrency:
 
 jobs:
   investigate:
-    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.CIVIC_RESEARCH_PAUSED != 'true'
+    if: >-
+      github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' &&
+      vars.CIVIC_RESEARCH_PAUSED != 'true' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.conclusion != 'cancelled'))
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -32,6 +42,7 @@ jobs:
             scripts/research
             lib/dataops
             data/seed
+            data/raw/nv-sos/html
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -44,8 +55,10 @@ jobs:
         run: |
           node --import tsx scripts/research/test-inputs.ts
           node --import tsx scripts/research/test-store.ts
+          node --import tsx scripts/research/test-verification-store.ts
           python3 -B -m unittest discover -s scripts/research
       - name: Read the last private checkpoint
+        if: github.event_name != 'workflow_run'
         id: prior
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
@@ -53,7 +66,6 @@ jobs:
           node --import tsx scripts/research/store.ts read "$DESK"
           if test ! -f "$DESK/complete"; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
       - name: Verify the published release and select its source files
-        if: steps.prior.outputs.due == 'true'
         env:
           CIVIC_ARCHIVE_BACKEND: ${{ vars.CIVIC_ARCHIVE_BACKEND }}
           CIVIC_R2_ACCOUNT_ID: ${{ vars.CIVIC_R2_ACCOUNT_ID }}
@@ -63,6 +75,23 @@ jobs:
         run: |
           test "$CIVIC_ARCHIVE_BACKEND" = r2
           node --import tsx scripts/research/inputs.ts "$DESK"
+      - name: Read previous private verification and check release identity
+        id: journal
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          node --import tsx scripts/research/verification-store.ts read "$DESK"
+          if test ! -f "$DESK/verification-complete"; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Verify campaign filings, ledger allocations and registered sources
+        if: steps.journal.outputs.due == 'true'
+        run: |
+          ulimit -v 2500000
+          python3 -B scripts/research/verify.py "$DESK"
+      - name: Save and read back the private verification brief
+        if: steps.journal.outputs.due == 'true'
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/research/verification-store.ts write "$DESK"
       - name: Rotate jurisdictions and prioritize new documents
         if: steps.prior.outputs.due == 'true'
         env:
@@ -98,3 +127,9 @@ jobs:
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: node --import tsx scripts/research/store.ts write "$DESK"
+      - name: Report incomplete verification after preserving evidence
+        run: |
+          if test -f "$DESK/verification-held"; then
+            echo "::error::A source could not be verified. The private brief preserves open questions."
+            exit 1
+          fi

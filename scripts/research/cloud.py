@@ -25,6 +25,39 @@ def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
+def prioritize_gaps(folder, live, work):
+    """Route identity questions into the existing finance slot. Never merge profiles."""
+    from filing_audit import key as filing_key
+
+    report = read(folder / "verification.json")
+    if not report:
+        report = (read(folder / "verification-state.json", {}) or {}).get("previous")
+    if not report or report["release"] != live["id"]:
+        return
+    sections = report["sections"]
+    issues = {r["key"]:r["issue"] for r in sections.get("nevada", {}).get("gaps", [])}
+    if issues:
+        for r in read(folder / "nevada-financial-coverage.json")["records"]:
+            c = r["campaignFinance"]
+            links = c.get("officialReportLeads", []) + c.get("officialReports", [])
+            gaps = {k:issues[k] for k in map(filing_key,links) if k in issues}
+            item = work.get("finance-"+r["entityType"]+"-"+r["entityId"])
+            if not gaps or not item:
+                continue
+            item.update(
+                filing_gap=True,
+                signature=fingerprint([item["signature"],gaps]),
+                question=("Check the report version, filing date, printed name, office and quarter. "
+                          "Keep totals separate while the filing link is unresolved."),
+            )
+    # Reopen watched ledger work when a distribution changes, even if the
+    # summary total is unchanged. Ignore file ordering and retrieval times.
+    for item in work.values():
+        ledger = sections.get("ledgers", {}).get(item.get("ledger"))
+        if ledger and item.get("watch"):
+            item["signature"] = fingerprint([item["signature"],ledger["rowsSha256"]])
+
+
 def plan(folder):
     state = read(folder / "state.json")
     day = state["today"]
@@ -41,6 +74,7 @@ def plan(folder):
     for p in providers:
         state["first"].setdefault(p, day)
     work = leads(data, providers, state["watches"])
+    prioritize_gaps(folder, live, work)
     flags = state.get("pending", {})
     previous = set(state["previous_minutes"])
     minutes = [k for k, r in work.items() if r.get("links", {}).get("minutes_url")]
@@ -139,7 +173,6 @@ def review(folder, offline=False):
         allowed = {urlsplit(u).hostname for u in provider.get("urls", [])}
         allowed.update(
             [
-                "www.nvsos.gov",
                 "www.fec.gov",
                 "www.sec.gov",
                 "carsoncity.granicus.com",
