@@ -20,7 +20,7 @@ export async function participate(form: FormData) {
     const listed = organization ? await getGroupOrganization(organization, place.id) : null;
     if (organization && !listed) throw new ForumError("invalid");
     const result = await changeCollection("forum-" + place.id, emptyBoard, board => {
-      const result = updateBoard(board, viewer, form, listed ?? undefined);
+      const result = updateBoard(board, viewer, form, listed ?? undefined, place.id);
       if (path === "/groups") {
         const selected = result.status === "created" ? board.groups[0] : board.groups.find(g => g.id === form.get("group"));
         if (selected && !selected.removed && selected.members.includes(viewer.id)) {

@@ -1,3 +1,5 @@
+import { NewsQuestion } from "@/components/domain/news-question";
+import { carsonCenter } from "@/lib/news/featured";
 import { ForumNav } from "@/components/domain/participation";
 import Link from "next/link";
 import { ArrowRight, MessagesSquare } from "lucide-react";
@@ -27,13 +29,20 @@ export default async function DebatesPage({ searchParams }: { searchParams: Prom
     readVideoFeed(),
   ]);
 
+  const place = params.communityId ?? user.primaryCommunityId ?? "carson-city";
+  const featured = place === carsonCenter.communityId && !params.round &&
+    (!params.from || params.from === carsonCenter.slug) ? carsonCenter : undefined;
   const from = debates.find(d => d.id === params.from);
+  const drafting = featured && params.from === featured.slug && feed.viewer?.trusted;
+  const initialTopic = drafting ? { question: featured.question, a: featured.sideA, b: featured.sideB } :
+    from && { question: from.title, a: from.sideAName, b: from.sideBName };
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10" data-video-debates>
-      <ForumNav current="debates" place={params.communityId ?? user.primaryCommunityId ?? undefined} />
-      <VideoDebates feed={feed} initialRound={params.round} initialTopic={from && {
-        question: from.title, a: from.sideAName, b: from.sideBName,
-      }} />
+      <ForumNav current="debates" place={place} />
+      {featured && <section className="dd-panel p-5 sm:p-6">
+        <NewsQuestion story={featured} surface="video" canRecord={feed.viewer?.trusted && !drafting} />
+      </section>}
+      <VideoDebates key={drafting ? featured.slug : "rounds"} feed={feed} initialRound={params.round} initialTopic={initialTopic} />
       {(debates.length > 0 || recommendedDebates.length > 0 || canUserCreateDebate(user)) && <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-2xl font-bold tracking-tight"><span className="dd-icon"><MessagesSquare size={21} aria-hidden /></span> Structured debates</h2>
         {canUserCreateDebate(user) && <Link href="/debates/new" className="dd-button-secondary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold">Set up a structured debate</Link>}

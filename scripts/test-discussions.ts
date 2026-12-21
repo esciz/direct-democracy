@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { forumDestination, canRead, canReadThread, emptyBoard, ForumError, positions, square, updateBoard,
+import { discussionStatement, publicDiscussions } from "../lib/civic/project";
+import { carsonCenter as story } from "../lib/news/featured";
+import { discussionTopics, forumDestination, canRead, canReadThread, emptyBoard, ForumError, positions, square, updateBoard,
   type Actor, type Board } from "../lib/participation/forum";
 
 const forum = "/discussions?communityId=carson-city";
@@ -215,4 +217,61 @@ function admit(board: Board, id: string, actor = member, owner = founder) {
   assert.equal(act(board, member, "comment", { topic: square, text: "Different actor" }).status, "added");
 }
 
-console.log("Local group, affiliation, discussion privacy, moderation and abuse-control checks passed.");
+{
+  // The site question is neither a member post nor a group alert. Only real
+  // replies can acquire an author, be rated, or count toward a civic résumé.
+  const board = emptyBoard();
+  const city = { id: story.communityId, name: story.jurisdictionName };
+  const author = { ...member, publicName: "Local speaker" };
+  const names = new Map([[author.id, author.publicName]]);
+  const thread = story.topicId;
+  const [prompt] = discussionTopics(board, city.id);
+  assert.equal(prompt.id, thread);
+  assert.ok(!("author" in prompt));
+  assert.ok(story.question.length >= 8 && story.question.length <= 140);
+  for (const side of [story.sideA, story.sideB]) assert.ok(side.length >= 2 && side.length <= 48);
+  assert.equal(forumDestination(story.discussionHref), story.discussionHref);
+  assert.equal(canReadThread(board, thread, null, city.id), true);
+  assert.equal(canReadThread(board, thread, author, "reno"), false);
+  assert.deepEqual(publicDiscussions(board, city, names), []);
+  assert.equal(discussionStatement(city, author.publicName, prompt), undefined);
+  const respond = (who: Actor | null, fields: Fields = {}, place: string = city.id) => {
+    const form = new FormData();
+    const params = { action: "comment", topic: thread, text: "A test question on monthly utility costs.",
+      communityId: city.id, position: "Question", ...fields };
+    for (const [key,value] of Object.entries(params)) form.set(key, value);
+    return updateBoard(board, who, form, undefined, place);
+  };
+  assert.throws(() => respond(null), ForumError);
+  assert.throws(() => respond(author, {}, "reno"), ForumError);
+  assert.throws(() => respond(author, { statement: "yes" }), ForumError);
+  assert.throws(() => respond(mod, { action: "remove", target: thread }), ForumError);
+  assert.deepEqual(board, emptyBoard());
+  assert.equal(respond(author).topic, thread);
+  assert.deepEqual(board.topics, []);
+  const reply = board.replies[0];
+  assert.equal(reply.groupAlert, false);
+  assert.equal(reply.position, "Question");
+  const items = publicDiscussions(board, city, names);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].kind, "Comment");
+  assert.equal(items[0].href, story.discussionHref + "#reply-" + reply.id);
+  assert.equal(items[0].statement?.authorId, author.id);
+  assert.equal(items[0].statement?.text, reply.text);
+  assert.deepEqual(publicDiscussions(board, {id:"reno",name:"Reno"}, names), []);
+  assert.deepEqual(publicDiscussions(board, city, new Map()), []);
+  respond(neighbor, { parent: reply.id, text: "A test answer." });
+  assert.equal(board.replies[0].parent, reply.id);
+  respond(neighbor, { action: "flag", target: reply.id });
+  respond(mod, { action: "remove", target: reply.id });
+  assert.deepEqual(publicDiscussions(board, city, names), []);
+  // A colliding stored group thread cannot be opened by editorial projection.
+  const closed = group(board);
+  const hidden = debate(board, founder, closed.id);
+  hidden.id = thread;
+  assert.equal(canReadThread(board, thread, null, city.id), false);
+  assert.throws(() => respond(author), ForumError);
+  assert.deepEqual(publicDiscussions(board, city, new Map([[neighbor.id,"Someone"]])), []);
+}
+
+console.log("Local group, affiliation, discussion privacy, editorial questions, moderation and abuse-control checks passed.");

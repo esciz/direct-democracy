@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { carsonCenter } from "../news/featured";
 import type { GroupAlertState } from "../organizing/updates";
 import type { Campaign } from "../organizing/campaigns";
 
@@ -56,14 +57,28 @@ export function forumDestination(value: string) {
   return "/" + match[1] + "?" + next.toString();
 }
 
-export function canRead(board: Board, topic: Topic, viewer: Actor | null): boolean {
+// A question supplied by the site has no member, group membership or flags.
+// Only member responses are stored. A persisted topic always takes precedence
+// so a colliding members-only thread can never become public.
+export type DiscussionTopic = Topic | (Pick<Topic, "id" | "date" | "groups" | "question" | "context" | "source"> & {
+  editorial: typeof carsonCenter;
+});
+
+export function discussionTopics(board: Board, communityId?: string): DiscussionTopic[] {
+  const item = carsonCenter;
+  if (communityId !== item.communityId || board.topics.some(t => t.id === item.topicId)) return board.topics;
+  return [{ id: item.topicId, question: item.question, context: item.context,
+    date: item.publishedAt, groups: [], editorial: item }, ...board.topics];
+}
+
+export function canRead(board: Board, topic: DiscussionTopic, viewer: Actor | null): boolean {
   if (!topic.groups.length) return true;
   return Boolean(viewer && board.groups.some(group =>
     !group.removed && topic.groups.includes(group.id) && group.members.includes(viewer.id)));
 }
 
-export function canReadThread(board: Board, id: string, viewer: Actor | null) {
-  return id === square || board.topics.some(t => t.id === id && canRead(board, t, viewer));
+export function canReadThread(board: Board, id: string, viewer: Actor | null, communityId?: string) {
+  return id === square || discussionTopics(board, communityId).some(t => t.id === id && canRead(board, t, viewer));
 }
 
 function check(condition: unknown, code: string): asserts condition {
@@ -101,7 +116,7 @@ function leave(group: Group, id: string) {
   if (!group.members.length) delete alerts.keywords;
 }
 
-export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string }) {
+export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string }, communityId?: string) {
   check(viewer?.id, "signin");
   const action = form.get("action");
   const group = board.groups.find(g => g.id === form.get("group"));
@@ -199,7 +214,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
   const topic = board.topics.find(t => t.id === thread);
   const reply = board.replies.find(r => r.id === form.get("target") && r.topic === thread);
   const flagged = Boolean(reply?.flags.length || (form.get("target") === thread && topic?.flags.length));
-  check(canReadThread(board, thread, viewer) || (viewer.moderator && flagged && action === "remove"), "restricted");
+  check(canReadThread(board, thread, viewer, communityId) || (viewer.moderator && flagged && action === "remove"), "restricted");
   if (action === "comment") {
     check(!limited(40), "limit");
     const position = field(form, "position", 0, 25);

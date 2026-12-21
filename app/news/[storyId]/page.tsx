@@ -1,3 +1,5 @@
+import { carsonCenter } from "@/lib/news/featured";
+import { DataCenterArticle } from "@/components/domain/local-news";
 import { CommentNotice } from "@/components/domain/comment-notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,6 +54,7 @@ function formatTimestamp(value: string) {
 
 export default async function NewsDetailPage({ params, searchParams }: NewsDetailPageProps) {
   const [{ storyId }, query] = await Promise.all([params, searchParams ? searchParams : Promise.resolve(undefined)]);
+  if (storyId === carsonCenter.slug) return <DataCenterArticle/>;
   if (storyId.startsWith("mention-")) {
     const story = await publicGroupNews(storyId.slice("mention-".length));
     if (!story) notFound();

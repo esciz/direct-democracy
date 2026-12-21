@@ -1,10 +1,31 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { readLocalNews } from "@/lib/news/read-edition";
+import { feedStories, isCarson, isFeature, newsDate } from "@/lib/news/coverage";
+import { carsonCenter } from "@/lib/news/featured";
 import { ArrowRight, ArrowUpRight, ChevronRight, Files, History, Wallet } from "lucide-react";
 import { briefDate, localBrief } from "@/lib/community/local-brief";
 import { money } from "@/lib/financials/nevada-records";
 import css from "./local-brief.module.css";
 
 type Props = { communityId: string; communityName: string };
+
+async function LocalHeadline() {
+  const story = feedStories((await readLocalNews()).items)[0];
+  if (!story) return null;
+  return <article className={css.meetings}>
+    <div className={css.meetingHead}><h3>Local news</h3><Link href="/news">All news<ArrowRight aria-hidden/></Link></div>
+    {isFeature(story) ? <>
+      <Link className={css.update} href={carsonCenter.storyHref}>
+        <span><b>{story.title}</b><small>Carson Now · {newsDate(story.publishedAt)}</small></span><ChevronRight aria-hidden/>
+      </Link>
+      <div className={css.links}><Link href={carsonCenter.discussionHref}>Discuss the proposal →</Link>
+        <Link href={carsonCenter.debateHref}>Debate →</Link></div>
+    </> : <a className={css.update} href={story.sourceUrl} target="_blank" rel="noopener noreferrer">
+      <span><b>{story.title}</b><small>Carson Now · {newsDate(story.publishedAt)}</small></span><ArrowUpRight aria-hidden/>
+    </a>}
+  </article>;
+}
 
 export function LocalBrief({ communityId, communityName }: Props) {
   const { today, funding, updates } = localBrief(communityId);
@@ -46,6 +67,7 @@ export function LocalBrief({ communityId, communityName }: Props) {
         </>}
       </article>
 
+      {isCarson(communityId) && <Suspense fallback={null}><LocalHeadline/></Suspense>}
       <article className={css.meetings}>
         <div className={css.meetingHead}>
           <h3>Meeting updates</h3>

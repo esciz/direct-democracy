@@ -47,6 +47,7 @@ type BriefSource = CivicBriefItem & {
 };
 
 type CivicBriefInput = {
+  localFeature?: {slug:string;title:string;publishedAt:string;storyHref:string};
   viewer: FeedViewerContext;
   posts: PostSummary[];
   petitions: FeedPetitionPreview[];
@@ -306,6 +307,15 @@ export async function getCivicBrief(input: CivicBriefInput): Promise<CivicBriefS
     });
   }
 
+  const story = input.localFeature;
+  if (story && isRelevantDate(story.publishedAt, input.cadence)) {
+    sources.push({
+      id: "coverage-"+story.slug, href:story.storyHref, title:story.title,
+      detail:"Compare the developer’s plans with local reporting and discuss utility costs.",
+      label:"News", reason:"Carson City · Development", kind:"news", createdAt:story.publishedAt,
+      score:52+relativeScore(story.publishedAt,input.cadence)+(matchesIssues(story.title,topIssues)?24:0),
+    });
+  }
   for (const mediaItem of input.media) {
     if (!isRelevantDate(mediaItem.createdAt, input.cadence)) continue;
 

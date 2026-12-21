@@ -18,7 +18,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
     { label: "Accountability", href: "/accountability" + location, icon: Landmark, keywords: "public records annual spending budget money" },
     { label: "Local voices", href: "/voices" + location, icon: Users, keywords: "citizens follow residents" },
     { label: "Meetings", href: "/events" + location + "&source=official&type=official_meeting", icon: CalendarDays, keywords: "agenda calendar hearings" },
-    { label: "Debates", href: "/debates", icon: MessagesSquare, keywords: "discussion" },
+    { label: "Debates", href: "/debates" + location, icon: MessagesSquare, keywords: "discussion" },
     { label: "Schools", href: "/schools" + location, icon: GraduationCap, keywords: "education districts" },
     { label: "Services", href: "/services" + location, icon: Wrench, keywords: "government resources" },
   ];
@@ -26,6 +26,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
   const groups: Group[] = [
     { title: "Community", links: [
       { label: "Local brief", href: "/" + location, keywords: "home" },
+      { label: "Carson City news", href: "/news", keywords: "headlines local coverage civic feed Carson Now" },
       organizing,
       organizations,
       { label: "Community page", href: "/community/" + encodeURIComponent(communityId), keywords: "projects" },

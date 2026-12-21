@@ -1,4 +1,4 @@
-import { square, type Board, type Topic, type Reply } from "../participation/forum";
+import { discussionTopics, square, type Board, type DiscussionTopic, type Reply } from "../participation/forum";
 import type { Announcement } from "../candidates/announcements";
 import { statementHref, type CivicStatement } from "../statements/subject";
 
@@ -17,8 +17,8 @@ export function discussionHref(place: string, topic?: string, reply?: string) {
 
 // Resolve from public threads only. Neither an unlinked reply nor a group
 // participant's own access to a thread qualifies it for redistribution.
-export function discussionStatement(place: Place, author: string | undefined, topic?: Topic, reply?: Reply): CivicStatement | undefined {
-  const row = reply ?? topic;
+export function discussionStatement(place: Place, author: string | undefined, topic?: DiscussionTopic, reply?: Reply): CivicStatement | undefined {
+  const row = reply ?? (topic && "author" in topic ? topic : undefined);
   const text = (reply ? reply.text : topic?.context)?.trim();
   if (!author || !row || row.attributed === false || !text || text.length < 8 || topic?.groups.length ||
       (reply && reply.topic !== (topic?.id ?? square))) return;
@@ -32,8 +32,9 @@ export function discussionStatement(place: Place, author: string | undefined, to
 
 export function publicDiscussions(board: Board, place: Place, people: ReadonlyMap<string, string>) {
   const list: CivicItem[] = [];
-  const visible = new Map(board.topics.filter(t => !t.groups.length).map(t => [t.id, t]));
+  const visible = new Map(discussionTopics(board, place.id).filter(t => !t.groups.length).map(t => [t.id, t]));
   for (const topic of visible.values()) {
+    if ("editorial" in topic) continue;
     const name = people.get(topic.author);
     if (!name || topic.attributed === false) continue;
     list.push({ kind: "Debate", communityId: place.id, profileId: topic.author, title: topic.question, text: topic.context,

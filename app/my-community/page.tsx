@@ -426,10 +426,13 @@ function buildCoverageSections({
       id: "news",
       label: "News",
       title: "News and source updates",
-      summary: "News coverage will remain source-linked and contextual to civic records, not a generic social feed.",
-      href: `/explore?communityId=${currentCommunity.id}`,
-      statusLabel: "Backlog source setup",
-      hasData: false,
+      summary: ["carson-city","carson-city-county"].includes(currentCommunity.id)
+        ? "Read Carson Now coverage, check the original sources and discuss local proposals."
+        : "Browse the civic feed for reporting in this community.",
+      href: ["carson-city","carson-city-county"].includes(currentCommunity.id) ? "/news" :
+        "/feed?type=media&community="+encodeURIComponent(currentCommunity.name),
+      statusLabel: ["carson-city","carson-city-county"].includes(currentCommunity.id) ? "Local headlines" : "Civic feed",
+      hasData: ["carson-city","carson-city-county"].includes(currentCommunity.id),
     },
   ];
 }

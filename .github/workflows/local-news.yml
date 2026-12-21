@@ -1,0 +1,51 @@
+name: Local civic headlines
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/local-news.yml'
+      - 'lib/news/**'
+      - 'scripts/local_news/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-civic-headlines
+  cancel-in-progress: false
+
+jobs:
+  headlines:
+    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.LOCAL_NEWS_PAUSED != 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lib/news
+            scripts/local_news
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the source adapter and news inventory
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -B -m unittest discover -s scripts/local_news
+          node --import tsx scripts/local_news/test-edition.ts
+      - name: Read publisher feeds without credentials
+        run: |
+          umask 077
+          python3 -B scripts/local_news/collect.py > "$RUNNER_TEMP/headlines.json"
+          node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json" --check
+      - name: Merge and read back the rolling edition
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json"

@@ -120,6 +120,7 @@ export function AccountMenu({ children, member }: { children: ReactNode; member:
         <Link href="/explore">Explore all topics</Link>
         <Link href="/take-action">Full action center</Link>
         <Link href="/voices">Local voices</Link>
+        <Link href="/news">Carson City news</Link>
         <Link href="/officials">Officials</Link>
         <Link href="/elections">Elections</Link>
         <Link href="/communities">Communities</Link>

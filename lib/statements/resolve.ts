@@ -1,7 +1,7 @@
 import "server-only";
 import { resolveVideoStatement } from "@/lib/debates/video/store";
 import { getCommunityById } from "@/lib/community/communities";
-import { emptyBoard, square } from "@/lib/participation/forum";
+import { discussionTopics, emptyBoard, square } from "@/lib/participation/forum";
 import { publicNames } from "@/lib/participation/member";
 import { readCollection } from "@/lib/participation/storage";
 import { readAnnouncements } from "@/lib/candidates/announcement-store";
@@ -35,8 +35,8 @@ export async function resolveStatement(path: string, options?: { requireOwnershi
   if (!place || !recordId || extra !== undefined) return null;
   const board = await readCollection("forum-" + place.id, emptyBoard);
   const reply = board.replies.find(r => r.id === recordId);
-  const topic = board.topics.find(t => t.id === (reply?.topic ?? recordId));
-  const row = reply ?? topic;
+  const topic = discussionTopics(board, place.id).find(t => t.id === (reply?.topic ?? recordId));
+  const row = reply ?? (topic && "author" in topic ? topic : undefined);
   if (!row || row.attributed === false || topic?.groups.length || (!topic && reply?.topic !== square)) return null;
   const name = (await publicNames([row.author])).get(row.author);
   const statement = discussionStatement(place, name, topic, reply);

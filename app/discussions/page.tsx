@@ -1,3 +1,4 @@
+import { NewsQuestion } from "@/components/domain/news-question";
 import { discussionStatement } from "@/lib/civic/project";
 import { StatementLink } from "@/components/domain/statement-link";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { ArrowLeft, ArrowRight, LockKeyhole, MessageCircle, MessagesSquare } fro
 import { PageIntro } from "@/components/ui/page-intro";
 import { ForumNav, ForumStatus, Scope, SignIn, Byline, accent, button, secondary, input, label, muted, readForum, type Params } from "@/components/domain/participation";
 import { participate } from "@/lib/participation/actions";
-import { canRead, validSubject, positions, square, type Reply, type Topic } from "@/lib/participation/forum";
+import { canRead, discussionTopics, validSubject, positions, square, type DiscussionTopic, type Reply, type Topic } from "@/lib/participation/forum";
 import { publicNames } from "@/lib/participation/member";
 
 export const metadata = { title: "Text debates | Direct Democracy" };
@@ -20,7 +21,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   const mine = data?.groups.filter(g => member && g.members.includes(member.id)) ?? [];
   const groups = data?.groups.filter(g => !g.removed && g.members.length) ?? [];
   const group = mine.find(g => g.id === params.group);
-  const visible = data?.topics.filter(t => canRead(data, t, member)) ?? [];
+  const visible = data ? discussionTopics(data, place.id).filter(t => canRead(data, t, member)) : [];
   const topic = visible.find(t => t.id === params.topic);
   const thread = topic?.id ?? square;
   const inaccessible = Boolean(params.topic && params.topic !== square && !topic);
@@ -29,9 +30,9 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   const returnPath = params.topic && /^[a-f0-9-]{36}$/.test(params.topic) ? path + "&topic=" + params.topic :
     source ? path + "&" + new URLSearchParams({ source, q: typeof params.q === "string" ? params.q.slice(0, 160) : "" }) : path;
   const list = visible.filter(t => !group || t.groups.includes(group.id));
-  const names = await publicNames([...replies.map(r => r.author), ...(topic ? [topic.author] : [])]);
+  const names = await publicNames([...replies.map(r => r.author), ...(topic && "author" in topic ? [topic.author] : [])]);
   const link = (id: string) => path + "&topic=" + id;
-  const title = (row: Topic) => row.groups.length ? row.groups.map(id => groups.find(g => g.id === id)?.name ?? "Group").join(" + ") : "Public";
+  const title = (row: DiscussionTopic) => "editorial" in row ? "Public · In the news" : row.groups.length ? row.groups.map(id => groups.find(g => g.id === id)?.name ?? "Group").join(" + ") : "Public";
   const actions = (row: Topic | Reply) => member && (
     <form action={participate} className="flex items-center gap-2 text-xs">
       <Scope place={place.id} />
@@ -71,7 +72,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
     {group && <Link className={accent+" inline-flex min-h-10 items-center gap-2"} href={groupPath+"&group="+group.id}>Back to {group.name} updates →</Link>}
     <ForumStatus id={place.id} status={params.status} available={!!data} page="discussions" />
     {data && <>
-      {!member && <>
+      {!member && !(topic && "editorial" in topic) && <>
         {source && <Link className={accent} href={source}>View linked {source.startsWith("/events/") ? "meeting" : "issue"}</Link>}
         <SignIn path={returnPath} />
       </>}
@@ -120,7 +121,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
               <h3 className="mt-3 text-xl font-bold">Town square</h3>
               <p className={muted + " mt-2"}>What should {place.name} be talking about?</p>
             </Link>}
-            {[...list].sort((a,b) => source ? Number(b.source === source) - Number(a.source === source) : 0).map(t => <Link key={t.id} href={link(t.id)} className="dd-tile block min-w-0 p-5">
+            {[...list].sort((a,b) => source ? Number(b.source === source) - Number(a.source === source) : 0).map(t => <Link key={t.id} href={"editorial" in t ? t.editorial.discussionHref : link(t.id)} className="dd-tile block min-w-0 p-5">
               <p className="dd-kicker flex items-center gap-2">{t.groups.length ? <LockKeyhole className="shrink-0" aria-hidden size={15} /> : <MessageCircle aria-hidden size={15} />}{title(t)}</p>
               <h3 className="mt-3 text-lg font-bold leading-snug">{t.question}</h3>
               <p className={muted + " mt-2"}>{count(data.replies.filter(r => r.topic === t.id).length, "response")} · {date(t.date)}</p>
@@ -131,9 +132,12 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
         {!group || topic ? <section className="space-y-4" id="town-square">
           {topic && <Link href={path} className={accent}><ArrowLeft size={15} aria-hidden className="inline" /> All debates</Link>}
           <div className="dd-panel space-y-4 p-5 sm:p-6">
-            <p className="dd-kicker">{topic ? title(topic) : "Open discussion · Public"}</p>
-            <h2 className="text-2xl font-bold leading-tight">{topic?.question ?? "Town square"}</h2>
-            {topic ? <>
+            {topic && "editorial" in topic ? <>
+              <NewsQuestion story={topic.editorial} surface="discussion" />
+              {!member && <SignIn path={returnPath} />}
+            </> : topic ? <>
+              <p className="dd-kicker">{title(topic)}</p>
+              <h2 className="text-2xl font-bold leading-tight">{topic.question}</h2>
               {topic.source && validSubject(topic.source) && <Link className={accent} href={topic.source}>View linked {topic.source.startsWith("/events/") ? "meeting" : "issue"}</Link>}
               <p className="whitespace-pre-wrap leading-7">{topic.context}</p>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -142,7 +146,11 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
                 {actions(topic)}
                 <StatementLink statement={discussionStatement(place, names.get(topic.author), topic)} />
               </div>
-            </> : <p className={muted}>Share a local concern, ask for context or suggest a solution. Anyone can read these comments.</p>}
+            </> : <>
+              <p className="dd-kicker">Open discussion · Public</p>
+              <h2 className="text-2xl font-bold leading-tight">Town square</h2>
+              <p className={muted}>Share a local concern, ask for context or suggest a solution. Anyone can read these comments.</p>
+            </>}
             {member && <div className="border-t border-[var(--dd-border)] pt-4">{editor()}</div>}
           </div>
           <h3 className="text-lg font-bold">Responses ({replies.length})</h3>

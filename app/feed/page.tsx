@@ -1,3 +1,7 @@
+import { NewsTile } from "@/components/domain/local-news";
+import { carsonCenter } from "@/lib/news/featured";
+import { feedStories, isCarson, isFeature } from "@/lib/news/coverage";
+import { readLocalNews } from "@/lib/news/read-edition";
 import { CommentNotice } from "@/components/domain/comment-notice";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -158,6 +162,7 @@ function buildFeedHref(
 }
 
 function normalizeTypes(value: string | undefined): Array<FeedItemType | "all"> {
+  if (value === "news") return ["media"];
   if (!value) {
     return ["all"];
   }
@@ -895,6 +900,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
   const primaryScope = scopes.includes("all") ? "all" : scopes[0] ?? "all";
   const { user, usedFallback: userFallback } = await getSafeCurrentUser();
   const queryScope: FeedScope = "all";
+  const community = typeof params?.community === "string" && params.community ?
+    params.community.split("|").map(c=>isCarson(c)?carsonCenter.jurisdictionName:c).join("|") : undefined;
+  const localCoverage = community ? community.split("|").some(isCarson) :
+    isCarson(user.jurisdictionName) || user.jurisdictionName === "Nevada" || user.id === GUEST_BROWSE_USER_ID;
   const [
     { posts, usedFallback: postsFallback },
     { polls, usedFallback: pollsFallback },
@@ -902,6 +911,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     { debates, usedFallback: debatesFallback },
     { media, usedFallback: mediaFallback },
     { events, usedFallback: eventsFallback },
+    edition,
   ] = await Promise.all([
     getSafeFeedPosts(view, queryScope, user.jurisdictionName, user.id),
     getSafeFeedPolls(queryScope, user.jurisdictionName, user.id),
@@ -909,10 +919,11 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     getSafeFeedDebates(queryScope, user.jurisdictionName),
     getSafeFeedMedia(queryScope, user.jurisdictionName, user.id),
     getSafeFeedEvents(queryScope, user.jurisdictionName),
+    localCoverage ? readLocalNews() : null,
   ]);
   const localCounts = new Map<string, number>();
   for (const { postId } of await getStoredComments()) localCounts.set(postId, (localCounts.get(postId) ?? 0) + 1);
-  const feedItems = buildFeedItems({
+  const feedItems:FeedPreviewItem[] = buildFeedItems({
     localCounts,
     posts,
     polls,
@@ -925,6 +936,15 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     viewerUserId: user.id,
     returnPath,
   });
+
+  // A meeting's future date can fill the mixed preview. Include local reporting
+  // separately so the News filter and existing petition slot both survive.
+  const stories = feedStories(edition?.items ?? []);
+  const localItems = stories.map((item):FeedPreviewItem => ({
+    id:"publisher-"+item.sourceUrl, type:"media", scope:"local", jurisdictionName:carsonCenter.jurisdictionName,
+    createdAt:item.publishedAt, preview:<NewsTile key={item.sourceUrl} item={item}/>,
+  }));
+  for (const [i,item] of localItems.entries()) feedItems.splice(Math.min(i*4,feedItems.length),0,item);
 
   const modeTabs = [
     { label: "For You", href: buildFeedHref(params, { scope: primaryScope, view: "forYou" }), active: view === "forYou" },
@@ -939,6 +959,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     media,
     events,
     cadence: briefCadence,
+    localFeature: stories.some(isFeature) ? carsonCenter : undefined,
   }).catch((error) => {
     console.error("[feed] civic brief failed", error);
     return null;
@@ -978,6 +999,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           <p className="mt-1 text-sm leading-6 text-[var(--dd-secondary)]">{nextLowFrictionAction}.</p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {localCoverage && <Link href="/news" className="inline-flex min-h-11 items-center rounded-xl border border-white/40 px-4 py-2 text-sm font-bold text-white">Carson City news →</Link>}
           {featuredIssue ? (
             <Link
               href={`/issues/${slugifyIssueText(featuredIssue)}`}
@@ -1050,7 +1072,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         <FeedFilterList
           initialScope={scopes}
           initialType={types}
-          initialCommunity={params?.community}
+          initialCommunity={community}
           items={feedItems.map((item) => ({
             id: item.id,
             type: item.type,
