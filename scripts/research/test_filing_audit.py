@@ -157,6 +157,44 @@ class Filings(unittest.TestCase):
             self.assertEqual(result["matchedLinks"], [])
             self.assertIn({"key": sid, "issue": "directory_conflict"}, result["gaps"])
 
+    def test_ballot_pin_rejects_coordinated_directory_and_form_changes(self):
+        c = coverage()
+        form = verified(c)
+        p = c["records"][0]
+        link = p["campaignFinance"]["officialReportLeads"][0]
+        sid = audit.key(link)
+        pin = audit.ballot_binding(sid, p, link)
+        with patch.dict(audit.BALLOT, links={sid: pin}):
+            p["office"] = "State Assembly, District 12"
+            result = audit.audit(c)
+            self.assertEqual(result["summary"]["ballotLinksUnchanged"], 1)
+            self.assertEqual(result["matchedLinks"], [sid])
+            form["office"] = p["office"] = "State Senate, District 12"
+            result = audit.audit(c)
+            self.assertEqual(result["summary"]["ballotLinksChanged"], 1)
+            self.assertEqual(result["matchedLinks"], [])
+            self.assertIn({"key": sid, "issue": "ballot_link_changed"}, result["gaps"])
+
+    def test_ballot_pin_never_substitutes_for_a_form(self):
+        c = coverage()
+        p = profile()
+        link = p["campaignFinance"]["officialReportLeads"][0]
+        sid = audit.key(link)
+        pin = audit.ballot_binding(sid, p, link)
+        with patch.dict(audit.BALLOT, links={sid: pin}):
+            self.assertEqual(audit.audit(c)["summary"]["ballotLinksAbsent"], 1)
+            c["records"].append(p)
+            self.assertIn({"key": sid, "issue": "no_saved_form"}, audit.audit(c)["gaps"])
+            mirror = profile()
+            mirror["campaignFinance"]["officialReportLeads"][0]["listedReport"] = "Report 2"
+            c["records"].append(mirror)
+            self.assertIn({"key": sid, "issue": "ballot_link_changed"}, audit.audit(c)["gaps"])
+
+    def test_reviewed_ballot_inventory(self):
+        self.assertEqual(audit.BALLOT["links"].keys(), audit.BASE["unmatched"].keys())
+        for digest in audit.BALLOT["links"].values():
+            self.assertRegex(digest, r"^[a-f0-9]{64}$")
+
     def test_duplicate_versions(self):
         c = coverage()
         verified(c)

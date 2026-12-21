@@ -57,7 +57,13 @@ def check_city(section, path=None, extra=None):
     require(section["status"] == "verified")
 
     def compare(candidate):
-        result = audit_payments(candidate, extra=extra)
+        reconciliation = section.get("reconciliation", {})
+        ranges = None
+        if reconciliation.get("status") == "verified":
+            data = reconciliation["data"]
+            if not data["reviewNeeded"] and data["ledgerRowsSha256"] == release["rowsSha256"]:
+                ranges = data["sequence"]["ranges"]
+        result = audit_payments(candidate, extra=extra, ranges=ranges)
         require(all(result[k] == release[k] for k in ("rows", "rowsSha256", "latest")))
         return result
 
@@ -392,6 +398,27 @@ def brief(state):
                     else "no clearing date shown"
                 )
             )
+        if "registerGaps" in audit:
+            gaps = audit["registerGaps"]
+            existing = s.get("city", {}).get("checks", {})
+            lines += [
+                "",
+                "### Ledger references between register entries",
+                "",
+                f"{len(gaps['leads'])} of {gaps['references']} numbers involve monitored vendors. "
+                "These need register pages or void records. Keep them separate from the checks above. "
+                "Ledger postings alone do not establish clearance or a contract allocation.",
+                "",
+            ]
+            for lead in gaps["leads"][:20]:
+                note = " · already in the clearance review" if lead["check"] in existing else ""
+                detail = (
+                    "review required"
+                    if lead["reasons"]
+                    else f"vendor {lead['vendor']} · {money(lead['ledgerCents'])} · "
+                    f"{len(lead['invoices'])} ledger invoice references"
+                )
+                lines.append(f"- {lead['check']} · {detail}{note}")
         exceptions = [
             c
             for c in audit["checks"]
@@ -448,6 +475,11 @@ def brief(state):
                 f"{a['scheduleEntries']:,} entries across {a['scheduleForms']} archived schedules. "
                 f"Already included in those schedules are {money(a['embeddedSmallContributionsCents'])} of small contributions "
                 f"and {money(a['embeddedSmallExpensesCents'])} of small expenses. Avoid adding them twice."
+            ),
+            (
+                f"Previously reviewed ballot links · {a['ballotLinksUnchanged']} unchanged · "
+                f"{a['ballotLinksChanged']} changed · {a['ballotLinksAbsent']} absent. "
+                "The ballot confirms the race only. Verify each filing separately."
             ),
             "Check filing version, name, office and period against the [state reports](https://www.directyourdemocracy.com/records/state-filings).",
         ]

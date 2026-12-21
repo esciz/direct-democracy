@@ -306,6 +306,7 @@ def archived_schedule(raw, source, pin):
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = json.loads(Path(__file__).with_name("filing_baseline.json").read_bytes())
+BALLOT = json.loads(Path(__file__).with_name("ballot_bindings.json").read_bytes())
 PERIODS = [("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30"), ("10-01", "12-31")]
 
 
@@ -386,14 +387,25 @@ def identity(r):
     )
 
 
+def normalized_office(office):
+    return re.sub(r",? District ", ", District ", re.sub(r"^Nevada ", "State ", office))
+
+
+def ballot_binding(sid, profile, link):
+    """Pin reviewed race and report metadata. A matching roster never authenticates a filing."""
+    fields = [
+        sid, profile["jurisdiction"], profile["electionYear"], profile["name"],
+        normalized_office(profile["office"]), link.get("listedReport"), link.get("listedFiledOn"),
+    ]
+    return token(json.dumps(fields, separators=(",", ":")))
+
+
 def matches_directory(r, profile, link, isolated):
     if profile["electionYear"] != int(r["periodStart"][:4]):
         return False
     if "listedReport" in link:
         label = f"Report {quarter(r)}" + (" (Amended)" if r["amended"] else "")
-        office = re.sub(
-            r",? District ", ", District ", re.sub(r"^Nevada ", "State ", profile["office"])
-        )
+        office = normalized_office(profile["office"])
         # A different printed name on a reviewed standalone form conveys no profile alias.
         return (
             profile["jurisdiction"] == "Nevada"
@@ -557,6 +569,16 @@ def audit(coverage, project=ROOT):
             ):
                 hold[sid] = "unbound_download"
         forms[sid] = r
+    # Even a download agreeing with a changed directory entry needs a fresh
+    # review against the original race. Check every mirror of the source ID.
+    pinned = BALLOT["links"]
+    reviewed = pinned.keys() & links.keys()
+    drift = {
+        sid for sid in reviewed
+        if any(ballot_binding(sid, p, link) != pinned[sid] for p, link in links[sid])
+    }
+    for sid in drift:
+        hold.setdefault(sid, "ballot_link_changed")
     versions = defaultdict(set)
     for sid, r in forms.items():
         versions[identity(r)[:3]].add(sid)
@@ -606,6 +628,9 @@ def audit(coverage, project=ROOT):
         "scheduleEntries": sum(s["scheduleEntries"] for s in schedules),
         "embeddedSmallContributionsCents": embedded("smallContributions", 7),
         "embeddedSmallExpensesCents": embedded("smallExpenses", 11),
+        "ballotLinksUnchanged": len(reviewed - drift),
+        "ballotLinksChanged": len(drift),
+        "ballotLinksAbsent": len(pinned.keys() - links.keys()),
         "previousGapsMatched": len(baseline.keys() & links.keys() & accepted.keys()),
         "removedLinks": len(lost),
         "newUnmatched": len(missing - baseline.keys()),

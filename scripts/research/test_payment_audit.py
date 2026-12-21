@@ -41,18 +41,54 @@ class PaymentAudit(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "ledger.csv"
 
-    def export(self, *rows, header=HEADER, quoted=False):
+    def export(self, *rows, header=HEADER, quoted=False, ranges=None):
         with self.path.open("w", encoding="utf-8-sig", newline="") as handle:
             writer = csv.writer(
                 handle, quoting=csv.QUOTE_ALL if quoted else csv.QUOTE_MINIMAL
             )
             writer.writerow(header)
             writer.writerows([v[name] for name in header] for v in rows)
-        return audit.audit_payments(self.path, min_rows=1)
+        return audit.audit_payments(self.path, min_rows=1, ranges=ranges)
 
     def check(self, *rows, number="911119444"):
         result = self.export(*rows)
         return next(r for r in result["checks"] if r["check"] == number)
+
+    def test_gap_is_separate_and_excludes_boundaries_and_unmonitored_vendors(self):
+        gap = {"before": {"number": "911119012"}, "after": {"number": "911119202"},
+               "references": 2, "rows": 3}
+        a = row(paymentchecknumber="911119037", actual="15")
+        b = row(paymentchecknumber="911119037", actual="1.25", uid="2")
+        c = row(paymentchecknumber="911119038", invoice="1", vendorid="999999", uid="3")
+        d = row(paymentchecknumber="911119202", invoice="2", uid="4")
+        reviewed = self.export(d, c, b, a, ranges=[gap])
+        self.assertEqual(self.export(a, b, c, d)["summary"], reviewed["summary"])
+        leads = reviewed["registerGaps"]["leads"]
+        self.assertEqual(len(leads), 1)
+        self.assertEqual(leads[0]["status"], "ledger_only")
+        self.assertEqual(leads[0]["invoices"], {"456789": 1625})
+        self.assertEqual(leads[0]["ledgerCents"], 1625)
+        self.assertNotIn("Private text", json.dumps(reviewed))
+        for bad in ([gap, gap], [{**gap, "references": 1}], [{**gap, "rows": 1}],
+                    [{**gap, "after": {"number": "911119445"}}]):
+            with self.assertRaisesRegex(ValueError, "register_"):
+                self.export(a, b, c, d, ranges=bad)
+
+    def test_no_partial_gap_credit_mixed_payee_or_reused_invoice(self):
+        gap = {"before": {"number": "911119012"}, "after": {"number": "911119202"},
+               "references": 1, "rows": 2}
+        a = row(paymentchecknumber="911119037", actual="15")
+        for values in [{"vendorid": "900000"}, {"entrytype": "C"}, {"actual": "-7"},
+                       {"vendorname": "Unexpected"}, {"employee": "true"}]:
+            b = row(paymentchecknumber="911119037", uid="2", **values)
+            for pair in ((a, b), (b, a)):
+                lead = self.export(*pair, ranges=[gap])["registerGaps"]["leads"][0]
+                self.assertEqual(lead["status"], "review")
+                self.assertIsNone(lead["ledgerCents"])
+                self.assertEqual(lead["invoices"], {})
+        b = row(paymentchecknumber="911119202", uid="x")
+        result = self.export(a, b, ranges=[{**gap, "rows": 1}])
+        self.assertEqual(result["registerGaps"]["leads"][0]["reasons"], ["invoice_reused"])
 
     def test_public_register_inventory(self):
         self.assertEqual(

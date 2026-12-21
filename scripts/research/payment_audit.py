@@ -75,7 +75,7 @@ def _distribution(row, ref, vendor_name, amounts, reasons):
         reasons.add("payee_or_entity")
     if row["invoicestatus"] != "Paid" or row["entrytype"] != "D":
         reasons.add("status_or_credit")
-    if row["date"][:10] > ref["issued"]:
+    if ref["issued"] is not None and row["date"][:10] > ref["issued"]:
         reasons.add("posting_date")
     invoice = row["invoiceid"]
     if not re.fullmatch("[1-9][0-9]{0,9}", invoice):
@@ -91,7 +91,55 @@ def _distribution(row, ref, vendor_name, amounts, reasons):
         amounts[invoice] += int(Decimal(row["actual"]) * 100)
 
 
-def _scan(stream, targets, min_rows):
+def _intervals(ranges, refs):
+    """Index only the interior numbers of verified register gaps."""
+    index = {}
+    for i, gap in enumerate(ranges):
+        first, last = (gap[k]["number"] for k in ("before", "after"))
+        require(
+            all(re.fullmatch("[0-9]{9}", n) for n in (first, last))
+            and first[:3] == last[:3]
+            and 1 < int(last) - int(first) <= 10001
+            and len(index) + int(last) - int(first) - 1 <= 30000,
+            "register_interval",
+        )
+        for n in range(int(first) + 1, int(last)):
+            number = str(n)
+            require(number not in refs and number not in index, "register_overlap")
+            index[number] = i
+    return index
+
+
+def _gap_result(ranges, index, counts, leads, owners):
+    # Compare against the release's full counts, including vendors outside our scope.
+    references = Counter(index[n] for n in counts)
+    rows = Counter()
+    for n, count in counts.items():
+        rows[index[n]] += count
+    for i, gap in enumerate(ranges):
+        require(
+            references[i] == gap["references"] and rows[i] == gap["rows"],
+            "register_inventory",
+        )
+    result = []
+    for n, (vendor, amounts, issues, seen) in sorted(leads.items()):
+        if counts[n] != seen:
+            issues.add("mixed_vendor")
+        if any(owners.get(i) != n for i in amounts):
+            issues.add("invoice_reused")
+        result.append({
+            "check": n,
+            "interval": index[n],
+            "vendor": vendor if not issues else None,
+            "status": "review" if issues else "ledger_only",
+            "reasons": sorted(issues),
+            "invoices": {} if issues else dict(sorted(amounts.items())),
+            "ledgerCents": None if issues else sum(amounts.values()),
+        })
+    return {"references": len(counts), "rows": sum(counts.values()), "leads": result}
+
+
+def _scan(stream, targets, min_rows, ranges=None):
     # Keep numeric references and aggregate targets only. No raw lines or arbitrary
     # text from the CSV reach the result or logs.
     reader = csv.reader(stream, strict=True)
@@ -105,6 +153,8 @@ def _scan(stream, targets, min_rows):
     refs = {r["check"]: r for r in targets["checks"]}
     require(len(refs) == len(targets["checks"]) > 0, "duplicate_check")
     amounts, reasons = {}, {}
+    index = _intervals(ranges or [], refs)
+    counts, leads = Counter(), {}
     latest = ""
     now = datetime.now(UTC).date().isoformat()
     for values in reader:
@@ -127,6 +177,19 @@ def _scan(stream, targets, min_rows):
         # or split. Never infer the relationship from a matching amount.
         if invoice and owners.setdefault(invoice, number) != number:
             owners[invoice] = None
+        if number in index:
+            counts[number] += 1
+            vendor = values[indexes["vendorid"]].strip().zfill(6)
+            if vendor in targets["vendors"]:
+                first, totals, issues, count = leads.get(number, (vendor, Counter(), set(), 0))
+                _distribution(
+                    {key: values[i].strip() for key, i in indexes.items()},
+                    {"vendor": first, "issued": None},
+                    targets["vendors"][first],
+                    totals,
+                    issues,
+                )
+                leads[number] = (first, totals, issues, count + 1)
         if number in refs:
             ref = refs[number]
             row = {key: values[i].strip() for key, i in indexes.items()}
@@ -189,13 +252,16 @@ def _scan(stream, targets, min_rows):
         trackedOpen=len(outstanding),
         trackedOpenCents=sum(r["cents"] for r in outstanding),
     )
-    return {
+    result = {
         "rows": len(seen),
         "latest": latest,
         "rowsSha256": digest.hexdigest(),
         "checks": checks,
         "summary": summary,
     }
+    if ranges is not None:
+        result["registerGaps"] = _gap_result(ranges, index, counts, leads, owners)
+    return result
 
 
 def follow_register(section, previous):
@@ -280,7 +346,7 @@ def follow_register(section, previous):
     return keep
 
 
-def audit_payments(path: Path, min_rows=168347, extra=None):
+def audit_payments(path: Path, min_rows=168347, extra=None, ranges=None):
     """Check a complete public export. A lower floor is for partial-file preview only.
 
     Callers should bind rowsSha256 to the published release before using a
@@ -302,7 +368,7 @@ def audit_payments(path: Path, min_rows=168347, extra=None):
             before = _digest(binary)
             binary.seek(0)
             with TextIOWrapper(binary, encoding="utf-8-sig", newline="") as stream:
-                result = _scan(stream, targets, min_rows)
+                result = _scan(stream, targets, min_rows, ranges)
                 require(before == _digest(binary), "ledger_changed")
     except (csv.Error, UnicodeError, OSError):
         raise ValueError("ledger_unreadable") from None
