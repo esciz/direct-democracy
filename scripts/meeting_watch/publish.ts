@@ -27,8 +27,11 @@ async function publish(region:WatchRegion){
   if(bytes.length>maxBytes)throw Error("size");
   const input=readAttempt(JSON.parse(bytes.toString("utf8")),region,Date.now());
   const prior=verifyOnly?null:await privateBlobForUpdate(path,15000);
-  if(prior&&prior.size>maxBytes)throw Error("prior_size");
-  const baseline=prior?readEdition(await new Response(prior.stream).json(),region,Date.now()):null;
+  // On first publication only, retain valid history from v1. Its ETag
+  // must never be used for the conditional creation of the new object.
+  const history=prior??(verifyOnly?null:await privateBlobForUpdate(watchPath(region,"v1"),15000));
+  if(history&&history.size>maxBytes)throw Error("prior_size");
+  const baseline=history?readEdition(await new Response(history.stream).json(),region,Date.now()):null;
   const data=mergeEdition(baseline,input,region,Date.now());
   const body=JSON.stringify(data);
   if(Buffer.byteLength(body)>maxBytes)throw Error("output_size");
@@ -39,7 +42,7 @@ async function publish(region:WatchRegion){
   }
   console.log(verifyOnly?"Checked":"Verified readback",region.id,data.checkedAt,
     "sources",data.sources.length,"new or changed",data.meetings.filter(m=>m.changedAt===data.checkedAt).length,
-    "observed",input.meetings.length,"upcoming",input.meetings.filter(m=>m.status!=="cancelled"&&beforeStart(m,Date.now())).length,
+    "observed",input.meetings.length,"upcoming",input.meetings.filter(m=>m.status!=="cancelled"&&beforeStart(m,Date.now(),region.timeZone)).length,
     "agendas",input.meetings.filter(m=>m.agendaUrl).length,"indexed items",input.meetings.reduce((n,m)=>n+m.items.length,0));
   if(input.partial)console.warn("::warning::Incomplete calendar coverage for "+region.id+". Older observations cannot trigger alerts.");
   if(!input.sources.length)throw Error("sources_unavailable");

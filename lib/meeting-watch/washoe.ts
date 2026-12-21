@@ -1,7 +1,7 @@
 import { civicEventDay } from "../events/lifecycle";
 import { legistarMeetingDocuments } from "../public-meetings/document-links";
 import { nevadaMeetingDate, sourceLinks } from "../public-meetings/nevada-agency-sources";
-import { body, calendar, cdbg, clock, county, legistarId, noticeId, past, prefix, rss, speak, validWashoe } from "./washoe-policy";
+import { api, body, calendar, cdbg, clock, county, detailBase, legistarId, noticeId, past, prefix, rss, speak, validWashoe } from "./washoe-policy";
 import { extraLegistar } from "./washoe-legistar";
 import { clean, postedAgenda, speakListings } from "./washoe-speakup";
 import type { Observation, WatchMeeting } from "./types";
@@ -10,9 +10,21 @@ import type { Observation, WatchMeeting } from "./types";
 // meeting slug and a bounded, consecutive page number. Never follow a URL
 // supplied by a public comment, a notice, a redirect or an attachment.
 async function get(url:string) {
-  const response = await fetch(url,{redirect:"error",signal:AbortSignal.timeout(10_000)});
+  // The public Legistar JSON endpoint can take over ten seconds even
+  // for a two-row query. Keep its wider budget separate from HTML reads.
+  const json=url.startsWith(api);
+  const name=json?"Legistar API":url.startsWith(new URL(calendar).origin+"/Feed.ashx")?"department RSS":new URL(url).hostname;
+  const response = await fetch(url,{redirect:"error",signal:AbortSignal.timeout(json?30_000:10_000)})
+    .catch((e:unknown)=>{
+      console.warn("Washoe watch",name,e instanceof Error && e.name==="TimeoutError"?"timeout":"unavailable");
+      throw e;
+    });
   if (response.status!==200 || !response.body || !/^(?:text\/(?:html|calendar)|application\/json|(?:application|text)\/(?:rss\+)?xml)\b/i.test(response.headers.get("content-type")??""))
+  {
+    console.warn("Washoe watch",name,response.status);
+    await response.body?.cancel();
     throw Error("Washoe source unavailable");
+  }
   const chunks:Uint8Array[] = [];
   let bytes=0;
   const reader=response.body.getReader();
@@ -25,7 +37,7 @@ async function get(url:string) {
     }
   } finally { await reader.cancel(); }
   const text = new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks));
-  return url.startsWith("https://webapi.legistar.com/") ? text : text
+  return json ? text : text
     .replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
 }
 
@@ -163,7 +175,7 @@ export async function collectWashoe(now:number=Date.now(),read:(url:string)=>Pro
     if (cancelled) { meetings.push(cancelled); continue; }
     if (same.some(m=>rows.some(other=>m.id===other.id && (m.day!==other.day || m.time!==other.time))) ||
         new Set(same.filter(m=>m.agendaUrl&&m.items.length).map(m=>m.id)).size>1) { partial=true; continue; }
-    const best=same.find(m=>m.items.length) ?? same.find(m=>m.agendaUrl) ?? same.find(m=>m.id.startsWith(prefix+"legistar-")) ?? same[0];
+    const best=same.find(m=>m.items.length) ?? same.find(m=>m.agendaUrl) ?? same.find(m=>m.url.startsWith(detailBase+"?")) ?? same.find(m=>m.id.startsWith(prefix+"legistar-")) ?? same[0];
     meetings.push(best);
   }
   return {meetings,sources,partial};

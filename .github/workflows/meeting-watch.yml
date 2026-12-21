@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/meeting-watch.yml'
       - 'scripts/meeting_watch/**'
+      - 'data/seed/meeting-watch-trials.json'
       - 'lib/meeting-watch/**'
       - 'lib/private-blob.ts'
       - 'lib/public-meetings/carson-calendar.ts'
@@ -24,6 +25,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  trials:
+    name: Calendar onboarding checks (read only)
+    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && github.event_name != 'schedule' && vars.MEETING_WATCH_PAUSED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/meeting_watch
+            lib/events
+            lib/meeting-watch
+            data/seed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify trial boards without publishing
+        run: node --import tsx scripts/meeting_watch/trial.ts
   calendars:
     if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.MEETING_WATCH_PAUSED != 'true'
     runs-on: ubuntu-24.04

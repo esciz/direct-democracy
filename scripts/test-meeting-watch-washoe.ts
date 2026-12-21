@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { prepare } from "../lib/meeting-watch/edition";
 import { watchRegion } from "../lib/meeting-watch/registry";
 import { calendarRows, collectWashoe, countyNotices } from "../lib/meeting-watch/washoe";
-import { legistarMeeting } from "../lib/meeting-watch/washoe-legistar";
-import { api, body, calendar, cdbg, county, detailBase, past, prefix, rss, speak, validWashoe, validWashoeSource } from "../lib/meeting-watch/washoe-policy";
+import { legistarFeeds, legistarFeedRows, legistarIcal } from "../lib/meeting-watch/legistar-calendar";
+import { extraLegistar, legistarMeeting } from "../lib/meeting-watch/washoe-legistar";
+import { api, body, calendar, cdbg, commission, county, detailBase, past, prefix, rss, speak, validWashoe, validWashoeSource } from "../lib/meeting-watch/washoe-policy";
 import { savedWashoe } from "../lib/meeting-watch/washoe-saved";
 import { postedAgenda, speakListings } from "../lib/meeting-watch/washoe-speakup";
 
@@ -43,7 +44,73 @@ const record='<title>Washoe County - Meeting of Board of County Commissioners on
 const link=(mode:string)=>'<a href="View.ashx?M='+mode+'&amp;ID='+id+'&amp;GUID='+guid+'">Link</a>';
 const leg='<tr><td>'+body+'</td><td>1/12/2027</td><td>'+link("IC")+'</td><td>10:00 AM</td><td>Chambers</td><td>'+link("A")+'</td></tr>';
 
+// The agenda API may omit a newly scheduled event. Use a previously unseen
+// event key to prove that no historical observation is needed to find it.
+async function departmentCalendar() {
+  const start="2027-01-01",end="2027-02-28";
+  const [feed]=legistarFeeds(commission,start,end);
+  assert.ok(validWashoeSource(feed) && !validWashoeSource(feed+"&extra=1"));
+  assert.equal(legistarFeeds(commission,"2026-12-27","2027-02-09").length,2);
+  assert.throws(()=>legistarFeeds({...commission,calendar:"https://example.org/Calendar.aspx"},start,end));
+  assert.throws(()=>legistarFeeds(commission,"2027-02-29",end));
+  const xmlUrl=(url:string)=>url.replaceAll("&","&amp;");
+  const origin=new URL(calendar).origin;
+  const gateway=origin+"/Gateway.aspx?M=DD&From=RSS&ID="+commission.departmentId+
+    "&GUID="+commission.departmentGuid+"&Mode1=DDC&Mode2=2027";
+  const channel='<rss version="2.0"><channel><link>'+xmlUrl(gateway)+'</link><generator>Legistar</generator>'+
+    '<atom:link href="'+xmlUrl(feed)+'" rel="self" type="application/atom+xml" />';
+  const empty='<item><title>No records</title><link>'+xmlUrl(gateway)+'</link><guid isPermaLink="false">0</guid>'+
+    "<description>Currently, there are no records that match this feed's criteria.</description>"+
+    '<pubDate>Mon, 21 Dec 2026 17:29:05 GMT</pubDate></item>';
+  const finish='</channel></rss>';
+  const key="1999000";
+  const item='<item><title>'+body+' - 1/12/2027 - 10:00 AM</title><link>'+
+    xmlUrl(origin+"/Gateway.aspx?M=MD&From=RSS&ID="+key+"&GUID="+guid)+'</link>'+
+    '<guid isPermaLink="false">'+guid+'-2026-12-19-16-26-40</guid><category>'+body+'</category></item>';
+  const listing=channel+item+finish;
+  const parsed=legistarFeedRows(commission,feed,listing);
+  assert.equal(parsed.partial,false);
+  assert.equal(parsed.rows[0].time,"10:00");
+  assert.equal(parsed.rows[0].day,"2027-01-12");
+  assert.equal(parsed.rows[0].detail,detail.replace(id,key));
+  assert.deepEqual(legistarFeedRows(commission,feed,channel+empty+finish),{rows:[],partial:false});
+  const noon=legistarFeedRows(commission,feed,listing.replace("10:00 AM","12:00 PM"));
+  assert.equal(noon.rows[0].time,"12:00");
+  const malformed=item.replace(body,"County Clerk");
+  assert.equal(legistarFeedRows(commission,feed,channel+malformed+item+finish).partial,true);
+  for (const fragment of [empty.replace("2027","2026"),empty+item,item+item,item.replace(origin,"https://example.org"),
+      item.replace(guid,guid.replace("6","5")),item.replace("1/12/2027","2/29/2027"),malformed,""])
+    assert.throws(()=>legistarFeedRows(commission,feed,channel+fragment+finish));
+  assert.throws(()=>legistarFeedRows(commission,feed,listing.replace("Mode=2027","Mode=2026")));
+  assert.throws(()=>legistarFeedRows(commission,feed,"<html>Unavailable</html>"));
+  for (const malformed of [ics+ics,ics.replace("DTSTART:","DTSTART;TZID=America/New_York:"),
+    ics.replace("SUMMARY","RRULE:FREQ=MONTHLY\nSUMMARY"),ics.replace("DTSTART:","DTSTART:20270101T110000\nDTSTART:")])
+    assert.throws(()=>legistarIcal(malformed,body));
+  const reader=(rss:string,cal:string,apiAvailable=true)=>async (url:string)=>{
+    if (url===feed) return rss;
+    if (url===parsed.rows[0].detail) return record.replace(id,key);
+    if (url===parsed.rows[0].ical) return cal;
+    if (apiAvailable && url.startsWith(api+"?")) {
+      assert.match(new URL(url).searchParams.get("$filter")!,/EventBodyId eq 138/);
+      return "[]";
+    }
+    throw Error("Unavailable");
+  };
+  const fresh=await extraLegistar(start,end,[],reader(listing,ics));
+  assert.equal(fresh.partial,false);
+  assert.deepEqual(fresh.meetings.map(m=>m.id),[prefix+"legistar-"+key]);
+  const outage=await extraLegistar(start,end,[],reader(listing,ics,false));
+  assert.ok(outage.partial && !outage.sources.includes(api));
+  assert.deepEqual(outage.meetings,fresh.meetings);
+  const conflict=await extraLegistar(start,end,[],reader(listing,ics.replace("T100000","T110000")));
+  assert.ok(conflict.partial && !conflict.meetings.length);
+  const cancellation=await extraLegistar(start,end,[{...fresh.meetings[0],items:[{title:"Prior agenda"}]}],
+    reader(listing,ics.replace("SUMMARY","STATUS:CANCELLED\nSUMMARY")));
+  assert.equal(cancellation.meetings[0].status,"cancelled");
+}
+
 async function main() {
+  await departmentCalendar();
   const region=watchRegion("washoe-county")!;
   assert.ok(validWashoeSource(speak)&&validWashoeSource(past)&&validWashoeSource(calendar)&&validWashoeSource(cdbg));
   assert.ok(!validWashoeSource(speak+"?next=//example.org")&&!validWashoeSource(agenda));
@@ -112,7 +179,7 @@ async function main() {
   sources.set(county,'<title>Commission Agenda | Washoe Life</title><article><h2 class="entry-title"><a href="'+article+'">Notice</a></h2><div class="post-data">'+notice+'</div></article>');
   const fallback=prepare(region,await collectWashoe(now,read),now);
   assert.ok(fallback.partial&&fallback.sources.includes(county)&&fallback.meetings.every(m=>!m.items.length));
-  console.log("Washoe meeting watch passed for official notices, scope, calendar identity, pagination, eComment times, cancellation and partial reads.");
+  console.log("Washoe meeting watch passed for department discovery, independent iCal checks, official notices, scope, calendar identity, pagination, eComment times, cancellation and partial reads.");
   if(process.argv.includes("--live")){
     const live=prepare(region,await collectWashoe(),Date.now());
     console.log({sources:live.sources.length,partial:live.partial,meetings:live.meetings.map(m=>[m.id,m.day,m.time,m.status,m.items.length])});

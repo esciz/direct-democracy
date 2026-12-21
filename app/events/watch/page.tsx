@@ -15,7 +15,7 @@ export default async function MeetingWatch({searchParams}:{searchParams:Promise<
   const {region}=view;
   const next=upcoming(view,now);
   const changes=view.current.filter(m=>m.status==="cancelled");
-  const recent=view.current.filter(m=>m.status!=="cancelled"&&!beforeStart(m,now)).reverse();
+  const recent=view.current.filter(m=>m.status!=="cancelled"&&!beforeStart(m,now,region.timeZone)).reverse();
   const rows=(items:typeof next)=>items.map(row=><NoticeCard row={row} key={row.id} region={region.id} now={now}/>);
   return <div data-meeting-watch={region.id} className="mx-auto max-w-4xl space-y-6 py-5 pb-16 text-[var(--dd-text)] [overflow-wrap:anywhere]">
     <nav className="flex flex-wrap justify-between gap-3 text-sm font-semibold text-[var(--dd-blue)]">
@@ -32,12 +32,12 @@ export default async function MeetingWatch({searchParams}:{searchParams:Promise<
       </nav>
     </header>
     <Coverage view={view}/>
-    {query.meeting&&!view.current.some(m=>m.id===query.meeting)&&<p role="status" className="dd-chip-warning rounded-xl p-4">This listing is no longer confirmed in the current check. Look for an updated date or check the official calendar.</p>}
+    {query.meeting&&!view.current.some(m=>m.id===query.meeting)&&<p role="status" className="dd-chip-warning rounded-xl p-4">This listing was unavailable in the latest check. We’ll check it again automatically.</p>}
     {!!changes.length&&<section className="space-y-3"><h2 className="text-xl font-bold">Cancellations</h2>{rows(changes)}</section>}
     <section className="space-y-3">
       <h2 className="text-xl font-bold">Upcoming meetings</h2>
-      {next.length?rows(next):<div className="dd-panel p-5">No upcoming dates could be confirmed in the latest check.{" "}
-        <a className="font-semibold text-[var(--dd-blue)]" href={region.calendar} target="_blank" rel="noreferrer">Check the host calendar ↗</a></div>}
+      {next.length?rows(next):<div className="dd-panel p-5">No upcoming meetings appeared in the latest check.{" "}
+        <a className="font-semibold text-[var(--dd-blue)]" href={region.calendar} target="_blank" rel="noreferrer">Official calendar ↗</a></div>}
     </section>
     <SavedNotices view={view}/>
     {!!recent.length&&<section className="space-y-3" id="recent">

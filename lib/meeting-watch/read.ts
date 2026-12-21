@@ -1,8 +1,8 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
-import {get} from "@vercel/blob";
+import {get,BlobNotFoundError} from "@vercel/blob";
 import {cache} from "react";
-import {civicEventDay} from "../events/lifecycle";
+import {localDay} from "./clock";
 import {watchRegion,watchPath,type WatchRegion} from "./registry";
 import {savedCarson,savedCityCalendar} from "./carson-saved";
 import {savedWashoe} from "./washoe-saved";
@@ -16,14 +16,14 @@ export type WatchView={
 };
 const fallback={"carson-city":[savedCityCalendar,savedCarson],"washoe-county":[savedWashoe]};
 export function watchView(region:WatchRegion,data:Edition|null,now:number):WatchView{
-  const today=civicEventDay(new Date(now))!;
+  const today=localDay(now,region.timeZone);
   const earliest=shift(today,-7),latest=shift(today,60);
   const ok=data?.region===region.id?data:null;
   const all=ok?.meetings.filter(m=>m.day>=earliest&&m.day<=latest)??[];
   const current=ok?all.filter(m=>isCurrent(m,ok,now)):[];
   const retained=all.filter(m=>!current.includes(m));
   const saved=retained.filter(m=>m.day>=today)
-    .map(meeting=>({meeting:meeting as WatchMeeting,observedOn:civicEventDay(meeting.observedAt)!}));
+    .map(meeting=>({meeting:meeting as WatchMeeting,observedOn:localDay(meeting.observedAt,region.timeZone)}));
   for(const source of fallback[region.id]){
     const snapshot=source();
     if(snapshot.observedOn<=today)for(const m of snapshot.meetings){
@@ -56,7 +56,14 @@ const snapshot=cache(async(region:WatchRegion)=>{
   }
   if(process.env.VERCEL_ENV!=="production"&&!process.env.BLOB_READ_WRITE_TOKEN)return null;
   try{
-    const result=await get(watchPath(region),{access:"private",useCache:false,abortSignal:AbortSignal.timeout(2600)});
+    const options={access:"private",useCache:false,abortSignal:AbortSignal.timeout(2600)} as const;
+    const current=await get(watchPath(region),options).catch((e:unknown)=>{
+      if(e instanceof BlobNotFoundError)return null;
+      throw e;
+    });
+    // Only a missing edition permits reading the previous version. A bad
+    // current edition cannot silently roll back an official cancellation.
+    const result=current??await get(watchPath(region,"v1"),options);
     if(result?.statusCode!==200||!result.stream||result.blob.size>maxBytes)return null;
     return readEdition(await new Response(result.stream).json(),region,Date.now());
   }catch{return null;}

@@ -1,6 +1,6 @@
 import {cache} from "react";
 import {meetingIndex} from "../ai/meetings";
-import {civicEventDay} from "../events/lifecycle";
+import {localDay} from "./clock";
 import {cityBodies,granicusKey} from "./carson-policy";
 import {beforeStart} from "./edition";
 import {readWatch,type WatchView} from "./read";
@@ -47,7 +47,7 @@ export function overlay(index:Projection,view:WatchView|null,now:number):Project
   if(view?.region.id==="carson-city")index=withViewerIds(index);
   if(!view||(!view.current.length&&!view.retained?.length))return index;
   const region=view.region;
-  const today=civicEventDay(new Date(now))!;
+  const today=localDay(now,region.timeZone);
   const add:(Row&WatchExtras)[]=[];
   const replace=new Set<Row>();
   const known=new Set(index.calendar.map(m=>m.meetingId));
@@ -60,9 +60,9 @@ export function overlay(index:Projection,view:WatchView|null,now:number):Project
     if(view.current.some(fresh=>publicId(fresh)===key||publicId(fresh)===id))continue;
     for(const old of index.calendar){
       if(old.meetingId!==key||old.body!==m.body||old.date<today||
-         ![region.name,region.name+", NV",region.name+", Nevada"].includes(old.jurisdiction))continue;
+         ![region.name,region.name+", "+region.state,region.name+", "+region.stateName].includes(old.jurisdiction))continue;
       if(m.status==="cancelled"||old.date!==m.day)replace.add(old);
-      else if(m.time&&!beforeStart(m,now)){
+      else if(m.time&&!beforeStart(m,now,region.timeZone)){
         replace.add(old);
         add.push({...old,watch:{href:"/events/"+old.meetingId+"?communityId="+region.id,time:m.time,started:true}});
       }
@@ -75,9 +75,9 @@ export function overlay(index:Projection,view:WatchView|null,now:number):Project
       row.date===m.day&&row.body===m.body));
     if(matches.length>1 || !matches.length&&index.aliases.has(id))continue;
     const old=matches[0];
-    const started=!beforeStart(m,now);
+    const started=!beforeStart(m,now,region.timeZone);
     if(old){
-      if(replace.has(old)||old.body!==m.body || ![region.name,region.name+", NV",region.name+", Nevada"].includes(old.jurisdiction))continue;
+      if(replace.has(old)||old.body!==m.body || ![region.name,region.name+", "+region.state,region.name+", "+region.stateName].includes(old.jurisdiction))continue;
       if(m.status==="cancelled"){
         if(old.date>=today)replace.add(old);
         continue;
@@ -103,7 +103,7 @@ export function overlay(index:Projection,view:WatchView|null,now:number):Project
     }else if(known.has(id)||m.status==="cancelled")continue;
     const items=(m.items.map(i=>({title:i.title,item:i.item??null,page:i.page??null,watchUrl:i.href})));
     const row:Row&WatchExtras={
-      meetingId:old?.meetingId??id,body:m.body,date:m.day,jurisdiction:old?.jurisdiction??region.name+", NV",
+      meetingId:old?.meetingId??id,body:m.body,date:m.day,jurisdiction:old?.jurisdiction??region.name+", "+region.state,
       title:[m.body,m.label].filter(Boolean).join(" · "),status:m.status,url:m.url,agendaUrl:m.agendaUrl??null,items,
       watch:{href:watchHref(region.id,m.id),time:m.time,commentClose:m.commentClose,started},
     };

@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {wallMinute,localDay} from "./clock";
 import {civicEventDay,CIVIC_EVENT_TIME_ZONE} from "../events/lifecycle";
 import type {WatchRegion} from "./registry";
 import type {Observation, WatchMeeting} from "./types";
@@ -32,10 +33,9 @@ export type Notice=z.infer<typeof saved>;
 export type Attempt=z.infer<typeof attempt>;
 const check=(value:unknown)=>{if(!value)throw Error("invalid_watch")};
 export const shift=(date:string,days:number)=>new Date(Date.parse(date)+days*86400_000).toISOString().slice(0,10);
-const timeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:CIVIC_EVENT_TIME_ZONE,hourCycle:"h23",hour:"2-digit",minute:"2-digit"});
-export const localMinute=(now:number)=>civicEventDay(new Date(now))+"T"+timeFormatter.format(now);
-export function beforeStart(row:WatchMeeting,now:number){
-  const local=localMinute(now);
+export const localMinute=(now:number,timeZone:string=CIVIC_EVENT_TIME_ZONE)=>wallMinute(now,timeZone);
+export function beforeStart(row:WatchMeeting,now:number,timeZone:string=CIVIC_EVENT_TIME_ZONE){
+  const local=localMinute(now,timeZone);
   return row.time?row.day+"T"+row.time>local:row.day>=local.slice(0,10);
 }
 function validate(data:Attempt,region:WatchRegion,now:number){
@@ -51,7 +51,7 @@ function validate(data:Attempt,region:WatchRegion,now:number){
   }
 }
 export function prepare(region:WatchRegion,observation:Observation,now:number):Attempt{
-  const today=civicEventDay(new Date(now))!;
+  const today=localDay(now,region.timeZone);
   check(observation.meetings.every(m=>day.safeParse(m.day).success));
   const meetings=observation.meetings.filter(m=>m.day>=shift(today,-7)&&m.day<=shift(today,60));
   return readAttempt({...observation,region:region.id,checkedAt:new Date(now).toISOString(),meetings},region,now);
@@ -59,9 +59,14 @@ export function prepare(region:WatchRegion,observation:Observation,now:number):A
 export function readAttempt(value:unknown,region:WatchRegion,now:number){
   const data=attempt.parse(value);
   validate(data,region,now);
-  const today=civicEventDay(data.checkedAt)!;
+  const today=localDay(data.checkedAt,region.timeZone);
   check(now-Date.parse(data.checkedAt)<30*60_000);
   check(data.sources.length>0||!data.meetings.length);
+  for(const row of data.meetings){
+    const state=row.id.match(/^carson-nevada-(\d+)-/);
+    if(state)check(data.sources.includes("https://notice.nv.gov/API/SelectNotices?id="+state[1]));
+    if(row.id.startsWith("carson-tourism-"))check(data.sources.includes(row.url));
+  }
   check(data.meetings.every(m=>m.day>=shift(today,-7)&&m.day<=shift(today,60)));
   return data;
 }
@@ -72,7 +77,7 @@ export function readEdition(value:unknown,region:WatchRegion,now:number){
   check(data.sources.length===0 ? data.partial : data.lastSuccess===data.checkedAt);
   for(const m of data.meetings){
     check(data.lastSuccess&&m.firstSeen<=m.changedAt&&m.changedAt<=m.observedAt&&m.observedAt<=data.lastSuccess);
-    const day=civicEventDay(m.observedAt)!;
+    const day=localDay(m.observedAt,region.timeZone);
     check(m.day>=shift(day,-7)&&m.day<=shift(day,60));
   }
   return data;
@@ -95,7 +100,7 @@ export function mergeEdition(prior:Edition|null,input:Attempt,region:WatchRegion
   const data=readAttempt(input,region,now);
   check(!prior||prior.region===region.id&&prior.checkedAt<data.checkedAt);
   const {checkedAt,sources,partial}=data;
-  const today=civicEventDay(checkedAt)!;
+  const today=localDay(checkedAt,region.timeZone);
   const rows=new Map(prior?.meetings.filter(m=>m.day>=shift(today,-7)&&Date.parse(m.observedAt)>=now-14*86400_000).map(m=>[m.id,m]));
   for(const row of data.meetings){
     // The public agenda portal can assign a new key after a calendar-only

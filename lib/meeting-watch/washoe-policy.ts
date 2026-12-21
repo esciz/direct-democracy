@@ -1,8 +1,14 @@
+import { legistarFeedSource, type LegistarBoard } from "./legistar-calendar";
 import type { WatchMeeting } from "./types";
 
 export const body = "Board of County Commissioners";
 export const prefix = "meeting-washoe-county-commission-";
 export const calendar = "https://washoe-nv.legistar.com/Calendar.aspx";
+// Board ID and GUID come from the department link on the public calendar.
+// The JSON API uses a separate numeric namespace for the same board.
+export const commission:LegistarBoard = {
+  calendar,body,departmentId:"30765",departmentGuid:"4B8B322D-C2C5-48F3-899F-45F45D87C758",
+};
 export const speak = "https://washoe-nv.granicusideas.com/meetings";
 export const past = speak + "?scope=past";
 export const county = "https://washoelife.washoecounty.gov/category/washoe-county/board-of-county-commissioners/commission-agenda/";
@@ -12,7 +18,7 @@ export const detailBase = "https://washoe-nv.legistar.com/MeetingDetail.aspx";
 const detail = /^https:\/\/washoe-nv\.legistar\.com\/MeetingDetail\.aspx\?ID=(\d{1,12})&GUID=([0-9a-fA-F-]{36})$/;
 export const api = "https://webapi.legistar.com/v1/washoe-nv/events";
 export const validWashoeSource = (url: string) => [calendar, speak, past, rss, county, cdbg, api].includes(url) ||
-  (detail.test(url) && uuid.test(detail.exec(url)![2]));
+  legistarFeedSource(commission,url) || (detail.test(url) && uuid.test(detail.exec(url)![2]));
 
 export function clock(value: string) {
   const m = /^([1-9]|1[0-2]):([0-5]\d)\s*([ap])\.?m\.?$/i.exec(value);

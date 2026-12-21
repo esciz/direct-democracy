@@ -6,6 +6,7 @@ import {normalizeWhitespace, stripHtml} from "../public-meetings/shared";
 import type {PublicMeetingSourceSeed} from "../public-meetings/types";
 import {carsonAgenda, granicusListings, localTime} from "./carson-agenda";
 import {nativeBodies, cityCalendar, districtCalendar, granicusKey, publisher, validCarson, validCarsonSource} from "./carson-policy";
+import {districtText,granicusSchools,schoolFeed,schoolIcal} from "./carson-school";
 import {districtMeeting} from "./carson-saved";
 import type {Observation, WatchMeeting} from "./types";
 
@@ -24,14 +25,14 @@ async function html(url:string):Promise<string> {
     return result;
   } catch {
     const source=url===cityCalendar?"city":url.startsWith(cityCalendar+"/")?"month":
-      url===publisher?"publisher":url===districtCalendar?"district":url===NEVADA_NOTICES?"notice":"agenda";
+      url===publisher?"publisher":url===districtCalendar?"district":url===schoolFeed?"school feed":url===NEVADA_NOTICES?"notice":"agenda";
     console.warn("Carson watch",source,code || "network_error");
     throw Error("Carson source unavailable");
   }
 }
 async function fetchHtml(url:string,status:(code:number)=>void):Promise<string> {
   if (!validCarsonSource(url) && !granicusKey(url)) throw Error("Unsupported Carson source");
-  const options = {redirect:"manual",signal:AbortSignal.timeout(16000),headers:{accept:"text/html"}} as const;
+  const options = {redirect:"manual",signal:AbortSignal.timeout(16000),headers:{accept:url===schoolFeed?"text/calendar":"text/html"}} as const;
   let response = await fetch(url,options);
   status(response.status);
   if (response.status>=300 && response.status<400) {
@@ -41,7 +42,7 @@ async function fetchHtml(url:string,status:(code:number)=>void):Promise<string> 
     response = await fetch(target,options);
     status(response.status);
   }
-  if (response.status!==200 || !response.body || !/^text\/html(?:;|$)/i.test(response.headers.get("content-type")??"")) {
+  if (response.status!==200 || !response.body || !(url===schoolFeed?/^text\/calendar(?:;|$)/i:/^text\/html(?:;|$)/i).test(response.headers.get("content-type")??"")) {
     await response.body?.cancel();
     throw Error("Carson calendar or agenda unavailable");
   }
@@ -88,7 +89,7 @@ function districtListings(content:string) {
     const meeting = stamp && districtMeeting(stamp,status);
     if (meeting) meetings.push(meeting);
   }
-  return meetings;
+  return meetings.length||/fsStartTime/.test(content)?meetings:districtText(stripHtml(content));
 }
 
 export async function collectCarson(now:number=Date.now(), read:Reader=html):Promise<Observation> {
@@ -97,13 +98,13 @@ export async function collectCarson(now:number=Date.now(), read:Reader=html):Pro
   const from=shift(-7),through=shift(60);
   const sources:string[]=[], candidates:Candidate[]=[];
   let partial = false;
-  const [archive,native,notices,schools] = await Promise.allSettled(
-    [publisher,cityCalendar,NEVADA_NOTICES,districtCalendar].map(url=>read(url)));
+  const [archive,native,notices,schools,ical] = await Promise.allSettled(
+    [publisher,cityCalendar,NEVADA_NOTICES,districtCalendar,schoolFeed].map(url=>read(url)));
 
   if (archive.status==="fulfilled") {
     try {
       const result = granicusListings(archive.value,from,through);
-      candidates.push(...result.listings);
+      candidates.push(...result.listings,...granicusSchools(archive.value).map(meeting=>({meeting})));
       sources.push(publisher);
       partial ||= result.partial;
     } catch {partial=true;}
@@ -170,10 +171,24 @@ export async function collectCarson(now:number=Date.now(), read:Reader=html):Pro
     sources.push(districtCalendar);
     candidates.push(...district.map(meeting=>({meeting})));
   }
+  if(ical.status==="fulfilled"){
+    try{
+      const events=schoolIcal(ical.value);
+      if(events.length){
+        sources.push(schoolFeed);
+        candidates.push(...events.map(meeting=>({meeting})));
+      }
+    }catch{ /* A calendar header without occurrences does not verify a date. */ }
+  }
   const accepted:Candidate[]=[];
   for (const rows of Map.groupBy(candidates,c=>c.meeting.id).values()) {
     const unique=new Set(rows.map(({meeting:m})=>JSON.stringify([m.body,m.day,m.time,m.status])));
-    if (unique.size!==1) {partial=true;continue;}
+    if (unique.size!==1) {
+      partial=true;
+      const cancelled=rows.find(c=>c.meeting.status==="cancelled");
+      if(cancelled && cancelled.meeting.day>=from && cancelled.meeting.day<=through)accepted.push(cancelled);
+      continue;
+    }
     const candidate=rows.find(c=>c.viewer)??rows[0];
     const {day}=candidate.meeting;
     if (day>=from && day<=through) accepted.push(candidate);

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "madison-wi",
+    "state": "WI",
+    "name": "City of Madison",
+    "timeZone": "America/Chicago",
+    "calendar": "https://madison.legistar.com/Calendar.aspx",
+    "body": "COMMON COUNCIL",
+    "departmentId": "17248",
+    "departmentGuid": "09B17CD6-CEFD-4DFC-9A6E-F47D545D907D"
+  },
+  {
+    "id": "new-york-ny",
+    "state": "NY",
+    "name": "The New York City Council",
+    "timeZone": "America/New_York",
+    "calendar": "https://nyc.legistar.com/Calendar.aspx",
+    "body": "City Council",
+    "departmentId": "6897",
+    "departmentGuid": "CDC6E691-8A8C-4F25-97CB-86F31EDAB081"
+  },
+  {
+    "id": "denver-co",
+    "state": "CO",
+    "name": "City and County of Denver",
+    "timeZone": "America/Denver",
+    "calendar": "https://denver.legistar.com/Calendar.aspx",
+    "body": "City Council",
+    "departmentId": "33319",
+    "departmentGuid": "2B4CB4CB-A523-45F4-8FCF-074E8041F1B9"
+  }
+]

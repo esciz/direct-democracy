@@ -1,7 +1,7 @@
 import observed from "../../data/seed/washoe-calendar-observations.json";
-import { civicEventDay } from "../events/lifecycle";
+import { legistarFeeds, legistarFeedRows, legistarIcal, type LegistarListing } from "./legistar-calendar";
 import { nevadaMeetingDate } from "../public-meetings/nevada-agency-sources";
-import { api, body, calendar, clock, detailBase, legistarId, prefix, validWashoe, validWashoeSource } from "./washoe-policy";
+import { api, body, calendar, clock, commission, detailBase, legistarId, prefix, validWashoe, validWashoeSource } from "./washoe-policy";
 import { clean } from "./washoe-speakup";
 import type { Observation, WatchMeeting } from "./types";
 
@@ -27,23 +27,13 @@ export function legistarMeeting(url:string,html:string,ics:string):WatchMeeting 
   const heading=clean(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]??"");
   const official=/^Washoe County - Meeting of Board of County Commissioners on (\d\d?\/\d\d?\/20\d\d)(?: at (\d\d?:\d\d [AP]M))?$/i.exec(heading);
   const span=(name:string)=>clean(html.match(new RegExp('<span id="ctl00_ContentPlaceHolder1_lbl'+name+'">([\\s\\S]*?)</span>','i'))?.[1]??"");
-  const lines=ics.replace(/\r?\n[ \t]/g,"").split(/\r?\n/);
-  const field=(key:string)=>{
-    const found=lines.filter(x=>x.startsWith(key+":"));
-    if(found.length>1) throw Error("Ambiguous iCalendar event");
-    return found[0]?.slice(key.length+1);
-  };
-  const start=field("DTSTART")?.match(/^(20\d\d)(\d\d)(\d\d)T(\d\d)(\d\d)00$/);
-  if(!official || !start || field("SUMMARY")!==body || !lines.includes("BEGIN:VCALENDAR") ||
-     lines.filter(l=>l==="BEGIN:VEVENT").length!==1 || !lines.includes("END:VEVENT") || !lines.includes("END:VCALENDAR"))
-    throw Error("Unbound iCalendar event");
-  const day=start[1]+"-"+start[2]+"-"+start[3], time=start[4]+":"+start[5];
-  if (civicEventDay(day)!==day || nevadaMeetingDate(official[1])!==day || nevadaMeetingDate(span("Date"))!==day ||
+  const {day,time,note,status:calStatus}=legistarIcal(ics,body);
+  if (!official || nevadaMeetingDate(official[1])!==day || nevadaMeetingDate(span("Date"))!==day ||
       (official[2] && clock(official[2])!==time) || (span("Time") && clock(span("Time"))!==time)) throw Error("Calendar disagreement");
-  const note=field("DESCRIPTION") ?? "";
-  const statusText=[note,span("Location"),field("STATUS"),field("METHOD")].join(" ");
-  const status=/\b(?:cancell?ed|cancel)\b/i.test(statusText)?"cancelled":/\brescheduled\b/i.test(statusText)?"rescheduled":"listed";
-  if (/\bpostponed\b/i.test(statusText)) throw Error("Unconfirmed start");
+  const location=span("Location");
+  const status=calStatus==="cancelled" || /\b(?:cancell?ed|cancel)\b/i.test(location)?"cancelled":
+    /\brescheduled\b/i.test(location)?"rescheduled":calStatus;
+  if (/\bpostponed\b/i.test(location)) throw Error("Unconfirmed start");
   const row:WatchMeeting={id:prefix+"legistar-"+params.get("ID"),body,day,time,url,status,items:[]};
   if (/^(?:Swearing in ceremony|Special (?:Meeting|Workshop)|Workshop|Budget Workshop|Canvass)$/i.test(note)) row.label=note;
   const raw=html.match(/<a id="ctl00_ContentPlaceHolder1_hypAgenda" href="(View\.ashx\?[^"]+)"/i)?.[1];
@@ -80,15 +70,33 @@ function agendaItems(row:WatchMeeting, id:number, raw:string) {
 export async function extraLegistar(start:string,end:string,listed:WatchMeeting[],read:Reader):Promise<Observation> {
   const sources:string[]=[],meetings:WatchMeeting[]=[];
   let partial=false;
-  // Previously observed keys are discovery hints only. The reader below
-  // never uses a saved date, time or status as a fresh observation.
-  const candidates = new Map<string,{html?:string;event?:Event}>();
-  for(const event of observed.commission.events) {
-    const day=nevadaMeetingDate(event.date);
-    const url=detailBase+"?ID="+event.id+"&GUID="+event.guid;
-    if (day && day>=start && day<=end && validWashoeSource(url)) candidates.set(url,{});
+  // The public department calendar lists future meetings well before
+  // Legistar's separate agenda API. Discover new keys afresh on each poll.
+  const candidates = new Map<string,{html?:string;event?:Event;listing?:LegistarListing}>();
+  const hasAgenda=(day:string,time?:string)=>listed.some(m=>m.day===day && m.time===time && m.items.length);
+  for (const url of legistarFeeds(commission,start,end)) {
+    try {
+      const result=legistarFeedRows(commission,url,await read(url),start);
+      sources.push(url);
+      partial ||= result.partial;
+      for (const listing of result.rows) {
+        // A published SpeakUp agenda does not rule out a later cancellation.
+        if (listing.day<start || listing.day>end) continue;
+        candidates.set(listing.detail,{listing});
+      }
+    } catch {
+      partial=true;
+      // Only on a failed annual lookup, try known identifiers for that
+      // year. A stored date or time is never evidence of a current meeting.
+      for(const event of observed.commission.events) {
+        const day=nevadaMeetingDate(event.date);
+        const key=detailBase+"?ID="+event.id+"&GUID="+event.guid;
+        if (day && day>=start && day<=end && day.startsWith(url.slice(-4)+"-") && validWashoeSource(key))
+          candidates.set(key,{});
+      }
+    }
   }
-  const query=new URLSearchParams({$filter:"EventBodyName eq 'Board of County Commissioners' and EventDate ge datetime'"+start+
+  const query=new URLSearchParams({$filter:"EventBodyId eq 138 and EventDate ge datetime'"+start+
     "' and EventDate le datetime'"+end+"'",$top:"100",$orderby:"EventDate asc"});
   try {
     const data:Event[]=JSON.parse(await read(api+"?"+query));
@@ -99,24 +107,30 @@ export async function extraLegistar(start:string,end:string,listed:WatchMeeting[
           event.EventInSiteURL!==detailBase+"?LEGID="+event.EventId+"&GID=601&G=84249440-C071-40A3-8231-F8E59BEF9FE7" ||
           !/^20\d\d-\d\d-\d\dT00:00:00$/.test(event.EventDate)) {partial=true;continue;}
       const day=event.EventDate.slice(0,10);
-      if (day<start || day>end || listed.some(r=>r.day===day&&r.time===clock(event.EventTime)&&r.items.length)) continue;
+      if (day<start || day>end || hasAgenda(day,clock(event.EventTime))) continue;
       if (candidates.size>=12) {partial=true;break;}
       try {
         const html=await read(event.EventInSiteURL);
-        candidates.set(detailKey(html),{html,event});
+        const key=detailKey(html);
+        candidates.set(key,{...candidates.get(key),html,event});
       }catch { partial=true; }
     }
   } catch { partial=true; }
 
-  const urls=[...candidates.keys()].slice(0,12);
+  const order=(key:string)=>{
+    const {event,listing}=candidates.get(key)!;
+    return listing?listing.day+"T"+listing.time:event?.EventDate??"";
+  };
+  const urls=[...candidates.keys()].sort((a,b)=>order(a).localeCompare(order(b))).slice(0,12);
   if (urls.length<candidates.size) partial=true;
   for(let i=0;i<urls.length;i+=2) {
     await Promise.all(urls.slice(i,i+2).map(async url=>{
       try {
-        const {html,event}=candidates.get(url)!;
+        const {html,event,listing}=candidates.get(url)!;
         const ical=new URL("View.ashx?M=IC&"+new URL(url).search.slice(1),calendar).href;
         const detail=html??await read(url);
         const row=legistarMeeting(url,detail,await read(ical));
+        if (listing && (row.day!==listing.day || row.time!==listing.time)) throw Error("Department calendar disagreement");
         if (event && (row.day!==event.EventDate.slice(0,10) || row.time!==clock(event.EventTime))) throw Error("API disagreement");
         if (row.day<start || row.day>end) return;
         if (row.agendaUrl && event?.EventAgendaStatusName==="Final" && event.EventAgendaLastPublishedUTC) {

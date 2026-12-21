@@ -66,6 +66,9 @@ jobs:
           node --import tsx scripts/test-issue-debates.cjs
           node --import tsx scripts/test-issue-petitions.cjs
           node --import tsx scripts/test-issue-organizing.cjs
+          node --import tsx scripts/test-meeting-watch-national.ts
+          node --import tsx scripts/test-meeting-watch-nevada.ts
+          node --import tsx scripts/test-meeting-watch-school.ts
           node --import tsx scripts/test-meeting-watch-carson.ts
           node --import tsx scripts/test-meeting-watch-washoe.ts
           node --import tsx scripts/test-meeting-watch-groups.cjs

@@ -28,13 +28,13 @@ Every registered issue has an action page at `/issues/tracker/[id]/organize?comm
 The collection step reads only public sources. The production publish step gets the existing `BLOB_READ_WRITE_TOKEN`. Each community has its own schema-checked, conditional write and uncached byte-for-byte readback. An invalid update leaves the previous version in place. Partial coverage is marked explicitly. A total source outage fails verification for that community and the other community is still processed. Check both the workflow summary and the public pages.
 
 - The collection window covers the previous seven days through the next sixty days in Pacific time. It is a rolling notice service. The full document, minute, vote and payment archive continues on its own schedule.
-- Carson City checks city calendar entries, selected boards, Granicus viewer documents and public notices. If the main calendar is unavailable, the collector checks official month views individually. The school district calendar is supplementary. Earlier observed city and school dates appear separately whenever a fresh read cannot confirm them.
-- Washoe uses official calendar rows, event details, public iCalendar entries, county notices and the SpeakUp agenda portal. A saved identifier can locate an event, but the collector verifies the current listing before it can be treated as current. A ceremony and a workshop are labeled when described by the host.
+- Carson City checks its calendar and month views, Granicus, the district board page and iCalendar, public notices for seven Nevada bodies and the tourism authority’s own schedule. Empty district feeds cannot confirm dates. Dated prior schedules stay separate and are checked again automatically.
+- Washoe checks the commission's annual Legistar department feeds, event details, iCalendar, meeting API, county notices and SpeakUp. A saved ID is only a discovery hint when a feed fails. The collector validates dates and detects cancellations independently of the posted agenda.
 - The site reads the latest validated snapshot on demand. A meeting must be reconfirmed in the latest check and the snapshot must be less than six hours old to add an actionable listing. A missing row never establishes a cancellation. Older unconfirmed dates are for reference only. A confirmed cancellation suppresses the linked daily entry even after a missed poll while that evidence is retained.
 - Only a qualified agenda item can generate an issue alert. The existing issue, group and worksheet flows share this projection. Date, time, explicit eComment cutoff and item changes can produce fresh receipts. A known start closes new group commitments. An unknown time stays open through the local date. An online comment deadline does not describe in-person rules.
 - The current snapshot is separate from the daily public agenda API. New notices can appear here before that API or the full event archive. The portal links in the watch are the authoritative place to verify participation details.
 
-For a new community add its reviewed source and URL policies, parser, optional earlier observations and tests in `lib/meeting-watch`, register the collector, region and fallback, and add any sparse checkout dependencies. Do not derive a date from a recurring weekly pattern. Test changed URLs, conflicting bodies, cancellations, changes of time, failed requests and isolated account receipts.
+See the [calendar onboarding guide](calendar-onboarding.md) for a read-only, multi-state trial, source rules and production checks.
 
 ### Check the live sources locally
 
@@ -68,6 +68,9 @@ node --import tsx scripts/test-issue-campaigns.ts
 node --import tsx scripts/test-issue-debates.cjs
 node --import tsx scripts/test-issue-petitions.cjs
 node --import tsx scripts/test-meeting-watch.ts
+node --import tsx scripts/test-meeting-watch-national.ts
+node --import tsx scripts/test-meeting-watch-nevada.ts
+node --import tsx scripts/test-meeting-watch-school.ts
 node --import tsx scripts/test-meeting-watch-carson.ts
 node --import tsx scripts/test-meeting-watch-washoe.ts
 node --import tsx scripts/test-meeting-watch-groups.cjs
