@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/local-news.yml'
       - 'lib/news/**'
+      - 'lib/private-blob.ts'
       - 'scripts/local_news/**'
 
 permissions:
@@ -41,6 +42,7 @@ jobs:
           python3 -B -m unittest discover -s scripts/local_news
           node --import tsx scripts/local_news/test-edition.ts
           node --import tsx scripts/local_news/test-review.ts
+          node --import tsx scripts/local_news/test-storage.cjs
       - name: Read publisher feeds without credentials
         run: |
           umask 077

@@ -376,7 +376,7 @@
     "@aws-sdk/lib-storage": "^3.1168.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/client": "^6.19.3",
-    "@vercel/blob": "^2.5.0",
+    "@vercel/blob": "^2.9.0",
     "fflate": "^0.8.4",
     "lucide-react": "^1.27.0",
     "next": "^16.2.9",

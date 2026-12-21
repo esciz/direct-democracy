@@ -1,4 +1,5 @@
 import { get, list, put } from "@vercel/blob";
+import { privateBlobForUpdate } from "../private-blob";
 import { mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -38,7 +39,10 @@ export async function changeCollection<T, R>(key: string, empty: () => T, update
   if (!cloud) await mkdir(root, { recursive: true });
   const lock = cloud ? null : await open(file + ".lock", "wx");
   try {
-    const { value, etag } = await load(key, empty);
+    const current = cloud ? await privateBlobForUpdate(remote(key)) : null;
+    const value: T = !cloud ? (await load(key, empty)).value :
+      current ? await new Response(current.stream).json() : empty();
+    const etag = current?.etag;
     const result = await update(value);
     const body = JSON.stringify(value);
     if (Buffer.byteLength(body) > 8_000_000) throw new Error("collection_full");

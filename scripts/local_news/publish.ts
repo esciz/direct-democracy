@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { get,put } from "@vercel/blob";
+import { get,put,BlobPreconditionFailedError,BlobAccessError } from "@vercel/blob";
+import { privateBlobForUpdate } from "../../lib/private-blob";
+let stage="input";
 import { screen } from "../../lib/news/screen";
 import { editionPath, mergeEdition, validatedEdition } from "../../lib/news/coverage";
 
@@ -18,15 +20,22 @@ async function main() {
   const verifyOnly=process.argv[3]==="--check";
   if (!verifyOnly && (process.env.GITHUB_REPOSITORY!=="esciz/direct-democracy" ||
       process.env.GITHUB_REF!=="refs/heads/main" || !process.env.BLOB_READ_WRITE_TOKEN)) throw Error("wrong_environment");
-  const prior=verifyOnly ? null : await current();
-  const edition=mergeEdition(prior?.edition??null,input);
+  stage="read current version";
+  const prior=verifyOnly ? null : await privateBlobForUpdate(editionPath,15000);
+  if (prior && prior.size>180000) throw Error("news_read_failed");
+  if (prior) console.log("Previous edition found. Download and storage version labels agree:",prior.sameVersionHeader);
+  stage="validate and merge";
+  const previous=prior ? validatedEdition(await new Response(prior.stream).json()) : null;
+  const edition=mergeEdition(previous,input);
   const suggested=edition.stories.filter(row=>screen(row).suggested).length;
   console.log("Screened for editorial review",edition.stories.length,"potential debates",suggested);
   const body=JSON.stringify(edition);
   if (Buffer.byteLength(body)>180000) throw Error("output_size");
   if (!verifyOnly) {
+    stage=prior?"conditional update":"initial write";
     await put(editionPath,body,{ access:"private",addRandomSuffix:false,contentType:"application/json",
       abortSignal:AbortSignal.timeout(15000),...(prior?{allowOverwrite:true,ifMatch:prior.etag}:{allowOverwrite:false}) });
+    stage="read back and verify";
     for (let i=0;i<4;i++) {
       if (JSON.stringify((await current())?.edition)===body) break;
       if (i===3) throw Error("news_readback");
@@ -36,4 +45,10 @@ async function main() {
   console.log(verifyOnly?"Checked":"Verified stored edition",edition.checkedAt,"feeds",input.sources.length,
     "current",input.stories.length,"rolling",edition.stories.length);
 }
-main().catch(()=>{console.error("Local headline refresh could not be confirmed. Check source availability and storage.");process.exitCode=1;});
+main().catch(error=>{
+  const reason=error instanceof BlobPreconditionFailedError ? "concurrent change" :
+    error instanceof BlobAccessError ? "access denied" : error instanceof Error && /^Blob[A-Za-z]*Error$/.test(error.constructor.name) ?
+      error.constructor.name : "operation failed";
+  console.error("Local headline refresh stopped during",stage,"("+reason+").");
+  process.exitCode=1;
+});
