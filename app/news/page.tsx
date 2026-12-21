@@ -9,10 +9,10 @@ export const dynamic="force-dynamic";
 export const metadata={title:"Carson City local news | Direct Your Democracy"};
 
 export default async function LocalNewsPage({searchParams}:{searchParams:Promise<{q?:string}>}) {
-  const [params,{edition,items}]=await Promise.all([searchParams,readLocalNews()]);
+  const [params,{edition,items,questions}]=await Promise.all([searchParams,readLocalNews()]);
   const q=typeof params.q==="string" ? params.q.trim().slice(0,100) : "";
   const matches=items.filter(row=>{
-    const text=[row.title,row.category,"Carson City",isFeature(row)?carsonCenter.context+" waterless cooling US-50":""].join(" ").toLowerCase();
+    const text=[row.title,row.category,"Carson City",questions.get(row.sourceUrl)?.question,isFeature(row)?carsonCenter.context+" waterless cooling US-50":""].join(" ").toLowerCase();
     return q.toLowerCase().split(/\s+/).every(word=>text.includes(word));
   });
   const fresh=edition && Date.now()-Date.parse(edition.checkedAt)<4*3600_000;
@@ -35,7 +35,7 @@ export default async function LocalNewsPage({searchParams}:{searchParams:Promise
     </form>
     {featured && <NewsTile item={featured}/>}
     {matches.some(row=>row!==featured) && <h2 className="text-xl font-bold">{q?"Search results":"Recent coverage"}</h2>}
-    {matches.filter(row=>row!==featured).map(item=><NewsTile key={item.sourceUrl} item={item}/>)}
+    {matches.filter(row=>row!==featured).map(item=><NewsTile key={item.sourceUrl} item={item} question={questions.get(item.sourceUrl)}/>)}
     {!matches.length && <p className="dd-panel rounded-xl p-5">No matching local headlines. Try a different search.</p>}
   </div>;
 }

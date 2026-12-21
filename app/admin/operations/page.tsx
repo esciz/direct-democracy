@@ -348,6 +348,9 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Link href="/admin/news-review" prefetch={false} className="dd-button-secondary inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold">
+                Review news and debate questions
+              </Link>
               <Link href="/admin/record-sources" prefetch={false} className="dd-button-secondary inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold">
                 Review record corrections
               </Link>

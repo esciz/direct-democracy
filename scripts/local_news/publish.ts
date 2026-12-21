@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { get,put } from "@vercel/blob";
+import { screen } from "../../lib/news/screen";
 import { editionPath, mergeEdition, validatedEdition } from "../../lib/news/coverage";
 
 async function current() {
@@ -19,6 +20,8 @@ async function main() {
       process.env.GITHUB_REF!=="refs/heads/main" || !process.env.BLOB_READ_WRITE_TOKEN)) throw Error("wrong_environment");
   const prior=verifyOnly ? null : await current();
   const edition=mergeEdition(prior?.edition??null,input);
+  const suggested=edition.stories.filter(row=>screen(row).suggested).length;
+  console.log("Screened for editorial review",edition.stories.length,"potential debates",suggested);
   const body=JSON.stringify(edition);
   if (Buffer.byteLength(body)>180000) throw Error("output_size");
   if (!verifyOnly) {

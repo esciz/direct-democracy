@@ -942,7 +942,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
   const stories = feedStories(edition?.items ?? []);
   const localItems = stories.map((item):FeedPreviewItem => ({
     id:"publisher-"+item.sourceUrl, type:"media", scope:"local", jurisdictionName:carsonCenter.jurisdictionName,
-    createdAt:item.publishedAt, preview:<NewsTile key={item.sourceUrl} item={item}/>,
+    createdAt:item.publishedAt, preview:<NewsTile key={item.sourceUrl} item={item} question={edition?.questions.get(item.sourceUrl)}/>,
   }));
   for (const [i,item] of localItems.entries()) feedItems.splice(Math.min(i*4,feedItems.length),0,item);
 

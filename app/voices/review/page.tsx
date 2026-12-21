@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { PageIntro } from "@/components/ui/page-intro";
 import { getCommunityById } from "@/lib/community/communities";
+import { publishedQuestions } from "@/lib/news/public";
 import { discussionTopics, emptyBoard, square } from "@/lib/participation/forum";
 import { readCollection } from "@/lib/participation/storage";
 import { prisma } from "@/lib/prisma";
@@ -58,7 +59,8 @@ export default async function VoiceReviewPage({ searchParams }: { searchParams: 
   if (actor?.canRequest && place && params.example) {
     const board = await readCollection("forum-" + place.id, emptyBoard).catch(() => null);
     const reply = board?.replies.find(row => row.author === actor.profileId && row.id === params.example);
-    const topic = board && discussionTopics(board, place.id).find(t => t.id === reply?.topic);
+    const published = reply && reply.topic !== square ? await publishedQuestions(place.id) : [];
+    const topic = board && discussionTopics(board, place.id, published).find(t => t.id === reply?.topic);
     if (reply && (reply.topic === square || topic?.groups.length === 0)) {
       example = "/discussions?communityId=" + place.id + "&topic=" + reply.topic + "#reply-" + reply.id + "\n" +
         reply.text.slice(0, 220) + "\n";

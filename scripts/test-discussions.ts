@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { discussionStatement, publicDiscussions } from "../lib/civic/project";
-import { carsonCenter as story } from "../lib/news/featured";
-import { discussionTopics, forumDestination, canRead, canReadThread, emptyBoard, ForumError, positions, square, updateBoard,
+import { carsonCenter as story, type NewsQuestion } from "../lib/news/featured";
+import { discussionTopics, forumDestination, canRead, canReadThread, emptyBoard, ForumError, localQuestions, positions, square, updateBoard,
   type Actor, type Board } from "../lib/participation/forum";
 
 const forum = "/discussions?communityId=carson-city";
@@ -272,6 +272,59 @@ function admit(board: Board, id: string, actor = member, owner = founder) {
   assert.equal(canReadThread(board, thread, null, city.id), false);
   assert.throws(() => respond(author), ForumError);
   assert.deepEqual(publicDiscussions(board, city, new Map([[neighbor.id,"Someone"]])), []);
+}
+
+{
+  // Synthetic review snapshots are independent of the stored discussion board.
+  const board = emptyBoard();
+  const city = { id: story.communityId, name: story.jurisdictionName };
+  const slug = "civic-news-0123456789abcdef01234567";
+  const topicId = "12978461-ddae-4793-b982-ec9682a987ce";
+  const published: NewsQuestion = {
+    ...story, slug, topicId, question, title: "Transit proposal", context: "How would this affect your commute?",
+    sideA: "Extend the schedule", sideB: "Keep the current schedule",
+    sourceUrl: "https://example.invalid/transit", primaryUrl: undefined, storyHref: "/news/" + slug,
+    discussionHref: forum + "&topic=" + topicId, debateHref: "/debates?communityId=carson-city&from=" + slug,
+  };
+  const questions = [published, story];
+  const author = { ...member, publicName: "Test speaker" };
+  const names = new Map([[author.id, author.publicName]]);
+  assert.equal(forumDestination(published.discussionHref), published.discussionHref);
+  assert.equal(forumDestination(story.debateHref), story.debateHref);
+  assert.equal(forumDestination(published.debateHref + "&next=https://example.invalid"), published.debateHref);
+  assert.equal(forumDestination("/debates?communityId=carson-city&from=../../admin"), null);
+  assert.deepEqual(localQuestions(city.id, [published, published, { ...published, topicId: story.topicId }, story]), questions);
+  assert.deepEqual(localQuestions("reno", questions), []);
+  assert.deepEqual(discussionTopics(board, city.id, questions).map(t => t.id), [topicId, story.topicId]);
+  assert.deepEqual(publicDiscussions(board, city, names, questions), []);
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries({action: "comment", topic: topicId, text: "Bus schedules matter at night.",
+    question, editorial: "true", published: "true", communityId: city.id})) form.set(key, value);
+  const submit = (approved: NewsQuestion[], place: string = city.id) =>
+    updateBoard(board, author, form, undefined, place, approved);
+  assert.throws(() => submit([story]), ForumError);
+  assert.throws(() => submit(questions, "reno"), ForumError);
+  assert.deepEqual(board, emptyBoard());
+  assert.equal(submit(questions).topic, topicId);
+  const [reply] = board.replies;
+  assert.equal(reply.groupAlert, false);
+  assert.deepEqual(board.topics, []);
+  const [work] = publicDiscussions(board, city, names, questions);
+  assert.equal(work.title, question);
+  assert.equal(work.statement?.authorId, author.id);
+  assert.equal(work.statement?.href, published.discussionHref + "#reply-" + reply.id);
+  // Withdrawal immediately hides prior work and rejects stale replies.
+  assert.deepEqual(publicDiscussions(board, city, names, [story]), []);
+  assert.equal(canReadThread(board, topicId, author, city.id, [story]), false);
+  form.set("text", "A later comment after withdrawal.");
+  assert.throws(() => submit([story]), ForumError);
+
+  const hidden = debate(board, founder, group(board).id);
+  hidden.id = topicId;
+  assert.equal(canReadThread(board, topicId, null, city.id, questions), false);
+  assert.deepEqual(publicDiscussions(board, city, names, questions), []);
+  assert.throws(() => submit(questions), ForumError);
 }
 
 console.log("Local group, affiliation, discussion privacy, editorial questions, moderation and abuse-control checks passed.");

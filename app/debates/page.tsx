@@ -1,5 +1,6 @@
-import { NewsQuestion } from "@/components/domain/news-question";
-import { carsonCenter } from "@/lib/news/featured";
+import { MoreNewsQuestions, NewsQuestion } from "@/components/domain/news-question";
+import { publishedQuestions } from "@/lib/news/public";
+import { isNewsPromptSlug, localQuestions } from "@/lib/participation/forum";
 import { ForumNav } from "@/components/domain/participation";
 import Link from "next/link";
 import { ArrowRight, MessagesSquare } from "lucide-react";
@@ -23,25 +24,34 @@ function formatDateLabel(value: string) {
 export default async function DebatesPage({ searchParams }: { searchParams: Promise<{ round?: string; from?: string; communityId?: string }> }) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  const [debates, recommendedDebates, feed] = await Promise.all([
+  const place = params.communityId ?? user.primaryCommunityId ?? "carson-city";
+  const [debates, recommendedDebates, feed, published] = await Promise.all([
     getPhaseOneDebates().catch(() => []),
     getRecommendedDebatesForUser(user.id, { limit: 3 }).catch(() => []),
     readVideoFeed(),
+    params.round ? [] : publishedQuestions(place),
   ]);
 
-  const place = params.communityId ?? user.primaryCommunityId ?? "carson-city";
-  const featured = place === carsonCenter.communityId && !params.round &&
-    (!params.from || params.from === carsonCenter.slug) ? carsonCenter : undefined;
-  const from = debates.find(d => d.id === params.from);
+  const newsLink = isNewsPromptSlug(params.from);
+  const from = newsLink ? undefined : debates.find(d => d.id === params.from);
+  const questions = localQuestions(place, published);
+  const featured = from ? undefined : params.from ? questions.find(q => q.slug === params.from) : questions[0];
   const drafting = featured && params.from === featured.slug && feed.viewer?.trusted;
   const initialTopic = drafting ? { question: featured.question, a: featured.sideA, b: featured.sideB } :
     from && { question: from.title, a: from.sideAName, b: from.sideBName };
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10" data-video-debates>
       <ForumNav current="debates" place={place} />
-      {featured && <section className="dd-panel p-5 sm:p-6">
-        <NewsQuestion story={featured} surface="video" canRecord={feed.viewer?.trusted && !drafting} />
-      </section>}
+      {newsLink && !params.round && !featured && <div role="status" className="dd-panel space-y-2 p-5">
+        <p>This question is unavailable in this community.</p>
+        <Link className="font-semibold text-[var(--dd-blue)]" href={"/debates?communityId=" + encodeURIComponent(place)}>Browse video debates →</Link>
+      </div>}
+      {featured && <>
+        <section className="dd-panel p-5 sm:p-6">
+          <NewsQuestion story={featured} surface="video" canRecord={feed.viewer?.trusted && !drafting} guest={!feed.viewer} />
+        </section>
+        <MoreNewsQuestions stories={questions.filter(q => q !== featured)} surface="video" />
+      </>}
       <VideoDebates key={drafting ? featured.slug : "rounds"} feed={feed} initialRound={params.round} initialTopic={initialTopic} />
       {(debates.length > 0 || recommendedDebates.length > 0 || canUserCreateDebate(user)) && <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-2xl font-bold tracking-tight"><span className="dd-icon"><MessagesSquare size={21} aria-hidden /></span> Structured debates</h2>

@@ -92,7 +92,8 @@ TOPICS = [
     ("Public health", r"public health|health inspections?|health department|health district|air quality|drinking water"),
     ("Government", r"board of supervisors|school board|school district|city council|legislature|ordinances?|"
                    r"public hearings?|ballot|elections?|voters?|budget|tax(?:es)?|bond measures?|"
-                   r"public spending|procurement|city contracts?|public records|city grants?"),
+                   r"public spending|procurement|contracts?|invoices?|public records|city grants?|"
+                   r"mayor|supervisors?|resolutions?|school closures?|moratorium|rate increase"),
     ("Business", r"economic development|business (?:proposal|license|expansion)|new (?:factory|plant|warehouse)|"
                  r"gaming revenue|incentives?|tax abatements?"),
 ]

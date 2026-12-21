@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { carsonCenter } from "../news/featured";
+import { carsonCenter, type NewsQuestion } from "../news/featured";
 import type { GroupAlertState } from "../organizing/updates";
 import type { Campaign } from "../organizing/campaigns";
 
@@ -25,16 +25,24 @@ export function validSubject(value: string) {
   return /^\/(events|issues)\/[a-zA-Z0-9_:-]{1,300}$/.test(value);
 }
 
+export function isNewsPromptSlug(value: unknown): value is string {
+  return typeof value === "string" && (value === carsonCenter.slug || /^civic-news-[a-f0-9]{24}$/.test(value));
+}
+
 // Carry a discussion link through sign-in without accepting arbitrary redirect targets.
 export function forumDestination(value: string) {
   if (value === "/groups?view=mine") return value;
-  const match = /^\/(groups|discussions)\?(.+)$/.exec(value);
+  const match = /^\/(groups|discussions|debates)\?(.+)$/.exec(value);
   if (!match || value.length > 3000) return null;
   const params = new URLSearchParams(match[2]);
   const communityId = params.get("communityId") ?? "";
   if (!/^[a-z0-9-]{1,90}$/.test(communityId)) return null;
   const next = new URLSearchParams({ communityId });
-  if (match[1] === "groups") {
+  if (match[1] === "debates") {
+    const slug = params.get("from") ?? "";
+    if (!isNewsPromptSlug(slug)) return null;
+    next.set("from", slug);
+  } else if (match[1] === "groups") {
     const group = params.get("group");
     if (params.get("view") === "mine") next.set("view","mine");
     const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -61,14 +69,29 @@ export function forumDestination(value: string) {
 // Only member responses are stored. A persisted topic always takes precedence
 // so a colliding members-only thread can never become public.
 export type DiscussionTopic = Topic | (Pick<Topic, "id" | "date" | "groups" | "question" | "context" | "source"> & {
-  editorial: typeof carsonCenter;
+  editorial: NewsQuestion;
 });
 
-export function discussionTopics(board: Board, communityId?: string): DiscussionTopic[] {
-  const item = carsonCenter;
-  if (communityId !== item.communityId || board.topics.some(t => t.id === item.topicId)) return board.topics;
-  return [{ id: item.topicId, question: item.question, context: item.context,
-    date: item.publishedAt, groups: [], editorial: item }, ...board.topics];
+// The server supplies the published list. Never infer approval from form fields,
+// a URL, a saved reply, or the presence of a story in a news feed.
+export function localQuestions(communityId?: string, published: readonly NewsQuestion[] = [carsonCenter]) {
+  const ids = new Set([square]);
+  const slugs = new Set<string>();
+  return published.filter(item => {
+    if (communityId !== item.communityId || ids.has(item.topicId) || slugs.has(item.slug)) return false;
+    ids.add(item.topicId);
+    slugs.add(item.slug);
+    return true;
+  });
+}
+
+export function discussionTopics(board: Board, communityId?: string, published?: readonly NewsQuestion[]): DiscussionTopic[] {
+  const stored = new Set(board.topics.map(t => t.id));
+  const questions = localQuestions(communityId, published).filter(item => !stored.has(item.topicId));
+  return [...questions.map(item => ({
+    id: item.topicId, question: item.question, context: item.context,
+    date: item.publishedAt, groups: [], editorial: item,
+  })), ...board.topics];
 }
 
 export function canRead(board: Board, topic: DiscussionTopic, viewer: Actor | null): boolean {
@@ -77,8 +100,8 @@ export function canRead(board: Board, topic: DiscussionTopic, viewer: Actor | nu
     !group.removed && topic.groups.includes(group.id) && group.members.includes(viewer.id)));
 }
 
-export function canReadThread(board: Board, id: string, viewer: Actor | null, communityId?: string) {
-  return id === square || discussionTopics(board, communityId).some(t => t.id === id && canRead(board, t, viewer));
+export function canReadThread(board: Board, id: string, viewer: Actor | null, communityId?: string, published?: readonly NewsQuestion[]) {
+  return id === square || discussionTopics(board, communityId, published).some(t => t.id === id && canRead(board, t, viewer));
 }
 
 function check(condition: unknown, code: string): asserts condition {
@@ -116,7 +139,8 @@ function leave(group: Group, id: string) {
   if (!group.members.length) delete alerts.keywords;
 }
 
-export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string }, communityId?: string) {
+export function updateBoard(board: Board, viewer: Actor | null, form: FormData, listed?: { id: string; name: string },
+  communityId?: string, published?: readonly NewsQuestion[]) {
   check(viewer?.id, "signin");
   const action = form.get("action");
   const group = board.groups.find(g => g.id === form.get("group"));
@@ -214,7 +238,7 @@ export function updateBoard(board: Board, viewer: Actor | null, form: FormData, 
   const topic = board.topics.find(t => t.id === thread);
   const reply = board.replies.find(r => r.id === form.get("target") && r.topic === thread);
   const flagged = Boolean(reply?.flags.length || (form.get("target") === thread && topic?.flags.length));
-  check(canReadThread(board, thread, viewer, communityId) || (viewer.moderator && flagged && action === "remove"), "restricted");
+  check(canReadThread(board, thread, viewer, communityId, published) || (viewer.moderator && flagged && action === "remove"), "restricted");
   if (action === "comment") {
     check(!limited(40), "limit");
     const position = field(form, "position", 0, 25);

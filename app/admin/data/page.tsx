@@ -21,6 +21,7 @@ const adminLinks = [
   { href: "/admin/data/officials-qa", label: "Officials QA" },
   { href: "/admin/enrichment", label: "Enrichment Review" },
   { href: "/admin/documents", label: "Documents" },
+  { href: "/admin/news-review", label: "News and debate review" },
   { href: "/admin/news-mentions", label: "News Mentions" },
   { href: "/admin/sources", label: "Data Sources" },
   { href: "/admin/imports", label: "Imports" },

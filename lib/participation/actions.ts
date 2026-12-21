@@ -3,9 +3,10 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCommunityById } from "@/lib/community/communities";
+import { publishedQuestions } from "@/lib/news/public";
 import { getGroupOrganization } from "@/lib/organizations/store";
 import { changeCollection } from "./storage";
-import { emptyBoard, ForumError, updateBoard } from "./forum";
+import { emptyBoard, ForumError, square, updateBoard } from "./forum";
 import { participationMember } from "./member";
 
 export async function participate(form: FormData) {
@@ -19,8 +20,11 @@ export async function participate(form: FormData) {
     const organization = String(form.get("organization") ?? "");
     const listed = organization ? await getGroupOrganization(organization, place.id) : null;
     if (organization && !listed) throw new ForumError("invalid");
-    const result = await changeCollection("forum-" + place.id, emptyBoard, board => {
-      const result = updateBoard(board, viewer, form, listed ?? undefined, place.id);
+    const result = await changeCollection("forum-" + place.id, emptyBoard, async board => {
+      const thread = form.get("topic");
+      const published = thread && thread !== square && !board.topics.some(t => t.id === thread)
+        ? await publishedQuestions(place.id) : [];
+      const result = updateBoard(board, viewer, form, listed ?? undefined, place.id, published);
       if (path === "/groups") {
         const selected = result.status === "created" ? board.groups[0] : board.groups.find(g => g.id === form.get("group"));
         if (selected && !selected.removed && selected.members.includes(viewer.id)) {

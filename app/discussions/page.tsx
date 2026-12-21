@@ -1,4 +1,5 @@
-import { NewsQuestion } from "@/components/domain/news-question";
+import { MoreNewsQuestions, NewsQuestion } from "@/components/domain/news-question";
+import { publishedQuestions } from "@/lib/news/public";
 import { discussionStatement } from "@/lib/civic/project";
 import { StatementLink } from "@/components/domain/statement-link";
 import Link from "next/link";
@@ -21,7 +22,9 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   const mine = data?.groups.filter(g => member && g.members.includes(member.id)) ?? [];
   const groups = data?.groups.filter(g => !g.removed && g.members.length) ?? [];
   const group = mine.find(g => g.id === params.group);
-  const visible = data ? discussionTopics(data, place.id).filter(t => canRead(data, t, member)) : [];
+  const published = data && (!params.topic || !data.topics.some(t => t.id === params.topic))
+    ? await publishedQuestions(place.id) : [];
+  const visible = data ? discussionTopics(data, place.id, published).filter(t => canRead(data, t, member)) : [];
   const topic = visible.find(t => t.id === params.topic);
   const thread = topic?.id ?? square;
   const inaccessible = Boolean(params.topic && params.topic !== square && !topic);
@@ -29,7 +32,9 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
   const source = params.source && validSubject(params.source) ? params.source : undefined;
   const returnPath = params.topic && /^[a-f0-9-]{36}$/.test(params.topic) ? path + "&topic=" + params.topic :
     source ? path + "&" + new URLSearchParams({ source, q: typeof params.q === "string" ? params.q.slice(0, 160) : "" }) : path;
-  const list = visible.filter(t => !group || t.groups.includes(group.id));
+  const scoped = visible.filter(t => !group || t.groups.includes(group.id));
+  const questions = scoped.flatMap(t => "editorial" in t ? [t.editorial] : []);
+  const list = scoped.filter(t => !("editorial" in t) || t.id === questions[0]?.topicId);
   const names = await publicNames([...replies.map(r => r.author), ...(topic && "author" in topic ? [topic.author] : [])]);
   const link = (id: string) => path + "&topic=" + id;
   const title = (row: DiscussionTopic) => "editorial" in row ? "Public · In the news" : row.groups.length ? row.groups.map(id => groups.find(g => g.id === id)?.name ?? "Group").join(" + ") : "Public";
@@ -127,6 +132,7 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
               <p className={muted + " mt-2"}>{count(data.replies.filter(r => r.topic === t.id).length, "response")} · {date(t.date)}</p>
             </Link>)}
           </div>
+          <MoreNewsQuestions stories={questions.slice(1)} surface="discussion" />
           {group && !list.length && <p className={muted}>No debates for this group yet. Ask the first question above.</p>}
         </>}
         {!group || topic ? <section className="space-y-4" id="town-square">

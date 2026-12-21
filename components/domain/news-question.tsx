@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { MessagesSquare, Newspaper, Video } from "lucide-react";
-import type { carsonCenter } from "@/lib/news/featured";
+import type { NewsQuestion as Prompt } from "@/lib/news/featured";
 
 const link = "dd-button-secondary inline-flex min-h-10 items-center gap-2 px-3 py-2 text-sm";
 
-export function NewsQuestion({ story, surface, canRecord = false }: {
-  story: typeof carsonCenter;
+export function NewsQuestion({ story, surface, canRecord = false, guest = false }: {
+  story: Prompt;
   surface: "discussion" | "video";
   canRecord?: boolean;
+  guest?: boolean;
 }) {
-  return <div className="space-y-3" data-news-question={story.slug}>
-    <p className="dd-kicker">{story.jurisdictionName} · Public question · {new Date(story.publishedAt).toLocaleDateString("en-US", {
+  return <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]" data-news-question={story.slug}>
+    <p className="dd-kicker">{story.jurisdictionName} · Public question · Story from {new Date(story.publishedAt).toLocaleDateString("en-US", {
       month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles",
     })}</p>
     <h2 className="max-w-4xl text-xl font-bold leading-snug tracking-tight sm:text-2xl">{story.question}</h2>
@@ -29,6 +30,22 @@ export function NewsQuestion({ story, surface, canRecord = false }: {
       {(surface === "discussion" || canRecord) && <Link className={link} href={story.debateHref}>
         <Video size={16} aria-hidden />{canRecord ? "Start a video response" : "Video debate prompt"}
       </Link>}
+      {surface === "video" && guest && <Link className={link} href={"/auth?next=" + encodeURIComponent(story.debateHref)}>
+        Sign in to check video access
+      </Link>}
     </div>
   </div>;
+}
+
+export function MoreNewsQuestions({ stories, surface }: { stories: Prompt[]; surface: "discussion" | "video" }) {
+  if (!stories.length) return null;
+  return <details className="dd-panel min-w-0 p-4 [overflow-wrap:anywhere]">
+    <summary className="cursor-pointer font-semibold text-[var(--dd-blue)]">More questions in the news ({stories.length})</summary>
+    <ul className="mt-2 max-h-80 divide-y divide-[var(--dd-border)] overflow-y-auto">
+      {stories.map(story => <li key={story.topicId}>
+        <Link className="block py-3 text-sm font-semibold leading-6 hover:underline" prefetch={false}
+          href={surface === "discussion" ? story.discussionHref : story.debateHref}>{story.question}</Link>
+      </li>)}
+    </ul>
+  </details>;
 }

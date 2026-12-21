@@ -5,7 +5,8 @@ import { getCommunityById, getCommunityByJurisdictionName } from "@/lib/communit
 import { voiceJurisdictions } from "@/lib/profile/voice-policy";
 import { getReportedTargetIdsForUser } from "@/lib/server/content-reports";
 import { forumKeys, readCollection } from "@/lib/participation/storage";
-import { emptyBoard } from "@/lib/participation/forum";
+import { emptyBoard, square } from "@/lib/participation/forum";
+import { publishedQuestions } from "@/lib/news/public";
 import { participationMember, publicNames } from "@/lib/participation/member";
 import { publicVideoWork } from "@/lib/debates/video/store";
 import { readAnnouncements } from "@/lib/candidates/announcement-store";
@@ -25,7 +26,10 @@ async function discussionWork(names: Map<string, string>, communityId?: string) 
       const place = getCommunityById(id);
       if (!place) return;
       try {
-        results.push(...publicDiscussions(await forum(id), place, names));
+        const board = await forum(id);
+        const published = board.replies.some(r => r.topic !== square && names.has(r.author))
+          ? await publishedQuestions(place.id) : [];
+        results.push(...publicDiscussions(board, place, names, published));
       } catch { partial = true; }
     }));
   }

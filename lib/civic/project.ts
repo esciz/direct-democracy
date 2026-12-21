@@ -1,4 +1,5 @@
 import { discussionTopics, square, type Board, type DiscussionTopic, type Reply } from "../participation/forum";
+import type { NewsQuestion } from "../news/featured";
 import type { Announcement } from "../candidates/announcements";
 import { statementHref, type CivicStatement } from "../statements/subject";
 
@@ -30,9 +31,9 @@ export function discussionStatement(place: Place, author: string | undefined, to
   };
 }
 
-export function publicDiscussions(board: Board, place: Place, people: ReadonlyMap<string, string>) {
+export function publicDiscussions(board: Board, place: Place, people: ReadonlyMap<string, string>, published?: readonly NewsQuestion[]) {
   const list: CivicItem[] = [];
-  const visible = new Map(discussionTopics(board, place.id).filter(t => !t.groups.length).map(t => [t.id, t]));
+  const visible = new Map(discussionTopics(board, place.id, published).filter(t => !t.groups.length).map(t => [t.id, t]));
   for (const topic of visible.values()) {
     if ("editorial" in topic) continue;
     const name = people.get(topic.author);

@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MessagesSquare, Newspaper, Video } from "lucide-react";
 import { isFeature, newsDate, type Headline } from "@/lib/news/coverage";
-import { carsonCenter as story } from "@/lib/news/featured";
+import { carsonCenter as story, type NewsQuestion } from "@/lib/news/featured";
+import { reviewedStory } from "@/lib/news/coverage";
+import { headlineId } from "@/lib/news/screen";
+import { ArticleRecords } from "./news-records";
 
 const link = "inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[var(--dd-blue)] hover:underline";
 const button = "inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm";
 
-export function TopicLinks() {
-  return <nav className="flex flex-wrap gap-2" aria-label="Take part in the data center debate">
-    <Link href={story.discussionHref} className={"dd-button-primary "+button}>
+export function TopicLinks({story:prompt=story}:{story?:NewsQuestion}) {
+  return <nav className="flex flex-wrap gap-2" aria-label="Discuss this story">
+    <Link href={prompt.discussionHref} className={"dd-button-primary "+button}>
       <MessagesSquare size={17} aria-hidden />Join the discussion
     </Link>
-    <Link href={story.debateHref} className={"dd-button-secondary "+button}>
+    <Link href={prompt.debateHref} className={"dd-button-secondary "+button}>
       <Video size={17} aria-hidden />See the debate
     </Link>
   </nav>;
 }
 
-export function NewsTile({item}:{item:Headline}) {
+export function NewsTile({item,question}:{item:Headline;question?:NewsQuestion}) {
   const feature=isFeature(item);
   return <article data-local-story={item.sourceUrl}
     className="dd-panel min-w-0 space-y-3 rounded-2xl p-5 text-[var(--dd-text)] [overflow-wrap:anywhere] sm:p-6">
@@ -29,6 +32,10 @@ export function NewsTile({item}:{item:Headline}) {
       {feature ? <Link className="hover:underline" href={story.storyHref}>{item.title}</Link> :
         <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{item.title} ↗</a>}
     </h2>
+    {!feature && <>
+      <Link className={link} href={"/news/"+headlineId(item)}>Check public records <ArrowRight size={16} aria-hidden/></Link>
+      {question && <><p className="font-semibold">{question.question}</p><TopicLinks story={question}/></>}
+    </>}
     {feature && <>
       <p className="max-w-3xl text-sm leading-6 sm:text-base">eBay says the proposed 24.9-megawatt facility would use air to cool a closed loop. It also plans to help pay for a municipal water tank. What should residents be able to verify?</p>
       <div className="flex flex-wrap gap-x-5">
@@ -37,6 +44,25 @@ export function NewsTile({item}:{item:Headline}) {
       </div>
       <TopicLinks/>
     </>}
+  </article>;
+}
+
+export function CivicArticle({item,question}:{item:Headline;question?:NewsQuestion}) {
+  return <article className="mx-auto max-w-3xl space-y-5 pb-10 text-[var(--dd-text)]" data-story={headlineId(item)}>
+    <Link href="/news" className={link}>← Local news</Link>
+    <header className="space-y-3">
+      <p className="dd-kicker">Carson City · {item.category}</p>
+      <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{item.title}</h1>
+      <p className="text-sm text-[var(--dd-muted)]">Carson Now · <time dateTime={item.publishedAt}>{newsDate(item.publishedAt)}</time></p>
+      <a className={link} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Read the original reporting <ArrowUpRight size={16} aria-hidden/></a>
+    </header>
+    <ArticleRecords item={item}/>
+    {question && <section className="dd-panel space-y-4 rounded-2xl p-5">
+      <p className="dd-kicker">Public discussion</p>
+      <h2 className="text-xl font-bold leading-snug">{question.question}</h2>
+      <p className="leading-7">{question.context}</p>
+      <TopicLinks story={question}/>
+    </section>}
   </article>;
 }
 
@@ -72,6 +98,7 @@ export function DataCenterArticle() {
       </ul>
       <p className="text-sm leading-6 text-[var(--dd-muted)]">These are announced plans. The sources below do not establish a final approval, a city payment or measured utility use.</p>
     </section>
+    <ArticleRecords item={reviewedStory}/>
     <section className="dd-panel space-y-4 rounded-2xl p-5">
       <p className="dd-kicker">Public discussion</p>
       <h2 className="text-xl font-bold leading-snug">{story.question}</h2>

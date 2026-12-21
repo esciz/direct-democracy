@@ -18,3 +18,7 @@ export const carsonCenter = {
   sourceUrl: "https://www.carsonnow.org/12/20/2026/ebay-announces-carson-city-waterless-cooling-data-center-plans-along-us-50-east-corridor",
   primaryUrl: "https://www.ebayinc.com/stories/news/ebay-and-mayor-bagwell-announce-waterless-design-data-center-in-carson-city/",
 } as const;
+
+export type NewsQuestion = Omit<{ [K in keyof typeof carsonCenter]: string }, "primaryUrl"> & {
+  primaryUrl?: string;
+};

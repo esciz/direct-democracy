@@ -57,6 +57,8 @@ class NewsFeed(unittest.TestCase):
             ("Public works plans changes to Carson City water rates", "Infrastructure"),
             ("Carson City supervisors to consider housing proposal", "Development"),
             ("Carson City school board adopts new policy", "Government"),
+            ("Mayor Lori Bagwell discusses Carson City priorities", "Government"),
+            ("Carson City considers contract No. 25300205", "Government"),
             ("Carson City reviews new factory proposal", "Business"),
             ("Carson City health inspections update", "Public health"),
         ]
