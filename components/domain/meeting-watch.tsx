@@ -1,3 +1,4 @@
+import type {coverage} from "@/lib/meeting-watch/reliability";
 import Link from "next/link";
 import {ArrowUpRight,CalendarClock,FileText} from "lucide-react";
 
@@ -89,7 +90,7 @@ export function NoticeCard({row,region,now}:{row:Notice;region:string;now:number
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--dd-border)] pt-2">
       {row.agendaUrl&&!cancelled&&<OfficialLink href={row.agendaUrl}>Official agenda</OfficialLink>}
       {row.url!==row.agendaUrl&&<OfficialLink href={row.url}>Official listing</OfficialLink>}
-      {row.id.startsWith("carson-nevada-")&&<span className="text-xs text-[var(--dd-muted)]">Nevada public notice #{row.id.split("-").at(-1)}</span>}
+      {/^(?:carson|washoe)-nevada-/.test(row.id)&&<span className="text-xs text-[var(--dd-muted)]">Nevada public notice #{row.id.split("-").at(-1)}</span>}
       <span className="text-xs text-[var(--dd-muted)]">Checked {timestamp(jurisdiction).format(Date.parse(row.observedAt))}</span>
     </div>
   </article>;
@@ -110,16 +111,22 @@ export function SavedNotices({view}:{view:WatchView}){
   </section>;
 }
 
-export function Coverage({view}:{view:WatchView}){
+export function Coverage({view,automatic}:{view:WatchView;automatic?:ReturnType<typeof coverage>}){
   const sources=[...new Set(view.sources)];
   const checks=view.region.channels.map(c=>({...c,seen:c.seen(sources)}));
   return <section className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
-      <span className={(view.stale||view.partial?"dd-chip-warning":"dd-chip-accent")+" rounded-lg px-2 py-1 text-xs font-bold"}>
-        {!view.checkedAt?"Awaiting check":view.stale?"Check overdue":view.partial?"Partial coverage":"Calendars checked"}</span>
+      <span className={(view.overdue||view.stale||view.partial?"dd-chip-warning":"dd-chip-accent")+" rounded-lg px-2 py-1 text-xs font-bold"}>
+        {!view.checkedAt?"Awaiting check":view.overdue||view.stale?"Check overdue":view.partial?"Partial coverage":"Calendars checked"}</span>
       <span className={small}>{view.checkedAt?"Last check "+timestamp(view.region).format(Date.parse(view.checkedAt)):"No recent check available"}</span>
     </div>
-    <p className={small}>We check official calendars, public notices and agendas every hour, looking up to 60 days ahead. Missing listings can mean a source is unavailable.</p>
+    <p className={small} data-calendar-status={automatic?.status??"unavailable"}>
+      {!automatic?"Automatic check history unavailable.":!automatic.lastAutomatic?"Waiting for the first verified automatic check.":
+        <>Last automatic check {timestamp(view.region).format(Date.parse(automatic.lastAutomatic.checkedAt))}.{" "}
+          {automatic.status==="overdue"?"The next check is overdue.":automatic.status==="failed"?"The latest attempt failed.":
+            automatic.status==="on time"?"Hourly checks are on time.":"Verifying hourly timing."}</>}
+    </p>
+    <p className={small}>We aim to check official calendars, public notices and agendas every hour for the next 60 days. A check is overdue after 90 minutes. Missing listings can mean a source is unavailable.</p>
     {view.partial&&view.checkedAt&&!view.stale&&checks.some(c=>!c.seen)&&
       <p className={small}>We’re rechecking the {new Intl.ListFormat("en-US").format(checks.filter(c=>!c.seen).map(c=>c.name.toLowerCase()))}.</p>}
     <details><summary className="cursor-pointer text-sm font-semibold text-[var(--dd-blue)]">Official sources and coverage</summary>

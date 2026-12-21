@@ -66,6 +66,8 @@ jobs:
           node --import tsx scripts/test-issue-debates.cjs
           node --import tsx scripts/test-issue-petitions.cjs
           node --import tsx scripts/test-issue-organizing.cjs
+          python3 -I -B scripts/test-nv-bulk-preflight.py
+          node --import tsx scripts/test-meeting-watch-reliability.ts
           node --import tsx scripts/test-meeting-watch-national.ts
           node --import tsx scripts/test-meeting-watch-nevada.ts
           node --import tsx scripts/test-meeting-watch-school.ts

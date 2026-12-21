@@ -17,8 +17,8 @@ export type CalendarBoard=z.infer<typeof boardSchema>;
 
 // The reader is private. Destinations come exclusively from the tenant and
 // numeric ID/GUID validated by legistarFeedRows. Never follow a redirect.
-async function read(url:string){
-  const response=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(14000)});
+async function read(url:string,signal?:AbortSignal){
+  const response=await fetch(url,{redirect:"error",cache:"no-store",signal:signal?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000)});
   if(response.status!==200||!response.body){
     await response.body?.cancel();
     throw Error("Unavailable calendar");
@@ -58,6 +58,7 @@ export function boardMeeting(b:CalendarBoard,key:LegistarListing,html:string,ics
 // Onboard by configuration. The collector also works as an Observation
 // source in a live plan after the jurisdiction and its URL policy are reviewed.
 export async function collectBoard(value:CalendarBoard,now:number,reader=read){
+  const budget=AbortSignal.timeout(120_000);
   const board=boardSchema.parse(value),today=localDay(now,board.timeZone);
   const start=shift(today,-7),end=shift(today,60);
   const observation:Observation={meetings:[],sources:[],partial:false};
@@ -66,7 +67,7 @@ export async function collectBoard(value:CalendarBoard,now:number,reader=read){
   const annual=legistarFeeds(board,start,end);
   for(const url of annual){
     try{
-      const feed=legistarFeedRows(board,url,await reader(url),start);
+      const feed=legistarFeedRows(board,url,await reader(url,budget),start);
       observation.sources.push(url);
       if(feed.partial)rejected.feeds++;
       for(const listing of feed.rows){
@@ -83,8 +84,8 @@ export async function collectBoard(value:CalendarBoard,now:number,reader=read){
   rejected.overLimit=candidates.length-window.length;
   for(let i=0;i<window.length;i+=2){
     const result=await Promise.allSettled(window.slice(i,i+2).map(async item=>{
-      const detail=await reader(item.detail);
-      return boardMeeting(board,item,detail,await reader(item.ical));
+      const detail=await reader(item.detail,budget);
+      return boardMeeting(board,item,detail,await reader(item.ical,budget));
     }));
     for(const r of result){
       if(r.status==="rejected"){rejected.unverified++;continue;}

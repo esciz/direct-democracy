@@ -14,10 +14,14 @@ export const past = speak + "?scope=past";
 export const county = "https://washoelife.washoecounty.gov/category/washoe-county/board-of-county-commissioners/commission-agenda/";
 export const rss = county + "feed/";
 export const cdbg = "https://www.washoecounty.gov/mgrsoff/divisions/Community%20Reinvestment/cdbg-Notice.php";
+// Nevada's county entity 228 lists the Commission (1471) and a separate
+// Community Development Block Grant authority (4080) in SelectBodies.
+export const washoeNoticeFeed = "https://notice.nv.gov/API/SelectNotices?id=1471";
+export const washoeGrantFeed = "https://notice.nv.gov/API/SelectNotices?id=4080";
 export const detailBase = "https://washoe-nv.legistar.com/MeetingDetail.aspx";
 const detail = /^https:\/\/washoe-nv\.legistar\.com\/MeetingDetail\.aspx\?ID=(\d{1,12})&GUID=([0-9a-fA-F-]{36})$/;
 export const api = "https://webapi.legistar.com/v1/washoe-nv/events";
-export const validWashoeSource = (url: string) => [calendar, speak, past, rss, county, cdbg, api].includes(url) ||
+export const validWashoeSource = (url: string) => [calendar, speak, past, rss, county, cdbg, api, washoeNoticeFeed, washoeGrantFeed].includes(url) ||
   legistarFeedSource(commission,url) || (detail.test(url) && uuid.test(detail.exec(url)![2]));
 
 export function clock(value: string) {
@@ -57,6 +61,12 @@ export function validWashoe(m: WatchMeeting): boolean {
       /^\d{1,3}(?:\.[A-Za-z0-9]{1,4}){0,5}$/.test(i.item ?? ""));
   }
   if (m.commentClose !== undefined) return false;
+  if (m.url===washoeNoticeFeed || m.url===washoeGrantFeed) {
+    const key=/^washoe-nevada-(1471|4080)-[1-9]\d{0,11}$/.exec(m.id);
+    return !!key && m.url===(key[1]==="1471"?washoeNoticeFeed:washoeGrantFeed) &&
+      !m.items.length && m.label===undefined && m.agendaUrl===undefined &&
+      ["listed","rescheduled","cancelled"].includes(m.status);
+  }
   const record=detail.exec(m.url);
   if (m.url === calendar || record) {
     const id = m.id.slice((prefix + "legistar-").length);

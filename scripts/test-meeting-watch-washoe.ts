@@ -1,12 +1,14 @@
 // Standalone offline fixtures. Never access a user account, post a comment
 // or contact a real source unless explicitly passed --live.
 import assert from "node:assert/strict";
+import { collectWashoeNotices } from "../lib/meeting-watch/washoe-notices";
+import { combineSources } from "../lib/meeting-watch/combine";
 import { prepare } from "../lib/meeting-watch/edition";
 import { watchRegion } from "../lib/meeting-watch/registry";
 import { calendarRows, collectWashoe, countyNotices } from "../lib/meeting-watch/washoe";
 import { legistarFeeds, legistarFeedRows, legistarIcal } from "../lib/meeting-watch/legistar-calendar";
 import { extraLegistar, legistarMeeting } from "../lib/meeting-watch/washoe-legistar";
-import { api, body, calendar, cdbg, commission, county, detailBase, past, prefix, rss, speak, validWashoe, validWashoeSource } from "../lib/meeting-watch/washoe-policy";
+import { api, body, calendar, cdbg, commission, county, detailBase, past, prefix, rss, speak, validWashoe, validWashoeSource, washoeGrantFeed, washoeNoticeFeed } from "../lib/meeting-watch/washoe-policy";
 import { savedWashoe } from "../lib/meeting-watch/washoe-saved";
 import { postedAgenda, speakListings } from "../lib/meeting-watch/washoe-speakup";
 
@@ -109,7 +111,51 @@ async function departmentCalendar() {
   assert.equal(cancellation.meetings[0].status,"cancelled");
 }
 
+async function stateNotices() {
+  const now=Date.parse("2026-12-21T19:00:00Z");
+  const sample={ID:196991,NoticeType:"Meeting",NoticeTitle:"Meeting Agenda",URL:calendar,
+    Status:"Scheduled",StartDate:"12/15/2026",StartTime:"10:00 AM",PostDate:"12/10/2026"};
+  const grant={...sample,ID:197000,NoticeTitle:"Washoe County Board of County Commissioners Public Meeting - CDBG",
+    URL:cdbg,NoticeType:"Hearing",StartDate:"1/12/2027"};
+  const collect=(board:unknown,grants:unknown=[])=>collectWashoeNotices(now,async url=>{
+    assert.ok(url===washoeNoticeFeed || url===washoeGrantFeed);
+    const rows=url===washoeNoticeFeed?board:grants;
+    if (rows===undefined) throw Error("Source unavailable");
+    return JSON.stringify(rows);
+  });
+  assert.ok(validWashoeSource(washoeNoticeFeed) && validWashoeSource(washoeGrantFeed));
+  assert.ok(!validWashoeSource(washoeNoticeFeed+"&id=4080"));
+  const live=prepare(watchRegion("washoe-county")!,await collect([sample],[grant]),now);
+  assert.equal(live.partial,false);
+  assert.deepEqual(live.meetings.map(m=>[m.id,m.day,m.time]),[
+    ["washoe-nevada-1471-196991","2026-12-15","10:00"],["washoe-nevada-4080-197000","2027-01-12","10:00"]]);
+  const listing=live.meetings[0];
+  assert.equal(listing.items.length,0);
+  assert.equal(listing.agendaUrl,undefined);
+  for (const patch of [{url:washoeGrantFeed},{body:"City Council"},{agendaUrl:calendar},{items:[{title:"Proposal"}]}])
+    assert.equal(validWashoe({...listing,...patch}),false);
+  for(const patch of [{StartTime:"TBD"},{StartDate:"2/30/2027"},{Status:"Draft"},{URL:"https://example.org"},
+    {NoticeTitle:"Washoe County Commission on Aging Meeting"}]) {
+    const bad=await collect([{...sample,...patch}]);
+    assert.ok(bad.partial && !bad.meetings.length && !bad.sources.includes(washoeNoticeFeed));
+  }
+  const noMatch=await collect([], [sample,{...grant,NoticeTitle:"CDBG Committee Meeting"}]);
+  assert.ok(!noMatch.partial && !noMatch.meetings.length && noMatch.sources.length===2);
+  const down=await collect(undefined,[grant]);
+  assert.ok(down.partial && down.meetings.length===1 && !down.sources.includes(washoeNoticeFeed));
+  const conflict=await collect([sample,{...sample,StartDate:"3/15/2027"}]);
+  assert.ok(conflict.partial && !conflict.meetings.length);
+  const cancelled=await collect([{...sample,Status:"Canceled"}]);
+  const prior={...listing,id:prefix+"legistar-1347930",url:calendar};
+  const result=combineSources([{meetings:[prior],sources:[calendar],partial:false},cancelled]);
+  assert.ok(result.partial && result.meetings.length===1 && result.meetings[0].status==="cancelled");
+  const moved=await collect([{...sample,Status:"Rescheduled",StartTime:"04:00 PM"}]);
+  assert.equal(moved.meetings[0].status,"rescheduled");
+  assert.equal(moved.meetings[0].time,"16:00");
+}
+
 async function main() {
+  await stateNotices();
   await departmentCalendar();
   const region=watchRegion("washoe-county")!;
   assert.ok(validWashoeSource(speak)&&validWashoeSource(past)&&validWashoeSource(calendar)&&validWashoeSource(cdbg));
@@ -179,9 +225,12 @@ async function main() {
   sources.set(county,'<title>Commission Agenda | Washoe Life</title><article><h2 class="entry-title"><a href="'+article+'">Notice</a></h2><div class="post-data">'+notice+'</div></article>');
   const fallback=prepare(region,await collectWashoe(now,read),now);
   assert.ok(fallback.partial&&fallback.sources.includes(county)&&fallback.meetings.every(m=>!m.items.length));
-  console.log("Washoe meeting watch passed for department discovery, independent iCal checks, official notices, scope, calendar identity, pagination, eComment times, cancellation and partial reads.");
+  console.log("Washoe meeting watch passed for Nevada notice scope, department discovery, independent iCal checks, official notices, scope, calendar identity, pagination, eComment times, cancellation and partial reads.");
   if(process.argv.includes("--live")){
-    const live=prepare(region,await collectWashoe(),Date.now());
+    const now=Date.now();
+    const [observed,state]=await Promise.all([collectWashoe(now),collectWashoeNotices(now)]);
+    console.log("Nevada notice links",state.sources.length,"partial",state.partial,"listings",state.meetings.length);
+    const live=prepare(region,combineSources([observed,state]),now);
     console.log({sources:live.sources.length,partial:live.partial,meetings:live.meetings.map(m=>[m.id,m.day,m.time,m.status,m.items.length])});
   }
 }

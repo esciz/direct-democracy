@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {Coverage,NoticeCard,SavedNotices,upcoming} from "@/components/domain/meeting-watch";
+import {readHistory} from "@/lib/meeting-watch/receipts";
+import {coverage} from "@/lib/meeting-watch/reliability";
 import {readWatch} from "@/lib/meeting-watch/read";
 import {watchHref,watches} from "@/lib/meeting-watch/registry";
 import {beforeStart} from "@/lib/meeting-watch/edition";
@@ -10,7 +12,7 @@ export const dynamic="force-dynamic";
 export const metadata={title:"Meeting watch | Direct Your Democracy"};
 export default async function MeetingWatch({searchParams}:{searchParams:Promise<{communityId?:string;meeting?:string}>}){
   const query=await searchParams,now=Date.now();
-  const view=await readWatch(query.communityId??watches[0].id,now);
+  const [view,history]=await Promise.all([readWatch(query.communityId??watches[0].id,now),readHistory().catch(()=>null)]);
   if(!view)notFound();
   const {region}=view;
   const next=upcoming(view,now);
@@ -31,7 +33,7 @@ export default async function MeetingWatch({searchParams}:{searchParams:Promise<
           className={(w.id===region.id?"dd-button-primary":"dd-button-secondary")+" inline-flex min-h-11 items-center px-4 text-sm"}>{w.name}</Link>)}
       </nav>
     </header>
-    <Coverage view={view}/>
+    <Coverage view={view} automatic={history?coverage(region.id,history,Date.now()):undefined}/>
     {query.meeting&&!view.current.some(m=>m.id===query.meeting)&&<p role="status" className="dd-chip-warning rounded-xl p-4">This listing was unavailable in the latest check. We’ll check it again automatically.</p>}
     {!!changes.length&&<section className="space-y-3"><h2 className="text-xl font-bold">Cancellations</h2>{rows(changes)}</section>}
     <section className="space-y-3">

@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node --import tsx scripts/apply-reporting-policy.ts && node --import tsx scripts/pack-civic-runtime.ts",
+    "calendars:launch": "node --import tsx scripts/meeting_watch/launch.ts",
+    "prebuild": "npm run calendars:launch && node --import tsx scripts/apply-reporting-policy.ts && node --import tsx scripts/pack-civic-runtime.ts",
     "build": "next build --webpack",
     "postinstall": "prisma generate",
     "start": "next start",

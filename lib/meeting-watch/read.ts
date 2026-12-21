@@ -10,11 +10,11 @@ import {isCurrent,maxBytes,mergeEdition,readAttempt,readEdition,shift,staleAfter
 import type {WatchMeeting} from "./types";
 
 export type WatchView={
-  region:WatchRegion;checkedAt?:string;lastSuccess?:string;partial:boolean;stale:boolean;
+  region:WatchRegion;checkedAt?:string;lastSuccess?:string;partial:boolean;stale:boolean;overdue?:boolean;
   sources:string[];current:Notice[];retained?:Notice[];
   saved:{meeting:WatchMeeting;observedOn:string}[];
 };
-const fallback={"carson-city":[savedCityCalendar,savedCarson],"washoe-county":[savedWashoe]};
+const fallback:Partial<Record<string,(typeof savedCarson)[]>>={"carson-city":[savedCityCalendar,savedCarson],"washoe-county":[savedWashoe]};
 export function watchView(region:WatchRegion,data:Edition|null,now:number):WatchView{
   const today=localDay(now,region.timeZone);
   const earliest=shift(today,-7),latest=shift(today,60);
@@ -24,7 +24,7 @@ export function watchView(region:WatchRegion,data:Edition|null,now:number):Watch
   const retained=all.filter(m=>!current.includes(m));
   const saved=retained.filter(m=>m.day>=today)
     .map(meeting=>({meeting:meeting as WatchMeeting,observedOn:localDay(meeting.observedAt,region.timeZone)}));
-  for(const source of fallback[region.id]){
+  for(const source of fallback[region.id]??[]){
     const snapshot=source();
     if(snapshot.observedOn<=today)for(const m of snapshot.meetings){
       if(region.valid(m)&&m.day>=today&&m.day<=latest)saved.push({meeting:m,observedOn:snapshot.observedOn});
@@ -40,6 +40,7 @@ export function watchView(region:WatchRegion,data:Edition|null,now:number):Watch
     return true;
   }).sort((a,b)=>a.meeting.day.localeCompare(b.meeting.day));
   return {region,checkedAt:ok?.checkedAt,lastSuccess:ok?.lastSuccess,partial:ok?.partial??true,
+    overdue:!ok||now-Date.parse(ok.checkedAt)>=90*60_000,
     stale:!ok||now-Date.parse(ok.checkedAt)>=staleAfter,sources:ok?.sources??[],current,retained,saved:older};
 }
 
@@ -63,7 +64,7 @@ const snapshot=cache(async(region:WatchRegion)=>{
     });
     // Only a missing edition permits reading the previous version. A bad
     // current edition cannot silently roll back an official cancellation.
-    const result=current??await get(watchPath(region,"v1"),options);
+    const result=current??await get(watchPath(region,"v2"),options);
     if(result?.statusCode!==200||!result.stream||result.blob.size>maxBytes)return null;
     return readEdition(await new Response(result.stream).json(),region,Date.now());
   }catch{return null;}

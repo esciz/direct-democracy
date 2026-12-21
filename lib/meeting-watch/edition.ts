@@ -63,8 +63,9 @@ export function readAttempt(value:unknown,region:WatchRegion,now:number){
   check(now-Date.parse(data.checkedAt)<30*60_000);
   check(data.sources.length>0||!data.meetings.length);
   for(const row of data.meetings){
-    const state=row.id.match(/^carson-nevada-(\d+)-/);
+    const state=row.id.match(/^(?:carson|washoe)-nevada-(\d+)-/);
     if(state)check(data.sources.includes("https://notice.nv.gov/API/SelectNotices?id="+state[1]));
+    if(row.id.startsWith("carson-school-packet-"))check(data.sources.includes(row.url));
     if(row.id.startsWith("carson-tourism-"))check(data.sources.includes(row.url));
   }
   check(data.meetings.every(m=>m.day>=shift(today,-7)&&m.day<=shift(today,60)));

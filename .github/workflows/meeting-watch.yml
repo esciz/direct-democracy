@@ -2,7 +2,11 @@ name: Local meeting watch
 
 on:
   schedule:
-    - cron: '43 * * * *'
+    - cron: '13,43 * * * *'
+  workflow_run:
+    workflows: ['Local civic headlines', 'Identity Worker']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   push:
     branches: [main]
@@ -27,7 +31,7 @@ concurrency:
 jobs:
   trials:
     name: Calendar onboarding checks (read only)
-    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && github.event_name != 'schedule' && vars.MEETING_WATCH_PAUSED != 'true'
+    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MEETING_WATCH_PAUSED != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -47,7 +51,13 @@ jobs:
       - name: Verify trial boards without publishing
         run: node --import tsx scripts/meeting_watch/trial.ts
   calendars:
-    if: github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' && vars.MEETING_WATCH_PAUSED != 'true'
+    if: >-
+      github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' &&
+      vars.MEETING_WATCH_PAUSED != 'true' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'schedule' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 15
@@ -60,14 +70,20 @@ jobs:
             lib/events
             lib/meeting-watch
             lib/public-meetings
+            scripts/workers
             data/seed
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
+      - name: Check for recent automatic readbacks
+        id: clock
+        run: node scripts/meeting_watch/due.mjs
       - name: Install locked dependencies
+        if: steps.clock.outputs.due == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Collect public meeting notices without storage credentials
+        if: steps.clock.outputs.due == 'true'
         id: collect
         run: |
           umask 077

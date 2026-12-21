@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {collectSchoolPackets,schoolPacketCover} from "./meeting_watch/carson-school-packets";
+import {schoolPacketIndex,validSchoolPacket} from "../lib/meeting-watch/school-packet-policy";
 import {districtCalendar,publisher,schoolBoard,validCarson,validCarsonSource} from "../lib/meeting-watch/carson-policy";
 import {districtText,granicusSchools,schoolFeed,schoolIcal} from "../lib/meeting-watch/carson-school";
 
@@ -105,4 +107,59 @@ async function verifyCollection() {
   pages[districtCalendar]='<article><div class="fsTitle">School Board Meeting</div><time class="fsStartTime" datetime="2027-01-12T18:00:00-07:00"></time></article>'+district;
   assert.deepEqual((await collectCarson(now,read)).meetings,[],"Bad timestamp must not be masked by the text fallback");
 }
-verifyCollection().then(()=>console.log("District collector fallback and source conflicts passed.")).catch(err=>{console.error(err);process.exitCode=1;});
+
+async function verifyPackets(){
+  const day="2027-01-12",file="AnExampleFileID-01_23456",year="OtherFolderId-23456789012";
+  const page=`CARSON CITY SCHOOL DISTRICT
+    1402 West King Street
+    Carson City, Nevada
+    Tuesday, January 12, 2027
+    SCHOOL BOARD MEETING
+    LOCATION OF MEETING: Community Center
+    CALL BOARD WORKSHOP TO ORDER – 3:00 P.M.
+    CALL BOARD MEETING TO ORDER – 6:00 P.M.
+    2. Adoption of the Agenda`;
+  const meeting=schoolPacketCover(page,day,file)!;
+  assert.ok(validSchoolPacket(meeting));
+  assert.equal(meeting.time,"18:00");
+  assert.equal(meeting.day,day);
+  for(const bad of [page.replace("Tuesday","Monday"),page.replace("Carson City,","Reno,"),
+    page.replace("January 12","January 13"),page.replace("6:00 P.M.","25:00 P.M."),
+    page.replace("CALL BOARD MEETING","CALL BOARD WORKSHOP"),page+" CANCELLED",page+page])
+    assert.equal(schoolPacketCover(bad,day,file),undefined);
+  for(const bad of [{...meeting,url:"https://example.com/"},{...meeting,body:"Different board"},{...meeting,day:"2027-01-13"},
+    {...meeting,items:[{title:"An unverified item"}]},{...meeting,agendaUrl:meeting.agendaUrl+"?other"},
+    {...meeting,agendaUrl:meeting.agendaUrl?.replace(file,file.toLowerCase())}])assert.ok(!validSchoolPacket(bad));
+
+  const now=Date.parse("2026-12-21T22:00:00Z");
+  const row=(id:string,name:string,folder=false)=>'<tr data-selectable="true" data-id="'+id+
+    '"><td data-tooltip="'+(folder?"shared folder":"PDF")+'"><strong>'+name+'</strong></td></tr>';
+  const index=(year:string,rows:string)=>"<title>"+year+" - Google Drive</title>"+rows;
+  const doc=row(file,day+" Agenda &amp; Supporting Material.pdf");
+  const prior="LastYearFolderID-123456789";
+  const root=index("Board Meeting Agendas",row(prior,"2026",true)+row(year,"2027",true));
+  const links:Record<string,string>={
+    [schoolPacketIndex]:root,
+    ["https://drive.google.com/drive/folders/"+prior]:index("2026",row("PastMeetingFile-123456789","2026-12-08 Agenda &amp; Supporting Material.pdf")),
+    ["https://drive.google.com/drive/folders/"+year]:index("2027",doc+row("AdditionalMaterial1234567",day+" Additional Material.pdf")),
+  };
+  const calls:string[]=[];
+  const reader={index:async (url:string)=>links[url],cover:async (id:string)=>{calls.push(id);return page;}};
+  if(process.env.VERCEL||process.env.VERCEL_ENV||process.env.BLOB_READ_WRITE_TOKEN){
+    await assert.rejects(collectSchoolPackets(now,reader),/Isolated collector/);
+    assert.deepEqual(calls,[]);
+    return;
+  }
+  const result=await collectSchoolPackets(now,reader);
+  assert.deepEqual(result,{sources:[schoolPacketIndex],partial:false,meetings:[meeting]});
+  assert.deepEqual(calls,[file],"Past meetings and unrelated material must not be fetched");
+  links["https://drive.google.com/drive/folders/"+year]=index("2027",doc+row("AmendedFileID-123456789",day+" Amended Agenda.pdf"));
+  assert.deepEqual(await collectSchoolPackets(now,reader),{sources:[schoolPacketIndex],partial:true,meetings:[]});
+  assert.deepEqual(calls,[file]);
+  links[schoolPacketIndex]=index("Board Meeting Agendas",row(prior,"2026",true));
+  assert.deepEqual(await collectSchoolPackets(now,reader),{sources:[schoolPacketIndex],partial:false,meetings:[]});
+  links[schoolPacketIndex]=root.replace("Agendas","Minutes");
+  await assert.rejects(collectSchoolPackets(now,reader),/folder name/);
+}
+Promise.all([verifyCollection(),verifyPackets()]).then(()=>console.log("District collector fallback, packet scope and source conflicts passed."))
+  .catch(err=>{console.error(err);process.exitCode=1;});

@@ -50,7 +50,7 @@ for(const bad of [ics.replace("183000","190000"),ics.replace("City Council","Par
 for(const calendar of ["http://example.legistar.com/Calendar.aspx","https://127.0.0.1/Calendar.aspx","https://example.legistar.com.evil.example/Calendar.aspx"])
   assert.throws(()=>boardSchema.parse({...example,calendar}));
 assert.throws(()=>boardSchema.parse({...example,timeZone:"America/Unknown"}));
-for(const t of trials){boardSchema.parse(t);assert.equal(watchRegion(t.id),undefined);}
+for(const t of trials){boardSchema.parse(t);const active=watchRegion(t.id);if(active)assert.equal(active.calendar,t.calendar);}
 for(const w of watches){assert.ok(plans[w.id].length);assert.ok(w.channels.length);}
 const first:WatchMeeting={id:"carson-nevada-1163-1234",body:"Carson City Culture & Tourism Authority",url:tourismCalendar,
   status:"listed",time:"16:00",day:"2027-01-11",items:[]};
