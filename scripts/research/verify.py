@@ -52,17 +52,50 @@ def download_city(path):
     require(result.stdout == b"200")
 
 
+def reviewed_city_detail(section):
+    """Separate a verified extension of the ledger from an incomplete comparison."""
+    comparison = section.get("reconciliation") or {}
+    release = section["data"]
+    if (
+        section["status"] != "verified"
+        or not isinstance(comparison, dict)
+        or comparison.get("status") != "verified"
+    ):
+        return None
+    detail = comparison["data"]
+    if (
+        not isinstance(detail, dict)
+        or type(detail.get("reviewNeeded")) is not bool
+        or detail.get("unavailableSources") != []
+        or not all(
+            isinstance(detail.get(k), dict) and detail[k]
+            for k in ("sequence", "supplierInvoice", "purchaseOrder")
+        )
+        or detail.get("ledgerRowsSha256") != release["rowsSha256"]
+        or detail.get("ledgerSha256") != release["sha256"]
+        or detail.get("ledgerThrough") != release["latest"]
+    ):
+        return None
+    # ledger_projection flags new grants and newer postings even when every
+    # reviewed allocation, source page and register boundary still verifies.
+    if detail["reviewNeeded"]:
+        baseline = read(SEED / "carson-grant-review.json")
+        through = date.fromisoformat(release["latest"])
+        cutoff = date.fromisoformat(baseline["ledgerThrough"])
+        if through < cutoff or release["rows"] < baseline["ledgerRows"]:
+            return None
+        if through == cutoff and release["rows"] == baseline["ledgerRows"]:
+            return None
+    return detail
+
+
 def check_city(section, path=None, extra=None):
     release = section["data"]
     require(section["status"] == "verified")
 
     def compare(candidate):
-        reconciliation = section.get("reconciliation", {})
-        ranges = None
-        if reconciliation.get("status") == "verified":
-            data = reconciliation["data"]
-            if not data["reviewNeeded"] and data["ledgerRowsSha256"] == release["rowsSha256"]:
-                ranges = data["sequence"]["ranges"]
+        detail = reviewed_city_detail(section)
+        ranges = detail["sequence"]["ranges"] if detail else None
         result = audit_payments(candidate, extra=extra, ranges=ranges)
         require(all(result[k] == release[k] for k in ("rows", "rowsSha256", "latest")))
         return result
@@ -83,13 +116,8 @@ def check_city(section, path=None, extra=None):
 
 
 def city_evidence(section):
-    comparison = section["reconciliation"]
-    detail = comparison["data"]
-    require(
-        comparison["status"] == "verified"
-        and not detail["reviewNeeded"]
-        and detail["ledgerRowsSha256"] == section["data"]["rowsSha256"]
-    )
+    detail = reviewed_city_detail(section)
+    require(detail is not None)
     payments = detail["grants"] + detail["payments"]
     by_check = {r["check"]: r for r in payments}
     require(len(by_check) == len(payments) and len(payments) > 0)
@@ -110,6 +138,7 @@ def city_evidence(section):
         "references": missing,
         "ranges": ranges,
         "checks": {n: r["status"] for n, r in by_check.items()},
+        "reviewNeeded": detail["reviewNeeded"],
         "unavailable": len(detail["unavailableSources"]),
         "solenis": {
             "approved": order["approvedCents"],
@@ -457,10 +486,14 @@ def brief(state):
             + (
                 "Review the purchase order."
                 if city["tylerPurchaseOrder"]
-                else "Request the missing purchase authorization."
+                else "The purchase authorization remains unverified."
             ),
             "[Review checks and source pages](https://www.directyourdemocracy.com/records?section=payments#invoice-evidence)",
         ]
+        if city.get("reviewNeeded"):
+            lines.append(
+                "New ledger entries need review. The comparison covers previously reviewed purchases and grants only."
+            )
     if "nevada" in s:
         a = s["nevada"]["summary"]
         lines += [

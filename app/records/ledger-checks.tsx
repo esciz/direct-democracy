@@ -67,6 +67,32 @@ export function ledgerIndex(city: Ledger | undefined, evidence: CityEvidence, so
     clearedCount:cleared.length, clearedCents:sum(cleared)};
 }
 
+// These six checks predate or fall on the export cutoff, so the rolling
+// post-ledger register series deliberately excludes them. The absence of
+// invoice detail is a finding about this exact ledger snapshot only.
+export function earlierOpenChecks(city: Ledger | undefined, evidence: CityEvidence, source: History = reviewedTargets) {
+  if (!city?.data || !ledgerIndex(city,evidence,source)) return [];
+  const occupied = new Set(evidence.checks.map(c=>c.check));
+  for (const row of Object.values(city.data.added).flat()) occupied.add(row.doc);
+  for (const row of city.register?.vendorChecks ?? []) occupied.add(row.check);
+  for (const row of source.checks) if (row.cohort==="historical") occupied.add(row.check);
+  const rows = source.checks.filter(c=>c.cohort==="tracked" && c.issued<=evidence.ledgerThrough);
+  const proof = [];
+  const result = [];
+  for (const c of rows) {
+    const doc=source.registers[c.document], vendor=source.vendors[c.vendor];
+    if (!doc || !vendor || occupied.has(c.check) || !c.invoices || Object.keys(c.invoices).length) return [];
+    occupied.add(c.check);
+    proof.push([c.check,c.vendor,vendor,c.issued,c.cleared,c.cents,c.document,c.page,doc.sha256,doc.generated,doc.sourceUrl]);
+    result.push({
+      check:c.check, vendorCode:c.vendor, vendor, issued:c.issued, cleared:c.cleared,
+      wholeCheckCents:c.cents, registerPage:c.page, sha256:doc.sha256, sourceUrl:doc.sourceUrl
+    });
+  }
+  const digest = createHash("sha256").update(JSON.stringify(proof)).digest("hex");
+  return digest==="78672f1148c9c70c0fe2148a81448349775bf1939207d09de7e17f8db968590b" ? result : [];
+}
+
 const link = "inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline";
 const href = (code="") => "/records?section=payments"+(code ? "&vendor="+code : "")+"#ledger-checks";
 function CheckRow({row, expanded}:{row:Check; expanded:boolean}) {
@@ -94,7 +120,7 @@ function CheckRow({row, expanded}:{row:Check; expanded:boolean}) {
 
 // Server-render the ten totals first. Only the selected vendor's rows or a
 // single check are sent to the browser. Plain links work without JavaScript.
-export function LedgerChecks({city,evidence,vendor}:{city?:Ledger; evidence:CityEvidence; vendor?:string}) {
+export function LedgerChecks({city,evidence,vendor,openCheck}:{city?:Ledger; evidence:CityEvidence; vendor?:string; openCheck?:string}) {
   const index=ledgerIndex(city,evidence);
   if (!index) return null;
   const key=vendor?.trim().slice(0,32) ?? "";
@@ -114,7 +140,9 @@ export function LedgerChecks({city,evidence,vendor}:{city?:Ledger; evidence:City
       <button className="dd-button-primary min-h-11 rounded-xl px-4 font-semibold" type="submit">Find check</button>
     </form>
     {key && <a href={href()} className={link}>← All vendors</a>}
-    {key && !selected && <p>No match in these {index.count} checks. Try the project search below.</p>}
+    {key && !selected && (key===openCheck ?
+      <a href={"#open-check-"+key} className={link}>Check {key} still needs invoice details ↑</a> :
+      <p>No match in these {index.count} checks. Try the project search below.</p>)}
     {selected && matches ? <>
       <h3 className="mt-2 font-semibold">{selected.name}</h3>
       <p>Vendor {selected.code} · {selected.rows.length===1?"1 check":selected.rows.length+" checks"} · {money(selected.cents)} total</p>

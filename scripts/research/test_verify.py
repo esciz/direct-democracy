@@ -1,6 +1,7 @@
 """No secrets or network. Disappearing evidence must never resolve a question."""
 
 import json
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -11,6 +12,84 @@ from evidence import public_endpoint
 
 
 class Investigations(TestCase):
+    def extended_city(self):
+        baseline = v.read(v.SEED / "carson-grant-review.json")
+        through = date.fromisoformat(baseline["ledgerThrough"]) + timedelta(days=1)
+        data = {
+            "rows": baseline["ledgerRows"] + 1,
+            "latest": through.isoformat(),
+            "rowsSha256": "a" * 64,
+            "sha256": "b" * 64,
+        }
+        detail = {
+            "ledgerThrough": data["latest"],
+            "ledgerSha256": data["sha256"],
+            "ledgerRowsSha256": data["rowsSha256"],
+            "reviewNeeded": True,
+            "unavailableSources": [],
+            "sequence": {"ranges": [{"references": 1}], "references": 1},
+            "supplierInvoice": {"po": None},
+            "purchaseOrder": {"checks": ["1"], "approvedCents": 50, "staffCents": 60},
+            "grants": [],
+            "payments": [
+                {"check": "1", "status": "issued", "cents": 60, "invoices": [{"cents": 60}]}
+            ],
+        }
+        return {
+            "status": "verified",
+            "data": data,
+            "reconciliation": {"status": "verified", "data": detail},
+        }
+
+    def test_verified_extensions_keep_prior_gaps_open_and_check_ranges(self):
+        for same_day in (True, False):
+            section = self.extended_city()
+            detail = section["reconciliation"]["data"]
+            if same_day:
+                day = v.read(v.SEED / "carson-grant-review.json")["ledgerThrough"]
+                section["data"]["latest"] = detail["ledgerThrough"] = day
+            with patch.object(v, "audit_payments", return_value=section["data"]) as audit:
+                v.check_city(section, Path("never-read"))
+                self.assertEqual(audit.call_args.kwargs["ranges"], detail["sequence"]["ranges"])
+            city = v.city_evidence(section)
+            self.assertTrue(city["reviewNeeded"])
+            observed = v.observations({"city": city}, {})
+            self.assertEqual(observed["clearance/1"], "issued")
+            self.assertEqual(observed["register/carson"], "register_gaps")
+            self.assertEqual(observed["purchase/solenis"], "amount_conflict")
+            self.assertEqual(observed["purchase/tyler"], "order_needed")
+
+    def test_extension_does_not_override_missing_or_changed_proof(self):
+        for change in [
+            {"unavailableSources": ["approval-1234"]},
+            {"unavailableSources": ["register-1234567"], "reviewNeeded": False},
+            {"supplierInvoice": None},
+            {"purchaseOrder": None},
+            {"sequence": None},
+            {"ledgerRowsSha256": "c" * 64},
+            {"ledgerSha256": "c" * 64},
+            {"ledgerThrough": "2020-01-01"},
+            {"reviewNeeded": "false"},
+        ]:
+            with self.subTest(change=change):
+                section = self.extended_city()
+                section["reconciliation"]["data"].update(change)
+                with self.assertRaises(ValueError):
+                    v.city_evidence(section)
+                with patch.object(v, "audit_payments", return_value=section["data"]) as audit:
+                    v.check_city(section, Path("never-read"))
+                    self.assertIsNone(audit.call_args.kwargs["ranges"])
+        section = self.extended_city()
+        section["reconciliation"]["status"] = "held"
+        with self.assertRaises(ValueError):
+            v.city_evidence(section)
+        section = self.extended_city()
+        baseline = v.read(v.SEED / "carson-grant-review.json")
+        section["data"].update(rows=baseline["ledgerRows"], latest=baseline["ledgerThrough"])
+        section["reconciliation"]["data"]["ledgerThrough"] = baseline["ledgerThrough"]
+        with self.assertRaises(ValueError):
+            v.city_evidence(section)
+
     def test_worker_prioritizes_release_specific_gaps(self):
         from cloud import prioritize_gaps
 

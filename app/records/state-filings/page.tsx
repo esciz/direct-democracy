@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceNotes } from "../source-notes";
 import { readStateEvidence } from "@/lib/financials/read-state-evidence";
 import { AccountabilityTabs } from "../accountability-tabs";
 
@@ -55,6 +56,7 @@ export default async function StateFilings({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap gap-x-5">{search}<a className={link} href="/api/state-filings">View filing data (JSON) ↗</a><Link href="/data-health#finance" className={link}>Source checks →</Link></div>
       </details>
     </section>
+    <SourceNotes topic="nevada-campaigns"/>
     <form method="get" action="/records/state-filings" role="search" className="flex flex-wrap items-center gap-3">
       <label className="sr-only" htmlFor="state-search">Candidate or office</label>
       <input id="state-search" name="q" type="search" className="dd-input min-w-0 flex-1 basis-56" maxLength={100} defaultValue={q} placeholder="Candidate or office" />

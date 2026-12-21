@@ -1,4 +1,6 @@
 import styles from "./records.module.css";
+import { SourceNotes } from "./source-notes";
+import { sectionTopics, supplyHref } from "@/lib/records/source-topics";
 import { CampaignFunding } from "@/components/domain/campaign-funding";
 import { MoneyTimeline } from "./money-timeline";
 import { AnnualSpending } from "./annual-spending";
@@ -244,6 +246,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         {section === "minutes" && <Watch runtime={runtime} category="carson" />}
         {["campaigns", "businesses", "trails"].includes(section) && <Watch runtime={runtime} category="filing" />}
       </header>
+      <SourceNotes topic={sectionTopics[section]}/>
       {section === "payments" && (!query ? <PaymentSummary runtime={runtime} vendor={typeof params.vendor === 'string' ? params.vendor : undefined}/> : <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)]" href="/records?section=payments#invoice-evidence">← All reviewed checks and totals</Link>)}
       {section === "campaigns" && <Link className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline" href={"/records/state-filings" + (query ? "?q=" + encodeURIComponent(query) : "")}>Search Nevada’s quarterly filing summaries →</Link>}
       {section === "campaigns" && <FilingCoverage runtime={runtime} />}
@@ -269,7 +272,10 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
           <p className="text-sm leading-6 text-[color:var(--dd-text)]">{row.meta}</p>
           {section !== "trails" && <p className="text-sm leading-6 text-[color:var(--dd-muted)]">{row.note}</p>}
           {row.content}
-          <div className="mt-auto flex flex-wrap gap-x-4 pt-2">{row.sources}</div>
+          <div className="mt-auto flex flex-wrap gap-x-4 pt-2">{row.sources}
+            <Link prefetch={false} className="inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline"
+              href={supplyHref(sectionTopics[section], row.title)}>Suggest a correction →</Link>
+          </div>
         </article>)}
       </div>
       <Link href="/events?source=official" className="inline-flex items-center py-2 text-sm font-semibold text-[color:var(--dd-blue)] hover:underline">Browse official meetings →</Link>

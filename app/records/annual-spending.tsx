@@ -178,6 +178,12 @@ export function AnnualSpending({ communityId, runtime }: { communityId?: string;
       </div>
     </section>
     {supplement && <PaymentRegisters series={supplement} />}
+    {!county && <Link href="/records?section=payments#payment-questions"
+      className="dd-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-5 py-4">
+      <span><strong className="block">Which payments still need documents?</strong>
+        <span className="text-sm text-[color:var(--dd-muted)]">Compare missing invoices, register gaps and conflicting records.</span></span>
+      <span className="font-semibold text-[color:var(--dd-blue)]">Review gaps or share a record →</span>
+    </Link>}
     <SpendingPriorities area={area} runtime={runtime} />
     <nav aria-label="Check approvals against payments" className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
       <Link className={link} href={"/accountability?view=timeline&communityId=" + (county ? "washoe-county" : "carson-city")}>Follow a payment through time →</Link>
