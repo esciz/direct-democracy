@@ -30,7 +30,12 @@ export function NewsRecords({research,communityId="carson-city"}:{research:Resea
   const region=regionFor(communityId);
   if (!region) return null;
   const location=encodeURIComponent(region.communityId);
-  const {links,agendasAvailable,accountabilityAvailable}=research;
+  const {agendasAvailable,accountabilityAvailable}=research;
+  // Keep the reader in this edition when opening a meeting or officeholder.
+  // Leave the evidence itself and existing timeline filters unchanged.
+  const links=research.links.map(record=>/^\/(events|officials)\/[^?#]+$/.test(record.href)
+    ? {...record,href:record.href+"?communityId="+location}
+    : record);
   const decisions=links.filter(r=>r.kind==="decision");
   const meetings=links.filter(r=>r.kind==="agenda"), people=links.filter(r=>r.kind==="official"),
     money=links.filter(r=>r.kind==="authorization" || r.kind==="payment");

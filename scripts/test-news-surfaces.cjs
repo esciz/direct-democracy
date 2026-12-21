@@ -35,7 +35,7 @@ const mocks={
   "@/lib/news/research":{researchNews:async([row],_,id)=>{
     assert.equal(id,row===reviewedStory?"carson-city":county);
     const decision={kind:"decision",title:"Reported meeting outcome",detail:"Official release only",href:"/events/meeting-local-test",sourceUrl:notice.sourceUrl};
-    return new Map([[row.sourceUrl,{agendasAvailable:true,accountabilityAvailable:true,links:row===notice?[decision]:[]}]]);
+    return new Map([[row.sourceUrl,{agendasAvailable:true,accountabilityAvailable:true,links:row===notice?[decision,{...decision,kind:"official",title:"Commissioner",href:"/officials/commissioner-test"}]:[]}]]);
   }},
   "@/lib/feed/comments":{getStoredComments:empty},
   "@/lib/server/civic-brief":{getCivicBrief:async()=>null},
@@ -85,7 +85,9 @@ async function main(){
   for(const key of [change.sourceUrl,address,"This Is Reno · Local reporting","Washoe Life · Official release"]) assert.ok(local.includes(key),key);
   for(const key of [carsonCenter.storyHref,interpretation.summary,prompt.question]) assert.ok(!local.includes(key),key);
   const decision=await article(notice);
-  assert.ok(decision.includes("Reported decision") && decision.includes("/events/meeting-local-test") && decision.includes(notice.sourceUrl));
+  assert.ok(decision.includes("Reported decision") && decision.includes("/events/meeting-local-test?communityId="+county) && decision.includes(notice.sourceUrl));
+  assert.ok(decision.includes("/officials/commissioner-test?communityId="+county));
+  assert.ok(!decision.includes(notice.sourceUrl+"?communityId="));
   assert.ok(!(await article(change)).includes("Reported decision"));
   await assert.rejects(()=>article(change,"carson-city"),/not found/);
   await assert.rejects(()=>article(reviewedStory),/not found/);

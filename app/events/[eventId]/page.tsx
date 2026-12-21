@@ -249,7 +249,8 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
       if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber - rightNumber;
       return left.title.localeCompare(right.title);
     }), event);
-  const meetingVotingCards = event.meetingRecordId
+  const votingTopics = agendaItems.filter(item => item.parser_status !== "source_excerpt");
+  const meetingVotingCards = event.meetingRecordId && votingTopics.length > 0
     ? await withSectionTimeout(getMeetingVotingCards(), "meeting voting cards", 1400).catch((error) => {
         console.error(`[event-detail] meeting voting cards fallback for ${event.id}`, error);
         return { cards: [], allCards: [], jurisdictions: [], bodies: [], policyAreas: [] };
@@ -259,7 +260,7 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
   const relatedVotingCards = getPublicMeetingVotingCards(meetingVotingCards.allCards)
     .flatMap(card => {
       if (card.meeting_id !== event.meetingRecordId) return [];
-      const topic = agendaItems.find(item => item.id === card.topic_item_id && item.parser_status !== "source_excerpt");
+      const topic = votingTopics.find(item => item.id === card.topic_item_id);
       if (!topic) return [];
       return [{ ...card, outcome_text: recordedItemOutcome(topic, meetingSources),
         brief: describeMeetingItem(topic, meetingDocumentKind(topic, event)) }];
