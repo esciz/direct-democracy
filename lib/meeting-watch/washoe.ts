@@ -10,11 +10,12 @@ import type { Observation, WatchMeeting } from "./types";
 // meeting slug and a bounded, consecutive page number. Never follow a URL
 // supplied by a public comment, a notice, a redirect or an attachment.
 async function get(url:string) {
-  // The public Legistar JSON endpoint can take over ten seconds even
-  // for a two-row query. Keep its wider budget separate from HTML reads.
+  // Both the county announcements and the API have exceeded ten seconds.
+  // Use a bounded timeout per publisher, including the HTML fallback.
   const json=url.startsWith(api);
+  const budget=json||url===rss||url===county?30_000:10_000;
   const name=json?"Legistar API":url.startsWith(new URL(calendar).origin+"/Feed.ashx")?"department RSS":new URL(url).hostname;
-  const response = await fetch(url,{redirect:"error",signal:AbortSignal.timeout(json?30_000:10_000)})
+  const response = await fetch(url,{redirect:"error",signal:AbortSignal.timeout(budget)})
     .catch((e:unknown)=>{
       console.warn("Washoe watch",name,e instanceof Error && e.name==="TimeoutError"?"timeout":"unavailable");
       throw e;

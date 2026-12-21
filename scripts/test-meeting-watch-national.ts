@@ -87,6 +87,15 @@ async function test(){
   assert.equal(view.partial,true);
   assert.ok(view.saved.every(m=>m.meeting.day!==first.day));
   assert.equal(view.current[0].id,first.id);
+  const stopped=mergeEdition(edition,prepare(city,source(notice,{...first,status:"cancelled"}),at+1),city,at+1);
+  const later=at+15*86400_000;
+  const fallback=mergeEdition(stopped,prepare(city,agency,later),city,later);
+  assert.ok(fallback.partial);
+  const after=watchView(city,fallback,later);
+  assert.equal(after.current.length,0);
+  assert.equal(after.saved.find(m=>m.meeting.day===first.day)?.meeting.status,"cancelled");
+  const restored=mergeEdition(fallback,prepare(city,state,later+1),city,later+1);
+  assert.equal(watchView(city,restored,later+1).current[0].change,"restored");
   console.log("National calendar checks passed for source isolation, fallbacks, conflicts, deferrals, time zones and trials.");
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

@@ -99,10 +99,20 @@ function difference(m:WatchMeeting,prior?:Notice):Notice["change"]|null{
 export function mergeEdition(prior:Edition|null,input:Attempt,region:WatchRegion,now:number):Edition{
   const data=readAttempt(input,region,now);
   check(!prior||prior.region===region.id&&prior.checkedAt<data.checkedAt);
-  const {checkedAt,sources,partial}=data;
+  const {checkedAt,sources}=data;
+  let partial=data.partial;
   const today=localDay(checkedAt,region.timeZone);
-  const rows=new Map(prior?.meetings.filter(m=>m.day>=shift(today,-7)&&Date.parse(m.observedAt)>=now-14*86400_000).map(m=>[m.id,m]));
+  const rows=new Map(prior?.meetings.filter(m=>m.day>=shift(today,-7)&&
+    (m.status==="cancelled"||Date.parse(m.observedAt)>=now-14*86400_000)).map(m=>[m.id,m]));
+  // A static annual calendar can remain up after an event-specific
+  // cancellation. A different provider reprinting the same slot during
+  // an outage cannot establish that the cancellation was reversed.
+  const cancelled=[...rows.values()].filter(m=>m.status==="cancelled"&&m.time);
   for(const row of data.meetings){
+    if(row.status==="listed"&&cancelled.some(m=>m.id!==row.id&&m.body===row.body&&m.day===row.day&&m.time===row.time)){
+      partial=true;
+      continue;
+    }
     // The public agenda portal can assign a new key after a calendar-only
     // notice. Carry forward discovery time only for an unambiguous slot,
     // never any previous content, status or vote association.

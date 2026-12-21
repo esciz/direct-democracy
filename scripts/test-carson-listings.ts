@@ -4,11 +4,27 @@ import { carsonListingMatches } from "@/lib/public-meetings/carson-listings";
 import { observedSchoolNotices } from "@/lib/public-meetings/nevada-agency-sources";
 import type { PublicMeetingRecord as Meeting, PublicMeetingSourceSeed } from "@/lib/public-meetings/types";
 import type { CivicEvent } from "@/lib/events/types";
-import observation from "../data/seed/carson-school-calendar-observations.json";
+import current from "../data/seed/carson-school-calendar-observations.json";
+
+// Freeze the historical fixture so a later refresh cannot change the six
+// expected dates, their offsets or the time at which they became observable.
+const observation={
+  source:"https://www.carsoncityschools.com/our-district/school-board",
+  observedOn:"2026-12-13",section:"Upcoming Board Meetings",title:"School Board Meeting",
+  location:"Carson City Community Center, 851 E. William St., Carson City, NV 89701",
+  starts:["2027-01-12T18:00:00-08:00","2027-01-26T18:00:00-08:00","2027-02-09T18:00:00-08:00",
+    "2027-02-23T18:00:00-08:00","2027-03-09T18:00:00-08:00","2027-03-23T18:00:00-07:00"],
+};
 
 const seed = { id: "carson-city-school-district", name: "Carson City School District Board of Trustees",
   meetingIndexUrl: observation.source } as PublicMeetingSourceSeed;
 const now = new Date("2026-12-14T02:00:00Z");
+const asOf=new Date(current.observedOn+"T12:00:00Z");
+assert.ok(Number.isFinite(asOf.getTime()));
+assert.ok(current.starts.length>0);
+assert.equal(observedSchoolNotices(seed,current,new Set(),asOf).length,current.starts.filter(t=>t.slice(0,10)>=current.observedOn).length);
+assert.equal(observedSchoolNotices(seed,current,new Set(),new Date(asOf.getTime()-86400000)).length,0);
+assert.equal(observedSchoolNotices(seed,{...observation,observedOn:"2026-12-14"},new Set(),now).length,0);
 const observed = observedSchoolNotices(seed, observation, new Set(), now);
 assert.equal(observed.length, 6);
 assert.equal(observed[0].meetingDate, "2027-03-24T01:00:00.000Z");

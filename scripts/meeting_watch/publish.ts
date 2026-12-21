@@ -40,11 +40,12 @@ async function publish(region:WatchRegion){
       ...(prior?{allowOverwrite:true,ifMatch:prior.etag}:{allowOverwrite:false})});
     await verify(path,body,region);
   }
+  const current=data.meetings.filter(m=>m.observedAt===data.checkedAt);
   console.log(verifyOnly?"Checked":"Verified readback",region.id,data.checkedAt,
     "sources",data.sources.length,"new or changed",data.meetings.filter(m=>m.changedAt===data.checkedAt).length,
-    "observed",input.meetings.length,"upcoming",input.meetings.filter(m=>m.status!=="cancelled"&&beforeStart(m,Date.now(),region.timeZone)).length,
-    "agendas",input.meetings.filter(m=>m.agendaUrl).length,"indexed items",input.meetings.reduce((n,m)=>n+m.items.length,0));
-  if(input.partial)console.warn("::warning::Incomplete calendar coverage for "+region.id+". Older observations cannot trigger alerts.");
+    "observed",current.length,"upcoming",current.filter(m=>m.status!=="cancelled"&&beforeStart(m,Date.now(),region.timeZone)).length,
+    "agendas",current.filter(m=>m.agendaUrl).length,"indexed items",current.reduce((n,m)=>n+m.items.length,0));
+  if(data.partial)console.warn("::warning::Incomplete calendar coverage for "+region.id+". Older observations cannot trigger alerts.");
   if(!input.sources.length)throw Error("sources_unavailable");
 }
 
