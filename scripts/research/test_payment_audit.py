@@ -57,7 +57,7 @@ class PaymentAudit(unittest.TestCase):
     def test_public_register_inventory(self):
         self.assertEqual(
             hashlib.sha256(audit.TARGETS.read_bytes()).hexdigest(),
-            "031dfc3f33b4e69d35ebb754db77e7f832ad312a3f9148743316ba069a7ec3d3",
+            "114cad1310ec5db044f3c174f29b7c644711d8d7322b1cb7e122197c47094a10",
         )
         self.assertEqual(len(REFS), 270)
         self.assertEqual(len(TARGETS["checks"]), 270)
@@ -67,6 +67,9 @@ class PaymentAudit(unittest.TestCase):
             self.assertEqual(bool(ref["invoices"]), ref["cohort"] == "historical")
             self.assertGreater(ref["page"], 0)
             doc = TARGETS["registers"][ref["document"]]
+            self.assertEqual(
+                audit.REGISTER.fullmatch(doc["sourceUrl"])[1], ref["document"]
+            )
             self.assertRegex(doc["sha256"], "^[0-9a-f]{64}$")
             if ref["cleared"]:
                 self.assertLessEqual(ref["issued"], ref["cleared"])
@@ -85,6 +88,11 @@ class PaymentAudit(unittest.TestCase):
             for i, c in ref["invoices"].items()
         ]
         self.assertEqual(len(rows), 418)
+        self.assertTrue(
+            self.check(*rows, number="903124542")["sourceUrl"].endswith(
+                "/3590956/Ratify_the_Bills_Backup_Final.pdf#page=2"
+            )
+        )
         baseline = self.export(*rows)
         self.assertEqual(
             baseline["summary"],
@@ -215,7 +223,7 @@ class PaymentAudit(unittest.TestCase):
             "end": "2026-10-30",
             "generated": "2026-10-30",
             "page": 11,
-            "sourceUrl": audit.REGISTER.format("9999999"),
+            "sourceUrl": "https://carsoncity.granicus.com/services/legistar/download/pdf/9999999/Corrected_Backup.pdf",
         }
         reg = {
             "status": "verified",

@@ -51,6 +51,7 @@ for (const patch of [{page:2},{document:"../other"},{invoices:{}},{check:"911119
   assert.equal(ledgerIndex(city,evidence,modified),null);
 }
 const render = (vendor?:string) => renderToStaticMarkup(createElement(LedgerChecks,{city,evidence,vendor}));
+assert.ok(render("903124542").includes("/3590956/Ratify_the_Bills_Backup_Final.pdf#page=2"));
 const summary=render();
 assert.match(summary,/data-ledger-index="233"/);
 assert.ok(!summary.includes("data-ledger-check=") && summary.length<12000);

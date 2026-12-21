@@ -16,7 +16,10 @@ from io import TextIOWrapper
 from pathlib import Path
 
 TARGETS = Path(__file__).with_name("payment_targets.json")
-REGISTER = "https://carsoncity.granicus.com/services/legistar/download/pdf/{}/Ratify_the_Bills_Backup.pdf"
+REGISTER = re.compile(
+    r"https://carsoncity\.granicus\.com/services/legistar/download/pdf/(\d{1,12})/[\w.-]+\.pdf",
+    re.ASCII,
+)
 FIELDS = (
     "uniqueid",
     "paymentchecknumber",
@@ -166,9 +169,7 @@ def _scan(stream, targets, min_rows):
                 sha256=source["sha256"],
                 registerGenerated=source["generated"],
                 postdated=ref["issued"] > source["generated"],
-                sourceUrl=REGISTER.format(ref["document"])
-                + "#page="
-                + str(ref["page"]),
+                sourceUrl=source["sourceUrl"] + "#page=" + str(ref["page"]),
                 invoices=allocated if status == "ledger_match" else {},
                 matchedCents=ref["cents"] if status == "ledger_match" else 0,
             )
@@ -211,10 +212,7 @@ def follow_register(section, previous):
     periods = {p["sha256"]: p for p in reg["series"]["periods"]}
     for row in reg["vendorChecks"]:
         p = periods[row["sha256"]]
-        doc = re.fullmatch(
-            r"https://carsoncity\.granicus\.com/services/legistar/download/pdf/(\d{1,12})/Ratify_the_Bills_Backup\.pdf",
-            p["sourceUrl"],
-        )
+        doc = REGISTER.fullmatch(p["sourceUrl"])
         require(
             doc
             and 0 < row["registerPage"] <= p["page"]
@@ -231,12 +229,15 @@ def follow_register(section, previous):
             "cents": row["wholeCheckCents"],
             "page": row["registerPage"],
             "document": doc[1],
+            "sourceUrl": p["sourceUrl"],
             "generated": p["generated"],
             "sha256": p["sha256"],
         }
     keep = {}
     for row in [*previous.values(), *additional.values()]:
         n = row["check"]
+        doc = REGISTER.fullmatch(row["sourceUrl"])
+        require(doc and doc[1] == row["document"], "document_link")
         require(
             re.fullmatch(r"[0-9]{9}", n)
             and row["vendor"] in refs["vendors"]
@@ -267,10 +268,10 @@ def follow_register(section, previous):
                 all(
                     original[k] == v
                     for k, v in row.items()
-                    if k not in {"generated", "sha256"}
+                    if k not in {"generated", "sha256", "sourceUrl"}
                 )
                 and refs["registers"][original["document"]]
-                == {"generated": row["generated"], "sha256": row["sha256"]},
+                == {k: row[k] for k in ("generated", "sha256", "sourceUrl")},
                 "reviewed_register_changed",
             )
         else:
@@ -290,7 +291,7 @@ def audit_payments(path: Path, min_rows=168347, extra=None):
     require(0 < path.stat().st_size <= 300_000_000, "ledger_size")
     targets = json.loads(TARGETS.read_bytes())
     for row in (extra or {}).values():
-        doc = {k: row[k] for k in ("sha256", "generated")}
+        doc = {k: row[k] for k in ("sha256", "generated", "sourceUrl")}
         require(
             targets["registers"].setdefault(row["document"], doc) == doc,
             "document_mismatch",

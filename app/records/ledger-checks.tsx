@@ -9,12 +9,12 @@ type Check = {
 };
 type History = {
   ledger: string; baselineRowsSha256: string; checks: Check[]; vendors: Record<string,string>;
-  registers: Record<string,{sha256:string; generated:string}>;
+  registers: Record<string,{sha256:string; generated:string; sourceUrl:string}>;
 };
 // Pin the reviewed projection, including the PDF fingerprints, locators and
 // invoice splits. New investigative leads cannot enter the public comparison.
 const reviewedTargets=targets as unknown as History;
-const reviewed = "50a617d306b02625bb2493389c549985b589b1145bde868bee8a016da9cce828";
+const reviewed = "375835f344b28786e945d0782c239b23766ec192a60e710791681f06564f80a3";
 const rowsHash = "1da7ccc1402ac9c3aae05f0e75a8a1908b9359f958e5a01d194d57ed0186b470";
 const validDay = (s:string) => /^20\d\d-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) &&
   new Date(s).toISOString().slice(0,10)===s;
@@ -38,6 +38,7 @@ export function ledgerIndex(city: Ledger | undefined, evidence: CityEvidence, so
   for (const c of checks) {
     const doc = source.registers[c.document], vendor = source.vendors[c.vendor];
     if (!doc || !vendor || !/^\d{7}$/.test(c.document) || !/^[a-f0-9]{64}$/.test(doc.sha256) ||
+        !doc.sourceUrl?.startsWith("https://carsoncity.granicus.com/services/legistar/download/pdf/"+c.document+"/") ||
         !validDay(doc.generated) || !Number.isSafeInteger(c.page) || c.page<1 ||
         !/^\d{9}$/.test(c.check) || occupied.has(c.check) || !validDay(c.issued) || c.issued>city.data.latest ||
         (c.cleared!==null && (!validDay(c.cleared) || c.cleared<c.issued || c.cleared>doc.generated)) ||
@@ -52,7 +53,7 @@ export function ledgerIndex(city: Ledger | undefined, evidence: CityEvidence, so
       invoiceCount++;
     }
     if (allocated!==c.cents) return null;
-    proof.push([c.check,c.vendor,vendor,c.issued,c.cleared,c.cents,c.document,c.page,doc.sha256,doc.generated,invoices]);
+    proof.push([c.check,c.vendor,vendor,c.issued,c.cleared,c.cents,c.document,c.page,doc.sha256,doc.generated,doc.sourceUrl,invoices]);
     const bucket=groups.get(c.vendor) ?? [];
     bucket.push(c);
     groups.set(c.vendor,bucket);
@@ -69,7 +70,7 @@ export function ledgerIndex(city: Ledger | undefined, evidence: CityEvidence, so
 const link = "inline-flex min-h-10 items-center font-semibold text-[color:var(--dd-blue)] hover:underline";
 const href = (code="") => "/records?section=payments"+(code ? "&vendor="+code : "")+"#ledger-checks";
 function CheckRow({row, expanded}:{row:Check; expanded:boolean}) {
-  const pdf = "https://carsoncity.granicus.com/services/legistar/download/pdf/"+row.document+"/Ratify_the_Bills_Backup.pdf#page="+row.page;
+  const pdf = reviewedTargets.registers[row.document].sourceUrl+"#page="+row.page;
   const lines=Object.entries(row.invoices);
   const generated=reviewedTargets.registers[row.document].generated;
   return <li className="py-3" data-ledger-check={row.check}>
