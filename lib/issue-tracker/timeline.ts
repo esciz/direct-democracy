@@ -17,7 +17,7 @@ import {meetingRecords} from "./meetings";
 
 export type Entry={
   day:string|null; kind:TimelineEvent["kind"]|"agenda"|"upcoming"|"decision"|"news"|"proposal"|"debate";
-  title:string; detail:string; sources:TimelineSource[]; reference?:string; status?:TimelineEvent["status"];
+  title:string; detail:string; schedule?:string; sources:TimelineSource[]; reference?:string; status?:TimelineEvent["status"];
   cents?:number; recipient?:string; href?:string; action?:string; video?:string;
 };
 export type Event=Entry & {token:string};
@@ -81,7 +81,7 @@ export function assembleTimeline(topic:Topic,local:Edition|null,archive:History|
     }
   }
   for(const item of meetings?.items??[]){
-    entries.push({kind:item.kind,day:item.day,title:item.title,detail:item.detail,reference:item.reference,
+    entries.push({kind:item.kind,day:item.day,title:item.title,detail:item.detail,reference:item.reference,schedule:item.schedule,
       href:item.href,action:item.kind==="vote"?"Vote record":"Meeting record",
       sources:[{label:item.kind==="vote"?"Official record":"Agenda source",url:item.sourceUrl}]});
   }
@@ -91,7 +91,7 @@ export function assembleTimeline(topic:Topic,local:Edition|null,archive:History|
     // update. Refresh times and changing internal navigation are not.
     const listing=entry.kind==="agenda" || entry.kind==="upcoming";
     const token=listing && entry.day && entry.sources[0] ? agendaToken(topic.id,{
-      day:entry.day,title:entry.title,reference:entry.reference,sourceUrl:entry.sources[0].url,
+      day:entry.day,title:entry.title,reference:entry.reference,sourceUrl:entry.sources[0].url,schedule:entry.schedule,
     }):digest([topic.id,entry.kind,entry.day,entry.title,entry.detail,entry.cents,
       entry.status,entry.reference,entry.recipient,entry.sources,entry.kind==="debate"?entry.href:null]);
     unique.set(token,{...entry,token});
@@ -110,10 +110,11 @@ export function assembleTimeline(topic:Topic,local:Edition|null,archive:History|
   }
   if(!archive)warnings.push("Older news links are unavailable.");
 
+  if(meetings?.watchPartial)warnings.push("Some meeting calendars could not be rechecked.");
   if(!meetings?.votesAvailable)warnings.push("The local roll call index is unavailable.");
   if(!finance.available)warnings.push("Some financial records are unavailable.");
   if(ordered.length>events.length)warnings.push("Showing the latest 250 entries.");
-  return {topic,events,version:digest(events.map(event=>event.token)),warnings,agendasAvailable:!!meetings?.agendasAvailable,
+  return {topic,events,version:digest(events.map(event=>event.token)),warnings,agendasAvailable:!!meetings?.agendasAvailable,watchPartial:!!meetings?.watchPartial,
     context:highlights?.context, cases:finance.cases,
     gaps:[...(highlights?.open??[]),...finance.cases.flatMap(c=>c.gaps)],
     checkedAt:local?.edition?.checkedAt};

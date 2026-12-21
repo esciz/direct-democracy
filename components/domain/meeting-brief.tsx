@@ -1,3 +1,4 @@
+import {axonAgenda} from "@/lib/meeting-watch/evidence";
 import { meetingCitation, meetingDocumentKind, meetingHighlights, type MeetingBrief } from "@/lib/public-meetings/meeting-brief";
 import type { PublicMeetingItemRecord } from "@/lib/public-meetings/types";
 import type { CivicEvent } from "@/lib/events/types";
@@ -80,6 +81,7 @@ export function TopicHeading({ brief }: { brief: MeetingBrief }) {
 export function MeetingBriefPanel({ items, event }: { items: PublicMeetingItemRecord[]; event: CivicEvent }) {
   if (!event.meetingRecordId) return null;
   const highlights = meetingHighlights(items, event).slice(0, 3);
+  const publicAgenda=event.id===axonAgenda.eventId?axonAgenda:null;
   const hasDocument = Boolean(event.agendaUrl || event.minutesUrl || event.minutesDocuments?.length || event.packetUrl);
   return (
     <section aria-labelledby="brief-heading" className="dd-panel scroll-mt-28 rounded-[1.75rem] p-5 sm:p-6" id="meeting-brief">
@@ -112,6 +114,10 @@ export function MeetingBriefPanel({ items, event }: { items: PublicMeetingItemRe
         <p className="mt-2 text-sm leading-6 text-slate-300">
           {items.length
             ? "The available excerpts are too limited for a reliable highlight. You can still read them below."
+            : publicAgenda
+              ? <>The county’s public comment portal lists the proposed actions. Check the minutes separately for votes.{" "}
+                <a className="font-semibold underline" href={publicAgenda.url} target="_blank" rel="noreferrer">Official agenda ↗</a>{" · "}
+                <a className="font-semibold underline" href={publicAgenda.item} target="_blank" rel="noreferrer">Axon amendment, item 9 ↗</a></>
             : hasDocument
               ? "We found a document link but don’t have a reliable item summary yet. Open the original to check what’s listed."
               : "We don’t have an agenda or minutes for this meeting yet. Check the host’s calendar for updates."}

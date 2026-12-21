@@ -7,7 +7,7 @@ import { emptyBoard, ForumError } from "@/lib/participation/forum";
 import { participationMember } from "@/lib/participation/member";
 import { changeCollection } from "@/lib/participation/storage";
 import { catalog, groupInbox, inboxRevision } from "./inbox";
-import { campaignRecords } from "./campaign-records";
+import { liveCampaignRecords } from "./campaign-records";
 import { applyGroupUpdate } from "./updates";
 
 function refresh() {
@@ -27,10 +27,12 @@ export async function organize(form:FormData) {
     const viewer=await participationMember();
     if (!viewer) throw new ForumError("signin");
     const sources = ["draft","publish","read","read-all"].includes(String(action)) ? (await catalog(place.id)).items : [];
-    const result = await changeCollection("forum-"+place.id,emptyBoard,board=>{
+    const result = await changeCollection("forum-"+place.id,emptyBoard,async board=>{
       const need = (action==="read" || action==="read-all") &&
         board.groups.find(g=>g.id===group)?.campaigns?.some(c=>c.meeting||c.issueId);
-      return applyGroupUpdate(board,viewer,form,place.id,sources,Date.now(),need ? campaignRecords(place.id) : undefined);
+      const now = Date.now();
+      const records = need ? await liveCampaignRecords(place.id,now) : undefined;
+      return applyGroupUpdate(board,viewer,form,place.id,sources,now,records);
     });
     status=result.status;
     refresh();
@@ -61,15 +63,16 @@ export async function readGroupInbox(form:FormData) {
     }
     for (const [place,groups] of byPlace) {
       const {items}=await catalog(place);
-      await changeCollection("forum-"+place,emptyBoard,board=>{
+      await changeCollection("forum-"+place,emptyBoard,async board=>{
         const need = board.groups.some(g=>groups.has(g.id) && g.campaigns?.some(c=>c.meeting||c.issueId));
-        const records = need ? campaignRecords(place) : undefined;
+        const now = Date.now();
+        const records = need ? await liveCampaignRecords(place,now) : undefined;
         for(const [group,ids] of groups) {
           const fields=new FormData();
           fields.set("action","read-all");
           fields.set("group",group);
           for (const target of ids) fields.append("target",target);
-          applyGroupUpdate(board,member,fields,place,items,Date.now(),records);
+          applyGroupUpdate(board,member,fields,place,items,now,records);
         }
       });
     }

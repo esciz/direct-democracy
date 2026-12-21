@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { cache } from "react";
+import {agendaExcerpt} from "../meeting-watch/summary";
+import {watchedIndex,type WatchExtras,type ItemExtras} from "../meeting-watch/projection";
+import {readWatch} from "../meeting-watch/read";
 import { meetingIndex } from "../ai/meetings";
 import { civicEventDay } from "../events/lifecycle";
 import { meetingRecords as publicRecords } from "../organizing/sources";
@@ -8,9 +10,9 @@ import { matchesTopic, type Topic } from "./topics";
 type Projection = Pick<ReturnType<typeof meetingIndex>, "calendar" | "votes" | "aliases">;
 export type TrackedMeeting = {
   id: string; day: string; title: string; detail: string; href: string; sourceUrl: string;
-  kind: "upcoming" | "agenda" | "vote" | "decision"; reference?: string;
+  kind: "upcoming" | "agenda" | "vote" | "decision"; reference?: string; schedule?:string;
 };
-type Result = { available: boolean; agendasAvailable: boolean; votesAvailable: boolean; items: TrackedMeeting[] };
+type Result = { watchPartial?: boolean; available: boolean; agendasAvailable: boolean; votesAvailable: boolean; items: TrackedMeeting[] };
 const unavailable = (): Result => ({ available: false, agendasAvailable: false, votesAvailable: false, items: [] });
 const unsafe = /[<>\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/;
 const action = /\b(?:possible action|public hearing|consider(?:ation)?|vote on|request for approval|approv(?:e|al)|authoriz(?:e|ation)|adopt(?:ion)?)\b/i;
@@ -30,6 +32,10 @@ function related(topic: Topic, title: string) {
     }
     return matchesTopic({ ...topic, terms: [term] }, title);
   });
+}
+
+export function actionItem(topic:Topic,title:string){
+  return !excluded.test(title)&&action.test(title)&&related(topic,title);
 }
 
 // The public projection binds the approved host, registered body, document
@@ -74,18 +80,24 @@ function select(topic: Topic, today: string, { calendar, decisions, data, counts
   for (const { row, source } of calendar) {
     if (!row.agendaUrl || unsafe.test(row.body)) continue;
     for (const item of row.items) {
-      if (excluded.test(item.title) || !action.test(item.title) || !related(topic, item.title) || unsafe.test(item.item ?? "")) continue;
+      if (!actionItem(topic,item.title) || unsafe.test(item.item ?? "")) continue;
       if (item.item && seen.has(JSON.stringify([row.meetingId, row.date, item.item]))) continue;
       const identity = JSON.stringify([row.meetingId, row.date, row.agendaUrl, item.item, item.title]);
       if (seen.has(identity)) continue;
       seen.add(identity);
-      const upcoming = row.date >= today;
-      const detail = [row.body, item.item && "Item " + item.item, item.page && "Page " + item.page,
+      const watch=(row as WatchExtras).watch;
+      const upcoming = row.date >= today && !watch?.started;
+      const sourceUrl=(item as ItemExtras).watchUrl??row.agendaUrl;
+      const title=watch?agendaExcerpt(item.title,sourceUrl):item.title;
+      const revision=title!==item.title?createHash("sha256").update(item.title).digest("hex"):undefined;
+      const schedule=watch?[watch.time,watch.commentClose,revision].filter(Boolean).join("/"):undefined;
+      const detail = [row.body, watch?.time&&watch.time+" PT",
+        watch?.commentClose&&"eComment cutoff "+watch.commentClose.replace("T"," ")+" PT", item.item && "Item " + item.item, item.page && "Page " + item.page,
         row.status === "rescheduled" && "Rescheduled", upcoming ? "Listed for consideration. Check the agenda for changes."
           : "Listed on the agenda. This listing does not establish a decision."].filter(Boolean).join(" · ");
       items.push({ id: "agenda-" + createHash("sha256").update(identity).digest("hex"), day: row.date,
-        kind: upcoming ? "upcoming" : "agenda", title: item.title, detail, href: source.href + query,
-        sourceUrl: row.agendaUrl, reference: item.item ?? undefined });
+        kind: upcoming ? "upcoming" : "agenda", title, detail, href: watch?.href??(source.href + query),
+        sourceUrl, reference: item.item ?? undefined,schedule:schedule||undefined });
     }
   }
   return { available: agendasAvailable || votesAvailable, agendasAvailable, votesAvailable, items };
@@ -96,14 +108,14 @@ export function projectMeetingRecords(topic: Topic, data: Projection, now: numbe
   return today ? select(topic, today, scoped(topic.communityId, today, data)) : unavailable();
 }
 
-// Share a single release snapshot across all topics in the same request.
-const snapshot = cache(meetingIndex);
-const local = cache((communityId: string, today: string) => scoped(communityId, today, snapshot()));
+// The watch and daily release are request-cached across local topics.
 export async function meetingRecords(topic: Topic, now = Date.now()): Promise<Result> {
   const today = civicEventDay(new Date(now));
   if (!today) return unavailable();
   try {
-    return select(topic, today, local(topic.communityId, today));
+    const [index,watch]=await Promise.all([watchedIndex(topic.communityId,now),readWatch(topic.communityId,now).catch(()=>null)]);
+    const result=select(topic,today,scoped(topic.communityId,today,index));
+    return {...result,watchPartial:!!watch&&(watch.partial||watch.stale)};
   } catch {
     return unavailable();
   }

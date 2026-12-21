@@ -1,4 +1,7 @@
 import Link from "next/link";
+import {WatchSummary} from "@/components/domain/meeting-watch";
+import {readWatch} from "@/lib/meeting-watch/read";
+import {watches,watchHref} from "@/lib/meeting-watch/registry";
 import { CalendarDays, MapPin, Search, SlidersHorizontal } from "lucide-react";
 
 import { CivicEventCard } from "@/components/domain/civic-event-card";
@@ -318,7 +321,10 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const eventSuccessMessage = getEventSuccessMessage(params?.event);
   const eventErrorMessage = getEventErrorMessage(params?.eventError);
   const board = trackedBoards.find(b => b.communityId === selectedCommunityId);
-  const report = board ? await readPublicHealth() : null;
+  const now=Date.now();
+  const showWatch=selectedStatus==="upcoming"&&selectedSource!=="community";
+  const [report,watch]=await Promise.all([board?readPublicHealth():null,
+    showWatch&&selectedCommunityId?readWatch(selectedCommunityId,now):null]);
   const evidence = report?.health.calendars.boards.find(b => b.id === board?.id);
 
   return (
@@ -348,6 +354,11 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         }
       />
 
+      {watch?<WatchSummary view={watch} now={now}/>:showWatch&&!selectedCommunityId?
+        <nav className="dd-panel flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-sm" aria-label="Meeting watch">
+          <span className="font-bold">Meeting watch</span>
+          {watches.map(w=><Link key={w.id} href={watchHref(w.id)} className="py-2 font-semibold text-[var(--dd-blue)]">{w.name} dates and agendas →</Link>)}
+        </nav>:null}
       {deniedMessage ? (
         <section role="alert" className="rounded-2xl bg-[var(--dd-amber-soft)] p-4 text-sm text-[var(--dd-amber)]">
           {deniedMessage}
@@ -438,6 +449,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       <section className="border-l-2 border-[var(--dd-blue)] pl-4 text-sm leading-6 text-[var(--dd-muted)]">
         <p>
           {report?.status === "overdue" ? "The daily data update is overdue." :
+            watch ? "The results below come from the daily meeting archive. Meeting watch checks for changes between updates." :
             evidence?.status === "no_board_date" ? "We could not confirm the next " + board?.name + " meeting." :
             evidence?.status === "saved" ? "The last check could not confirm saved dates for the " + board?.name + "." :
             "Coverage is still growing."} Confirm dates and participation details with the host.
@@ -545,7 +557,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           ))
         ) : (
           <section className="dd-panel rounded-3xl p-5 text-sm leading-6 text-[var(--dd-muted)]">
-            <h2 className="text-lg font-semibold text-[var(--dd-text)]">{selectedStatus === "upcoming" ? "No upcoming dates match these filters." : "No records match these filters."}</h2>
+            <h2 className="text-lg font-semibold text-[var(--dd-text)]">{selectedStatus === "upcoming" ? watch ? "No dates in the daily archive match these filters." : "No upcoming dates match these filters." : "No records match these filters."}</h2>
             <p className="mt-2">
               {selectedMeetingCategory !== "all" ? `No matching records in ${categoryInfo.label.toLowerCase()} are available for this selection. ` : ""}
               A missing listing does not confirm that no meeting is scheduled. Check the host’s calendar for dates and participation details.

@@ -5,7 +5,7 @@ import { getCommunityById } from "@/lib/community/communities";
 import { type Actor, emptyBoard } from "@/lib/participation/forum";
 import { forumKeys, readCollection } from "@/lib/participation/storage";
 import { participationMember } from "@/lib/participation/member";
-import { campaignRecords } from "./campaign-records";
+import { liveCampaignRecords } from "./campaign-records";
 import { civicEventDay } from "../events/lifecycle";
 import { civicSources, type CivicSource } from "./sources";
 import { groupUpdates, needsSources, type GroupUpdate, type GroupView } from "./updates";
@@ -25,12 +25,15 @@ async function communityInbox(communityId:string, actor:Actor) {
   if (!place) return { memberships:[],partial:false };
   const board = await readCollection("forum-" + communityId,emptyBoard);
   const groups = board.groups.filter(g => !g.removed && g.members.includes(actor.id));
-  const { items, partial } = groups.some(needsSources) ? await catalog(communityId) : {items:[],partial:false};
-  const records = groups.some(g=>g.campaigns?.some(c=>c.meeting||c.issueId)) ? campaignRecords(communityId) : undefined;
-  const today = civicEventDay(new Date())!;
+  const now = Date.now();
+  const [{ items, partial }, records] = await Promise.all([
+    groups.some(needsSources) ? catalog(communityId) : {items:[],partial:false},
+    groups.some(g=>g.campaigns?.some(c=>c.meeting||c.issueId)) ? liveCampaignRecords(communityId,now) : undefined,
+  ]);
+  const today = civicEventDay(new Date(now))!;
   const memberships: Membership[] = [];
   for (const g of groups) {
-    const view = groupUpdates(board,actor,g.id,place.id,items,Date.now(),records);
+    const view = groupUpdates(board,actor,g.id,place.id,items,now,records);
     if (view) memberships.push({
       group:g.id, name:g.name, communityId, place:place.name, count:g.members.length, organization:g.organization,
       activeCampaigns:g.campaigns?.filter(c=>!c.closedAt && (!c.deadline || c.deadline>=today)).length ?? 0,

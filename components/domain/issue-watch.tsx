@@ -12,7 +12,7 @@ export async function IssueWatch(){
   const entries=await Promise.all(saved.map(async topic=>{
     const timeline=await getTimeline(topic);
     const changes=unreadEvents(timeline,viewer.follows[topic.id]);
-    return {topic,changes,agenda:timeline.events.filter(e=>e.kind==="upcoming"),available:timeline.agendasAvailable};
+    return {topic,changes,agenda:timeline.events.filter(e=>e.kind==="upcoming"),available:timeline.agendasAvailable&&!timeline.watchPartial};
   }));
   const changed=entries.filter(e=>e.changes.length);
   const agenda=entries.flatMap(({topic,agenda,changes})=>agenda.map(event=>({topic,event,unread:changes.includes(event)})))
@@ -36,7 +36,7 @@ export async function IssueWatch(){
       </div>)}
       {agenda.length>12&&<Link href="/issues/tracker?view=following">View all followed issues →</Link>}
     </div>}
-    {entries.some(e=>e.available===false)&&<p className="text-sm text-[var(--dd-amber)]">Agenda coverage is unavailable for some followed issues.</p>}
+    {entries.some(e=>e.available===false)&&<p className="text-sm text-[var(--dd-amber)]">Agenda coverage is incomplete for some followed issues.</p>}
     {!viewer.available?<p role="status">Issue updates are temporarily unavailable.</p>:!changed.length?
       <p className="text-sm text-[var(--dd-muted)]">{saved.length?"No new entries in the records currently available.":"Follow a local issue to see new records here."}</p>:
       <ul className="divide-y divide-[var(--dd-border)]">

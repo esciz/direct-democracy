@@ -2,6 +2,7 @@ import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {ArrowLeft,Bookmark,CalendarDays,FileSignature,MessagesSquare,Mic,Users} from "lucide-react";
 import {topicById,topicHref,communityName,type Topic} from "@/lib/issue-tracker/topics";
+import {watchHref,watchRegion} from "@/lib/meeting-watch/registry";
 import {actionPaths} from "@/lib/issue-tracker/organize";
 import {getTimeline} from "@/lib/issue-tracker/timeline";
 import {trackerViewer} from "@/lib/issue-tracker/follows";
@@ -98,7 +99,7 @@ export default async function Organize({params,searchParams}:Params){
         <section className={panel+" bg-[var(--dd-teal-soft)]"}>
           <h2 className="flex items-center gap-2 text-xl font-bold"><CalendarDays size={20} aria-hidden/>On the agenda</h2>
           {!upcoming.length?<p className="text-sm leading-6">{timeline.agendasAvailable?"No upcoming action item matches this issue in the indexed agendas.":"Agenda coverage is temporarily unavailable."}{" "}
-            <Link className={accent} href={"/events?source=official&communityId="+topic.communityId}>Check meetings →</Link></p>:
+            <Link className={accent} href={watchRegion(topic.communityId)?watchHref(topic.communityId):"/events?source=official&communityId="+topic.communityId}>Check dates and agendas →</Link></p>:
             upcoming.map((e,i)=><article key={e.token} className="space-y-1 text-sm">
               <time dateTime={e.day!} className="font-semibold text-[var(--dd-teal)]">{date.format(new Date(e.day!))}</time>
               <h3 className="font-semibold">{e.title}</h3><p>{e.detail}</p>
@@ -107,6 +108,7 @@ export default async function Organize({params,searchParams}:Params){
             </article>)}
           <div className="space-y-3 border-t border-[var(--dd-border)] pt-3">
             <p className={muted}>{following?"You’re following this issue. Check your notification bell for new or revised matches.":"Follow this issue to get in-app alerts when a new or revised action item appears."} Agendas can change before the next refresh.</p>
+            {timeline.watchPartial&&<p className={muted}>Some calendars could not be rechecked. Confirm dates with the host.</p>}
             {!viewer.available?<p role="status">Watchlist unavailable</p>:following?
               <Link href="/notifications#issue-updates" className={accent}>See my updates →</Link>:viewer.canFollow?
               <form action={updateTracker}>

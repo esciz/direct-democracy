@@ -4,7 +4,7 @@ import { PageIntro } from "@/components/ui/page-intro";
 import { ForumNav, ForumStatus, Scope, SignIn, accent, button, secondary, input, label, muted, readForum, type Params } from "@/components/domain/participation";
 import { AlertStatus, Organizer, Preferences, Target, UpdateCard } from "@/components/domain/group-updates";
 import { CampaignList, CampaignPage, CampaignReports, CampaignResult } from "@/components/domain/group-campaigns";
-import { campaignRecords } from "@/lib/organizing/campaign-records";
+import { liveCampaignRecords } from "@/lib/organizing/campaign-records";
 import { campaignViews, flaggedCampaigns } from "@/lib/organizing/campaigns";
 import { SharePublicLink } from "@/components/domain/share-public-link";
 import { topicHref, type Topic } from "@/lib/issue-tracker/topics";
@@ -119,7 +119,7 @@ async function Detail({g,forum,params,issue}:{g:Group;forum:Forum;params:Params;
   const id=place.id;
   const joined=!!member && g.members.includes(member.id);
   const now = Date.now();
-  const records = data && joined && (params.campaign || g.campaigns?.length) ? campaignRecords(id,now) : undefined;
+  const records = data && joined && (params.campaign || g.campaigns?.length) ? await liveCampaignRecords(id,now) : undefined;
   const campaigns = data && joined ? campaignViews(data,member,g.id,records,now) : [];
   const campaign = typeof params.campaign==="string" && /^[0-9a-f-]{36}$/.test(params.campaign) ? params.campaign : undefined;
   if (joined && member && params.campaign && records) return <div className={wrapper}>
@@ -154,7 +154,7 @@ async function Detail({g,forum,params,issue}:{g:Group;forum:Forum;params:Params;
     {params.status && <ForumStatus compact id={id} status={params.status} available page="groups"/>}
     {params.alert && <div id="alert-result" className="scroll-mt-28"><AlertStatus code={params.alert}/></div>}
     {view && <>
-      {result.partial && <p className="dd-panel-muted p-4 text-sm">Some local records are unavailable. Group discussions and saved updates remain accessible.</p>}
+      {(result.partial || records?.unavailable) && <p className="dd-panel-muted p-4 text-sm">Some local records are unavailable. Group discussions and saved updates remain accessible.</p>}
       {view.owner && g.approval && !!g.requests.length && <Requests g={g} place={id}/>}
       <CampaignList issue={issue} place={id} group={g.id} owner={view.owner} campaigns={campaigns}/>
       <Preferences place={id} group={g.id} view={view} open={params.settings==="1"}/>

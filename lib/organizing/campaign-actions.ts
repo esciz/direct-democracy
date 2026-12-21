@@ -6,7 +6,7 @@ import { getCommunityById } from "@/lib/community/communities";
 import { ForumError, emptyBoard } from "@/lib/participation/forum";
 import { participationMember } from "@/lib/participation/member";
 import { changeCollection } from "@/lib/participation/storage";
-import { campaignRecords } from "./campaign-records";
+import { liveCampaignRecords } from "./campaign-records";
 import { localIssue } from "../participation/issue";
 import { applyCampaign } from "./campaigns";
 
@@ -36,9 +36,10 @@ export async function changeCampaign(form: FormData) {
       form.set("meeting",match?.[1] ?? "");
       form.set("meetingDate",match?.[2] ?? "");
     }
-    const change = await changeCollection("forum-"+place.id, emptyBoard, board => {
+    const change = await changeCollection("forum-"+place.id, emptyBoard, async board => {
       const now = Date.now();
-      return applyCampaign(board, member, form, campaignRecords(place.id, now), now, place.id);
+      const records = await liveCampaignRecords(place.id, now);
+      return applyCampaign(board, member, form, records, now, place.id);
     });
     campaign = change.campaign;
     // No participation choices or member details in the redirect URL.

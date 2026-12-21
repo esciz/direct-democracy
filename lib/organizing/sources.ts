@@ -1,3 +1,4 @@
+import type {WatchExtras} from "../meeting-watch/projection";
 import { createHash } from "node:crypto";
 import { meetingIndex } from "@/lib/ai/meetings";
 import { getCommunityById } from "@/lib/community/communities";
@@ -92,10 +93,11 @@ export function meetingRecords(communityId: string, data: Meetings, today: strin
   for (const row of data.calendar) {
     if (!scope.names.includes(row.jurisdiction) || !meetingId.test(row.meetingId) || row.date < from ||
         civicEventDay(row.date) !== row.date || !["listed", "rescheduled"].includes(row.status)) continue;
-    const detail = [row.status === "rescheduled" && "Rescheduled", row.agendaUrl ? "Agenda available" : "Calendar notice · Agenda pending",
+    const watch=(row as WatchExtras).watch;
+    const detail = [watch?.time&&watch.time+" PT",row.status === "rescheduled" && "Rescheduled", row.agendaUrl ? "Agenda available" : "Calendar notice · Agenda pending",
       row.title.includes(row.body) ? null : row.body, row.items[0]?.title].filter(Boolean).join(" · ");
     events.push({ row, source: { id: eventSourceId(row.meetingId), kind: "event", date: row.date,
-      title: text(row.title), detail: text(detail), href: "/events/" + row.meetingId } });
+      title: text(row.title), detail: text(detail), href: watch?.href ?? "/events/" + row.meetingId } });
   }
 
   // Use only named roll calls already released by the public meeting reader.

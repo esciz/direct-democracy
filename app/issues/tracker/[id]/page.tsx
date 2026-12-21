@@ -7,6 +7,7 @@ import {trackerViewer} from "@/lib/issue-tracker/follows";
 import {updateTracker} from "@/lib/issue-tracker/actions";
 import {supplyHref} from "@/lib/records/source-topics";
 import {newsDate} from "@/lib/news/coverage";
+import {watchHref,watchRegion} from "@/lib/meeting-watch/registry";
 import {organizeHref} from "@/lib/issue-tracker/organize";
 import styles from "../tracker.module.css";
 
@@ -117,7 +118,7 @@ export default async function IssueTimeline({params,searchParams}:Params) {
         <CalendarDays size={17} className="mt-0.5 shrink-0" aria-hidden/>
         {upcoming.length?<Link className="flex-1" href={url+"#timeline"}>Next agenda item · {date.format(new Date(upcoming[0].day!))} →</Link>:
           <span className="flex-1">{timeline.agendasAvailable?"No upcoming match in the indexed agendas.":"Upcoming agenda coverage is unavailable."}{" "}
-            <Link className="text-[var(--dd-blue)]" href={"/events?source=official&communityId="+topic.communityId}>Check meetings →</Link></span>}
+            <Link className="text-[var(--dd-blue)]" href={watchRegion(topic.communityId)?watchHref(topic.communityId):"/events?source=official&communityId="+topic.communityId}>Check meetings →</Link></span>}
       </div>
     </div>
     <nav aria-label="Take action" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-[var(--dd-blue)]">

@@ -66,6 +66,10 @@ jobs:
           node --import tsx scripts/test-issue-debates.cjs
           node --import tsx scripts/test-issue-petitions.cjs
           node --import tsx scripts/test-issue-organizing.cjs
+          node --import tsx scripts/test-meeting-watch-carson.ts
+          node --import tsx scripts/test-meeting-watch-washoe.ts
+          node --import tsx scripts/test-meeting-watch-groups.cjs
+          node --import tsx scripts/test-meeting-watch.ts
           node --import tsx scripts/local_news/test-interpretation.ts
           python3 -B -m unittest discover -s scripts/local_news
           node --import tsx scripts/test-durable-profile-content.ts

@@ -15,6 +15,7 @@ export async function issueAgendaCount(groupAlerts:readonly {item:{id:string;rea
   await Promise.all(selected.map(async t=>{
     const records=await meetingRecords(t).catch(()=>null);
     if(!records?.agendasAvailable){partial=true;return;}
+    if(records.watchPartial)partial=true;
     const items=records.items.filter(a=>a.kind==="upcoming").sort((a,b)=>a.day.localeCompare(b.day));
     const seen=new Set(viewer.follows[t.id]);
     const unique=new Set(items.map(item=>agendaToken(t.id,item)));
