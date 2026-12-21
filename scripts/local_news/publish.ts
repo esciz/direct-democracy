@@ -1,16 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { get,put,BlobPreconditionFailedError,BlobAccessError } from "@vercel/blob";
 import { privateBlobForUpdate } from "../../lib/private-blob";
-let stage="input";
 import { screen } from "../../lib/news/screen";
 import { editionPath, mergeEdition, validatedEdition } from "../../lib/news/coverage";
 
+let stage="input";
 async function current() {
   const response=await get(editionPath,{access:"private",useCache:false,abortSignal:AbortSignal.timeout(15000)});
   if (!response) return null;
   if (!response.stream || response.statusCode!==200 || !response.blob.etag || response.blob.size>180000)
     throw Error("news_read_failed");
-  return {etag:response.blob.etag,edition:validatedEdition(await new Response(response.stream).json())};
+  return validatedEdition(await new Response(response.stream).json());
 }
 
 async function main() {
@@ -37,7 +37,7 @@ async function main() {
       abortSignal:AbortSignal.timeout(15000),...(prior?{allowOverwrite:true,ifMatch:prior.etag}:{allowOverwrite:false}) });
     stage="read back and verify";
     for (let i=0;i<4;i++) {
-      if (JSON.stringify((await current())?.edition)===body) break;
+      if (JSON.stringify(await current())===body) break;
       if (i===3) throw Error("news_readback");
       await new Promise(r=>setTimeout(r,1000*(i+1)));
     }

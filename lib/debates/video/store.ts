@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
+import { privateBlobForUpdate } from "@/lib/private-blob";
 import { getVoiceAccess } from "@/lib/voices/access";
 import { profileMediaBlobStorageIsConfigured } from "@/lib/profile/media-storage";
 import { examples } from "./examples";
@@ -29,7 +30,7 @@ async function getViewer(): Promise<Viewer | null> {
   };
 }
 
-async function readBoard(): Promise<{ board: Board; version?: string }> {
+async function readBoard(forUpdate=false): Promise<{ board: Board; version?: string }> {
   if (!cloud) {
     const raw = await readFile(localPath(indexFile), "utf8").catch((e: NodeJS.ErrnoException) => {
       if (e.code !== "ENOENT") throw e;
@@ -38,10 +39,14 @@ async function readBoard(): Promise<{ board: Board; version?: string }> {
     return { board: raw ? JSON.parse(raw) : emptyBoard() };
   }
   if (!profileMediaBlobStorageIsConfigured()) throw new Error("storage_unavailable");
+  if (forUpdate) {
+    const current = await privateBlobForUpdate(folder + "/" + indexFile);
+    return current ? { board: await new Response(current.stream).json(), version: current.etag } : { board: emptyBoard() };
+  }
   const data = await get(folder + "/" + indexFile, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000) });
   if (!data) return { board: emptyBoard() };
   if (data.statusCode !== 200) throw new Error("rounds_unavailable");
-  return { board: await new Response(data.stream).json(), version: data.blob.etag };
+  return { board: await new Response(data.stream).json() };
 }
 
 async function storeBoard(board: Board, version?: string) {
@@ -148,7 +153,7 @@ export async function readVideoFile(file: string) {
 }
 
 async function change(viewer: Viewer, data: FormData) {
-  const { board, version } = await readBoard();
+  const { board, version } = await readBoard(true);
   const id = randomUUID();
   const file = data.get("video");
   let media: { filename: string; bytes: Buffer; type: string } | undefined;

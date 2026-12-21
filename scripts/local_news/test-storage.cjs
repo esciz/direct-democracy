@@ -25,6 +25,8 @@ async function main() {
   assert.equal(await privateBlobForUpdate(path,500,{head:async()=>{throw new BlobNotFoundError()},get}),null);
   assert.deepEqual(order,["metadata","get"]);
   await assert.rejects(()=>privateBlobForUpdate(path,500,{head,get:async()=>null}),/missing_blob_body/);
+  await assert.rejects(()=>privateBlobForUpdate(path,500,{head:async()=>({pathname:"other.json",etag:"v"}),get}),/invalid_blob_metadata/);
+  await assert.rejects(()=>privateBlobForUpdate(path,500,{head,get:async()=>({statusCode:304,stream:null})}),/missing_blob_body/);
   await assert.rejects(()=>privateBlobForUpdate(path,500,{head:async()=>({pathname:path}),get}),/invalid_blob_metadata/);
   await assert.rejects(()=>privateBlobForUpdate(path,500,{head:async()=>{throw new Error("unavailable")},get}),/unavailable/);
   console.log("Private writes use storage metadata, consistent reads and fail closed on missing or unavailable content.");

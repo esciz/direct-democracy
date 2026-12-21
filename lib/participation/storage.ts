@@ -12,24 +12,24 @@ function filename(key: string) {
 }
 const remote = (key: string) => "participation/" + (process.env.VERCEL_ENV || "hosted") + "/" + filename(key);
 
-async function load<T>(key: string, empty: () => T): Promise<{ value: T; etag?: string }> {
+async function load<T>(key: string, empty: () => T): Promise<T> {
   if (!cloud) {
     try {
-      return { value: JSON.parse(await readFile(join(root, filename(key)), "utf8")) };
+      return JSON.parse(await readFile(join(root, filename(key)), "utf8"));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      return { value: empty() };
+      return empty();
     }
   }
   // Private membership changes must be visible before any audience check.
   const data = await get(remote(key), { access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000) });
-  if (!data) return { value: empty() };
+  if (!data) return empty();
   if (data.statusCode !== 200 || !data.blob.etag) throw new Error("read_unavailable");
-  return { value: await new Response(data.stream).json(), etag: data.blob.etag };
+  return await new Response(data.stream).json();
 }
 
 export async function readCollection<T>(key: string, empty: () => T) {
-  return (await load(key, empty)).value;
+  return load(key, empty);
 }
 
 // Mutate the freshly read data in place. A concurrent change must never be
@@ -40,7 +40,7 @@ export async function changeCollection<T, R>(key: string, empty: () => T, update
   const lock = cloud ? null : await open(file + ".lock", "wx");
   try {
     const current = cloud ? await privateBlobForUpdate(remote(key)) : null;
-    const value: T = !cloud ? (await load(key, empty)).value :
+    const value: T = !cloud ? await load(key, empty) :
       current ? await new Response(current.stream).json() : empty();
     const etag = current?.etag;
     const result = await update(value);
