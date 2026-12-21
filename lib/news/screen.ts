@@ -32,12 +32,16 @@ const topics:Record<Headline["category"],string> = {
   Government:"local policy", "Public health":"public health", Business:"economic development",
 };
 
+export function isRoutineUpdate(item:Headline) {
+  return /\b(?:road report|unchanged|inspection results?|health inspections?|weekly update|detours?|closure schedule|election results?)\b/i.test(item.title);
+}
+
 // This runs on each refresh. The queue repeats it with the newest government
 // records when opened. It never produces public positions, scores or votes.
 export function screen(item:Headline, evidence:NewsEvidence[]=[],region:NewsRegion=defaultRegion) {
   const pattern=policies.find(p=>p.pattern.test(item.title));
   const choice=/\b(?:propos(?:e[sd]?|al[s]?|ing)|considers?|weighs?|votes? on|plans? for|debates?|seeks? approval|asks? for|would|rate (?:hike|increase)|cuts?|expansion)\b/i.test(item.title);
-  const routine=/\b(?:road report|unchanged|inspection results?|health inspections?|weekly update|detours?|closure schedule|election results?)\b/i.test(item.title);
+  const routine=isRoutineUpdate(item);
   const decision=evidence.some(e=>e.kind==="decision");
   const agenda=evidence.some(e=>e.kind==="agenda");
   const funds=evidence.some(e=>e.kind==="payment"||e.kind==="authorization");

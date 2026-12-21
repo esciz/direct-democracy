@@ -22,12 +22,10 @@ export async function newsQueue(edition:Edition|null,ledger:Ledger,now=Date.now(
     const clip=edition?.stories.find(x=>x.sourceUrl===item.sourceUrl);
     const ai=clip?activeDraft(drafts,clip,region):undefined;
     const suggested=ai?.choice==="debate";
-    if (ai && !existing) {
-      if (suggested) {
-        lead.priority+=2;
-        lead.reasons=lead.suggested?[...lead.reasons,"AI suggests a policy debate"]:["AI suggests a policy debate"];
-        lead.suggested=true;
-      }
+    if (suggested && !existing) {
+      lead.priority+=2;
+      lead.reasons=lead.suggested?[...lead.reasons,"AI suggests a policy debate"]:["AI suggests a policy debate"];
+      lead.suggested=true;
       lead.draft={question:ai.question,sideA:ai.sideA,sideB:ai.sideB,context:ai.summary+" "+ai.impact};
     }
     const status=existing?"published":last?.status??(lead.suggested?"suggested":"other");

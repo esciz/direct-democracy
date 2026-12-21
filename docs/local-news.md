@@ -6,6 +6,8 @@ The [Carson City edition](/news?communityId=carson-city) and [Washoe County edit
 
 Open **Admin → Operations → Review news and debate questions**. The private review page and all its actions check the existing reviewer permission, hosted identity and preview restrictions. Editors can switch communities and see the source excerpt, the source link, matching records, suggested context, a verification question and two possible debate positions. Check the complete original and the applicable records. Watch for historical contract totals, proposed actions and unverified costs. The model sees a short clipping and may omit or misinterpret important context.
 
+Routine reports can receive explanations without a model pushing them into Suggested. Binary suggestions use Yes and No for the question as written. Explicit choices such as “prioritize A or B” use the options from the question. Ambiguous alternatives stay available for manual review. Check the wording of both positions again after editing a question.
+
 A reviewer can publish an edited explanation alone, open a question independently, include both, skip a headline or withdraw an approval. Publishing requires explicit confirmation, a fresh edition and a consistent version of the source, evidence, draft and prior decision. Withdrawing a published question hides the associated discussion and linked explanation. Existing replies stay on file. Independently uploaded videos have separate moderation. No automatic member activity, messages, voting or notification sends occur. The original eBay topic remains managed in code.
 
 ## Automatic refresh

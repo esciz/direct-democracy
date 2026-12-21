@@ -56,6 +56,25 @@ const file=blankDrafts(wash);
 file.rows[input.key]={at:edition.checkedAt,result:copy};
 const draft=activeDraft(file,item,wash)!;
 assert.ok(draft);
+assert.deepEqual([draft.sideA,draft.sideB],["Yes","No"]);
+function projected(question:string, headline=item) {
+  const data=blankDrafts(wash);
+  data.rows[clipping(headline,wash).key]={at:edition.checkedAt,result:{...copy,question,
+    sideA:"Grant access to records",sideB:"Restrict access to records"}};
+  return activeDraft(data,headline,wash)!;
+}
+const privacy=projected("Should Washoe County require public review of surveillance data access policies?");
+assert.deepEqual([privacy.choice,privacy.sideA,privacy.sideB],["debate","Yes","No"]);
+const library=projected("Should the library prioritize digital services or physical branch expansion?");
+assert.deepEqual([library.sideA,library.sideB],["digital services","physical branch expansion"]);
+for(const question of ["Should the county prioritize rail or buses or cars?","Should the project get oversight?",
+  "Should we review or revise the policy?","What should the board do next?"])
+  assert.equal(projected(question).choice,"monitor");
+for (const title of ["Weekly road report","Employment rate unchanged","Health inspection results"]) {
+  const update=projected(copy.question,{...item,title});
+  assert.equal(update.choice,"monitor");
+  assert.equal(update.summary,copy.summary);
+}
 assert.equal(activeDraft(file,{...item,excerpt:"A correction."},wash),undefined);
 assert.equal(activeDraft({...file,recipe:"old"},item,wash),undefined);
 assert.equal(activeDraft(file,item,defaultRegion),undefined);

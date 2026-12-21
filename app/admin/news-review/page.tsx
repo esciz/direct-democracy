@@ -78,7 +78,7 @@ function ReviewCard({entry,fresh}:{entry:NewsEntry;fresh:boolean}) {
         <summary className="cursor-pointer font-semibold">Review a draft question</summary>
         <form className="mt-3 space-y-4 text-sm font-semibold" id={formId} action={reviewNews}>
           <input type="hidden" name="communityId" value={region.communityId}/><input type="hidden" name="id" value={id}/><input type="hidden" name="version" value={entry.promotionVersion}/>
-          <p className={muted}>Private {ai?"AI":"rule-based"} suggestion. Check the source, name the specific decision and give both positions a fair hearing.</p>
+          <p className={muted}>Private {ai?.choice==="debate"?"AI":"rule-based"} suggestion. Check the source and make sure both positions answer the same question.</p>
           {!reviewed && ai && <details className="space-y-2"><summary className="cursor-pointer">Include a reviewed explanation on the news page</summary>
             <label className="block">What happened<textarea className={field} name="summary" rows={3} defaultValue={ai.summary} maxLength={460}/></label>
             <label className="block">Why it matters<textarea className={field} name="impact" rows={3} defaultValue={ai.impact} maxLength={360}/></label>
@@ -131,7 +131,7 @@ export default async function NewsReview({searchParams}:{searchParams:Promise<{c
       <p className={muted}>{edition?"Headlines checked "+newsDate(edition.checkedAt)+(edition.sources.length<region.sources.length?" · Partial coverage":""):"Headlines unavailable"}
         {!fresh?" · New approvals paused until the next successful refresh":""}</p>
     </header>
-    <p className={muted}>{entries.filter(e=>e.ai).length} current AI drafts · Only checked editorial text is public. Opening this page never runs the model.</p>
+    <p className={muted}>{entries.filter(e=>e.ai && !e.prompt).length} current AI drafts · Only checked editorial text is public. Opening this page never runs the model.</p>
     {params.result==="saved" && <p role="status">Review saved.</p>}
     {params.result==="error" && <p role="alert">Couldn’t confirm this change. Check the latest source, evidence and published questions, then review again.</p>}
     <nav className="flex flex-wrap gap-2" aria-label="Review status">

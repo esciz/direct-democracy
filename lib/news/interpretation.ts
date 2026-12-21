@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { type Headline } from "./coverage";
+import { isRoutineUpdate } from "./screen";
 import { type NewsRegion, sourceFor } from "./regions";
 
 export const model="Qwen3-4B-Instruct-2507";
@@ -59,11 +60,28 @@ export function validInterpretation(raw:unknown,item:Headline):Interpretation|nu
   if (!(row.summary.toLowerCase().match(/[a-z]{4,}/g)??[]).some(w=>words.has(w))) return null;
   return row;
 }
+
+// Two independently generated positions can answer a different question.
+// Bind binary answers to the full question. Only extract explicit alternatives
+// verbatim. Leave other drafts available for explanation and manual review.
+function positions(question:string) {
+  if (!/^Should .+\?$/i.test(question) || /^Should (?:it|this|they|the project|the plan|the proposal)\b/i.test(question)) return;
+  if (!/\bor\b/i.test(question)) return {sideA:"Yes",sideB:"No"};
+  const pair=question.match(/\b(?:prioritize|choose|focus on) ([^,?]+) or ([^,?]+)\?$/i);
+  if (!pair || /\bor\b/i.test(pair[1]+ " "+pair[2])) return;
+  const [sideA,sideB]=pair.slice(1).map(text=>text.trim());
+  if ([sideA,sideB].some(s=>s.length<2 || s.length>48) || sideA.toLowerCase()===sideB.toLowerCase()) return;
+  return {sideA,sideB};
+}
+
 export function activeDraft(data:DraftFile|null|undefined,item:Headline,region:NewsRegion):PrivateDraft|undefined {
   if (data?.recipe!==recipe || data?.communityId!==region.communityId || !sourceFor(item,region)) return;
   const {key}=clipping(item,region);
   const row=data.rows?.[key];
   if (!row || typeof row.at!=="string" || !Number.isFinite(Date.parse(row.at))) return;
   const copy=validInterpretation(row.result,item);
-  if (copy) return {...copy,at:row.at,key};
+  if (!copy) return;
+  const sides=copy.choice==="debate" && !isRoutineUpdate(item) && positions(copy.question);
+  if (sides) return {...copy,...sides,at:row.at,key};
+  return {...copy,choice:"monitor",at:row.at,key};
 }
