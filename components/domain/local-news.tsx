@@ -5,6 +5,7 @@ import { carsonCenter as story, type NewsQuestion } from "@/lib/news/featured";
 import { regionQuery, sourceFor, type NewsRegion } from "@/lib/news/regions";
 import type { PublicInterpretation } from "@/lib/news/review";
 import { headlineId } from "@/lib/news/screen";
+import { topicHref,topicsFor } from "@/lib/issue-tracker/topics";
 import { ArticleRecords } from "./news-records";
 
 const link = "inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[var(--dd-blue)] hover:underline";
@@ -46,6 +47,13 @@ function Summary({brief,compact=false}:{brief:PublicInterpretation;compact?:bool
   </div>;
 }
 
+function TrackIssue({item,communityId}:{item:Headline;communityId:string}) {
+  const matches=topicsFor(communityId,item.title);
+  if(!matches.length)return null;
+  return <div className="flex flex-wrap gap-x-4">{matches.map(t=>
+    <Link key={t.id} href={topicHref(t)} className={link} prefetch={false}>Issue timeline · {t.title} <ArrowRight size={16} aria-hidden/></Link>)}</div>;
+}
+
 export function NewsTile({item,region,question,interpretation}:PublicStory) {
   const feature=region.communityId===story.communityId && isFeature(item);
   return <article data-local-story={item.sourceUrl} data-news-region={region.communityId}
@@ -71,6 +79,7 @@ export function NewsTile({item,region,question,interpretation}:PublicStory) {
       </div>
       <TopicLinks/>
     </>}
+    <TrackIssue item={item} communityId={region.communityId}/>
   </article>;
 }
 
@@ -84,6 +93,7 @@ export function CivicArticle({item,region,question,interpretation}:PublicStory) 
       <a className={link} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceFor(item)?.type==="official"?"Read the official release":"Read the original reporting"} <ArrowUpRight size={16} aria-hidden/></a>
     </header>
     {interpretation && <Summary brief={interpretation}/>}
+    <TrackIssue item={item} communityId={region.communityId}/>
     <ArticleRecords item={item} communityId={region.communityId}/>
     {question && <section className="dd-panel space-y-4 rounded-2xl p-5">
       <p className="dd-kicker">Public discussion</p>
@@ -128,6 +138,7 @@ export function DataCenterArticle({interpretation}:{interpretation?:PublicInterp
       </ul>
       <p className="text-sm leading-6 text-[var(--dd-muted)]">These are announced plans. The sources below do not establish a final approval, a city payment or measured utility use.</p>
     </section>
+    <TrackIssue item={reviewedStory} communityId={story.communityId}/>
     <ArticleRecords item={reviewedStory} communityId={story.communityId}/>
     <section className="dd-panel space-y-4 rounded-2xl p-5">
       <p className="dd-kicker">Public discussion</p>

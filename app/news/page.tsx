@@ -63,6 +63,7 @@ export default async function LocalNewsPage({searchParams}:{searchParams:Promise
         <p>{edition ? <>Checked {newsDate(edition.checkedAt)}{!fresh?" · Refresh overdue":""}
           {edition.sources.length<region.sources.length?" · Partial coverage":""}</> :
           items.length?"Live headlines are unavailable. Showing saved coverage.":"Live headlines are unavailable. Please check back later."}</p>
+        <Link href={"/issues/tracker?communityId="+region.communityId} className="inline-flex min-h-10 items-center font-semibold text-[var(--dd-blue)]">Track local issues →</Link>
         <Link href={feed} className="inline-flex min-h-10 items-center font-semibold text-[var(--dd-blue)]">News in the civic feed →</Link>
       </div>
     </header>

@@ -24,13 +24,20 @@ export const readEdition = cache(async (communityId:string=defaultRegion.communi
 export const readLocalNews=cache(async(communityId:string=defaultRegion.communityId)=>{
   const region=requireRegion(communityId);
   const [edition,{questions:prompts,summaries}]=await Promise.all([readEdition(communityId),publishedNews(communityId)]);
-  const questions=new Map(prompts.map(q=>[q.sourceUrl,q]));
-  const interpretations=new Map(summaries.map(row=>[row.item.sourceUrl,row.interpretation]));
   const items=editionItems(edition,Date.now(),region);
+  const live=new Map(items.map(row=>[row.sourceUrl,row]));
+  // A publisher can correct an article in place. Do not associate editorial
+  // material from the earlier headline with a different story at the same URL.
+  const matches=(row:typeof items[number])=>{
+    const source=live.get(row.sourceUrl);
+    return !source || (source.title===row.title && source.category===row.category && source.publishedAt===row.publishedAt);
+  };
+  const questions=new Map(prompts.filter(matches).map(q=>[q.sourceUrl,q]));
+  const interpretations=new Map(summaries.filter(row=>matches(row.item)).map(row=>[row.item.sourceUrl,row.interpretation]));
   for (const {title,category,sourceUrl,publishedAt} of [...prompts,...summaries.map(s=>s.item)]) {
     if (!items.some(row=>row.sourceUrl===sourceUrl)) items.push({title,category,sourceUrl,publishedAt});
   }
   items.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
   // The view needs refresh metadata, never a second copy of the raw edition.
-  return {region,edition:edition?{checkedAt:edition.checkedAt,sources:edition.sources}:null,items,questions,interpretations};
+  return {region,liveUrls:new Set(live.keys()),edition:edition?{checkedAt:edition.checkedAt,sources:edition.sources}:null,items,questions,interpretations};
 });

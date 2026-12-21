@@ -1,3 +1,4 @@
+import {topicForCase,topicHref} from "@/lib/issue-tracker/topics";
 import styles from "./records.module.css";
 import Link from "next/link";
 import { ArrowUpRight, Banknote, FileSignature, HandCoins, ReceiptText, Search, Vote } from "lucide-react";
@@ -80,6 +81,7 @@ function EventFeed({ item, area, query, kind }: {
   const counts = (Object.keys(types) as Array<keyof typeof types>).map(key => ({
     key, count: item.events.filter(e => e.kind === key).length, name: types[key].name,
   })).filter(r => r.count);
+  const topic = topicForCase(area.communityId,item.id);
   const active = counts.find(row => row.key === kind)?.key;
   const visible = item.events.filter(e => !active || e.kind === active);
   const dated = visible.filter(e => e.day);
@@ -95,6 +97,7 @@ function EventFeed({ item, area, query, kind }: {
         <summary className="cursor-pointer py-1 font-semibold text-[color:var(--dd-amber)]">What’s still unclear</summary>
         <ul className="ml-4 list-disc space-y-1 leading-5">{item.gaps.map(g => <li key={g}>{g}</li>)}</ul>
       </details>}
+      {topic&&<Link className={link+" block py-1 text-sm"} href={topicHref(topic)} prefetch={false}>Track this issue →</Link>}
       <Link href={item.archive} className={"inline-flex items-center gap-1 py-1 text-sm " + link}>Supporting records <ArrowUpRight size={15} aria-hidden /></Link>
     </header>
     <nav aria-label="Filter events" className="flex flex-wrap gap-1.5">

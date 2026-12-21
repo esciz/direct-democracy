@@ -9,6 +9,8 @@ on:
     paths:
       - '.github/workflows/local-news.yml'
       - 'lib/news/**'
+      - 'lib/issue-tracker/topics.ts'
+      - 'lib/issue-tracker/history.ts'
       - 'lib/private-blob.ts'
       - 'scripts/local_news/**'
       - 'scripts/research/model.py'
@@ -61,6 +63,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             lib/news
+            lib/issue-tracker
             scripts/local_news
             scripts/research
       - uses: actions/setup-node@v4
@@ -75,6 +78,7 @@ jobs:
           node --import tsx scripts/local_news/test-review.ts
           node --import tsx scripts/local_news/test-storage.cjs
           node --import tsx scripts/local_news/test-interpretation.ts
+          node --import tsx scripts/local_news/test-issue-links.ts
       - name: Read publisher feeds without credentials
         run: |
           umask 077
@@ -84,6 +88,12 @@ jobs:
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: node --import tsx scripts/local_news/publish.ts "$RUNNER_TEMP/headlines.json" --store "$COMMUNITY"
+      - name: Keep public citations for local issue timelines
+        id: history
+        continue-on-error: true
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/local_news/issue-links.ts "$COMMUNITY"
       - name: Select changed public news clips for private review
         if: vars.LOCAL_NEWS_AI_PAUSED != 'true'
         id: plan
@@ -108,3 +118,6 @@ jobs:
       - name: Report unavailable interpretation separately from published news
         if: steps.interpret.outcome == 'failure'
         run: echo "::warning::AI draft generation incomplete for $COMMUNITY. The headline edition was verified independently."
+      - name: Report an unverified issue history after editorial processing
+        if: always() && steps.history.outcome == 'failure'
+        run: exit 1

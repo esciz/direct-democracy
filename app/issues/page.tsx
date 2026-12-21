@@ -144,11 +144,12 @@ export default async function IssuesIndexPage({ searchParams }: IssuesIndexPageP
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{reviewRequests.length} review requests</span>
           </>
         }
-        actions={
+        actions={<>
+          <Link href="/issues/tracker" className="dd-button-secondary inline-flex items-center px-4 py-3 text-sm font-semibold">Track local issues</Link>
           <Link href="/issues/report" className="dd-button-primary rounded-full px-4 py-3 text-sm font-semibold">
             Report an issue
           </Link>
-        }
+        </>}
       />
 
       <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-card backdrop-blur">

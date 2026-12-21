@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/data-health": ["./data/seed/nevada-records-dec-2026.json"],
     "/ai": researchData,
+    "/issues/tracker": [...researchData, "./data/generated/nevada-community-officials.json"],
+    "/issues/tracker/**": [...researchData, "./data/generated/nevada-community-officials.json"],
+    "/profile/updates": [...researchData, "./data/generated/nevada-community-officials.json"],
     "/news/**": [...researchData, "./data/generated/nevada-community-officials.json"],
     "/admin/news-review": [...researchData, "./data/generated/nevada-community-officials.json"],
     "/credibility": researchData,

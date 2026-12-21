@@ -77,6 +77,7 @@ export function CommunityMenu({ places, defaultId }: { places: Place[]; defaultI
       </label>
       <Link href={"/?communityId=" + id}>View local brief and actions</Link>
       {regionFor(id) && <Link href={"/news?communityId="+id}>Read local news</Link>}
+      {regionFor(id) && <Link href={"/issues/tracker?communityId="+id}>Track local issues</Link>}
       <Link href={"/events?source=official&communityId=" + id}>Find local meetings</Link>
       <Link href={"/explore?communityId=" + id}>Explore this community</Link>
       <Link href={"/groups?communityId=" + id}>Find groups and organizations</Link>
@@ -135,6 +136,7 @@ export function AccountMenu({ children, member }: { children: ReactNode; member:
         <Link href="/take-action">Full action center</Link>
         <Link href="/voices">Local voices</Link>
         <Suspense fallback={<Link href="/news">Local news</Link>}><AccountNewsLink/></Suspense>
+        <Link href="/issues/tracker" prefetch={false}>Issue tracker</Link>
         <Link href="/officials">Officials</Link>
         <Link href="/elections">Elections</Link>
         <Link href="/communities">Communities</Link>

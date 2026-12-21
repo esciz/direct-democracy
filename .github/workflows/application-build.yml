@@ -57,6 +57,11 @@ jobs:
           node --import tsx scripts/test-news-boards.cjs
           node --import tsx scripts/test-news-review-route.cjs
           node --import tsx scripts/test-news-surfaces.cjs
+          node --import tsx scripts/local_news/test-issue-links.ts
+          node --import tsx scripts/test-issue-tracker-finance.ts
+          node --import tsx scripts/test-issue-tracker-meetings.ts
+          node --import tsx scripts/test-issue-tracker-follows.cjs
+          node --import tsx scripts/test-issue-tracker.cjs
           node --import tsx scripts/local_news/test-interpretation.ts
           python3 -B -m unittest discover -s scripts/local_news
           node --import tsx scripts/test-durable-profile-content.ts

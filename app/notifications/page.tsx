@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {Suspense} from "react";
+import {IssueWatch} from "@/components/domain/issue-watch";
 import { groupInbox } from "@/lib/organizing/inbox";
 import { InboxUpdates } from "@/components/domain/group-updates";
 import { Bell, Settings2 } from "lucide-react";
@@ -50,6 +52,7 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
           Notification preferences updated.
         </p>
       ) : null}
+      <Suspense fallback={null}><IssueWatch/></Suspense>
       <InboxUpdates inbox={inbox} page={params?.page} category={params?.category} code={params?.groupStatus} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
         <section className="dd-panel p-4 sm:p-6" aria-labelledby="activity-title">
