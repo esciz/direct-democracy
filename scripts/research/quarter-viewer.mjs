@@ -53,6 +53,10 @@ export async function oneNavigation(page, url, schedules=false) {
     {urlPattern:"*",resourceType:"Document",requestStage:"Response"}
   ]});
   const response = await page.goto(url,{timeout:15000,waitUntil:"load"});
+  // A public viewer challenge is not a malformed filing. Classify it without
+  // following the iframe or retaining any resource, cookies or incident IDs.
+  if (schedules && accepted && page.url()===url &&
+      await page.locator('iframe[src*="/_Incapsula_Resource"]').count())throw Error("source_challenge");
   if (!accepted || blocked || response?.status()!==200 || page.url()!==url ||
       response.request().redirectedFrom() || page.frames().length!==1) throw Error("navigation");
   const bytes = await response.body();
@@ -278,5 +282,8 @@ async function main() {
 }
 
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  main().catch(()=>{process.exitCode=2;});
+  main().catch(error=>{
+    process.exitCode=process.argv[2]==="--schedules" && error.message==="source_challenge" ? 3 :
+      process.argv[2]==="--schedules" && error.message?.includes("invalid_form") ? 4 : 2;
+  });
 }

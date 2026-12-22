@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      EXPORT_MONTH: '2026-12'
+      EXPORT_ROOT: '52277a7a44e75bd9fa724bb0df67145228db0d04c9d214140f19b9b4caa63f89'
       SCHEDULE_REFERENCE: '7929e4c528048ccba82081239234e0ae9e7853f6a90a0083670719dae0ccd056'
       QUARTER_SEED: '35d82531ca938e60e4da112fd345f8565e65e088b7afecb2af43fefb8eb8acb1'
     steps:

@@ -29,11 +29,19 @@ def fingerprint(url, events):
     return digest(["sos-schedule-v1", key(url), sorted(events)])
 
 
+class SourceChallenge(OSError):
+    """An access page appeared instead of a filing."""
+
+
 def read_report(url):
     identifier(url)
     try:
         proc = subprocess.run(["node",str(HERE.parent/"quarter-viewer.mjs"),"--schedules"],
             input=url.encode(),capture_output=True,check=True,timeout=38)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode==3:raise SourceChallenge() from None
+        if exc.returncode==4:raise ValueError("layout") from None
+        raise OSError("public_form_unavailable") from None
     except (OSError,subprocess.SubprocessError):
         raise OSError("public_form_unavailable") from None
     return parse_schedules(proc.stdout,url)
@@ -45,6 +53,8 @@ def compare(expected, reference, fetch):
         result = fetch(url)
     except QuarterVersionMismatch:
         return "edition_changed"
+    except SourceChallenge:
+        return "source_challenge"
     except OSError:
         return "unavailable"
     except ValueError:
@@ -76,7 +86,7 @@ def follow(seed, reference, prior, day, *, limit=6, fetch=read_report):
         status=compare(index[k],reference["forms"][k],fetch)
         counts[status]+=1
         current=history.setdefault(k,{})
-        blocked=status in ("unavailable","unreadable")
+        blocked=status in ("unavailable","unreadable","source_challenge")
         retry=7 if blocked or status!="agrees" else 28
         current.update(attempted=day,status=status,due=(today+timedelta(days=retry)).isoformat())
         if not blocked:
@@ -95,9 +105,20 @@ def read_pinned(path, variable):
     return json.loads(raw)
 
 
+def replay_export(reference, month, expected):
+    # The root is built separately from every selected report in a verified
+    # release. Do not confuse a dated comparison with a live retrieval.
+    require(re.fullmatch(r"20[0-9]{2}-(?:0[1-9]|1[0-2])",month) and
+            digest(["nv-verified-release-v1",month,reference["forms"]])==expected,"release_changed")
+    return {"release":month,"matched":len(reference["forms"])}
+
+
 def check(root,seed,prior,day,probe=False):
     reference=read_pinned(root/"reference.json","SCHEDULE_REFERENCE")
+    release=replay_export(reference,os.environ["EXPORT_MONTH"],os.environ["EXPORT_ROOT"])
     result=follow(seed,reference,(prior or {}).get("schedules"),day,limit=1 if probe else 6)
+    result["archive"]=release
+    print("Dated export comparison",json.dumps(release,sort_keys=True))
     print("Schedule probe" if probe else "Schedule checks",
           json.dumps({k:result[k] for k in ("coverage","dueAtStart","attempts","lastObserved")},sort_keys=True))
     if set(result["attempts"])-{"agrees"}:

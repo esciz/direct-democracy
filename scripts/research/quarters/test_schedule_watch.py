@@ -61,6 +61,21 @@ class ScheduleWatchTests(unittest.TestCase):
         self.assertEqual(next_run["lastObserved"]["agrees"],3)
         self.assertTrue(all(x["observed"]==self.day for x in next_run["history"].values()))
 
+    def test_challenge_never_counts_as_a_live_success(self):
+        def blocked(link):raise w.SourceChallenge()
+        record=w.follow(self.seed,self.ref,None,self.day,fetch=blocked)
+        self.assertEqual(record["attempts"],{"source_challenge":1})
+        self.assertEqual(record["lastObserved"],{"unverified":3})
+
+    def test_dated_comparison_requires_identical_release(self):
+        root=w.digest(["nv-verified-release-v1","2026-12",self.ref["forms"]])
+        self.assertEqual(w.replay_export(self.ref,"2026-12",root),{"matched":3,"release":"2026-12"})
+        with self.assertRaises(ValueError):
+            w.replay_export(self.ref,"2027-01",root)
+        self.ref["forms"].popitem()
+        with self.assertRaises(ValueError):
+            w.replay_export(self.ref,"2026-12",root)
+
     def test_wrong_reference_fails_before_read(self):
         self.ref["forms"].popitem()
         with self.assertRaises(ValueError):

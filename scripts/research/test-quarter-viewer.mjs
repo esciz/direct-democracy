@@ -61,6 +61,7 @@ try {
     .replace("Test%2BString%3D",id);
   const verifySchedule="from schedule_form import parse_schedules; import json; print(json.dumps(parse_schedules(sys.stdin.buffer.read(),sys.argv[2]),sort_keys=True))";
   const scheduled=body=>render(body,{},true);
+  await assert.rejects(scheduled('<html><body><iframe src="/_Incapsula_Resource?example"></iframe></body></html>'),/source_challenge/);
 
   // The sparse Actions checkout has no archived pages. On a full checkout,
   // exercise the same disconnected harness with the three public pinned forms.
