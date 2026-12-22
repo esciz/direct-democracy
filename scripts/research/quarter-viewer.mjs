@@ -23,7 +23,7 @@ export function checkResponse(code, headers) {
 
 // Intercept at both stages so a rejected HTTP redirect cannot trigger a second request.
 // All subresources and child documents stay blocked even if the source changes.
-export async function oneNavigation(page, url) {
+export async function oneNavigation(page, url, schedules=false) {
   viewerUrl(url);
   const session = await page.context().newCDPSession(page);
   const {frameTree} = await session.send("Page.getFrameTree");
@@ -57,16 +57,17 @@ export async function oneNavigation(page, url) {
       response.request().redirectedFrom() || page.frames().length!==1) throw Error("navigation");
   const bytes = await response.body();
   if (bytes.length > max || !/<\/html>\s*$/i.test(bytes.subarray(-2048).toString("utf8"))) throw Error("document");
-  const out = await project(page,url);
+  const out = await project(page,url,schedules);
   if (blocked || page.url()!==url || page.frames().length!==1) throw Error("navigation");
   return out;
 }
 
 // Keep only the fields used by quarter_form.py, copied from rendered table cells.
-// No form values, signatures, hidden controls, schedule rows or address fields.
-export async function project(page,url) {
+// Schedule projection is opt-in. The default intentionally omits all schedules.
+export async function project(page,url,schedules=false) {
   viewerUrl(url);
-  const {html,links} = await page.evaluate(source => {
+  if(typeof schedules!=="boolean")throw Error("mode");
+  const {html,links} = await page.evaluate(({source,schedules}) => {
     const need = value => { if (!value) throw Error("invalid_form"); };
     const visible = el => el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) &&
       el.getClientRects().length > 0;
@@ -115,7 +116,7 @@ export async function project(page,url) {
     const links=[];
     let stamp=false,filed=false,summary=false,expenses=false,selected=0,line=0;
     for(const tr of document.querySelectorAll("tr")){
-      if(tr===end || end.contains(tr))break;
+      if(!before(tr))break;
       if(tr.contains(end) || tr.querySelector("table"))continue;
       const cells=Array.from(tr.cells), values=cells.map(text);
       const label=values[0]||"";
@@ -172,10 +173,79 @@ export async function project(page,url) {
     }
     need(filed && selected===1 && expenses && line===12);
     add(table.insertRow(),"","trAffirmationsAndSignature");
+    if(schedules){
+      // Only paired date/amount cells leave this page. Omit party, description,
+      // address, hidden controls, links and original attributes even in headers.
+      const layout={
+        Contributions:[6,1,2,"DATE OF CONTRIBUTION","AMOUNT OF CONTRIBUTION"],
+        Commitments:[3,1,2,"DATE OF COMMITMENT","AMOUNT OF COMMITMENT"],
+        InKindContributions:[7,1,3,"DATE OF IN KIND CONTRIBUTION","VALUE OR COST OF IN KIND CONTRIBUTION"],
+        InKindCommitments:[3,1,2,"DATE OF IN KIND WRITTEN COMMITMENT","VALUE OF IN KIND WRITTEN COMMITMENT"],
+        Expenses:[4,2,3,"DATE OF EXPENSE","AMOUNT OF EXPENSE"],
+        InKindExpenses:[4,2,3,"DATE OF IN KIND EXPENSE","VALUE OR COST OF IN KIND EXPENSE"]
+      };
+      const cellsOf=(row,width)=>{
+        const cells=Array.from(row.cells);
+        need(visible(row) && cells.length===width && cells.every(c=>
+          c.tagName==="TD" && c.colSpan===1 && c.rowSpan===1 && visible(c)));
+        return cells;
+      };
+      const scalar=cell=>{
+        const value=text(cell);
+        need(value.length<=26 && cell.textContent.replace(/\s+/g," ").trim()===value);
+        return value;
+      };
+      const values=cell=>{
+        const children=cell.querySelectorAll("table");
+        if(!children.length)return [scalar(cell)];
+        const inner=children[0];
+        need(children.length===1 && inner.parentElement===cell && visible(inner) && inner.rows.length &&
+             Array.from(cell.childNodes).every(c=>c===inner || (c.nodeType===3 && !c.textContent.trim())));
+        return Array.from(inner.rows,row=>scalar(cellsOf(row,1)[0]));
+      };
+      const found=new Set();
+      for(const grid of document.querySelectorAll('table[id*="_dg" i]')){
+        const m=/^ctl[0-9]+_mobj(\w+)_dg(\w+)$/.exec(grid.id);
+        need(m && Object.hasOwn(layout,m[1]) && m[1].replace(/^InKind/,"")===m[2] && !found.has(m[1]) &&
+             visible(grid) && !before(grid) && !end.contains(grid) && !grid.querySelector("script,input,template"));
+        found.add(m[1]);
+        const [width,di,ai,dateLabel,amountLabel]=layout[m[1]];
+        const rows=Array.from(grid.rows);
+        need(rows.length>=2 && rows[0].className==="CHeader");
+        const header=cellsOf(rows[0],width);
+        need(text(header[di])===dateLabel && text(header[ai])===amountLabel);
+        const copy=output.body.appendChild(output.createElement("table"));
+        copy.id="view_mobj"+m[1]+"_dg"+m[2];
+        const body=copy.createTBody();
+        const emit=(stamp,money,cls)=>{
+          const row=body.appendChild(output.createElement("tr"));
+          row.className=cls;
+          for(let i=0;i<width;i++)add(row,i===di ? stamp : i===ai ? money : "");
+        };
+        emit(dateLabel,amountLabel,"CHeader");
+        let emitted=false;
+        for(const tr of rows.slice(1)){
+          need(tr.className==="CUserData");
+          const cells=cellsOf(tr,width);
+          if(cells.every(c=>!c.textContent.trim() && !c.querySelector("table")))continue;
+          const dates=values(cells[di]), amounts=values(cells[ai]);
+          need(dates.length===amounts.length);
+          // Use an index, not a Set. Repeated payments may be identical.
+          for(let i=0;i<dates.length;i++){
+            need(/^\d{1,2}\/\d{1,2}\/20\d\d$/.test(dates[i]) &&
+              /^(?:-\$ ?|\$ ?-?)(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}$/.test(amounts[i]));
+            emit(dates[i],amounts[i],"CUserData");
+            emitted=true;
+          }
+        }
+        if(!emitted)emit("","","CUserData");
+      }
+      need(found.size===Object.keys(layout).length);
+    }
     return {html:output.documentElement.outerHTML,links};
-  },url);
+  },{source:url,schedules});
   for(const href of links)viewerUrl(href);
-  if(Buffer.byteLength(html)>65536)throw Error("size");
+  if(Buffer.byteLength(html)>(schedules?max:65536))throw Error("size");
   return html;
 }
 
@@ -188,7 +258,8 @@ export async function isolatedBrowser() {
 }
 
 async function main() {
-  if(process.argv.length!==2 || process.stdout.isTTY)throw Error("usage");
+  const schedules=process.argv.length===3 && process.argv[2]==="--schedules";
+  if((process.argv.length!==2 && !schedules) || process.stdout.isTTY)throw Error("usage");
   let input="";
   for await(const chunk of process.stdin){
     input+=chunk.toString("utf8");
@@ -199,7 +270,7 @@ async function main() {
   let html;
   try {
     const context=await browser.newContext({javaScriptEnabled:false,serviceWorkers:"block",acceptDownloads:false});
-    html=await oneNavigation(await context.newPage(),url);
+    html=await oneNavigation(await context.newPage(),url,schedules);
   }finally{
     await browser.close();
   }

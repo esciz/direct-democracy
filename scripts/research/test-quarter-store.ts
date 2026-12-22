@@ -47,9 +47,15 @@ async function test(parent:string) {
   assert.equal(db.files.size,0);
   await check("seed",source);
   await check("seed",source);
+  const reference = await fresh(parent);
+  await check("reference",reference);
+  assert.deepEqual(await readFile(path.join(reference,"reference.json")),seed);
+  assert.equal((await stat(path.join(reference,"reference.json"))).mode & 0o777,0o600);
+  await assert.rejects(check("reference",reference),/EEXIST/);
   const seedKey = "civic-research/v1/quarters-seed/"+pin+".json.gz";
   assert.equal(db.files.size,1);
   db.files.set(seedKey,gzipSync("{}"));
+  await assert.rejects(check("reference",await fresh(parent)),/seed_changed/);
   await assert.rejects(check("seed",source),/seed_changed/);
   await assert.rejects(check("read",await fresh(parent)),/seed_changed/);
   db.files.set(seedKey,gzipSync(seed));

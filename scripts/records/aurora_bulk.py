@@ -159,20 +159,27 @@ def bit(value):
 
 
 def day(value):
-    if re.fullmatch(r"\d{2}/\d{2}/\d{4}", value):
-        return date(int(value[6:]), int(value[:2]), int(value[3:5]))
+    # The state emits unpadded month/day on some due dates.
+    if re.fullmatch(r"[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}", value):
+        month, day_number, year = map(int, value.split("/"))
+        return date(year, month, day_number)
     require(re.fullmatch(r"\d{4}-\d{2}-\d{2}", value))
     return date.fromisoformat(value)
 
 
-def cents(value):
+def cents(value, *, included=True):
     # SQL money has four decimal places. Never round fractional cents into a match.
     match = re.fullmatch(r"(-?)([0-9]{1,15})(?:\.([0-9]{1,4}))?", value)
     require(match)
     fraction = (match[3] or "").ljust(4, "0")
-    require(fraction[2:] == "00")
-    amount = int(match[2]) * 100 + int(fraction[:2])
-    require(amount <= MAX_CENTS)
+    units = int(match[2]) * 10000 + int(fraction)
+    require(units <= MAX_CENTS * 100)
+    # Other filings in the statewide export have sub-cent entries. Validate
+    # their syntax and range, but never use them to compute a target total.
+    if not included:
+        return None
+    amount, remainder = divmod(units, 100)
+    require(remainder == 0)
     return -amount if match[1] else amount
 
 
@@ -263,7 +270,11 @@ def compare(rows, forms, year):
         day(row["filingduedate"])
         filed, amended, superseded = day(row["fileddate"]), bit(row["amended"]), bit(row["superseded"])
         if who > 0 and cycle == str(year) and not superseded:
-            quarter = report_quarter(row["reportname"], cycle)
+            label = row["reportname"]
+            if re.fullmatch(r"CE Report [1-4] \(Amended\)", label):
+                require(amended)
+                label = label.removesuffix(" (Amended)")
+            quarter = report_quarter(label, cycle)
             if quarter:
                 versions.setdefault((who, quarter), []).append((rid, filed, amended))
 
@@ -284,7 +295,7 @@ def compare(rows, forms, year):
             txn, rid = identifier(row[kind + "id"]), identifier(row["reportid"])
             require(txn not in seen and reports.get(rid) == owner(row) and row[kind + "type"] in TYPES[kind])
             seen.add(txn)
-            issued, amount = day(row[kind + "date"]), cents(row[kind + "amount"])
+            issued, amount = day(row[kind + "date"]), cents(row[kind + "amount"], included=rid in matched)
             if rid in matched:
                 url, _, amounts, quarter = matched[rid]
                 if issued.year != year or (issued.month - 1) // 3 + 1 != quarter:

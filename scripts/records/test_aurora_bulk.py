@@ -149,6 +149,29 @@ class BulkTests(unittest.TestCase):
         self.tables["Expn"][0][4] = "04/01/2026"
         self.assertEqual(self.result(), "different")
 
+    def test_csv_current_due_dates_and_amendment_labels(self):
+        row = self.tables["Rpr"][0]
+        row[3], row[5] = "CE Report 1 (Amended)", "4/5/2026"
+        self.assertEqual(self.result(self.csv_files()), "balanced")
+        row[3] = "CE Report 1 (Amended, Legal Defense Fund)"
+        self.assertEqual(self.result(self.csv_files()), "unmatched")
+        row[3], row[7] = "CE Report 1 (Amended)", "F"
+        with self.assertRaises(ValueError):
+            self.result(self.csv_files())
+
+    def test_never_round_subcent_items_or_discard_unrelated_syntax_errors(self):
+        # A transaction on a different report never enters the comparison.
+        self.tables["Cntrbt"][1][5] = "12.1234"
+        self.assertEqual(self.result(self.csv_files()), "balanced")
+        for value in ("1e2", "12.12345", "999999999999999.00"):
+            self.tables["Cntrbt"][1][5] = value
+            with self.assertRaises(ValueError):
+                self.result(self.csv_files())
+        self.tables["Cntrbt"][1][5] = "12.1234"
+        self.tables["Cntrbt"][0][5] = "125.6701"
+        with self.assertRaises(ValueError):
+            self.result(self.csv_files())
+
     def test_inconsistent_or_duplicate_rows(self):
         for table, index, value in [
             ("Rpr", 5, "04/31/2026"), ("Rpr", 6, "00/00/0000"), ("Rpr", 7, "?"),

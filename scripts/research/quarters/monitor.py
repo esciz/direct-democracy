@@ -274,7 +274,11 @@ def main(folder):
     path=root/"prior-quarters.json"
     require(bool(marker["parent"])==path.exists(),"prior_missing")
     prior=json.loads(path.read_bytes()) if path.exists() else None
-    result=run(json.loads(raw),prior,day)
+    seed=json.loads(raw)
+    result=run(seed,prior,day)
+    if "SCHEDULE_REFERENCE" in os.environ:
+        import schedule_watch
+        result["schedules"]=schedule_watch.check(root,seed,prior,day)
     with (root/"quarters.json").open("xb") as f:f.write(encoded(result))
     summary=result["summary"]
     print("Private quarterly checks", json.dumps(summary,sort_keys=True))

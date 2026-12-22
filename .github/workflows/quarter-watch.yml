@@ -31,6 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      SCHEDULE_REFERENCE: '7929e4c528048ccba82081239234e0ae9e7853f6a90a0083670719dae0ccd056'
       QUARTER_SEED: '35d82531ca938e60e4da112fd345f8565e65e088b7afecb2af43fefb8eb8acb1'
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +60,16 @@ jobs:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: |
           node --import tsx scripts/research/quarter-store.ts read "$DESK" "$QUARTER_SEED"
-          if test ! -f "$DESK/quarters-complete"; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+          node --import tsx scripts/research/quarter-store.ts reference "$DESK" "$SCHEDULE_REFERENCE"
+          if test ! -f "$DESK/quarters-complete"; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          elif test "$GITHUB_EVENT_NAME" = push; then
+            node --import tsx scripts/research/quarter-store.ts reference "$DESK/baseline" "$QUARTER_SEED"
+            echo "probe=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check one schedule without replacing today's checkpoint
+        if: steps.prior.outputs.probe == 'true'
+        run: python3 -I -B scripts/research/quarters/schedule_watch.py "$DESK"
       - name: Compare filing editions and check public sources
         if: steps.prior.outputs.due == 'true'
         run: python3 -I -B scripts/research/quarters/monitor.py "$DESK"

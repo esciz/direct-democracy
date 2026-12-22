@@ -149,7 +149,7 @@ async function latest(store: PrivateStore, today: string) {
 
 export async function checkpoint(mode: string, dir: string, pin?: string,
     store: PrivateStore=blob, today=dayAt(), delays?: number[]) {
-  if (!["seed","read","write"].includes(mode) || !dir || !validDay(today)) throw Error("arguments");
+  if (!["seed","read","write","reference"].includes(mode) || !dir || !validDay(today)) throw Error("arguments");
   if (pin !== undefined) seedPath(pin);
   await mkdir(dir, {recursive:true,mode:0o700});
   const info = await lstat(dir);
@@ -158,6 +158,11 @@ export async function checkpoint(mode: string, dir: string, pin?: string,
   const save = (name:string, raw:Buffer|string) =>
     writeFile(file(name),raw,{flag:"wx",mode:0o600});
 
+  if (mode === "reference") {
+    if (!pin) throw Error("seed_digest");
+    await save("reference.json",verifySeed(await store.read(seedPath(pin)),pin));
+    return "Private reference read and verified.";
+  }
   if (mode === "seed") {
     if (!pin) throw Error("seed_digest");
     const raw = await local(file("seed.json"));

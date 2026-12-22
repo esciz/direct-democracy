@@ -21,8 +21,8 @@ for (const bad of [url+"#a",url+"&order=true",url+"\n",url+" ",url.replace("http
   service+"A".repeat(21)+"==",service+"%3F".repeat(22)+"==",url.replace("%252b","%25252b")]){
   assert.throws(()=>viewerUrl(bad));
 }
-for (const bad of [url+"\n"+url, "https://example.invalid/login"]){
-  const r=spawnSync(process.execPath,[cli],{input:bad,encoding:"utf8",timeout:4000});
+for (const bad of [url+"\n"+url, "https://example.invalid/login"])for(const args of [[],["--schedules"]]){
+  const r=spawnSync(process.execPath,[cli,...args],{input:bad,encoding:"utf8",timeout:4000});
   assert.equal(r.status,2);
   assert.equal(r.stdout+r.stderr,"");
 }
@@ -35,7 +35,7 @@ for(const h of [[],[type,type],[type,{name:"Content-Length",value:"999999999"}],
 
 const browser=await isolatedBrowser();
 try {
-  async function render(body, options={}) {
+  async function render(body, options={}, schedules=false) {
     const ctx=await browser.newContext({offline:true,javaScriptEnabled:false,serviceWorkers:"block",acceptDownloads:false});
     const attempts=[];
     try{
@@ -46,7 +46,7 @@ try {
         await route.fulfill({status:200,contentType:"text/html",body,...options});
       });
       const page=await ctx.newPage();
-      return await oneNavigation(page,url);
+      return await oneNavigation(page,url,schedules);
     }finally{
       await ctx.close();
       assert.deepEqual(attempts,[["GET",url]]);
@@ -56,6 +56,62 @@ try {
   assert.doesNotMatch(rendered,/excluded-|<script|hidden|address|phone|password|@/i);
   const verify="from quarter_form import parse_form; import json; print(json.dumps(parse_form(sys.stdin.buffer.read(),sys.argv[2]),sort_keys=True))";
   assert.deepEqual(JSON.parse(python(verify,rendered)),JSON.parse(python(verify,html)));
+
+  const schedule=python("from test_schedule_form import build; print(build())")
+    .replace("Test%2BString%3D",id);
+  const verifySchedule="from schedule_form import parse_schedules; import json; print(json.dumps(parse_schedules(sys.stdin.buffer.read(),sys.argv[2]),sort_keys=True))";
+  const scheduled=body=>render(body,{},true);
+
+  // The sparse Actions checkout has no archived pages. On a full checkout,
+  // exercise the same disconnected harness with the three public pinned forms.
+  if(process.argv[2]==="--archive-fixtures"){
+    let entries=0;
+    for(let i=0;i<3;i++){
+      const original=python("sys.path.insert(0,sys.argv[1]+'/..'); import hashlib, filing_audit as a; "+
+        "pin=list(a.PINS)["+i+"]; raw=a.copy_path(a.ROOT,pin).read_bytes(); "+
+        "assert hashlib.sha256(raw).hexdigest()==pin; sys.stdout.buffer.write(raw)")
+        .replace(/(href="[^"]*ViewCCEReport\.aspx\?syn=)[^"]+"/,(_all,prefix)=>prefix+id+'"');
+      const expected=python(verifySchedule,original);
+      const projected=await scheduled(original);
+      assert.ok(python(verifySchedule,projected)===expected,"archive projection changed");
+      entries+=JSON.parse(expected).events.length;
+    }
+    assert.equal(entries,1297);
+  }
+  const shown=await scheduled(schedule);
+  assert.doesNotMatch(shown,/excluded|<script|hidden|address|phone|password|@|CANDIDATE NAME|description|party/i);
+  assert.doesNotMatch(await render(schedule),/CUserData|_dg|06\/11\/2025/);
+  const decoded=JSON.parse(python(verifySchedule,shown));
+  assert.deepEqual(decoded,JSON.parse(python(verifySchedule,schedule)));
+  assert.equal(decoded.events.length,9);
+  assert.equal(decoded.events.filter(([type,,n])=>type==="Monetary Contribution" && n===6517).length,2);
+  const empty=python("from test_schedule_form import build; print(build(empty=True))")
+    .replace("Test%2BString%3D",id);
+  assert.deepEqual(JSON.parse(python(verifySchedule,await scheduled(empty))).events,[]);
+  // One nested payment group longer than the historical 2,000-row threshold.
+  const nested=values=>"<table>"+values.map(x=>"<tr><td>"+x+"</td></tr>").join("")+"</table>";
+  const long=schedule.replace("<td>06/11/2025</td><td>$1.05</td>",
+    "<td>"+nested(Array(2101).fill("06/11/2025"))+"</td><td>"+nested([...Array(2100).fill("$0.00"),"$1.05"])+"</td>");
+  const projected=await scheduled(long);
+  assert.ok(Buffer.byteLength(projected)>65536);
+  const many=JSON.parse(python(verifySchedule,projected));
+  assert.equal(many.events.length,2109);
+  assert.deepEqual(many,JSON.parse(python(verifySchedule,long)));
+  for(const [index,bad] of [
+    html,
+    schedule.replace("DATE OF CONTRIBUTION","OTHER"),
+    schedule.replace("ctl04_mobjCommitments_dgCommitments","ctl04_mobjExpenses_dgExpenses"),
+    schedule.replace("ctl04_mobjCommitments_dgCommitments","ctl04_mobjUnknown_dgUnknown"),
+    schedule.replace('class="CUserData"','class="PageFooter"'),
+    schedule.replace("<td>$1.05</td>","<td hidden>$1.05</td>"),
+    schedule.replace("<td>$1.05</td>","<td colspan='2'>$1.05</td>"),
+    schedule.replace("$1.05","$1.05<span hidden>hidden</span>"),
+    schedule.replace("$1.05","excluded@example.invalid"),
+    schedule.replace("<tr><td>$-5.00</td></tr>",""),
+    schedule.replace("<td><table><tbody><tr><td>06/11/2025","<td>mixed<table><tbody><tr><td>06/11/2025"),
+    schedule.replace("06/11/2025","06/11/2025 excluded"),
+    schedule.replace("<body>",'<body><iframe src="about:blank"></iframe>')
+  ].entries())await assert.rejects(scheduled(bad),"invalid schedule "+index);
   for (const markup of [
     html.replace("Ada Example",""),
     html.replace("Ada Example","Name@example.invalid"),
