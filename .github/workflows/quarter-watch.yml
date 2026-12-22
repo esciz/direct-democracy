@@ -1,0 +1,70 @@
+name: Nevada filing watch
+
+on:
+  schedule:
+    - cron: '43 9 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/quarter-watch.yml'
+      - 'scripts/research/quarters/**'
+      - 'scripts/research/quarter-*.ts'
+      - 'scripts/research/quarter-*.mjs'
+      - 'scripts/research/test-quarter-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nv-quarter-private-v1
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check filings and retain private evidence
+    if: >-
+      github.repository == 'esciz/direct-democracy' && github.ref == 'refs/heads/main' &&
+      vars.CIVIC_RESEARCH_PAUSED != 'true' && vars.QUARTER_WATCH_PAUSED != 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      QUARTER_SEED: '35d82531ca938e60e4da112fd345f8565e65e088b7afecb2af43fefb8eb8acb1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/research
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare an isolated workspace
+        run: |
+          umask 077
+          echo "DESK=$(mktemp -d "$RUNNER_TEMP/quarters.XXXXXXXX")" >> "$GITHUB_ENV"
+          echo "QUARTER_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test filing checks and private storage offline
+        run: |
+          test -x "$QUARTER_CHROME"
+          python3 -I -B -m unittest discover -s scripts/research/quarters
+          node --import tsx scripts/research/test-quarter-store.ts
+          node scripts/research/test-quarter-viewer.mjs
+      - name: Restore the last verified checkpoint
+        id: prior
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          node --import tsx scripts/research/quarter-store.ts read "$DESK" "$QUARTER_SEED"
+          if test ! -f "$DESK/quarters-complete"; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Compare filing editions and check public sources
+        if: steps.prior.outputs.due == 'true'
+        run: python3 -I -B scripts/research/quarters/monitor.py "$DESK"
+      - name: Verify private storage by reading the new checkpoint
+        if: steps.prior.outputs.due == 'true'
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node --import tsx scripts/research/quarter-store.ts write "$DESK" "$QUARTER_SEED"
