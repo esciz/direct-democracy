@@ -1,7 +1,7 @@
 import styles from "./records.module.css";
 import Link from "next/link";
 import areas from "@/data/seed/timeline-jurisdictions.json";
-import { ArrowUpRight, ChartBar, Files, FileCheck2, History, Users } from "lucide-react";
+import { ArrowUpRight, ChartBar, FilePlus2, Files, FileCheck2, History, Users } from "lucide-react";
 
 export function AccountabilityTabs({ view, communityId }: {
   view: "spending" | "campaigns" | "timeline" | "records" | "promises"; communityId?: string;
@@ -20,6 +20,9 @@ export function AccountabilityTabs({ view, communityId }: {
         <h1 className="dd-title mt-1">Accountability</h1>
       </div>
       <nav aria-label="Follow up with local government" className="flex flex-wrap gap-x-3 text-sm font-semibold text-[color:var(--dd-blue)] sm:gap-x-5">
+        <Link className="dd-button-primary inline-flex items-center gap-2 px-3 py-2" href={"/records/request" + (communityId ? "?communityId=" + encodeURIComponent(communityId) : "")}>
+          <FilePlus2 size={17} aria-hidden />Request records
+        </Link>
         {([["Officials", "/officials"], ["Tracked votes", "/actions?outcome=1"], ["Elections", "/elections"], ["Data health", "/data-health"]] as const).map(([label, href]) =>
           <Link key={href} href={href} className="inline-flex min-h-10 items-center gap-1 underline-offset-4 hover:underline">{label}<ArrowUpRight size={14} aria-hidden /></Link>
         )}

@@ -81,6 +81,7 @@ assert.ok(!render("911119444").includes("data-ledger-check="));
 assert.ok(!render("constructor").includes("data-ledger-check="));
 assert.match(render("1940210310"),/data-ledger-check="903115440"/);
 const detail=render("903115440");
+assert.ok(detail.includes("/records/request?topic=carson-payments&amp;check=903115440"));
 assert.match(detail,/2846071\/Ratify_the_Bills_Backup\.pdf#page=3/);
 assert.ok(detail.includes("1940210305") && detail.includes("1940210310") && detail.includes("1940210325"));
 assert.equal((render("001131").match(/data-ledger-check=/g)??[]).length,64);

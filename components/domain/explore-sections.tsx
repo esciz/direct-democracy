@@ -61,6 +61,7 @@ export function ExploreSections({ communityId, communityName, signedIn }: { comm
     ] },
     { title: "Public records", links: [
       accountability,
+      { label: "Request public records", href: "/records/request" + location, keywords: "FOIA police body cam bodycam body camera footage video dashcam reports sheriff minutes emails invoices contracts state local federal" },
       { label: "Money timeline", href: "/accountability?view=timeline&communityId=" + encodeURIComponent(communityId), keywords: "campaign donations votes contracts checks vendors payments" },
       { label: "Campaign funding", href: "/accountability?view=campaigns&communityId=" + encodeURIComponent(communityId), keywords: "finance donations donors money contributions" },
       { label: "Meeting minutes", href: "/records?section=minutes", keywords: "board meetings" },

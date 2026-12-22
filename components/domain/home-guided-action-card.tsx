@@ -1001,6 +1001,18 @@ export function HomeGuidedActionCard(props: HomeGuidedActionCardProps) {
           </div>
         </div> : (
           <div className={styles.goals}>
+            <Link
+              href={context.communityId ? "/records/request?communityId=" + encodeURIComponent(context.communityId) : "/records/request"}
+              className="flex min-h-[51px] items-center justify-between gap-2.5 border-b border-[var(--dd-border)] py-3 text-[15px] font-semibold hover:text-[color:var(--dd-blue)]"
+            >
+              <span>
+                Request public records
+                <span className="mt-1 block text-sm font-normal text-[color:var(--dd-muted)]">
+                  Ask a local, state or federal agency for body camera footage or other records.
+                </span>
+              </span>
+              <ChevronRight size={18} aria-hidden />
+            </Link>
             {civicActionIntents.map(intent=><button type="button" key={intent.id} onClick={()=>updateIntent(intent.id)}>
               {intent.label}<ChevronRight size={18} aria-hidden />
             </button>)}

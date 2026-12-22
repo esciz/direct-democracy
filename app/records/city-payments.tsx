@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requestHref } from "@/lib/records/request-routes";
 import { supplyHref } from "@/lib/records/source-topics";
 import { laterVendorEvidence } from "@/lib/financials/carson-vendors";
 import { type CityEvidence, reconcileCity } from "@/lib/financials/carson-reconciliation";
@@ -47,6 +48,8 @@ function OpenChecks({later,checks,selected}:{later:Later;checks:Later["checks"];
         <p>Issued {c.issued} · {c.cleared?"Cleared "+c.cleared:"Clearing date unavailable"}</p>
         <div className="flex flex-wrap justify-between gap-x-4">
           <a className={link} href={c.sourceUrl+"#page="+c.registerPage}>Check {c.check} ↗</a>
+          <Link className={link} prefetch={false} href={requestHref("carson-payments", c.check)}
+            aria-label={"Request invoices for check "+c.check}>Request invoices →</Link>
           <Supply reference={"Check "+c.check}>Share a record</Supply>
         </div>
       </li>)}
@@ -147,7 +150,11 @@ export function CheckEvidence({item}:{item:CityEvidence["checks"][number]}) {
     {item.issued && <p>Issued {item.issued}{item.cleared ? " · Cleared "+item.cleared : " · No clearing date listed"}</p>}
     {item.sourceUrl ? <Source url={item.sourceUrl+"#page="+item.page} label={"City register · p. "+item.page}/> :
       <p className={warning}>No matching register entry verified.</p>}
-    {item.status!=="cleared" && <Supply reference={"Check "+item.check}>Share a clearing or void record</Supply>}
+    <div className="flex flex-wrap gap-x-5">
+      <Link className={link} prefetch={false} href={requestHref("carson-payments", item.check)}
+        aria-label={"Request invoices for check "+item.check}>Request invoices →</Link>
+      {item.status!=="cleared" && <Supply reference={"Check "+item.check}>Share a clearing or void record</Supply>}
+    </div>
   </div>;
 }
 

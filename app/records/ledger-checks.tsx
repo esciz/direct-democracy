@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { requestHref } from "@/lib/records/request-routes";
 import { createHash } from "node:crypto";
 import targets from "@/scripts/research/payment_targets.json";
 import type { CityEvidence } from "@/lib/financials/carson-reconciliation";
@@ -114,6 +116,8 @@ function CheckRow({row, expanded}:{row:Check; expanded:boolean}) {
       <ul>{lines.map(([id,cents])=><li key={id} className="flex flex-wrap justify-between gap-x-3 tabular-nums">
         <span>Invoice {id}</span><span>{money(cents)}</span>
       </li>)}</ul>
+      <Link className={link} prefetch={false} href={requestHref("carson-payments", row.check)}
+        aria-label={"Request invoices for check "+row.check}>Request invoices →</Link>
     </details>
   </li>;
 }

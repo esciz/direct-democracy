@@ -113,6 +113,7 @@ jobs:
           node --import tsx scripts/test-nevada-records.ts
           node --import tsx scripts/test-check-register-index.ts
           node --import tsx scripts/test-record-sources.ts
+          node --import tsx scripts/test-record-requests.ts
           node --import tsx scripts/test-civic-archive-store.ts
       - name: Typecheck application
         run: npm run typecheck
