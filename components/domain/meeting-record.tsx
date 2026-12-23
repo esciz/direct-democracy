@@ -37,7 +37,7 @@ export function MeetingRecord({ event, guestMode }: { event: CivicEvent; guestMo
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {links.map(({ href, label }) => href && (
-            <a key={href} href={href} className={sourceLink + " inline-flex min-h-9 items-center"} target="_blank" rel="noreferrer">{label} ↗</a>
+            <a key={href} data-meeting-source={["Online access", "Add to calendar"].includes(label) ? undefined : "true"} href={href} className={sourceLink + " inline-flex min-h-9 items-center"} target="_blank" rel="noreferrer">{label} ↗</a>
           ))}
           {!links.length && <span className="text-sm text-slate-400">Check the official source for meeting documents.</span>}
         </div>
@@ -55,7 +55,7 @@ export function MeetingRecord({ event, guestMode }: { event: CivicEvent; guestMo
               <article key={call.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-cyan-200">
                   <span>Item {call.item} · {call.tally}</span>
-                  <a href={call.source} target="_blank" rel="noreferrer" className={sourceLink}>Minutes · p. {call.page} ↗</a>
+                  <a data-meeting-source="true" href={call.source} target="_blank" rel="noreferrer" className={sourceLink}>Minutes · p. {call.page} ↗</a>
                 </div>
                 <h3 className="mt-2 font-semibold text-slate-100">{call.title}</h3>
                 <ul className="mt-3 divide-y divide-white/10 text-sm">

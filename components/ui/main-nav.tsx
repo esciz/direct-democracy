@@ -1,4 +1,8 @@
+import { VisitChoice } from "@/components/audience/visit-choice";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { MOCK_AUTH_COOKIE } from "@/lib/auth/constants";
+import { consentTag } from "@/lib/audience/policy";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui/brand-logo";
 import { AccountMenu, CommunityMenu, MobileExplore, NavLinks } from "@/components/ui/nav-links";
@@ -18,6 +22,7 @@ export async function MainNav() {
     .map(({ id, name })=>({ id, name })).sort((a,b)=>a.name.localeCompare(b.name));
   const home = member && getDefaultCommunityForUser(member);
   return (
+    <>
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label="Direct Democracy home"><Logo size="sm" /></Link>
@@ -34,5 +39,8 @@ export async function MainNav() {
         </div>
       </div>
     </header>
+    {process.env.VERCEL_ENV !== "preview" && (!member || !["admin", "platform_admin", "moderator"].includes(member.role)) &&
+      <Suspense><VisitChoice tag={consentTag((await cookies()).get(MOCK_AUTH_COOKIE)?.value)} /></Suspense>}
+    </>
   );
 }

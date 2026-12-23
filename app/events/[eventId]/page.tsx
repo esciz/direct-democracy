@@ -301,7 +301,7 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
             </Link>
             {event.sourceUrl ? (
               <Link
-                href={event.sourceUrl}
+                data-meeting-source="true" href={event.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
@@ -328,7 +328,7 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
                 <p className="text-sm font-semibold text-slate-100">{action.title}</p>
                 {action.result ? <p className="mt-1 text-sm text-slate-300">Result: {action.result}</p> : null}
                 {action.sourceUrl ? (
-                  <Link href={action.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
+                  <Link data-meeting-source="true" href={action.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
                     View source
                   </Link>
                 ) : null}
@@ -356,7 +356,7 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
                   {vote.result ? <p className="mt-1 text-sm text-slate-300">Result: {vote.result}</p> : null}
                   {vote.voteText ? <p className="mt-2 text-sm text-slate-300">{vote.voteText}</p> : null}
                   {vote.sourceUrl ? (
-                    <Link href={vote.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
+                    <Link data-meeting-source="true" href={vote.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
                       View vote source
                     </Link>
                   ) : null}
@@ -437,12 +437,12 @@ async function OfficialMeetingEventDetail({ event, guestMode }: { event: CivicEv
                     </p>
                   ) : null}
                   {citation ? (
-                    <Link href={citation} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
+                    <Link data-meeting-source="true" href={citation} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-cyan-200 hover:text-white">
                       View item source{item.source_page ? ` · p. ${item.source_page}` : ""}
                     </Link>
                   ) : null}
                   {otherCopies.map(copy => (
-                    <a key={copy.id} id={copy.id} href={meetingCitation(copy)!} target="_blank" rel="noreferrer"
+                    <a key={copy.id} id={copy.id} data-meeting-source="true" href={meetingCitation(copy)!} target="_blank" rel="noreferrer"
                       className="ml-4 mt-3 inline-flex scroll-mt-60 text-sm font-semibold text-cyan-200 underline">
                       Other official copy{copy.source_page ? " · p. " + copy.source_page : ""}
                     </a>

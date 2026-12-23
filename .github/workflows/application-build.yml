@@ -48,6 +48,7 @@ jobs:
           node --import tsx scripts/test-native-extraction-batches.ts
           node --import tsx scripts/test-meeting-source-document-identity.ts
           node --import tsx scripts/test-public-session-boundary.cjs
+          node --import tsx scripts/test-audience.ts
           node --import tsx scripts/test-video-debates.ts
           node --import tsx scripts/test-discussions.ts
           node --import tsx scripts/local_news/test-edition.ts

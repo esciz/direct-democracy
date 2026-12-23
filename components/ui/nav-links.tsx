@@ -140,6 +140,7 @@ export function AccountMenu({ children, member }: { children: ReactNode; member:
         <Link href="/officials">Officials</Link>
         <Link href="/elections">Elections</Link>
         <Link href="/communities">Communities</Link>
+        <Link href="/privacy" prefetch={false}>Visit privacy</Link>
         {member ? <>
           <Link href="/my-community">My community</Link>
           <Link href="/feed">My feed</Link>

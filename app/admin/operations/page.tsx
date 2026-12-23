@@ -2,8 +2,12 @@ import { identityReviewBuckets } from "@/lib/admin/operations/first-pass";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ADMIN_PREVIEW_COOKIE } from "@/lib/admin-preview/context";
+import { MOCK_AUTH_COOKIE } from "@/lib/auth/constants";
+import { isIdentitySessionToken } from "@/lib/identity/session-tokens";
 import { OPERATION_DEFINITIONS } from "@/lib/admin/operations/catalog";
 import { listAdminOperations, readOperationLog } from "@/lib/admin/operations/store";
 import { requireAdminPage } from "@/lib/admin/permissions";
@@ -130,6 +134,9 @@ function ReviewWorkflowForm({ itemId, reviewType, currentStatus, currentNotes, d
 
 export default async function AdminOperationsPage({ searchParams }: { searchParams?: Promise<{ operation?: string; error?: string; review?: string; reviewPage?: string; reviewSaved?: string }> }) {
   const admin = await requireAdminPage("dataops.view");
+  const jar = await cookies();
+  const showAudience = process.env.VERCEL_ENV !== "preview" && !jar.has(ADMIN_PREVIEW_COOKIE)
+    && isIdentitySessionToken(jar.get(MOCK_AUTH_COOKIE)?.value) && ["admin", "platform_admin"].includes(admin.role);
   const query = await searchParams;
   const operations = listAdminOperations();
   const identityStore = readIdentityStore();
@@ -306,9 +313,16 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
                 Review verified participation, QA fixtures, demo seed responses, and official-facing aggregate suppression before any stakeholder analytics are trusted.
               </p>
             </div>
-            <Link href="/admin/participation" className="inline-flex w-fit rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950">
-              Open participation QA
-            </Link>
+            <div className="flex shrink-0 flex-wrap gap-2 md:flex-col">
+              {showAudience && (
+                <Link href="/admin/audience" prefetch={false} className="dd-button-secondary inline-flex w-fit items-center px-4 py-2 text-sm">
+                  Audience and return visits
+                </Link>
+              )}
+              <Link href="/admin/participation" className="inline-flex w-fit rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950">
+                Open participation QA
+              </Link>
+            </div>
           </div>
         </section>
 

@@ -9,7 +9,7 @@ function Source({ item, event }: { item: PublicMeetingItemRecord; event: CivicEv
   const kind = meetingDocumentKind(item, event);
   const name = kind === "minutes" ? "minutes" : kind === "agenda" ? "agenda" : kind === "board_packet" ? "packet" : "source";
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-sm font-semibold text-cyan-200 underline decoration-cyan-200/30 underline-offset-4 hover:text-white">
+    <a href={href} data-meeting-source="true" target="_blank" rel="noreferrer" className="text-sm font-semibold text-cyan-200 underline decoration-cyan-200/30 underline-offset-4 hover:text-white">
       Open {name}{item.source_page && item.source_page > 0 ? ` · p. ${item.source_page}` : ""}<span aria-hidden="true"> ↗</span>
     </a>
   );
@@ -23,17 +23,17 @@ export function SupportingDocuments({ item, event }: { item: PublicMeetingItemRe
   if (!item.supporting_documents?.length && !fiscal) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-cyan-200">
-      {fiscal && <a href={fiscal} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+      {fiscal && <a href={fiscal} data-meeting-source="true" target="_blank" rel="noreferrer" className="underline underline-offset-4">
         Staff fiscal impact · p. {reference.page} <span aria-hidden="true">↗</span>
       </a>}
       {fiscal && reference.related?.map(({ label, page }) => {
         const link = packetLink(page);
-        return link && <a key={page} href={link} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+        return link && <a key={page} href={link} data-meeting-source="true" target="_blank" rel="noreferrer" className="underline underline-offset-4">
           {label} · p. {page} <span aria-hidden="true">↗</span>
         </a>;
       })}
       {item.supporting_documents?.map(({ url, label }, index) =>
-        <a key={url} href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+        <a key={url} href={url} data-meeting-source="true" target="_blank" rel="noreferrer" className="underline underline-offset-4">
           {label}{item.supporting_documents!.length > 1 ? " " + (index + 1) : ""} <span aria-hidden="true">↗</span>
         </a>)}
     </div>
@@ -116,8 +116,8 @@ export function MeetingBriefPanel({ items, event }: { items: PublicMeetingItemRe
             ? "The available excerpts are too limited for a reliable highlight. You can still read them below."
             : publicAgenda
               ? <>The county’s public comment portal lists the proposed actions. Check the minutes separately for votes.{" "}
-                <a className="font-semibold underline" href={publicAgenda.url} target="_blank" rel="noreferrer">Official agenda ↗</a>{" · "}
-                <a className="font-semibold underline" href={publicAgenda.item} target="_blank" rel="noreferrer">Axon amendment, item 9 ↗</a></>
+                <a className="font-semibold underline" href={publicAgenda.url} data-meeting-source="true" target="_blank" rel="noreferrer">Official agenda ↗</a>{" · "}
+                <a className="font-semibold underline" href={publicAgenda.item} data-meeting-source="true" target="_blank" rel="noreferrer">Axon amendment, item 9 ↗</a></>
             : hasDocument
               ? "We found a document link but don’t have a reliable item summary yet. Open the original to check what’s listed."
               : "We don’t have an agenda or minutes for this meeting yet. Check the host’s calendar for updates."}

@@ -32,7 +32,7 @@ export function MeetingParticipationGuide({ event }: { event: CivicEvent }) {
             Check the item number and read the supporting documents for the proposal.
           </p>
           {event.agendaUrl ? (
-            <a href={event.agendaUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4">Read agenda</a>
+            <a data-meeting-source="true" href={event.agendaUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4">Read agenda</a>
           ) : (
             <p className="mt-3 text-sm text-amber-200">Check the official calendar for the agenda.</p>
           )}
@@ -50,7 +50,7 @@ export function MeetingParticipationGuide({ event }: { event: CivicEvent }) {
             <a href={event.virtualUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4">Open online access details</a>
           ) : hasUpcomingDate ? <p className="mt-2 text-sm leading-6 text-slate-400">Live online access is not confirmed here. A recording link may only show past meetings.</p> : null}
           {calendarUrl ? (
-            <a href={calendarUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4">Check with the host</a>
+            <a data-meeting-source="true" href={calendarUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4">Check with the host</a>
           ) : <p className="mt-3 text-sm text-amber-200">An official calendar link is not available for this record.</p>}
         </div>
 

@@ -38,10 +38,10 @@ export function buildCalendarHref(event: CivicEvent) {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function SourceLink({ href, label }: { href: string | null; label: string }) {
+function SourceLink({ href, label, meeting = true }: { meeting?: boolean; href: string | null; label: string }) {
   if (!href) return null;
   return (
-    <Link href={href} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
+    <Link href={href} data-meeting-source={meeting && label !== "Online access" ? "true" : undefined} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
       {label} <ExternalLink aria-hidden size={13} />
     </Link>
   );
@@ -195,12 +195,12 @@ export function CivicEventCard({ event, returnPath, showQuickRsvp = false, guest
           <p className="sm:col-span-2">Source: {event.sourceProviderLabel}{event.momentumLabel ? ` · ${event.momentumLabel}` : ""}</p>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <SourceLink href={event.agendaUrl} label={event.status === "completed" ? "Agenda" : "Agenda / packet"} />
-          <SourceLink href={event.packetUrl} label="Packet" />
-          <SourceLink href={event.minutesUrl} label="Minutes" />
-          <SourceLink href={event.virtualUrl} label="Online access" />
-          <SourceLink href={event.videoUrl} label="Video source" />
-          <SourceLink href={event.sourceUrl} label="Official source" />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.agendaUrl} label={event.status === "completed" ? "Agenda" : "Agenda / packet"} />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.packetUrl} label="Packet" />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.minutesUrl} label="Minutes" />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.virtualUrl} label="Online access" />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.videoUrl} label="Video source" />
+          <SourceLink meeting={event.isOfficialMeeting} href={event.sourceUrl} label="Official source" />
           {!event.isOfficialMeeting && calendarHref ? <Link href={calendarHref} target="_blank" rel="noreferrer" className="dd-button-secondary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">Add to calendar</Link> : null}
         </div>
       </CivicDetails>
