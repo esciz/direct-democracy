@@ -7,7 +7,7 @@ import { confirmMfaChallengeAction, type MfaActionState } from "@/app/account/se
 
 const initialState: MfaActionState = { status: "idle" };
 
-export function MfaChallengeForm() {
+export function MfaChallengeForm({ audience = false }: { audience?: boolean }) {
   const [state, action, pending] = useActionState(confirmMfaChallengeAction, initialState);
 
   return (
@@ -23,6 +23,7 @@ export function MfaChallengeForm() {
         </Link>
       ) : (
         <form action={action} className="space-y-4">
+          {audience && <input type="hidden" name="destination" value="/admin/audience" />}
           <label className="block text-sm font-semibold text-[var(--dd-text)]">
             Authenticator or recovery code
             <input name="code" autoComplete="one-time-code" required className="dd-input mt-1.5 min-h-11 w-full px-3 py-2 text-base" />

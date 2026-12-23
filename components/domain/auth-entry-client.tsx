@@ -83,7 +83,7 @@ function SignInForm({ onForgot, destination }: { onForgot: () => void; destinati
           autoComplete="email"
           aria-describedby={state.fieldErrors?.email ? emailErrorId : undefined}
           className="dd-input min-h-12 w-full rounded-2xl px-4 py-3 text-sm outline-none focus:border-cyan-300/40 focus:ring-2 focus:ring-cyan-300/20"
-          placeholder="alicia.hart@directdemocracy.local"
+          placeholder={destination === "/admin/audience" ? "Admin email address" : "alicia.hart@directdemocracy.local"}
           required
         />
         <FieldError id={emailErrorId} message={state.fieldErrors?.email} />
@@ -233,6 +233,12 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
       </button>
     </form>
   );
+}
+
+export function AudienceSignIn() {
+  const [forgot, setForgot] = useState(false);
+  return forgot ? <ForgotPasswordForm onBack={() => setForgot(false)} /> :
+    <SignInForm destination="/admin/audience" onForgot={() => setForgot(true)} />;
 }
 
 export function AuthEntryClient({ demoEnabled = false, signIn = false, destination = "" }: { demoEnabled?: boolean; signIn?: boolean; destination?: string }) {

@@ -54,7 +54,18 @@ async function main() {
   }
   const response = await proxy(new NextRequest("https://example.test/api/admin/operations", { headers: { cookie: "dd_session_user=identity_test_owner" } }));
   assert.equal(response.status, 401, "A forged owner ID cannot authorize an admin API");
+  const audience = (session?: string) => proxy(new NextRequest("https://example.test/admin/audience",
+    session ? { headers:{ cookie: "dd_session_user=" + session } } : undefined));
+  const signIn = "https://example.test/auth?next=%2Fadmin%2Faudience";
+  assert.equal((await audience()).headers.get("location"), signIn);
+  assert.equal((await audience(active)).headers.get("location"),
+    "https://example.test/account/security/mfa/challenge?next=%2Fadmin%2Faudience");
+  const confirmed = await createDurableSession(account.id, {mfaAuthenticatedAt: new Date()});
+  assert.equal((await audience(confirmed)).status, 200);
   account.role = "citizen";
+  assert.equal((await audience(confirmed)).headers.get("location"), signIn);
+  assert.equal((await audience(active)).headers.get("location"), signIn);
+  assert.ok(await resolveDurableSession(active), "Following a link must preserve the resident session");
   assert.equal((await proxy(new NextRequest("https://example.test/api/admin/operations", { headers: { cookie: `dd_session_user=${active}` } }))).status, 403);
   // Deterministic TOTP evidence: replaying an older accepted-window counter is forbidden.
   const counter = 123456; const secret = "AAAAAAAAAAAAAAAA"; // ten zero bytes encoded as base32

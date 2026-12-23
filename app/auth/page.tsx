@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { AuthEntryClient } from "@/components/domain/auth-entry-client";
+import Link from "next/link";
+import { AudienceSignIn, AuthEntryClient } from "@/components/domain/auth-entry-client";
 import { Logo } from "@/components/ui/brand-logo";
 import { DEV_ONLY_AUTH_ENABLED } from "@/lib/auth/constants";
 import { isGuestUser } from "@/lib/auth/session";
@@ -11,6 +12,32 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
   const destination = typeof next === "string" && next.startsWith("/") ? next : "";
   const signIn = view === "sign-in" || Boolean(destination);
   const currentUser = await getCurrentSessionUser();
+
+  if (destination === "/admin/audience") {
+    const switching = !!currentUser && !isGuestUser(currentUser);
+    return (
+      <section className="mx-auto max-w-md py-8 sm:py-14">
+        <div className="dd-panel space-y-5 p-5 sm:p-7">
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-[var(--dd-teal)]">Private analytics</p>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--dd-text)]">
+              {switching ? "Switch to an admin account" : "Admin sign-in"}
+            </h1>
+            <p className="text-sm leading-6 text-[var(--dd-muted)]">
+              Sign in with a verified administrator account, then confirm your authenticator code to see audience and return visits.
+            </p>
+            {switching && <p className="dd-panel-muted rounded-xl p-3 text-sm leading-5">
+              Signing in replaces your current session in this browser. To keep both accounts open, use a separate private window.
+            </p>}
+          </div>
+          <AudienceSignIn />
+          <Link href="/" className="inline-block text-sm font-semibold text-[var(--dd-blue)]">
+            {switching ? "Keep my current account" : "Back to home"}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   if (currentUser && !isGuestUser(currentUser)) {
     redirect("/");

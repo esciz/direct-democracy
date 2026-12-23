@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { MOCK_AUTH_COOKIE } from "@/lib/auth/constants";
@@ -54,6 +55,7 @@ export async function confirmMfaChallengeAction(_previous: MfaActionState, formD
   if (!token) return { status: "error", message: "Please sign in again." };
   cookieStore.set(MOCK_AUTH_COOKIE, await rotateDurableSession(token, { mfaAuthenticatedAt: new Date() }), getAuthCookieOptions());
   cookieStore.delete(MFA_SESSION_COOKIE);
+  if (formData.get("destination") === "/admin/audience") redirect("/admin/audience");
   return {
     status: "success",
     message: "MFA confirmed. You can continue to the admin dashboard.",

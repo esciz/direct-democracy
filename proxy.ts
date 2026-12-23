@@ -5,7 +5,7 @@ import { DEV_ONLY_AUTH_ENABLED, MOCK_AUTH_COOKIE, PUBLIC_POST_CREATOR_ROLES } fr
 import { getAuthCookieDeleteOptions } from "@/lib/auth/cookies";
 import { getSeedUserById } from "@/lib/auth/mock-users";
 import { resolveDurableSession } from "@/lib/identity/durable-sessions";
-import { isIdentitySessionToken } from "@/lib/identity/session-tokens";
+import { durableAdminSecurityGate, isIdentitySessionToken } from "@/lib/identity/session-tokens";
 import type { UserRole } from "@/types/domain";
 
 function isPubliclyReachablePath(pathname: string) {
@@ -68,6 +68,16 @@ export async function proxy(request: NextRequest) {
     const role = durableSession?.account.role ?? demoUser?.role;
     const isAdmin = role === "admin" || role === "platform_admin" || role === "moderator" || Boolean(durableSession?.account.permissionGrants.some((grant) => grant.permission.startsWith("dataops.") || grant.permission.startsWith("identity.")));
 
+    // A signed-in resident following a private report link needs an opportunity
+    // to switch accounts. Never grant access or change a session on this GET.
+    if (pathname === "/admin/audience" && request.method === "GET") {
+      if (!durableSession || (role !== "admin" && role !== "platform_admin")) {
+        return NextResponse.redirect(new URL("/auth?next=%2Fadmin%2Faudience", request.url));
+      }
+      if (durableAdminSecurityGate(durableSession) === "mfa_challenge_required") {
+        return NextResponse.redirect(new URL("/account/security/mfa/challenge?next=%2Fadmin%2Faudience", request.url));
+      }
+    }
     if (isAdmin) return NextResponse.next();
 
     if (isAdminApi) {

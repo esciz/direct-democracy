@@ -83,15 +83,24 @@ export async function signInWithDemoCredentials(_previousState: AuthFormState, f
     return { ...AUTH_ERROR_STATE, fieldErrors };
   }
 
+  const audience = getFormString(formData, "destination") === "/admin/audience";
   const localResult = await authenticateDurableLocalAccount(email, password);
   if (localResult.ok) {
+    if (audience && (!["admin", "platform_admin"].includes(localResult.account.role) ||
+        localResult.account.emailVerificationStatus !== "verified")) {
+      // Leave the existing session intact when the credentials belong to a resident.
+      await revokeDurableSession(localResult.sessionToken, "admin_sign_in_declined");
+      return { status: "error", message: "This account cannot view analytics. Use a verified admin account." };
+    }
     const cookieStore = await cookies();
     await revokeDurableSession(cookieStore.get(MOCK_AUTH_COOKIE)?.value, "signed_in_again");
     cookieStore.set(MOCK_AUTH_COOKIE, localResult.sessionToken, getAuthCookieOptions());
     cookieStore.delete(MFA_SESSION_COOKIE);
     if (localResult.account.mustChangePassword) redirect("/account/security/change-password");
     if (localResult.account.mfaEnrollmentRequired && !localResult.account.mfaEnrolledAt) redirect("/account/security/mfa/enroll");
+    if (audience && localResult.account.mfaEnabled) redirect("/account/security/mfa/challenge?next=%2Fadmin%2Faudience");
     if (localResult.account.mfaEnabled) redirect("/account/security/mfa/challenge");
+    if (audience) redirect("/admin/audience");
     const destination = getFormString(formData, "destination");
     const memberPages = [
       "/groups", "/discussions", "/voices", "/voices/announcements", "/voices/review", "/debates", "/run-for-office", "/run-for-office/races",
@@ -106,7 +115,7 @@ export async function signInWithDemoCredentials(_previousState: AuthFormState, f
     redirect(memberPages.find(path => path === destination) ?? "/");
   }
 
-  const matchedUser = DEV_ONLY_AUTH_ENABLED ? seedUsers.find((user) => user.email.toLowerCase() === email && user.id !== GUEST_BROWSE_USER_ID) : null;
+  const matchedUser = !audience && DEV_ONLY_AUTH_ENABLED ? seedUsers.find((user) => user.email.toLowerCase() === email && user.id !== GUEST_BROWSE_USER_ID) : null;
 
   if (!matchedUser) {
     return {
