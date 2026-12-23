@@ -2,9 +2,23 @@
 
 The daily research job reads the live site's immutable release, compares its documents with the extraction, and saves a private report. It has no publication, dispatch, messaging or billing integration. Its GitHub token has read-only repository access. The separate Civic Data Production workflow owns collection and publication.
 
+## Five private agents
+
+The agents run inside Private Civic Research using the existing release, daily history and access controls. The release check can run before today's collection. It records a pending daily batch until fresh research is available. The 10:07 a.m. Pacific job writes the combined review into the private daily checkpoint. A push after collection can review the saved batch without collecting again. Use the pull commands below for the Markdown briefs and the structured agents field in each JSON file.
+
+- Research selects changed records, new jurisdictions and due follow-ups, reads permitted public sources and schedules bounded rechecks. The previous Pacific day's focus can break ties in extra provider slots. It cannot displace the four core slots or skip a retry delay.
+- Verification compares filings and ledger allocations, then independently checks the release, dates and hashes of current sections. Held sections stay separate from old evidence. A checked section can still contain unresolved records.
+- Editorial produces private discussion drafts from changed, cited public meeting documents. It requires a matching day and release, a nonblocking source and a validated document reference. An agenda mention cannot establish a vote or payment. Human review is required before publication.
+- Engineering replays journal and retry invariants, groups failures and supplies a repair plan with an offline regression command. It has no write access to the repository or production app. A person reviews and deploys repairs separately.
+- Monitoring checks release age against a 36-hour planning threshold, incomplete coverage, blocked sources and work limits. It measures this worker's workload. Hosting invoices and resident adoption are outside this worker.
+
+The optional CPU model chooses among fixed, eligible follow-ups. It can prioritize one action per role when alternatives exist, with at most five extra one-letter selections sharing the same model and time budget. A failure or disabled model leaves deterministic choices in place. Collectors alone select permitted URLs. Model output cannot issue requests, send messages, run commands, close discrepancies, spend money or publish content. Keep all reports private. An agent processing error preserves the original journal and fails the final check. Only counts reach the Actions log.
+
+For adoption evidence, use the observed pilot in [the launch plan](meeting-first-launch-plan.md). Count real participants who find an official record, those who return on another day, and confirmed corrections separately. Exclude demo sessions, staff, automated checks and bots. Record the period and sample size. If no such measurement exists, report adoption as unmeasured. Never infer a resident count from calendar checks, page requests or filings.
+
 ## Operations
 
-Private Civic Research runs at 10:07 a.m. Pacific. Manual dispatch on main and changes to the worker can start it early. Only one batch can complete per Pacific calendar day. Use the repository variable CIVIC_RESEARCH_PAUSED to stop the job or CIVIC_RESEARCH_MODEL_DISABLED to skip question selection. Set the relevant value to true. Monitor the Actions run and the date on the private brief separately. A green job can include blocked sources.
+Private Civic Research runs at 10:07 a.m. Pacific. Manual dispatch on main and changes to the worker can start it early. Only one batch can complete per Pacific calendar day. Use the repository variable CIVIC_RESEARCH_PAUSED to stop the job or CIVIC_RESEARCH_MODEL_DISABLED to skip AI questions and priorities. Set the relevant value to true. Monitor the Actions run and the date on the private brief separately. A green job can include blocked sources.
 
 Use the production environment's existing R2 configuration for the read steps and the private BLOB_READ_WRITE_TOKEN only for the research checkpoints. No database, email settings, general worker bundle or paid model key is required. The research store is private. Never switch it to public or upload the working directory as an Actions artifact. All input links and document contents are untrusted data.
 
@@ -24,7 +38,7 @@ The automatic daily target starts at four cases, adds one per 20 registered sour
 
 The planner rotates active providers and tracks changed records and due follow-ups. New providers can enter via the meeting registry or the verified coverage report. Finance checks use the coverage inventory and jurisdiction-specific reviewed data where available. Adding a registry entry cannot supply a missing ledger or filing adapter. Newly discovered fiscal items, shared names and possible matches require a primary-source review. A missing document never implies a zero payment or a missing vote.
 
-The worker requests at most ten selected source PDFs from the archive. Live checks are limited to three public attempts per case on allowed hosts. Text extraction scans at most 80 pages per PDF. Image-only pages, split votes and amendments can require human review. The optional question selector uses pinned [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) inside a disposable runner. A failed model download or inference leaves the evidence intact. The model may choose a follow-up question only. It cannot approve a fact, access a website, or take an action.
+The worker requests at most ten selected source PDFs from the archive. Live checks are limited to three public attempts per case on allowed hosts. Text extraction scans at most 80 pages per PDF. Image-only pages, split votes and amendments can require human review. The optional question selector uses pinned [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) inside a disposable runner. A failed model download or inference leaves the evidence intact. The model may only choose a vetted question or rank an eligible follow-up. It cannot approve a fact, access a website, or take an action.
 
 ## Verification across releases
 

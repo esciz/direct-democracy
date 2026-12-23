@@ -246,7 +246,7 @@ def daily_target(count, override=""):
     return int(override) if override else min(10, 4 + count // 20)
 
 
-def choose(work, providers, first, changes, history, today, target=4):
+def choose(work, providers, first, changes, history, today, target=4, focus=None):
     latest = {x["key"]: x for x in history}
     out = {
         x["slot"]: x["key"]
@@ -440,6 +440,8 @@ def choose(work, providers, first, changes, history, today, target=4):
                     last.get(r["provider"], ""),
                     not changed(k),
                     not (r.get("watch") or k in latest),
+                    # Only break ties in spare capacity. Never override due times or required slots.
+                    r["kind"] != focus,
                     not r.get("links"),
                     priority(k),
                 )

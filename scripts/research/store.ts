@@ -94,7 +94,7 @@ async function main() {
     if (!value.day || !value.report) throw Error("no_cloud_report");
     await writeFile(local("Cloud research.md"),value.report,{mode:0o600});
     await writeFile(local("last-cloud-run.json"),JSON.stringify({day:value.day,release:value.release,
-      run:value.run,metrics:value.metrics,results:value.results},null,2),{mode:0o600});
+      run:value.run,metrics:value.metrics,results:value.results,agents:value.agents},null,2),{mode:0o600});
     console.log("Read verified private report",value.day);
     return;
   }

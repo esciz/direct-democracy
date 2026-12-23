@@ -87,6 +87,14 @@ jobs:
         run: |
           ulimit -v 2500000
           python3 -B scripts/research/verify.py "$DESK"
+      - name: Prioritize issues on a code change without repeating today's collection
+        if: github.event_name == 'push' && steps.journal.outputs.due == 'true' && steps.prior.outputs.due != 'true' && vars.CIVIC_RESEARCH_MODEL_DISABLED != 'true'
+        timeout-minutes: 7
+        continue-on-error: true
+        run: python3 -B scripts/research/model.py "$DESK"
+      - name: Check release integrity and diagnose collection failures
+        if: steps.journal.outputs.due == 'true'
+        run: python3 -B scripts/research/agent_team.py release "$DESK" || touch "$DESK/agents-held"
       - name: Save and read back the private verification brief
         if: steps.journal.outputs.due == 'true'
         env:
@@ -122,6 +130,9 @@ jobs:
       - name: Prepare the private brief
         if: steps.prior.outputs.due == 'true'
         run: python3 -B scripts/research/cloud.py finish "$DESK"
+      - name: Coordinate research, verification, editorial, engineering and monitoring
+        if: steps.prior.outputs.due == 'true'
+        run: python3 -B scripts/research/agent_team.py daily "$DESK" || touch "$DESK/agents-held"
       - name: Save and verify the private daily result
         if: steps.prior.outputs.due == 'true'
         env:
@@ -129,6 +140,10 @@ jobs:
         run: node --import tsx scripts/research/store.ts write "$DESK"
       - name: Report incomplete verification after preserving evidence
         run: |
+          if test -f "$DESK/agents-held"; then
+            echo "::error::Agent review incomplete. Check the saved private evidence before relying on this run."
+            exit 1
+          fi
           if test -f "$DESK/verification-held"; then
             echo "::error::A source could not be verified. The private brief preserves open questions."
             exit 1

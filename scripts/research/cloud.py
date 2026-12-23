@@ -94,8 +94,13 @@ def plan(folder):
     target = daily_target(
         len(providers), os.environ.get("CIVIC_RESEARCH_DAILY_TARGET", "").strip()
     )
+    prior_team = state.pop("agents", {})
+    yesterday = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
+    focus = None
+    if prior_team.get("day") == yesterday:
+        focus = prior_team.get("focus", {}).get("research", {}).get("key")
     tasks = choose(
-        work, providers, state["first"], flags, state["history"], day, target
+        work, providers, state["first"], flags, state["history"], day, target, focus
     )
     # Include one backlog item on partial days when a local review already filled a slot.
     if len(tasks) < 4:

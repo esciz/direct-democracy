@@ -80,7 +80,9 @@ async function main() {
     await save("verification-state.json",JSON.stringify({
       started, day, parent:prior ? digest(prior) : null, previous:prev,
     }));
-    if (prev && prev.day===day && prev.release===live.id && prev.revision===process.env.GITHUB_SHA && prev.held.length===0)
+    if (prev && prev.day===day && prev.release===live.id && prev.revision===process.env.GITHUB_SHA && prev.held.length===0 &&
+        prev.agents?.verification?.status==="checked" && prev.agents?.engineering?.status!=="unavailable" &&
+        !prev.agents?.engineering?.tickets?.some((ticket:{code:string})=>ticket.code==="integrity"))
       await save("verification-complete",day);
     return;
   }
